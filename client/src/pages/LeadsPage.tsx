@@ -12,6 +12,7 @@ import {
   Menu,
   MenuItem,
   Paper,
+  Popover,
   Select,
   TablePagination,
   TextField,
@@ -127,12 +128,24 @@ export default function LeadsPage() {
   const [bulkActionType, setBulkActionType] = useState<'assign' | 'status' | 'delete' | null>(null);
   const [bulkAssigneeId, setBulkAssigneeId] = useState<number | null>(null);
   const [bulkStatusValue, setBulkStatusValue] = useState<string>('');
+  const [dateField, setDateField] = useState<'created_at' | 'updated_at'>('created_at');
+  const [dateFrom, setDateFrom] = useState<string>('');
+  const [dateTo, setDateTo] = useState<string>('');
+  const [rangeAnchorEl, setRangeAnchorEl] = useState<null | HTMLElement>(null);
+  const [draftDateField, setDraftDateField] = useState<'created_at' | 'updated_at'>('created_at');
+  const [draftDateFrom, setDraftDateFrom] = useState<string>('');
+  const [draftDateTo, setDraftDateTo] = useState<string>('');
+
+  const hasDateFilter = Boolean(dateFrom || dateTo);
+  const dateFromIso = dateFrom ? new Date(`${dateFrom}T00:00:00`).toISOString() : undefined;
+  const dateToIso = dateTo ? new Date(`${dateTo}T23:59:59.999`).toISOString() : undefined;
 
   const queryParams = {
     page: page + 1,
     page_size: rowsPerPage,
     q: searchQ || undefined,
     module: currentModule,
+    ...(hasDateFilter ? { date_field: dateField, date_from: dateFromIso, date_to: dateToIso } : {}),
   };
 
   const { data, isFetching, isError, refetch } = useApplicationsQuery(queryParams);
@@ -407,6 +420,7 @@ export default function LeadsPage() {
         q: searchQ || undefined,
         module: currentModule,
         stage_key: selectedStageKey,
+        ...(hasDateFilter ? { date_field: dateField, date_from: dateFromIso, date_to: dateToIso } : {}),
       }).unwrap();
       setSelectedIds(new Set(res.ids));
     } catch {
@@ -595,6 +609,117 @@ export default function LeadsPage() {
               sx={{ fontSize: 11, fontWeight: 600, borderRadius: '6px' }}
             />
           )}
+          <Button
+            size="small"
+            variant={hasDateFilter ? 'contained' : 'outlined'}
+            startIcon={<Calendar size={14} />}
+            onClick={(e) => {
+              setDraftDateField(dateField);
+              setDraftDateFrom(dateFrom);
+              setDraftDateTo(dateTo);
+              setRangeAnchorEl(e.currentTarget);
+            }}
+            sx={{
+              textTransform: 'none',
+              fontWeight: 600,
+              fontSize: 12,
+              height: 36,
+              whiteSpace: 'nowrap',
+              borderRadius: '8px',
+            }}
+          >
+            Range filter
+          </Button>
+          {hasDateFilter && (
+            <Chip
+              label={`${dateField === 'updated_at' ? 'Last updated on' : 'Created on'}: ${dateFrom ? formatDate(dateFrom) : '...'} – ${dateTo ? formatDate(dateTo) : '...'}`}
+              size="small"
+              onDelete={() => {
+                setDateFrom('');
+                setDateTo('');
+                setPage(0);
+                setSelectedIds(new Set());
+              }}
+              color="primary"
+              variant="outlined"
+              sx={{ fontSize: 11, fontWeight: 600, borderRadius: '6px' }}
+            />
+          )}
+          <Popover
+            open={Boolean(rangeAnchorEl)}
+            anchorEl={rangeAnchorEl}
+            onClose={() => setRangeAnchorEl(null)}
+            anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
+            transformOrigin={{ vertical: 'top', horizontal: 'left' }}
+            PaperProps={{ sx: { p: 2, width: 290, borderRadius: '12px', mt: 0.5 } }}
+          >
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+              <div style={{ fontSize: 13, fontWeight: 700, color: '#023020' }}>Range filter</div>
+              <TextField
+                select
+                fullWidth
+                size="small"
+                label="Filter by"
+                value={draftDateField}
+                onChange={(e) => setDraftDateField(e.target.value as 'created_at' | 'updated_at')}
+              >
+                <MenuItem value="created_at">Created on</MenuItem>
+                <MenuItem value="updated_at">Last updated on</MenuItem>
+              </TextField>
+              <TextField
+                fullWidth
+                size="small"
+                type="date"
+                label="From Date"
+                value={draftDateFrom}
+                onChange={(e) => setDraftDateFrom(e.target.value)}
+                slotProps={{ inputLabel: { shrink: true } }}
+              />
+              <TextField
+                fullWidth
+                size="small"
+                type="date"
+                label="To Date"
+                value={draftDateTo}
+                onChange={(e) => setDraftDateTo(e.target.value)}
+                slotProps={{ inputLabel: { shrink: true } }}
+              />
+              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, marginTop: 4 }}>
+                <Button
+                  size="small"
+                  onClick={() => {
+                    setDraftDateField('created_at');
+                    setDraftDateFrom('');
+                    setDraftDateTo('');
+                    setDateField('created_at');
+                    setDateFrom('');
+                    setDateTo('');
+                    setPage(0);
+                    setSelectedIds(new Set());
+                    setRangeAnchorEl(null);
+                  }}
+                  sx={{ textTransform: 'none', fontWeight: 600 }}
+                >
+                  Clear
+                </Button>
+                <Button
+                  size="small"
+                  variant="contained"
+                  onClick={() => {
+                    setDateField(draftDateField);
+                    setDateFrom(draftDateFrom);
+                    setDateTo(draftDateTo);
+                    setPage(0);
+                    setSelectedIds(new Set());
+                    setRangeAnchorEl(null);
+                  }}
+                  sx={{ textTransform: 'none', fontWeight: 600 }}
+                >
+                  Apply
+                </Button>
+              </div>
+            </div>
+          </Popover>
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>

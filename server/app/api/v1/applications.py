@@ -148,6 +148,7 @@ def _filtered_query(
     date_to: datetime | None,
     stage_key: str | None = None,
     module: str | None = None,
+    date_field: str = "created_at",
 ):
     query = db.query(Application)
 
@@ -206,10 +207,11 @@ def _filtered_query(
         query = query.filter(Application.status == status_filter)
     if finance_company_id:
         query = query.filter(Application.finance_company_id == finance_company_id)
+    date_col = Application.updated_at if date_field == "updated_at" else Application.created_at
     if date_from:
-        query = query.filter(Application.created_at >= date_from)
+        query = query.filter(date_col >= date_from)
     if date_to:
-        query = query.filter(Application.created_at <= date_to)
+        query = query.filter(date_col <= date_to)
     if q:
         terms = [t.strip() for t in q.split(",") if t.strip()]
         if terms:
@@ -258,10 +260,11 @@ def _stage_counts(
     date_from: datetime | None,
     date_to: datetime | None,
     module: str | None,
+    date_field: str = "created_at",
 ) -> dict[str, int]:
     base_query = _filtered_query(
         db, user, scope, tab, q, status_filter=None, finance_company_id=finance_company_id,
-        date_from=date_from, date_to=date_to, stage_key=None, module=module
+        date_from=date_from, date_to=date_to, stage_key=None, module=module, date_field=date_field
     )
 
     stage_key_counts = base_query.with_entities(Application.stage_key, func.count(Application.id)).group_by(Application.stage_key).all()
@@ -289,13 +292,14 @@ def list_applications(
     finance_company_id: int | None = None,
     date_from: datetime | None = None,
     date_to: datetime | None = None,
+    date_field: str = Query("created_at", pattern="^(created_at|updated_at)$"),
     stage_key: str | None = None,
     module: str | None = None,
     db: Session = Depends(get_db),
     user: User = Depends(require_permission("view", "leads")),
 ):
     query = _filtered_query(
-        db, user, scope, tab, q, status, finance_company_id, date_from, date_to, stage_key, module
+        db, user, scope, tab, q, status, finance_company_id, date_from, date_to, stage_key, module, date_field
     )
     total = query.count()
     items = (
@@ -311,7 +315,7 @@ def list_applications(
         page_size=page_size,
         tab_counts=_tab_counts(db, user, scope),
         stage_counts=_stage_counts(
-            db, user, scope, tab, q, finance_company_id, date_from, date_to, module
+            db, user, scope, tab, q, finance_company_id, date_from, date_to, module, date_field
         ),
     )
 
@@ -325,6 +329,7 @@ def list_matching_application_ids(
     finance_company_id: int | None = None,
     date_from: datetime | None = None,
     date_to: datetime | None = None,
+    date_field: str = Query("created_at", pattern="^(created_at|updated_at)$"),
     stage_key: str | None = None,
     module: str | None = None,
     db: Session = Depends(get_db),
@@ -332,7 +337,7 @@ def list_matching_application_ids(
 ):
     """Return all matching application IDs across all pages for Select All."""
     query = _filtered_query(
-        db, user, scope, tab, q, status, finance_company_id, date_from, date_to, stage_key, module
+        db, user, scope, tab, q, status, finance_company_id, date_from, date_to, stage_key, module, date_field
     )
     rows = query.with_entities(Application.id).order_by(Application.created_at.desc()).all()
     ids = [r[0] for r in rows]

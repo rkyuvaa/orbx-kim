@@ -371,3 +371,60 @@ def test_comma_search_matching_ids_and_export(seeded_client, db):
     assert exported_ids == {lead_a.id, lead_b.id}
     assert all("notes" in item for item in export_resp.json())
 
+
+def test_date_range_filter_created_and_updated(seeded_client, db):
+    """Range filter supports filtering by created_at or updated_at across list and matching-ids."""
+    sales = db.query(User).filter_by(email="sales@kim.com").first()
+    now = datetime.now(UTC)
+
+    old_created_recent_update = Application(
+        app_no="APP-501",
+        customer_name="Old Created Recent Update",
+        customer_phone="9555555501",
+        vehicle="Konwert EV Auto",
+        amount=0,
+        status=ApplicationStatus.LEAD,
+        stage_key="new",
+        assigned_to=sales.id,
+        created_at=now - timedelta(days=10),
+        updated_at=now - timedelta(hours=2),
+    )
+    recent_created_old_update = Application(
+        app_no="APP-502",
+        customer_name="Recent Created Old Update",
+        customer_phone="9555555502",
+        vehicle="Konwert EV Auto",
+        amount=0,
+        status=ApplicationStatus.LEAD,
+        stage_key="new",
+        assigned_to=sales.id,
+        created_at=now - timedelta(days=1),
+        updated_at=now - timedelta(days=10),
+    )
+    db.add_all([old_created_recent_update, recent_created_old_update])
+    db.commit()
+
+    headers = auth_headers(login(seeded_client, "sales@kim.com"))
+    d_from = (now - timedelta(days=3)).isoformat()
+    d_to = now.isoformat()
+
+    created_resp = seeded_client.get(
+        "/api/v1/applications",
+        params={"module": "LEAD", "date_field": "created_at", "date_from": d_from, "date_to": d_to},
+        headers=headers,
+    )
+    assert created_resp.status_code == 200
+    created_ids = {item["id"] for item in created_resp.json()["items"]}
+    assert recent_created_old_update.id in created_ids
+    assert old_created_recent_update.id not in created_ids
+
+    updated_ids_resp = seeded_client.get(
+        "/api/v1/applications/matching-ids",
+        params={"module": "LEAD", "date_field": "updated_at", "date_from": d_from, "date_to": d_to},
+        headers=headers,
+    )
+    assert updated_ids_resp.status_code == 200
+    updated_ids = set(updated_ids_resp.json()["ids"])
+    assert old_created_recent_update.id in updated_ids
+    assert recent_created_old_update.id not in updated_ids
+
