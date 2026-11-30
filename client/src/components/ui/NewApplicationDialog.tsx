@@ -35,6 +35,7 @@ export const createSchema = z.object({
   coupon_code: z.string().optional(),
   assigned_to: z.string().optional(),
   lost_reason: z.string().optional(),
+  notes: z.string().optional(),
 });
 
 export type CreateForm = z.infer<typeof createSchema>;
@@ -86,6 +87,7 @@ export default function NewApplicationDialog({
       coupon_code: '',
       assigned_to: '',
       lost_reason: '',
+      notes: '',
     },
   });
 
@@ -110,6 +112,7 @@ export default function NewApplicationDialog({
         coupon_code: '',
         assigned_to: currentUser?.id ? String(currentUser.id) : '',
         lost_reason: '',
+        notes: '',
       });
     }
   }, [open, currentUser, reset]);
@@ -130,6 +133,7 @@ export default function NewApplicationDialog({
         coupon_code: values.coupon_code?.trim() || null,
         assigned_to: values.assigned_to ? Number(values.assigned_to) : (currentUser?.id ?? null),
         lost_reason: values.lost_reason || null,
+        notes: values.notes?.trim() || null,
         status: initialStatus,
         amount: 0,
       }).unwrap();
@@ -310,7 +314,7 @@ export default function NewApplicationDialog({
                 </MenuItem>
                 {users.map((u) => (
                   <MenuItem key={u.id} value={String(u.id)}>
-                    {u.full_name} {u.id === currentUser?.id ? '(You)' : `(${u.role})`}
+                    {u.full_name}
                   </MenuItem>
                 ))}
               </TextField>
@@ -367,6 +371,16 @@ export default function NewApplicationDialog({
                 </MenuItem>
               ))}
             </TextField>
+
+            {/* Notes (2-line box) */}
+            <TextField
+              fullWidth
+              size="small"
+              label="Notes"
+              multiline
+              rows={2}
+              {...register('notes')}
+            />
           </div>
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2.5, pt: 1 }}>

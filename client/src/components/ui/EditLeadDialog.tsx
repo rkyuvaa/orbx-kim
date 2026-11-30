@@ -285,7 +285,7 @@ export default function EditLeadDialog({ open, onClose, lead }: EditLeadDialogPr
                 </MenuItem>
                 {users.map((u) => (
                   <MenuItem key={u.id} value={String(u.id)}>
-                    {u.full_name} ({u.role})
+                    {u.full_name}
                   </MenuItem>
                 ))}
               </TextField>

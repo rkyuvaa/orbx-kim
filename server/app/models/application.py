@@ -35,6 +35,7 @@ class Application(Base):
     customer_status: Mapped[str | None] = mapped_column(String(50), nullable=True)
     coupon_code: Mapped[str | None] = mapped_column(String(50), nullable=True)
     lost_reason: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     amount: Mapped[float | None] = mapped_column(Numeric(14, 2), nullable=True, default=0.0)
     vehicle_model_id: Mapped[int | None] = mapped_column(
         ForeignKey("vehicle_models.id"), nullable=True, index=True

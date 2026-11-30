@@ -36,6 +36,7 @@ export interface NewApplication {
   customer_status?: string | null;
   coupon_code?: string | null;
   lost_reason?: string | null;
+  notes?: string | null;
   lead_source?: string | null;
   assigned_to?: number | null;
   amount?: number;

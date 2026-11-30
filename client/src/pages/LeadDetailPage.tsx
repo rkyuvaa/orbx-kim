@@ -58,6 +58,7 @@ const editSchema = z.object({
   coupon_code: z.string().optional(),
   assigned_to: z.string().optional(),
   lost_reason: z.string().optional(),
+  notes: z.string().optional(),
   vehicle_price: z.coerce.number().optional().default(0),
   down_payment: z.coerce.number().optional().default(0),
   amount: z.coerce.number().optional().default(0),
@@ -157,6 +158,7 @@ export default function LeadDetailPage() {
         coupon_code: lead.coupon_code || '',
         assigned_to: lead.assigned_to ? String(lead.assigned_to) : '',
         lost_reason: lead.lost_reason || '',
+        notes: lead.notes || '',
         vehicle_price: lead.vehicle_price ?? 0,
         down_payment: lead.down_payment ?? 0,
         amount: lead.amount ?? 0,
@@ -186,6 +188,7 @@ export default function LeadDetailPage() {
           coupon_code: values.coupon_code?.trim() || null,
           assigned_to: values.assigned_to ? Number(values.assigned_to) : null,
           lost_reason: values.lost_reason || null,
+          notes: values.notes?.trim() || null,
           amount: lead.amount ?? 0,
           status: lead.status,
           vehicle_price: lead.vehicle_price ?? 0,
@@ -528,7 +531,7 @@ export default function LeadDetailPage() {
                     </MenuItem>
                     {users.map((u) => (
                       <MenuItem key={u.id} value={String(u.id)}>
-                        {u.full_name} ({u.role})
+                        {u.full_name}
                       </MenuItem>
                     ))}
                   </TextField>
@@ -585,6 +588,16 @@ export default function LeadDetailPage() {
                     </MenuItem>
                   ))}
                 </TextField>
+
+                {/* Notes (2-line box) */}
+                <TextField
+                  fullWidth
+                  size="small"
+                  label="Notes"
+                  multiline
+                  rows={2}
+                  {...register('notes')}
+                />
 
                 {/* Lead Score */}
                 <div
@@ -871,7 +884,7 @@ export default function LeadDetailPage() {
               <MenuItem value="">Assign to (optional - defaults to you)</MenuItem>
               {users.map((u) => (
                 <MenuItem key={u.id} value={String(u.id)}>
-                  {u.full_name} ({u.role})
+                  {u.full_name}
                 </MenuItem>
               ))}
             </Select>

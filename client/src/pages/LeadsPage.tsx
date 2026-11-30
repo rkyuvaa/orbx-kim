@@ -1147,7 +1147,7 @@ export default function LeadsPage() {
                 <MenuItem value="">Select user</MenuItem>
                 {users.map((u) => (
                   <MenuItem key={u.id} value={u.id}>
-                    {u.full_name} ({u.role})
+                    {u.full_name}
                   </MenuItem>
                 ))}
               </Select>
@@ -1230,6 +1230,7 @@ export default function LeadsPage() {
             { key: 'coupon_code', label: 'Coupon Code' },
             { key: 'assigned_to', label: 'Responsible' },
             { key: 'lost_reason', label: 'Lost Reason' },
+            { key: 'notes', label: 'Notes' },
             { key: 'stage_key', label: 'Stage' },
           ];
           if (isOpportunityRoute) {
@@ -1321,6 +1322,7 @@ export default function LeadsPage() {
                 coupon_code: row.coupon_code?.trim() || null,
                 assigned_to: matchedUser?.id ?? null,
                 lost_reason: resolveOption(row.lost_reason, lostReasons),
+                notes: row.notes?.trim() || null,
                 stage_key: matchedStage?.key ?? (stageRaw ? stageRaw.toLowerCase() : isOpportunityRoute ? 'applications' : 'new'),
                 status: resolvedStatus,
                 vehicle_price: parseNum(row.vehicle_price),

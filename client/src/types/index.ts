@@ -502,6 +502,7 @@ export interface ApplicationItem {
   customer_status?: string | null;
   coupon_code?: string | null;
   lost_reason?: string | null;
+  notes?: string | null;
   amount: number;
   status: ApplicationStatus;
   stage_key?: string | null;

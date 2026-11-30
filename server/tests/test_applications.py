@@ -45,12 +45,26 @@ def test_create_application(seeded_client, db):
             "customer_phone": "9876500000",
             "vehicle": "Konwert EV Auto",
             "amount": 450000,
+            "notes": "Initial lead note",
         },
     )
     assert resp.status_code == 201
     body = resp.json()
     assert body["app_no"] == "APP-1"
     assert body["status"] == "LEAD"
+    assert body["notes"] == "Initial lead note"
+
+    get_resp = seeded_client.get(f"/api/v1/applications/{body['id']}", headers=auth_headers(token))
+    assert get_resp.status_code == 200
+    assert get_resp.json()["notes"] == "Initial lead note"
+
+    patch_resp = seeded_client.patch(
+        f"/api/v1/applications/{body['id']}",
+        headers=auth_headers(token),
+        json={"notes": "Updated lead note"},
+    )
+    assert patch_resp.status_code == 200
+    assert patch_resp.json()["notes"] == "Updated lead note"
 
 
 def test_update_application(seeded_client, db):
