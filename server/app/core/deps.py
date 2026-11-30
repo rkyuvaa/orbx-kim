@@ -22,6 +22,8 @@ LEAD_STAGE_KEYS: tuple[str, ...] = (
     "not_interested",
     "not-interested",
     "qualified",
+    "ready_to_convert",
+    "ready-to-convert",
 )
 
 

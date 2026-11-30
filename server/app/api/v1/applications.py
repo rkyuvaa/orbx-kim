@@ -586,8 +586,12 @@ def update_application(
     if payload.stage_key is not None:
         from app.models.pipeline_stage import PipelineStage as PipelineStageModel
         stg = db.query(PipelineStageModel).filter(PipelineStageModel.key == payload.stage_key).first()
-        if stg and stg.status:
-            setattr(app, 'status', stg.status)
+        if stg:
+            if str(getattr(stg, "module", "")).upper() == "LEAD":
+                if payload.status is None:
+                    setattr(app, 'status', ApplicationStatus.LEAD)
+            elif stg.status:
+                setattr(app, 'status', stg.status)
     elif payload.status is not None and payload.status != ApplicationStatus.LEAD:
         lead_keys = ('new', 'contacted', 'interested', 'not-interested', 'not_interested', 'qualified')
         if not getattr(app, 'stage_key', None) or str(app.stage_key).lower() in lead_keys:

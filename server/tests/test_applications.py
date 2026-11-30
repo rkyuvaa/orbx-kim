@@ -581,3 +581,41 @@ def test_customer_module_won_lost_archived(seeded_client, db):
         assert r.status_code == 200
         assert [i["id"] for i in r.json()["items"]] == [expected_id]
 
+
+def test_lead_stage_change_keeps_lead_status(seeded_client, db):
+    """Changing stage_key to a LEAD-module stage keeps status as LEAD even if stage.status is APPLICATION."""
+    from app.models.enums import StageModule
+    from app.models.pipeline_stage import PipelineStage
+
+    sales = db.query(User).filter_by(email="sales@kim.com").first()
+    lead_stage = PipelineStage(
+        key="ready_to_convert",
+        label="Ready to Convert",
+        status=ApplicationStatus.APPLICATION,
+        order_index=5,
+        enabled=True,
+        module=StageModule.LEAD,
+    )
+    lead = Application(
+        app_no="APP-801",
+        customer_name="Lead Stage Test",
+        customer_phone="9888888801",
+        vehicle="Konwert EV Auto",
+        amount=0,
+        status=ApplicationStatus.LEAD,
+        stage_key="new",
+        assigned_to=sales.id,
+    )
+    db.add_all([lead_stage, lead])
+    db.commit()
+
+    headers = auth_headers(login(seeded_client, "sales@kim.com"))
+    resp = seeded_client.patch(
+        f"/api/v1/applications/{lead.id}",
+        headers=headers,
+        json={"stage_key": "ready_to_convert"},
+    )
+    assert resp.status_code == 200
+    assert resp.json()["stage_key"] == "ready_to_convert"
+    assert resp.json()["status"] == "LEAD"
+

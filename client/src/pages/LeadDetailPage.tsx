@@ -416,7 +416,11 @@ export default function LeadDetailPage() {
                     id: lead.id,
                     body: {
                       stage_key: nextKey,
-                      ...(matched?.status ? { status: matched.status } : {}),
+                      ...(targetModule === 'LEAD'
+                        ? { status: 'LEAD' }
+                        : matched?.status
+                        ? { status: matched.status }
+                        : {}),
                     } as any,
                   }).unwrap();
                   showToast(`Status updated to ${matched?.label || nextKey}`, 'success');
