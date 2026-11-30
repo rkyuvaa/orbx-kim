@@ -109,6 +109,7 @@ export default function LeadDetailPage() {
   const detailTitle = (isOpportunity || isOppUrl) ? 'Opportunity Details' : 'Lead Details';
 
   const { data: crmTabs = [] } = useTabsByModuleQuery(targetModule);
+  const { data: moduleStages = [] } = useStagesByModuleQuery(targetModule);
 
   const [activeLeadTabCode, setActiveLeadTabCode] = useState<string>('general');
   const [sideTab, setSideTab] = useState(0);
@@ -339,47 +340,100 @@ export default function LeadDetailPage() {
             </span>
           </div>
 
-          {/* Dynamic Module Tabs for this Lead - Wraps onto 2nd line when space runs out */}
-          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, borderBottom: '1px solid #E4EBE1', pb: 1.5, mb: 3 }}>
-            <Button
+          {/* Dynamic Module Tabs for this Lead + Status field at right end */}
+          <Box
+            sx={{
+              display: 'flex',
+              flexWrap: 'wrap',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 1.5,
+              borderBottom: '1px solid #E4EBE1',
+              pb: 1.5,
+              mb: 3,
+            }}
+          >
+            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center' }}>
+              <Button
+                size="small"
+                variant={activeLeadTabCode === 'general' ? 'contained' : 'outlined'}
+                color={activeLeadTabCode === 'general' ? 'primary' : 'inherit'}
+                onClick={() => setActiveLeadTabCode('general')}
+                sx={{
+                  borderRadius: '8px',
+                  textTransform: 'none',
+                  fontWeight: 700,
+                  fontSize: 13,
+                  px: 2,
+                  py: 0.8,
+                  boxShadow: activeLeadTabCode === 'general' ? '0 2px 6px rgba(8,122,61,0.2)' : 'none',
+                }}
+              >
+                Lead Details
+              </Button>
+              {crmTabs
+                .filter((t) => t.is_active)
+                .map((t) => (
+                  <Button
+                    key={t.code}
+                    size="small"
+                    variant={activeLeadTabCode === t.code ? 'contained' : 'outlined'}
+                    color={activeLeadTabCode === t.code ? 'primary' : 'inherit'}
+                    onClick={() => setActiveLeadTabCode(t.code)}
+                    sx={{
+                      borderRadius: '8px',
+                      textTransform: 'none',
+                      fontWeight: 700,
+                      fontSize: 13,
+                      px: 2,
+                      py: 0.8,
+                      boxShadow: activeLeadTabCode === t.code ? '0 2px 6px rgba(8,122,61,0.2)' : 'none',
+                    }}
+                  >
+                    {t.name}
+                  </Button>
+                ))}
+            </Box>
+
+            <TextField
+              select
               size="small"
-              variant={activeLeadTabCode === 'general' ? 'contained' : 'outlined'}
-              color={activeLeadTabCode === 'general' ? 'primary' : 'inherit'}
-              onClick={() => setActiveLeadTabCode('general')}
-              sx={{
-                borderRadius: '8px',
-                textTransform: 'none',
-                fontWeight: 700,
-                fontSize: 13,
-                px: 2,
-                py: 0.8,
-                boxShadow: activeLeadTabCode === 'general' ? '0 2px 6px rgba(8,122,61,0.2)' : 'none',
+              label="Status"
+              disabled={isUpdating}
+              value={(() => {
+                const enabled = moduleStages.filter((s) => s.enabled);
+                const cur = (lead.stage_key || (isOpportunity ? 'applications' : 'new')).toLowerCase();
+                const matched = enabled.find((s) => s.key.toLowerCase() === cur);
+                return matched ? matched.key : '';
+              })()}
+              onChange={async (e) => {
+                const nextKey = String(e.target.value);
+                if (!nextKey || nextKey === lead.stage_key) return;
+                const matched = moduleStages.find((s) => s.key === nextKey);
+                try {
+                  await updateApplication({
+                    id: lead.id,
+                    body: {
+                      stage_key: nextKey,
+                      ...(matched?.status ? { status: matched.status } : {}),
+                    } as any,
+                  }).unwrap();
+                  showToast(`Status updated to ${matched?.label || nextKey}`, 'success');
+                } catch {
+                  showToast('Could not update status', 'error');
+                }
               }}
+              sx={{ minWidth: 190, ml: 'auto' }}
             >
-              Lead Details
-            </Button>
-            {crmTabs
-              .filter((t) => t.is_active)
-              .map((t) => (
-                <Button
-                  key={t.code}
-                  size="small"
-                  variant={activeLeadTabCode === t.code ? 'contained' : 'outlined'}
-                  color={activeLeadTabCode === t.code ? 'primary' : 'inherit'}
-                  onClick={() => setActiveLeadTabCode(t.code)}
-                  sx={{
-                    borderRadius: '8px',
-                    textTransform: 'none',
-                    fontWeight: 700,
-                    fontSize: 13,
-                    px: 2,
-                    py: 0.8,
-                    boxShadow: activeLeadTabCode === t.code ? '0 2px 6px rgba(8,122,61,0.2)' : 'none',
-                  }}
-                >
-                  {t.name}
-                </Button>
-              ))}
+              {moduleStages
+                .filter((s) => s.enabled)
+                .sort((a, b) => a.order_index - b.order_index)
+                .map((stg) => (
+                  <MenuItem key={stg.key} value={stg.key}>
+                    {stg.label}
+                  </MenuItem>
+                ))}
+            </TextField>
           </Box>
 
           {activeLeadTabCode === 'general' ? (
