@@ -36,9 +36,11 @@ import {
   CheckSquare,
   XCircle,
   Upload,
+  Download,
   Search,
   X,
 } from 'lucide-react';
+import * as XLSX from 'xlsx';
 import UniversalImportModal, { type ERPFieldOption } from '@/components/ui/UniversalImportModal';
 import { useTableSort } from '@/hooks/useTableSort';
 import ErpSortHeaderCell from '@/components/ui/ErpSortHeaderCell';
@@ -51,6 +53,8 @@ import {
   useBulkAssignLeadsMutation,
   useBulkChangeStatusMutation,
   useBulkDeleteLeadsMutation,
+  useLazyMatchingApplicationIdsQuery,
+  useExportApplicationsMutation,
 } from '@/api/applicationsApi';
 import { useDashboardQuery } from '@/api/dashboardApi';
 import {
@@ -152,6 +156,8 @@ export default function LeadsPage() {
   const [bulkAssignLeads, { isLoading: assigningLeads }] = useBulkAssignLeadsMutation();
   const [bulkChangeStatus, { isLoading: changingStatus }] = useBulkChangeStatusMutation();
   const [bulkDeleteLeads, { isLoading: deletingLeads }] = useBulkDeleteLeadsMutation();
+  const [fetchMatchingIds, { isFetching: selectingAllMatching }] = useLazyMatchingApplicationIdsQuery();
+  const [exportApplications, { isLoading: exportingSelected }] = useExportApplicationsMutation();
   const { showToast } = useToast();
   const { can } = usePermission();
   const currentResource = isOpportunityRoute ? 'opportunities' : 'leads';
@@ -298,13 +304,21 @@ export default function LeadsPage() {
     }
 
     if (searchQ) {
-      const qLower = searchQ.trim().toLowerCase();
-      const matchNo = app.app_no?.toLowerCase().includes(qLower);
-      const matchName = app.customer_name?.toLowerCase().includes(qLower);
-      const matchPhone = app.customer_phone?.toLowerCase().includes(qLower);
-      const matchVehicle = app.vehicle?.toLowerCase().includes(qLower);
-      const matchStatus = app.status?.toLowerCase().includes(qLower);
-      if (!matchNo && !matchName && !matchPhone && !matchVehicle && !matchStatus) return false;
+      const terms = searchQ
+        .split(',')
+        .map((t) => t.trim().toLowerCase())
+        .filter(Boolean);
+      if (terms.length > 0) {
+        const matchesAny = terms.some((qLower) => {
+          const matchNo = app.app_no?.toLowerCase().includes(qLower);
+          const matchName = app.customer_name?.toLowerCase().includes(qLower);
+          const matchPhone = app.customer_phone?.toLowerCase().includes(qLower);
+          const matchVehicle = app.vehicle?.toLowerCase().includes(qLower);
+          const matchStatus = app.status?.toLowerCase().includes(qLower);
+          return Boolean(matchNo || matchName || matchPhone || matchVehicle || matchStatus);
+        });
+        if (!matchesAny) return false;
+      }
     }
 
     return true;
@@ -323,9 +337,21 @@ export default function LeadsPage() {
     return app.stage_key ? app.stage_key.replace(/[_-]+/g, ' ').toUpperCase() : app.status;
   };
 
+  const getAgingDaysCount = (createdAt?: string | null) => {
+    if (!createdAt) return 0;
+    const ms = Date.now() - new Date(createdAt).getTime();
+    if (!Number.isFinite(ms) || ms <= 0) return 0;
+    return Math.floor(ms / (1000 * 60 * 60 * 24));
+  };
+
+  const formatAgingDays = (createdAt?: string | null) => {
+    const days = getAgingDaysCount(createdAt);
+    return days === 1 ? '1 day' : `${days} days`;
+  };
+
   const { sortState, handleSort, sortData } = useTableSort<ApplicationItem>({
     getValue: {
-      aging: (app) => app.created_at,
+      aging: (app) => getAgingDaysCount(app.created_at),
       customer_status: (app) => resolveDropdownLabel(app.customer_status, customerStatuses),
       lead_source: (app) => resolveDropdownLabel(app.lead_source, leadSources),
       assigned_to_name: (app) => app.assigned_to_name || '',
@@ -365,11 +391,71 @@ export default function LeadsPage() {
     setDraggedAppId(null);
   };
 
+  const totalMatchingCount = data?.total ?? rows.length;
+
   const handleSelectAll = () => {
     if (selectedIds.size === rows.length) {
       setSelectedIds(new Set());
     } else {
       setSelectedIds(new Set(rows.map((r) => r.id)));
+    }
+  };
+
+  const handleSelectAllMatching = async () => {
+    try {
+      const res = await fetchMatchingIds({
+        q: searchQ || undefined,
+        module: currentModule,
+        stage_key: selectedStageKey,
+      }).unwrap();
+      setSelectedIds(new Set(res.ids));
+    } catch {
+      showToast('Could not select all matching records', 'error');
+    }
+  };
+
+  const handleExportSelected = async () => {
+    const ids = Array.from(selectedIds);
+    if (ids.length === 0) return;
+    try {
+      const exported = await exportApplications({ application_ids: ids }).unwrap();
+      if (!exported.length) {
+        showToast('No accessible records found to export', 'warning');
+        return;
+      }
+      const exportRows = exported.map((app) => ({
+        'App ID': app.app_no,
+        'Customer Name': app.customer_name,
+        'Phone Number': app.customer_phone,
+        'Vehicle Number': app.vehicle_number || '',
+        'Customer Vehicle Model': app.vehicle || '',
+        'Vehicle Year': app.vehicle_year || '',
+        'Fuel Type': resolveDropdownLabel(app.fuel_type, fuelTypes) || '',
+        'Customer Status': resolveDropdownLabel(app.customer_status, customerStatuses) || '',
+        'Source': resolveDropdownLabel(app.lead_source, leadSources) || '',
+        'Coupon Code': app.coupon_code || '',
+        'Responsible': app.assigned_to_name || 'Unassigned',
+        'Lost Reason': resolveDropdownLabel(app.lost_reason, lostReasons) || '',
+        'Notes': app.notes || '',
+        'Stage': resolveStageLabel(app),
+        'Status': app.status,
+        'Lead Score': app.lead_score ?? 0,
+        'Vehicle Price': app.vehicle_price ?? '',
+        'Down Payment': app.down_payment ?? '',
+        'Loan Amount': app.amount ?? 0,
+        'Finance Company': app.finance_company_name || '',
+        'Created on': formatDate(app.created_at),
+        'Updated on': formatDate(app.updated_at),
+        'Aging': formatAgingDays(app.created_at),
+      }));
+      const worksheet = XLSX.utils.json_to_sheet(exportRows);
+      const workbook = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(workbook, worksheet, isOpportunityRoute ? 'Opportunities' : 'Leads');
+      const today = new Date().toISOString().slice(0, 10);
+      XLSX.writeFile(workbook, `${isOpportunityRoute ? 'opportunities' : 'leads'}_export_${today}.xlsx`);
+      showToast(`Exported ${exportRows.length} selected record(s)`, 'success');
+    } catch {
+      showToast('Failed to export selected records', 'error');
     }
   };
 
@@ -430,7 +516,7 @@ export default function LeadsPage() {
           <TextField
             size="small"
             fullWidth
-            placeholder={isOpportunityRoute ? "Search Opportunities (App ID, Customer, Phone, Vehicle)..." : "Search Leads (App ID, Customer, Phone, Vehicle)..."}
+            placeholder={isOpportunityRoute ? "Search Opportunities (use , for multiple)..." : "Search Leads (use , for multiple)..."}
             value={searchInput}
             onChange={(e) => {
               const val = e.target.value;
@@ -477,14 +563,27 @@ export default function LeadsPage() {
           />
 
           {selectedIds.size > 0 && !isOpportunityRoute && (
-            <Chip
-              icon={<CheckSquare size={16} />}
-              label={`${selectedIds.size} selected`}
-              size="small"
-              onDelete={() => setSelectedIds(new Set())}
-              color="primary"
-              sx={{ fontSize: 11, fontWeight: 600, borderRadius: '6px' }}
-            />
+            <>
+              <Chip
+                icon={<CheckSquare size={16} />}
+                label={`${selectedIds.size} selected`}
+                size="small"
+                onDelete={() => setSelectedIds(new Set())}
+                color="primary"
+                sx={{ fontSize: 11, fontWeight: 600, borderRadius: '6px' }}
+              />
+              {totalMatchingCount > selectedIds.size && (
+                <Button
+                  size="small"
+                  variant="outlined"
+                  disabled={selectingAllMatching}
+                  onClick={handleSelectAllMatching}
+                  sx={{ textTransform: 'none', fontWeight: 600, fontSize: 11, py: 0.35, px: 1.25, whiteSpace: 'nowrap' }}
+                >
+                  {selectingAllMatching ? 'Selecting...' : `Select all ${totalMatchingCount}`}
+                </Button>
+              )}
+            </>
           )}
           {selectedStageKey && (
             <Chip
@@ -526,6 +625,18 @@ export default function LeadsPage() {
                   sx={{ textTransform: 'none', fontWeight: 600 }}
                 >
                   Change Status
+                </Button>
+              )}
+              {can('export', currentResource) && (
+                <Button
+                  size="small"
+                  variant="outlined"
+                  startIcon={<Download size={14} />}
+                  disabled={exportingSelected}
+                  onClick={handleExportSelected}
+                  sx={{ textTransform: 'none', fontWeight: 600 }}
+                >
+                  {exportingSelected ? 'Exporting...' : 'Export'}
                 </Button>
               )}
               {can('delete', currentResource) && (
@@ -813,7 +924,7 @@ export default function LeadsPage() {
                               {formatDate(app.updated_at)}
                             </td>
                             <td style={{ padding: '11px 16px', borderBottom: '1px solid var(--border)', color: 'var(--text-soft)', fontSize: 12, whiteSpace: 'nowrap' }}>
-                              {app.aging_label}
+                              {formatAgingDays(app.created_at)}
                             </td>
                           </>
                         )}

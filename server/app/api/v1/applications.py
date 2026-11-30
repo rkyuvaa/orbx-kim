@@ -2,7 +2,7 @@ import logging
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
-from sqlalchemy import func
+from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
 logger = logging.getLogger(__name__)
@@ -39,6 +39,7 @@ from app.schemas.application import (
     ApplicationUpdate,
     BulkAssignRequest,
     BulkDeleteRequest,
+    BulkExportRequest,
     BulkStatusChangeRequest,
     TabCounts,
 )
@@ -210,24 +211,40 @@ def _filtered_query(
     if date_to:
         query = query.filter(Application.created_at <= date_to)
     if q:
-        like = f"%{q.strip()}%"
-        query = query.filter(
-            func.lower(Application.app_no).like(like.lower())
-            | func.lower(Application.customer_name).like(like.lower())
-            | Application.customer_phone.like(like)
-            | func.lower(Application.vehicle).like(like.lower())
-        )
+        terms = [t.strip() for t in q.split(",") if t.strip()]
+        if terms:
+            term_filters = []
+            for term in terms:
+                like = f"%{term}%"
+                term_filters.append(
+                    or_(
+                        func.lower(Application.app_no).like(like.lower()),
+                        func.lower(Application.customer_name).like(like.lower()),
+                        Application.customer_phone.like(like),
+                        func.lower(Application.vehicle).like(like.lower()),
+                    )
+                )
+            query = query.filter(or_(*term_filters))
     if stage_key:
-        from app.models.pipeline_stage import PipelineStage as PipelineStageModel
-        from app.services.dashboard import STATUS_KEY_MAP
-        stage = db.query(PipelineStageModel).filter(PipelineStageModel.key == stage_key).first()
-        target_status = stage.status if (stage and stage.status) else None
-        if not target_status:
-            target_status = STATUS_KEY_MAP.get(stage_key.lower())
-            if not target_status and stage:
-                target_status = STATUS_KEY_MAP.get(stage.label.lower())
-        if target_status:
-            query = query.filter(Application.status == target_status)
+        sk_lower = stage_key.lower().strip()
+        if sk_lower in LEAD_STAGE_KEYS:
+            if sk_lower == "new":
+                query = query.filter(
+                    (func.lower(Application.stage_key) == "new") | (Application.stage_key.is_(None))
+                )
+            else:
+                query = query.filter(func.lower(Application.stage_key) == sk_lower)
+        else:
+            from app.models.pipeline_stage import PipelineStage as PipelineStageModel
+            from app.services.dashboard import STATUS_KEY_MAP
+            stage = db.query(PipelineStageModel).filter(PipelineStageModel.key == stage_key).first()
+            target_status = stage.status if (stage and stage.status) else None
+            if not target_status:
+                target_status = STATUS_KEY_MAP.get(sk_lower)
+                if not target_status and stage:
+                    target_status = STATUS_KEY_MAP.get(stage.label.lower())
+            if target_status:
+                query = query.filter(Application.status == target_status)
     return query
 
 
@@ -297,6 +314,46 @@ def list_applications(
             db, user, scope, tab, q, finance_company_id, date_from, date_to, module
         ),
     )
+
+
+@router.get("/matching-ids")
+def list_matching_application_ids(
+    scope: str = Query("all", pattern="^(all|recent)$"),
+    tab: str = Query("all", pattern="^(all|mine|pending)$"),
+    q: str | None = None,
+    status: ApplicationStatus | None = None,
+    finance_company_id: int | None = None,
+    date_from: datetime | None = None,
+    date_to: datetime | None = None,
+    stage_key: str | None = None,
+    module: str | None = None,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_permission("view", "leads")),
+):
+    """Return all matching application IDs across all pages for Select All."""
+    query = _filtered_query(
+        db, user, scope, tab, q, status, finance_company_id, date_from, date_to, stage_key, module
+    )
+    rows = query.with_entities(Application.id).order_by(Application.created_at.desc()).all()
+    ids = [r[0] for r in rows]
+    return {"ids": ids, "total": len(ids)}
+
+
+@router.post("/export", response_model=list[ApplicationOut])
+def export_selected_applications(
+    payload: BulkExportRequest,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_permission("export", "leads")),
+):
+    """Return full details for the selected application IDs for export."""
+    apps = (
+        db.query(Application)
+        .filter(Application.id.in_(payload.application_ids))
+        .order_by(Application.created_at.desc())
+        .all()
+    )
+    accessible = [a for a in apps if can_access_application(user, a, db)]
+    return [_to_out(a) for a in accessible]
 
 
 @router.get("/{app_id}", response_model=ApplicationOut)

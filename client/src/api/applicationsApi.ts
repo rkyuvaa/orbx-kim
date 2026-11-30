@@ -186,6 +186,19 @@ export const applicationsApi = baseApi.injectEndpoints({
       }),
       invalidatesTags: ['Applications', 'Dashboard'],
     }),
+    matchingApplicationIds: build.query<
+      { ids: number[]; total: number },
+      ApplicationFilters
+    >({
+      query: (filters) => ({ url: '/applications/matching-ids', params: filters }),
+    }),
+    exportApplications: build.mutation<ApplicationItem[], { application_ids: number[] }>({
+      query: (body) => ({
+        url: '/applications/export',
+        method: 'POST',
+        body,
+      }),
+    }),
   }),
 });
 
@@ -209,4 +222,6 @@ export const {
   useBulkAssignLeadsMutation,
   useBulkChangeStatusMutation,
   useBulkDeleteLeadsMutation,
+  useLazyMatchingApplicationIdsQuery,
+  useExportApplicationsMutation,
 } = applicationsApi;

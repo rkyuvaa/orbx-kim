@@ -281,3 +281,93 @@ def test_sales_executive_lead_and_unassigned_access(seeded_client, db):
         == 403
     )
 
+
+def test_comma_search_matching_ids_and_export(seeded_client, db):
+    """Comma-separated search, matching-ids, and selected-only export work together with access rules."""
+    sales = db.query(User).filter_by(email="sales@kim.com").first()
+    admin = db.query(User).filter_by(email="admin@kim.com").first()
+    now = datetime.now(UTC)
+
+    lead_a = Application(
+        app_no="APP-401",
+        customer_name="Alpha Customer",
+        customer_phone="9111111111",
+        vehicle="Konwert EV Auto",
+        amount=0,
+        status=ApplicationStatus.LEAD,
+        stage_key="new",
+        notes="Note A",
+        assigned_to=sales.id,
+        created_at=now - timedelta(days=3),
+        updated_at=now,
+    )
+    lead_b = Application(
+        app_no="APP-402",
+        customer_name="Beta Customer",
+        customer_phone="9222222222",
+        vehicle="Konwert EV Auto",
+        amount=0,
+        status=ApplicationStatus.LEAD,
+        stage_key="contacted",
+        notes="Note B",
+        assigned_to=admin.id,
+        created_at=now - timedelta(days=1),
+        updated_at=now,
+    )
+    lead_c = Application(
+        app_no="APP-403",
+        customer_name="Gamma Customer",
+        customer_phone="9333333333",
+        vehicle="Konwert EV Auto",
+        amount=0,
+        status=ApplicationStatus.LEAD,
+        stage_key="new",
+        assigned_to=sales.id,
+        created_at=now,
+        updated_at=now,
+    )
+    other_opp = Application(
+        app_no="APP-404",
+        customer_name="Alpha Opp",
+        customer_phone="9444444444",
+        vehicle="Konwert EV Auto",
+        amount=100000,
+        status=ApplicationStatus.APPLICATION,
+        stage_key="applications",
+        assigned_to=admin.id,
+        created_at=now,
+        updated_at=now,
+    )
+    db.add_all([lead_a, lead_b, lead_c, other_opp])
+    db.commit()
+
+    headers = auth_headers(login(seeded_client, "sales@kim.com"))
+
+    # Comma-separated search matches Alpha and 9222222222
+    search_resp = seeded_client.get(
+        "/api/v1/applications?module=LEAD&q=Alpha, 9222222222",
+        headers=headers,
+    )
+    assert search_resp.status_code == 200
+    assert {item["id"] for item in search_resp.json()["items"]} == {lead_a.id, lead_b.id}
+
+    # matching-ids returns same filtered IDs across all pages
+    ids_resp = seeded_client.get(
+        "/api/v1/applications/matching-ids?module=LEAD&q=Alpha, 9222222222",
+        headers=headers,
+    )
+    assert ids_resp.status_code == 200
+    assert set(ids_resp.json()["ids"]) == {lead_a.id, lead_b.id}
+    assert ids_resp.json()["total"] == 2
+
+    # Export selected only (and excludes inaccessible other_opp)
+    export_resp = seeded_client.post(
+        "/api/v1/applications/export",
+        headers=headers,
+        json={"application_ids": [lead_a.id, lead_b.id, other_opp.id]},
+    )
+    assert export_resp.status_code == 200
+    exported_ids = {item["id"] for item in export_resp.json()}
+    assert exported_ids == {lead_a.id, lead_b.id}
+    assert all("notes" in item for item in export_resp.json())
+

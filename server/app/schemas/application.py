@@ -138,17 +138,21 @@ class PlannedActivityOut(BaseModel):
 
 
 class BulkAssignRequest(BaseModel):
-    application_ids: list[int] = Field(min_items=1, max_items=100)
+    application_ids: list[int] = Field(min_length=1, max_length=5000)
     assigned_to: int
 
 
 class BulkStatusChangeRequest(BaseModel):
-    application_ids: list[int] = Field(min_items=1, max_items=100)
+    application_ids: list[int] = Field(min_length=1, max_length=5000)
     status: ApplicationStatus
 
 
 class BulkDeleteRequest(BaseModel):
-    application_ids: list[int] = Field(min_items=1, max_items=100)
+    application_ids: list[int] = Field(min_length=1, max_length=5000)
+
+
+class BulkExportRequest(BaseModel):
+    application_ids: list[int] = Field(min_length=1, max_length=5000)
 
 
 class LeadFilterPreset(BaseModel):
