@@ -82,7 +82,7 @@ export default function LeadDetailPage() {
   const { showToast } = useToast();
   const appId = Number(id);
 
-  const { data: lead, isFetching } = useGetApplicationQuery(appId, { skip: !appId });
+  const { data: lead, isFetching, error: leadError } = useGetApplicationQuery(appId, { skip: !appId });
 
   const { data: activityLogs = [] } = useApplicationActivityQuery(appId, { skip: !appId });
   const { data: plannedActivities = [] } = usePlannedActivitiesQuery(appId, { skip: !appId });
@@ -266,10 +266,15 @@ export default function LeadDetailPage() {
   }
 
   if (!lead) {
+    const errObj = leadError as { status?: number; data?: { detail?: string } } | undefined;
+    const isForbidden = errObj?.status === 403;
+    const errorTitle = isForbidden
+      ? (typeof errObj?.data?.detail === 'string' && errObj.data.detail) || 'You do not have permission to access this record'
+      : 'Record not found';
     return (
       <div style={{ padding: 24 }}>
         <Typography variant="h6" color="error">
-          Record not found
+          {errorTitle}
         </Typography>
         <Button onClick={() => navigate(backTarget)} sx={{ mt: 2 }}>
           {backLabel}

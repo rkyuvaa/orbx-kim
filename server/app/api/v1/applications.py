@@ -7,7 +7,13 @@ from sqlalchemy.orm import Session
 
 logger = logging.getLogger(__name__)
 
-from app.core.deps import can_access_application, get_current_user, require_application_access, require_permission
+from app.core.deps import (
+    LEAD_STAGE_KEYS,
+    can_access_application,
+    get_current_user,
+    require_application_access,
+    require_permission,
+)
 from app.db.session import engine, get_db
 from app.models import (
     Activity,
@@ -144,27 +150,33 @@ def _filtered_query(
     query = db.query(Application)
 
     if module:
-        lead_stage_keys = ["new", "lead", "leads", "contacted", "interested", "not_interested", "not-interested", "qualified"]
         if module.upper() == "LEAD":
             query = query.filter(
                 (Application.status == ApplicationStatus.LEAD)
-                | (func.lower(Application.stage_key).in_(lead_stage_keys))
+                | (func.lower(Application.stage_key).in_(LEAD_STAGE_KEYS))
             )
         elif module.upper() == "OPPORTUNITY":
             query = query.filter(
                 (Application.status != ApplicationStatus.LEAD)
-                & (~func.lower(Application.stage_key).in_(lead_stage_keys))
+                & (~func.lower(Application.stage_key).in_(LEAD_STAGE_KEYS))
             )
 
-    # Apply role-based filtering
-    if user.role == UserRole.SALES_EXECUTIVE:
-        # Sales executives see all leads in LEAD status, applications assigned to them, and unassigned items
+    # Apply role-based filtering (consistent with can_access_application)
+    from app.services.rbac_service import get_user_active_roles
+    active_roles = get_user_active_roles(db, user)
+    active_role_codes = {r.code.lower() for r in active_roles if r and r.code}
+
+    if user.role == UserRole.ADMIN or any(c in ("super_admin", "admin", "sales_manager") for c in active_role_codes):
+        pass
+    elif user.role == UserRole.SALES_EXECUTIVE or "sales_executive" in active_role_codes:
+        # Sales executives see all leads, unassigned records, and records assigned to them
         query = query.filter(
             (Application.status == ApplicationStatus.LEAD)
+            | (func.lower(Application.stage_key).in_(LEAD_STAGE_KEYS))
             | (Application.assigned_to == user.id)
             | (Application.assigned_to.is_(None))
         )
-    elif user.role == UserRole.FINANCE_OFFICER:
+    elif user.role == UserRole.FINANCE_OFFICER or "finance_officer" in active_role_codes:
         # Finance officers see applications in finance-related stages
         finance_stages = [
             ApplicationStatus.FINANCE,
@@ -172,7 +184,7 @@ def _filtered_query(
             ApplicationStatus.SANCTIONED,
         ]
         query = query.filter(Application.status.in_(finance_stages))
-    elif user.role == UserRole.DELIVERY_TEAM:
+    elif user.role == UserRole.DELIVERY_TEAM or "delivery_team" in active_role_codes:
         # Delivery team sees applications in delivery/disbursement stages
         delivery_stages = [
             ApplicationStatus.DELIVERY,
@@ -180,7 +192,6 @@ def _filtered_query(
             ApplicationStatus.COMPLETED,
         ]
         query = query.filter(Application.status.in_(delivery_stages))
-    # ADMIN sees all - no additional filter needed
 
     if scope == "recent":
         recent_ids = _recent_ids(db)

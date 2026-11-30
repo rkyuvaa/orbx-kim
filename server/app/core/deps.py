@@ -13,6 +13,25 @@ from app.models.user import UserStatus
 
 bearer_scheme = HTTPBearer(auto_error=False)
 
+LEAD_STAGE_KEYS: tuple[str, ...] = (
+    "new",
+    "lead",
+    "leads",
+    "contacted",
+    "interested",
+    "not_interested",
+    "not-interested",
+    "qualified",
+)
+
+
+def is_lead_application(app: Application) -> bool:
+    """Return True when an Application record belongs to the Leads pipeline."""
+    if app.status == ApplicationStatus.LEAD:
+        return True
+    stage_key = (getattr(app, "stage_key", None) or "").lower().strip()
+    return stage_key in LEAD_STAGE_KEYS
+
 
 def get_current_user(
     credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
@@ -107,7 +126,7 @@ def require_permission(action: str, resource: str) -> Callable:
 
 
 def can_access_application(user: User, app: Application, db: Session | None = None) -> bool:
-    """Check if user can access a specific application based on role and assignment."""
+    """Check if user can access a specific application based on role, lead status, and assignment."""
     if user.role == UserRole.ADMIN:
         return True
 
@@ -119,9 +138,9 @@ def can_access_application(user: User, app: Application, db: Session | None = No
         if any(c in ["super_admin", "admin", "sales_manager"] for c in active_role_codes):
             return True
 
-    # Sales executives can access their assigned applications
+    # Sales executives can access all leads, unassigned records, and records assigned to them
     if user.role == UserRole.SALES_EXECUTIVE or "sales_executive" in active_role_codes:
-        return app.assigned_to == user.id
+        return is_lead_application(app) or app.assigned_to is None or app.assigned_to == user.id
 
     # Finance officers can access applications in finance-related stages
     if user.role == UserRole.FINANCE_OFFICER or "finance_officer" in active_role_codes:
@@ -140,6 +159,16 @@ def can_access_application(user: User, app: Application, db: Session | None = No
             ApplicationStatus.COMPLETED,
         }
         return app.status in delivery_stages
+
+    # Fallback for custom RBAC roles with explicit lead/opportunity permissions
+    if db is not None:
+        from app.services.rbac_service import can_user
+        if is_lead_application(app) and (can_user(db, user, "view", "leads") or can_user(db, user, "edit", "leads")):
+            return True
+        if not is_lead_application(app) and (
+            can_user(db, user, "view", "opportunities") or can_user(db, user, "edit", "opportunities")
+        ):
+            return app.assigned_to is None or app.assigned_to == user.id
 
     return False
 

@@ -144,3 +144,126 @@ def test_search_filter(seeded_client, db):
     assert resp.json()["total"] == 1
     assert resp.json()["items"][0]["app_no"] == "APP-21"
 
+
+def test_sales_executive_lead_and_unassigned_access(seeded_client, db):
+    """Sales executives can view/edit all leads and unassigned records, but not other users' non-lead applications."""
+    sales = db.query(User).filter_by(email="sales@kim.com").first()
+    admin = db.query(User).filter_by(email="admin@kim.com").first()
+    now = datetime.now(UTC)
+
+    other_lead = Application(
+        app_no="APP-301",
+        customer_name="Other User Lead",
+        customer_phone="9876543201",
+        vehicle="Konwert EV Auto",
+        amount=400000,
+        status=ApplicationStatus.LEAD,
+        stage_key="new",
+        assigned_to=admin.id,
+        created_at=now,
+        updated_at=now,
+    )
+    unassigned_lead = Application(
+        app_no="APP-302",
+        customer_name="Unassigned Lead",
+        customer_phone="9876543202",
+        vehicle="Konwert EV Auto",
+        amount=400000,
+        status=ApplicationStatus.LEAD,
+        stage_key="contacted",
+        assigned_to=None,
+        created_at=now,
+        updated_at=now,
+    )
+    unassigned_opp = Application(
+        app_no="APP-303",
+        customer_name="Unassigned Opp",
+        customer_phone="9876543203",
+        vehicle="Konwert EV Auto",
+        amount=400000,
+        status=ApplicationStatus.APPLICATION,
+        stage_key="applications",
+        assigned_to=None,
+        created_at=now,
+        updated_at=now,
+    )
+    other_opp = Application(
+        app_no="APP-304",
+        customer_name="Other User Opp",
+        customer_phone="9876543204",
+        vehicle="Konwert EV Auto",
+        amount=400000,
+        status=ApplicationStatus.APPLICATION,
+        stage_key="applications",
+        assigned_to=admin.id,
+        created_at=now,
+        updated_at=now,
+    )
+    own_opp = Application(
+        app_no="APP-305",
+        customer_name="Own Opp",
+        customer_phone="9876543205",
+        vehicle="Konwert EV Auto",
+        amount=400000,
+        status=ApplicationStatus.APPLICATION,
+        stage_key="applications",
+        assigned_to=sales.id,
+        created_at=now,
+        updated_at=now,
+    )
+    db.add_all([other_lead, unassigned_lead, unassigned_opp, other_opp, own_opp])
+    db.commit()
+
+    headers = auth_headers(login(seeded_client, "sales@kim.com"))
+
+    # List should include all leads, unassigned records, and own records, excluding other_opp
+    list_resp = seeded_client.get("/api/v1/applications?page_size=50", headers=headers)
+    assert list_resp.status_code == 200
+    listed_ids = {item["id"] for item in list_resp.json()["items"]}
+    assert {other_lead.id, unassigned_lead.id, unassigned_opp.id, own_opp.id}.issubset(listed_ids)
+    assert other_opp.id not in listed_ids
+
+    # Detail + edit allowed for lead assigned to another user
+    assert seeded_client.get(f"/api/v1/applications/{other_lead.id}", headers=headers).status_code == 200
+    patch_other_lead = seeded_client.patch(
+        f"/api/v1/applications/{other_lead.id}",
+        headers=headers,
+        json={"customer_name": "Other User Lead Updated"},
+    )
+    assert patch_other_lead.status_code == 200
+    assert patch_other_lead.json()["customer_name"] == "Other User Lead Updated"
+
+    # Detail + edit allowed for unassigned lead
+    assert seeded_client.get(f"/api/v1/applications/{unassigned_lead.id}", headers=headers).status_code == 200
+    assert (
+        seeded_client.patch(
+            f"/api/v1/applications/{unassigned_lead.id}",
+            headers=headers,
+            json={"customer_name": "Unassigned Lead Updated"},
+        ).status_code
+        == 200
+    )
+
+    # Detail + edit allowed for unassigned non-lead record and own record
+    assert seeded_client.get(f"/api/v1/applications/{unassigned_opp.id}", headers=headers).status_code == 200
+    assert (
+        seeded_client.patch(
+            f"/api/v1/applications/{unassigned_opp.id}",
+            headers=headers,
+            json={"customer_name": "Unassigned Opp Updated"},
+        ).status_code
+        == 200
+    )
+    assert seeded_client.get(f"/api/v1/applications/{own_opp.id}", headers=headers).status_code == 200
+
+    # Non-lead record assigned to another user remains forbidden
+    assert seeded_client.get(f"/api/v1/applications/{other_opp.id}", headers=headers).status_code == 403
+    assert (
+        seeded_client.patch(
+            f"/api/v1/applications/{other_opp.id}",
+            headers=headers,
+            json={"customer_name": "Blocked"},
+        ).status_code
+        == 403
+    )
+
