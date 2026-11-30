@@ -2160,8 +2160,10 @@ export default function VSWorkOrdersTab() {
             bgcolor: 'rgba(15,23,42,0.45)',
           },
           '& .MuiDialog-container': {
-            pl: { xs: 0, md: 'calc(var(--current-sidebar-width, 244px) + 16px)' },
-            pr: { xs: 0, md: '16px' },
+            pt: '16px',
+            pb: '16px',
+            pl: { xs: '16px', md: 'calc(var(--current-sidebar-width, 244px) + 16px)' },
+            pr: '16px',
             justifyContent: 'center',
             alignItems: 'center',
           },
@@ -2169,18 +2171,19 @@ export default function VSWorkOrdersTab() {
         PaperProps={{
           sx: {
             width: '100%',
-            maxWidth: 1120,
-            height: { xs: 'auto', md: '88vh' },
-            maxHeight: '90vh',
+            maxWidth: 'none',
+            height: '100%',
+            maxHeight: 'none',
             borderRadius: '12px',
             display: 'flex',
             flexDirection: 'column',
             backgroundColor: '#FFFFFF',
+            boxSizing: 'border-box',
             m: 0,
           },
         }}
       >
-        <DialogTitle sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', pb: 1.5, px: 3, pt: 2.5 }}>
+        <DialogTitle sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', pb: 1.5, px: 3, pt: 2.5, flexShrink: 0 }}>
           <Box>
             <Typography variant="h6" fontWeight={800} color="#023020">
               Create New Work Order
@@ -2645,7 +2648,7 @@ export default function VSWorkOrdersTab() {
                       </Paper>
         </DialogContent>
 
-        <DialogActions sx={{ p: 1.5, px: 3, borderTop: '1px solid #EEF2F0', justifyContent: 'flex-end' }}>
+        <DialogActions sx={{ p: 1.5, px: 3, borderTop: '1px solid #EEF2F0', justifyContent: 'flex-end', flexShrink: 0 }}>
           <Box sx={{ display: 'flex', gap: 1 }}>
           <Button onClick={() => setIsNewDialogOpen(false)} sx={{ textTransform: 'none', color: '#64748B' }}>
             Cancel
@@ -2691,8 +2694,10 @@ export default function VSWorkOrdersTab() {
               bgcolor: 'rgba(15,23,42,0.45)',
             },
             '& .MuiDialog-container': {
-              pl: { xs: 0, md: 'calc(var(--current-sidebar-width, 244px) + 16px)' },
-              pr: { xs: 0, md: '16px' },
+              pt: '16px',
+              pb: '16px',
+              pl: { xs: '16px', md: 'calc(var(--current-sidebar-width, 244px) + 16px)' },
+              pr: '16px',
               justifyContent: 'center',
               alignItems: 'center',
             },
@@ -2700,20 +2705,21 @@ export default function VSWorkOrdersTab() {
           PaperProps={{
             sx: {
               width: '100%',
-              maxWidth: 1120,
-              height: { xs: 'auto', md: '88vh' },
-              maxHeight: '90vh',
+              maxWidth: 'none',
+              height: '100%',
+              maxHeight: 'none',
               borderRadius: '12px',
               display: 'flex',
               flexDirection: 'column',
               backgroundColor: '#FFFFFF',
               overflow: 'hidden',
               overscrollBehavior: 'contain',
+              boxSizing: 'border-box',
               m: 0,
             },
           }}
         >
-          <DialogTitle sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', pb: 1.5, px: 3, pt: 2.5 }}>
+          <DialogTitle sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', pb: 1.5, px: 3, pt: 2.5, flexShrink: 0 }}>
             <Box>
               <Typography variant="h6" fontWeight={800} color="#023020">
                 Work Order: {selectedComplaint.complaint_no}
@@ -4219,6 +4225,7 @@ export default function VSWorkOrdersTab() {
                         alignItems: 'center',
                         flexWrap: 'wrap',
                         gap: 1.5,
+                        flexShrink: 0,
                       }}
                     >
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
