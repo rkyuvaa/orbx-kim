@@ -149,6 +149,9 @@ def _filtered_query(
     stage_key: str | None = None,
     module: str | None = None,
     date_field: str = "created_at",
+    assigned_to_ids: str | None = None,
+    lead_sources: str | None = None,
+    stage_keys: str | None = None,
 ):
     query = db.query(Application)
 
@@ -227,6 +230,31 @@ def _filtered_query(
                     )
                 )
             query = query.filter(or_(*term_filters))
+    if assigned_to_ids:
+        raw_parts = [p.strip().lower() for p in assigned_to_ids.split(",") if p.strip()]
+        include_unassigned = "unassigned" in raw_parts
+        user_ids: list[int] = []
+        for p in raw_parts:
+            if p.isdigit():
+                user_ids.append(int(p))
+        assignee_conds = []
+        if user_ids:
+            assignee_conds.append(Application.assigned_to.in_(user_ids))
+        if include_unassigned:
+            assignee_conds.append(Application.assigned_to.is_(None))
+        if assignee_conds:
+            query = query.filter(or_(*assignee_conds))
+    if lead_sources:
+        src_vals = [s.strip().lower() for s in lead_sources.split(",") if s.strip()]
+        if src_vals:
+            query = query.filter(func.lower(Application.lead_source).in_(src_vals))
+    if stage_keys:
+        sk_vals = [s.strip().lower() for s in stage_keys.split(",") if s.strip()]
+        if sk_vals:
+            sk_conds = [func.lower(Application.stage_key).in_(sk_vals)]
+            if "new" in sk_vals:
+                sk_conds.append(Application.stage_key.is_(None))
+            query = query.filter(or_(*sk_conds))
     if stage_key:
         sk_lower = stage_key.lower().strip()
         if sk_lower in LEAD_STAGE_KEYS:
@@ -261,10 +289,14 @@ def _stage_counts(
     date_to: datetime | None,
     module: str | None,
     date_field: str = "created_at",
+    assigned_to_ids: str | None = None,
+    lead_sources: str | None = None,
+    stage_keys: str | None = None,
 ) -> dict[str, int]:
     base_query = _filtered_query(
         db, user, scope, tab, q, status_filter=None, finance_company_id=finance_company_id,
-        date_from=date_from, date_to=date_to, stage_key=None, module=module, date_field=date_field
+        date_from=date_from, date_to=date_to, stage_key=None, module=module, date_field=date_field,
+        assigned_to_ids=assigned_to_ids, lead_sources=lead_sources, stage_keys=stage_keys,
     )
 
     stage_key_counts = base_query.with_entities(Application.stage_key, func.count(Application.id)).group_by(Application.stage_key).all()
@@ -294,12 +326,16 @@ def list_applications(
     date_to: datetime | None = None,
     date_field: str = Query("created_at", pattern="^(created_at|updated_at)$"),
     stage_key: str | None = None,
+    assigned_to_ids: str | None = None,
+    lead_sources: str | None = None,
+    stage_keys: str | None = None,
     module: str | None = None,
     db: Session = Depends(get_db),
     user: User = Depends(require_permission("view", "leads")),
 ):
     query = _filtered_query(
-        db, user, scope, tab, q, status, finance_company_id, date_from, date_to, stage_key, module, date_field
+        db, user, scope, tab, q, status, finance_company_id, date_from, date_to, stage_key, module, date_field,
+        assigned_to_ids, lead_sources, stage_keys,
     )
     total = query.count()
     items = (
@@ -315,7 +351,8 @@ def list_applications(
         page_size=page_size,
         tab_counts=_tab_counts(db, user, scope),
         stage_counts=_stage_counts(
-            db, user, scope, tab, q, finance_company_id, date_from, date_to, module, date_field
+            db, user, scope, tab, q, finance_company_id, date_from, date_to, module, date_field,
+            assigned_to_ids, lead_sources, stage_keys,
         ),
     )
 
@@ -331,13 +368,17 @@ def list_matching_application_ids(
     date_to: datetime | None = None,
     date_field: str = Query("created_at", pattern="^(created_at|updated_at)$"),
     stage_key: str | None = None,
+    assigned_to_ids: str | None = None,
+    lead_sources: str | None = None,
+    stage_keys: str | None = None,
     module: str | None = None,
     db: Session = Depends(get_db),
     user: User = Depends(require_permission("view", "leads")),
 ):
     """Return all matching application IDs across all pages for Select All."""
     query = _filtered_query(
-        db, user, scope, tab, q, status, finance_company_id, date_from, date_to, stage_key, module, date_field
+        db, user, scope, tab, q, status, finance_company_id, date_from, date_to, stage_key, module, date_field,
+        assigned_to_ids, lead_sources, stage_keys,
     )
     rows = query.with_entities(Application.id).order_by(Application.created_at.desc()).all()
     ids = [r[0] for r in rows]

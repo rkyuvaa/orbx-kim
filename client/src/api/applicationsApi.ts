@@ -24,6 +24,9 @@ export interface ApplicationFilters {
   date_to?: string;
   date_field?: 'created_at' | 'updated_at';
   stage_key?: string;
+  assigned_to_ids?: string;
+  lead_sources?: string;
+  stage_keys?: string;
   module?: string;
 }
 

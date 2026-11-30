@@ -428,3 +428,80 @@ def test_date_range_filter_created_and_updated(seeded_client, db):
     assert old_created_recent_update.id in updated_ids
     assert recent_created_old_update.id not in updated_ids
 
+
+def test_custom_multi_select_filters(seeded_client, db):
+    """Custom Filter supports multiple assigned_to_ids (including unassigned), lead_sources, and stage_keys."""
+    sales = db.query(User).filter_by(email="sales@kim.com").first()
+    admin = db.query(User).filter_by(email="admin@kim.com").first()
+    now = datetime.now(UTC)
+
+    l1 = Application(
+        app_no="APP-601",
+        customer_name="Match One",
+        customer_phone="9666666601",
+        vehicle="Konwert EV Auto",
+        amount=0,
+        status=ApplicationStatus.LEAD,
+        stage_key="new",
+        lead_source="social_media",
+        assigned_to=sales.id,
+        created_at=now,
+        updated_at=now,
+    )
+    l2 = Application(
+        app_no="APP-602",
+        customer_name="Match Two",
+        customer_phone="9666666602",
+        vehicle="Konwert EV Auto",
+        amount=0,
+        status=ApplicationStatus.LEAD,
+        stage_key="contacted",
+        lead_source="walk_in",
+        assigned_to=None,
+        created_at=now,
+        updated_at=now,
+    )
+    l3 = Application(
+        app_no="APP-603",
+        customer_name="Excluded Lead",
+        customer_phone="9666666603",
+        vehicle="Konwert EV Auto",
+        amount=0,
+        status=ApplicationStatus.LEAD,
+        stage_key="interested",
+        lead_source="referral",
+        assigned_to=admin.id,
+        created_at=now,
+        updated_at=now,
+    )
+    db.add_all([l1, l2, l3])
+    db.commit()
+
+    headers = auth_headers(login(seeded_client, "sales@kim.com"))
+
+    resp = seeded_client.get(
+        "/api/v1/applications",
+        params={
+            "module": "LEAD",
+            "assigned_to_ids": f"{sales.id},unassigned",
+            "lead_sources": "social_media,walk_in",
+            "stage_keys": "new,contacted",
+        },
+        headers=headers,
+    )
+    assert resp.status_code == 200
+    assert {item["id"] for item in resp.json()["items"]} == {l1.id, l2.id}
+
+    ids_resp = seeded_client.get(
+        "/api/v1/applications/matching-ids",
+        params={
+            "module": "LEAD",
+            "assigned_to_ids": f"{sales.id},unassigned",
+            "lead_sources": "social_media,walk_in",
+            "stage_keys": "new,contacted",
+        },
+        headers=headers,
+    )
+    assert ids_resp.status_code == 200
+    assert set(ids_resp.json()["ids"]) == {l1.id, l2.id}
+

@@ -135,17 +135,35 @@ export default function LeadsPage() {
   const [draftDateField, setDraftDateField] = useState<'created_at' | 'updated_at'>('created_at');
   const [draftDateFrom, setDraftDateFrom] = useState<string>('');
   const [draftDateTo, setDraftDateTo] = useState<string>('');
+  const [selectedAssignees, setSelectedAssignees] = useState<string[]>([]);
+  const [selectedSources, setSelectedSources] = useState<string[]>([]);
+  const [selectedStagesFilter, setSelectedStagesFilter] = useState<string[]>([]);
+  const [draftAssignees, setDraftAssignees] = useState<string[]>([]);
+  const [draftSources, setDraftSources] = useState<string[]>([]);
+  const [draftStagesFilter, setDraftStagesFilter] = useState<string[]>([]);
 
   const hasDateFilter = Boolean(dateFrom || dateTo);
+  const hasCustomFilter =
+    hasDateFilter ||
+    selectedAssignees.length > 0 ||
+    selectedSources.length > 0 ||
+    selectedStagesFilter.length > 0;
   const dateFromIso = dateFrom ? new Date(`${dateFrom}T00:00:00`).toISOString() : undefined;
   const dateToIso = dateTo ? new Date(`${dateTo}T23:59:59.999`).toISOString() : undefined;
+
+  const customFilterParams = {
+    ...(hasDateFilter ? { date_field: dateField, date_from: dateFromIso, date_to: dateToIso } : {}),
+    ...(selectedAssignees.length > 0 ? { assigned_to_ids: selectedAssignees.join(',') } : {}),
+    ...(selectedSources.length > 0 ? { lead_sources: selectedSources.join(',') } : {}),
+    ...(selectedStagesFilter.length > 0 ? { stage_keys: selectedStagesFilter.join(',') } : {}),
+  };
 
   const queryParams = {
     page: page + 1,
     page_size: rowsPerPage,
     q: searchQ || undefined,
     module: currentModule,
-    ...(hasDateFilter ? { date_field: dateField, date_from: dateFromIso, date_to: dateToIso } : {}),
+    ...customFilterParams,
   };
 
   const { data, isFetching, isError, refetch } = useApplicationsQuery(queryParams);
@@ -420,7 +438,7 @@ export default function LeadsPage() {
         q: searchQ || undefined,
         module: currentModule,
         stage_key: selectedStageKey,
-        ...(hasDateFilter ? { date_field: dateField, date_from: dateFromIso, date_to: dateToIso } : {}),
+        ...customFilterParams,
       }).unwrap();
       setSelectedIds(new Set(res.ids));
     } catch {
@@ -613,12 +631,15 @@ export default function LeadsPage() {
           )}
           <Button
             size="small"
-            variant={hasDateFilter ? 'contained' : 'outlined'}
+            variant={hasCustomFilter ? 'contained' : 'outlined'}
             startIcon={<Calendar size={14} />}
             onClick={(e) => {
               setDraftDateField(dateField);
               setDraftDateFrom(dateFrom);
               setDraftDateTo(dateTo);
+              setDraftAssignees(selectedAssignees);
+              setDraftSources(selectedSources);
+              setDraftStagesFilter(selectedStagesFilter);
               setRangeAnchorEl(e.currentTarget);
             }}
             sx={{
@@ -632,7 +653,7 @@ export default function LeadsPage() {
               borderRadius: '8px',
             }}
           >
-            Range filter
+            Custom Filter
           </Button>
           {hasDateFilter && (
             <Chip
@@ -649,16 +670,58 @@ export default function LeadsPage() {
               sx={{ fontSize: 11, fontWeight: 600, borderRadius: '6px' }}
             />
           )}
+          {selectedAssignees.length > 0 && (
+            <Chip
+              label={`Responsible: ${selectedAssignees.length} selected`}
+              size="small"
+              onDelete={() => {
+                setSelectedAssignees([]);
+                setPage(0);
+                setSelectedIds(new Set());
+              }}
+              color="primary"
+              variant="outlined"
+              sx={{ fontSize: 11, fontWeight: 600, borderRadius: '6px' }}
+            />
+          )}
+          {selectedSources.length > 0 && (
+            <Chip
+              label={`Source: ${selectedSources.length} selected`}
+              size="small"
+              onDelete={() => {
+                setSelectedSources([]);
+                setPage(0);
+                setSelectedIds(new Set());
+              }}
+              color="primary"
+              variant="outlined"
+              sx={{ fontSize: 11, fontWeight: 600, borderRadius: '6px' }}
+            />
+          )}
+          {selectedStagesFilter.length > 0 && (
+            <Chip
+              label={`Stage: ${selectedStagesFilter.length} selected`}
+              size="small"
+              onDelete={() => {
+                setSelectedStagesFilter([]);
+                setPage(0);
+                setSelectedIds(new Set());
+              }}
+              color="primary"
+              variant="outlined"
+              sx={{ fontSize: 11, fontWeight: 600, borderRadius: '6px' }}
+            />
+          )}
           <Popover
             open={Boolean(rangeAnchorEl)}
             anchorEl={rangeAnchorEl}
             onClose={() => setRangeAnchorEl(null)}
             anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
             transformOrigin={{ vertical: 'top', horizontal: 'left' }}
-            PaperProps={{ sx: { p: 2, width: 290, borderRadius: '12px', mt: 0.5 } }}
+            PaperProps={{ sx: { p: 2, width: 340, borderRadius: '12px', mt: 0.5 } }}
           >
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-              <div style={{ fontSize: 13, fontWeight: 700, color: '#023020' }}>Range filter</div>
+              <div style={{ fontSize: 13, fontWeight: 700, color: '#023020' }}>Custom Filter</div>
               <TextField
                 select
                 fullWidth
@@ -670,24 +733,104 @@ export default function LeadsPage() {
                 <MenuItem value="created_at">Created on</MenuItem>
                 <MenuItem value="updated_at">Last updated on</MenuItem>
               </TextField>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                <TextField
+                  fullWidth
+                  size="small"
+                  type="date"
+                  label="From Date"
+                  value={draftDateFrom}
+                  onChange={(e) => setDraftDateFrom(e.target.value)}
+                  slotProps={{ inputLabel: { shrink: true } }}
+                />
+                <TextField
+                  fullWidth
+                  size="small"
+                  type="date"
+                  label="To Date"
+                  value={draftDateTo}
+                  onChange={(e) => setDraftDateTo(e.target.value)}
+                  slotProps={{ inputLabel: { shrink: true } }}
+                />
+              </div>
               <TextField
+                select
                 fullWidth
                 size="small"
-                type="date"
-                label="From Date"
-                value={draftDateFrom}
-                onChange={(e) => setDraftDateFrom(e.target.value)}
-                slotProps={{ inputLabel: { shrink: true } }}
-              />
+                label="Responsible"
+                value={draftAssignees}
+                SelectProps={{
+                  multiple: true,
+                  onChange: (e) => setDraftAssignees(typeof e.target.value === 'string' ? e.target.value.split(',') : (e.target.value as string[])),
+                  renderValue: (selected) => {
+                    const vals = selected as string[];
+                    if (vals.length === 0) return 'All';
+                    return vals
+                      .map((v) => (v === 'unassigned' ? 'Unassigned' : users.find((u) => String(u.id) === v)?.full_name || v))
+                      .join(', ');
+                  },
+                }}
+              >
+                <MenuItem value="unassigned">
+                  <Checkbox size="small" checked={draftAssignees.includes('unassigned')} />
+                  Unassigned
+                </MenuItem>
+                {users.map((u) => {
+                  const idStr = String(u.id);
+                  return (
+                    <MenuItem key={u.id} value={idStr}>
+                      <Checkbox size="small" checked={draftAssignees.includes(idStr)} />
+                      {u.full_name}
+                    </MenuItem>
+                  );
+                })}
+              </TextField>
               <TextField
+                select
                 fullWidth
                 size="small"
-                type="date"
-                label="To Date"
-                value={draftDateTo}
-                onChange={(e) => setDraftDateTo(e.target.value)}
-                slotProps={{ inputLabel: { shrink: true } }}
-              />
+                label="Source"
+                value={draftSources}
+                SelectProps={{
+                  multiple: true,
+                  onChange: (e) => setDraftSources(typeof e.target.value === 'string' ? e.target.value.split(',') : (e.target.value as string[])),
+                  renderValue: (selected) => {
+                    const vals = selected as string[];
+                    if (vals.length === 0) return 'All';
+                    return vals.map((v) => resolveDropdownLabel(v, leadSources) || v).join(', ');
+                  },
+                }}
+              >
+                {leadSources.map((src) => (
+                  <MenuItem key={src.id} value={src.value}>
+                    <Checkbox size="small" checked={draftSources.includes(src.value)} />
+                    {src.label}
+                  </MenuItem>
+                ))}
+              </TextField>
+              <TextField
+                select
+                fullWidth
+                size="small"
+                label="Stage"
+                value={draftStagesFilter}
+                SelectProps={{
+                  multiple: true,
+                  onChange: (e) => setDraftStagesFilter(typeof e.target.value === 'string' ? e.target.value.split(',') : (e.target.value as string[])),
+                  renderValue: (selected) => {
+                    const vals = selected as string[];
+                    if (vals.length === 0) return 'All';
+                    return vals.map((v) => pipelineStages.find((s) => s.key === v)?.label || v).join(', ');
+                  },
+                }}
+              >
+                {pipelineStages.map((stg) => (
+                  <MenuItem key={stg.key} value={stg.key}>
+                    <Checkbox size="small" checked={draftStagesFilter.includes(stg.key)} />
+                    {stg.label}
+                  </MenuItem>
+                ))}
+              </TextField>
               <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, marginTop: 4 }}>
                 <Button
                   size="small"
@@ -695,9 +838,15 @@ export default function LeadsPage() {
                     setDraftDateField('created_at');
                     setDraftDateFrom('');
                     setDraftDateTo('');
+                    setDraftAssignees([]);
+                    setDraftSources([]);
+                    setDraftStagesFilter([]);
                     setDateField('created_at');
                     setDateFrom('');
                     setDateTo('');
+                    setSelectedAssignees([]);
+                    setSelectedSources([]);
+                    setSelectedStagesFilter([]);
                     setPage(0);
                     setSelectedIds(new Set());
                     setRangeAnchorEl(null);
@@ -713,6 +862,9 @@ export default function LeadsPage() {
                     setDateField(draftDateField);
                     setDateFrom(draftDateFrom);
                     setDateTo(draftDateTo);
+                    setSelectedAssignees(draftAssignees);
+                    setSelectedSources(draftSources);
+                    setSelectedStagesFilter(draftStagesFilter);
                     setPage(0);
                     setSelectedIds(new Set());
                     setRangeAnchorEl(null);
