@@ -39,12 +39,13 @@ import {
   Search,
   X,
 } from 'lucide-react';
-import UniversalImportModal from '@/components/ui/UniversalImportModal';
+import UniversalImportModal, { type ERPFieldOption } from '@/components/ui/UniversalImportModal';
 import { useTableSort } from '@/hooks/useTableSort';
 import ErpSortHeaderCell from '@/components/ui/ErpSortHeaderCell';
 
 import {
   useApplicationsQuery,
+  useCreateApplicationMutation,
   useDeleteApplicationMutation,
   useUpdateApplicationMutation,
   useBulkAssignLeadsMutation,
@@ -52,7 +53,13 @@ import {
   useBulkDeleteLeadsMutation,
 } from '@/api/applicationsApi';
 import { useDashboardQuery } from '@/api/dashboardApi';
-import { useStagesByModuleQuery, useUsersQuery } from '@/api/mastersApi';
+import {
+  useDropdownOptionsQuery,
+  useFinanceCompaniesQuery,
+  useStagesByModuleQuery,
+  useUsersQuery,
+  useVehicleModelsQuery,
+} from '@/api/mastersApi';
 import StatusBadge from '@/components/ui/StatusBadge';
 import EmptyState from '@/components/ui/EmptyState';
 import NewApplicationDialog from '@/components/ui/NewApplicationDialog';
@@ -126,11 +133,18 @@ export default function LeadsPage() {
   const { data: dashboard } = useDashboardQuery();
   const { data: moduleStages = [] } = useStagesByModuleQuery(currentModule);
   const { data: users = [] } = useUsersQuery();
+  const { data: vehicleModels = [] } = useVehicleModelsQuery();
+  const { data: financeCompanies = [] } = useFinanceCompaniesQuery();
+  const { data: fuelTypes = [] } = useDropdownOptionsQuery('fuel_type');
+  const { data: customerStatuses = [] } = useDropdownOptionsQuery('customer_status');
+  const { data: leadSources = [] } = useDropdownOptionsQuery('lead_source');
+  const { data: lostReasons = [] } = useDropdownOptionsQuery('lost_reason');
   const [createOpen, setCreateOpen] = useState(false);
   const [createOppOpen, setCreateOppOpen] = useState(false);
   const [importDialogOpen, setImportDialogOpen] = useState(false);
   const [menuFor, setMenuFor] = useState<ApplicationItem | null>(null);
   const [menuAnchor, setMenuAnchor] = useState<null | HTMLElement>(null);
+  const [createApplication] = useCreateApplicationMutation();
   const [deleteApplication] = useDeleteApplicationMutation();
   const [updateApplication] = useUpdateApplicationMutation();
   const [bulkAssignLeads, { isLoading: assigningLeads }] = useBulkAssignLeadsMutation();
@@ -1138,18 +1152,131 @@ export default function LeadsPage() {
         onClose={() => setImportDialogOpen(false)}
         title={isOpportunityRoute ? 'Import Opportunities' : 'Import Leads'}
         entityName={isOpportunityRoute ? 'Opportunities' : 'Leads'}
-        erpFields={[
-          { key: 'customer_name', label: 'Customer Name', required: true },
-          { key: 'phone', label: 'Mobile Number', required: true },
-          { key: 'vehicle_model', label: 'Vehicle Model' },
-          { key: 'loan_amount', label: 'Loan Amount' },
-          { key: 'city', label: 'City' },
-          { key: 'status', label: 'Status' },
-        ]}
-        onImport={(mappedRows) => {
-          showToast(`Imported ${mappedRows.length} ${isOpportunityRoute ? 'opportunities' : 'leads'} successfully`, 'success');
+        erpFields={(() => {
+          const baseFields: ERPFieldOption[] = [
+            { key: 'customer_name', label: 'Customer Name', required: true },
+            { key: 'customer_phone', label: 'Phone Number', required: true },
+            { key: 'vehicle_number', label: 'Vehicle Number' },
+            { key: 'vehicle', label: 'Customer Vehicle Model' },
+            { key: 'vehicle_year', label: 'Vehicle Year' },
+            { key: 'fuel_type', label: 'Fuel Type' },
+            { key: 'customer_status', label: 'Customer Status' },
+            { key: 'lead_source', label: 'Source' },
+            { key: 'coupon_code', label: 'Coupon Code' },
+            { key: 'assigned_to', label: 'Responsible' },
+            { key: 'lost_reason', label: 'Lost Reason' },
+            { key: 'stage_key', label: 'Stage' },
+          ];
+          if (isOpportunityRoute) {
+            baseFields.push(
+              { key: 'status', label: 'Status' },
+              { key: 'vehicle_price', label: 'Vehicle Price' },
+              { key: 'down_payment', label: 'Down Payment' },
+              { key: 'amount', label: 'Loan Amount' },
+              { key: 'finance_company_id', label: 'Finance Company' },
+            );
+          }
+          return baseFields;
+        })()}
+        onImport={async (mappedRows) => {
+          const resolveOption = (raw: string | undefined, options: { value: string; label: string }[]) => {
+            const trimmed = raw?.trim();
+            if (!trimmed) return null;
+            const norm = trimmed.toLowerCase();
+            const match = options.find((o) => o.value.toLowerCase() === norm || o.label.toLowerCase() === norm);
+            return match ? match.value : trimmed;
+          };
+          const parseNum = (raw: string | undefined): number | undefined => {
+            if (!raw?.trim()) return undefined;
+            const num = Number(raw.replace(/[^0-9.-]/g, ''));
+            return Number.isFinite(num) && num >= 0 ? num : undefined;
+          };
+
+          const validStatuses: ApplicationStatus[] = [
+            'LEAD', 'APPLICATION', 'VERIFICATION', 'FINANCE', 'QUERY',
+            'SANCTIONED', 'DELIVERY', 'DISBURSEMENT', 'COMPLETED', 'REJECTED',
+          ];
+
+          let successCount = 0;
+          let failedCount = 0;
+
+          for (const row of mappedRows) {
+            const customerName = row.customer_name?.trim() || '';
+            const customerPhone = row.customer_phone?.trim() || '';
+            if (!customerName && !customerPhone) continue;
+            if (customerName.length < 2 || customerPhone.length < 8) {
+              failedCount += 1;
+              continue;
+            }
+
+            const vehicleRaw = row.vehicle?.trim() || '';
+            const matchedModel = vehicleRaw
+              ? vehicleModels.find((m) => m.name.toLowerCase() === vehicleRaw.toLowerCase() || String(m.id) === vehicleRaw)
+              : undefined;
+
+            const respRaw = row.assigned_to?.trim() || '';
+            const matchedUser = respRaw
+              ? users.find(
+                  (u) =>
+                    u.full_name.toLowerCase() === respRaw.toLowerCase() ||
+                    u.email.toLowerCase() === respRaw.toLowerCase() ||
+                    String(u.id) === respRaw,
+                )
+              : undefined;
+
+            const finRaw = row.finance_company_id?.trim() || '';
+            const matchedCompany = finRaw
+              ? financeCompanies.find((c) => c.name.toLowerCase() === finRaw.toLowerCase() || String(c.id) === finRaw)
+              : undefined;
+
+            const stageRaw = row.stage_key?.trim() || '';
+            const matchedStage = stageRaw
+              ? moduleStages.find((s) => s.key.toLowerCase() === stageRaw.toLowerCase() || s.label.toLowerCase() === stageRaw.toLowerCase())
+              : undefined;
+
+            const rawStatus = row.status?.trim().toUpperCase() as ApplicationStatus | undefined;
+            const resolvedStatus: ApplicationStatus =
+              rawStatus && validStatuses.includes(rawStatus)
+                ? rawStatus
+                : isOpportunityRoute
+                ? 'APPLICATION'
+                : 'LEAD';
+
+            try {
+              await createApplication({
+                customer_name: customerName,
+                customer_phone: customerPhone,
+                vehicle: matchedModel?.name ?? vehicleRaw,
+                vehicle_model_id: matchedModel?.id ?? null,
+                vehicle_number: row.vehicle_number?.trim() || null,
+                vehicle_year: row.vehicle_year?.trim() || null,
+                fuel_type: resolveOption(row.fuel_type, fuelTypes),
+                customer_status: resolveOption(row.customer_status, customerStatuses),
+                lead_source: resolveOption(row.lead_source, leadSources),
+                coupon_code: row.coupon_code?.trim() || null,
+                assigned_to: matchedUser?.id ?? null,
+                lost_reason: resolveOption(row.lost_reason, lostReasons),
+                stage_key: matchedStage?.key ?? (stageRaw ? stageRaw.toLowerCase() : isOpportunityRoute ? 'applications' : 'new'),
+                status: resolvedStatus,
+                vehicle_price: parseNum(row.vehicle_price),
+                down_payment: parseNum(row.down_payment),
+                amount: parseNum(row.amount) ?? 0,
+                finance_company_id: matchedCompany?.id ?? null,
+              }).unwrap();
+              successCount += 1;
+            } catch {
+              failedCount += 1;
+            }
+          }
+
           refetch();
-          return mappedRows.length;
+          if (successCount === 0 && failedCount > 0) {
+            throw new Error(`Could not import records (${failedCount} invalid or failed rows)`);
+          }
+          if (failedCount > 0) {
+            showToast(`${failedCount} row(s) skipped due to validation errors`, 'error');
+          }
+          return successCount;
         }}
       />
     </div>

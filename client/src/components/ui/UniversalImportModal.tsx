@@ -117,9 +117,13 @@ export default function UniversalImportModal({
         // Known aliases helper
         let aliasMatchKey = '';
         if (['empid', 'id', 'code', 'employeeid'].includes(normHeader)) aliasMatchKey = 'emp_id';
-        else if (['fullname', 'name', 'employeename', 'candidate'].includes(normHeader)) aliasMatchKey = 'name';
-        else if (['email', 'emailid', 'mail'].includes(normHeader)) aliasMatchKey = 'email';
-        else if (['phone', 'mobile', 'cell', 'contact', 'phonenumber'].includes(normHeader)) aliasMatchKey = 'phone';
+        else if (['customername', 'fullname', 'name', 'employeename', 'candidate'].includes(normHeader)) {
+          aliasMatchKey = fields.some((f) => f.key === 'customer_name') ? 'customer_name' : 'name';
+        } else if (['email', 'emailid', 'mail'].includes(normHeader)) aliasMatchKey = 'email';
+        else if (['phone', 'mobile', 'cell', 'contact', 'phonenumber', 'mobilenumber'].includes(normHeader)) {
+          aliasMatchKey = fields.some((f) => f.key === 'customer_phone') ? 'customer_phone' : 'phone';
+        } else if (['vehiclemodel', 'customervehiclemodel', 'vehicle'].includes(normHeader)) aliasMatchKey = 'vehicle';
+        else if (['responsible', 'assignedto', 'owner'].includes(normHeader)) aliasMatchKey = 'assigned_to';
         else if (['designation', 'role', 'title', 'jobtitle'].includes(normHeader)) aliasMatchKey = 'designation';
         else if (['department', 'dept', 'departmentname'].includes(normHeader)) aliasMatchKey = 'department';
         else if (['branch', 'branchname', 'office', 'location'].includes(normHeader)) aliasMatchKey = 'branch';
