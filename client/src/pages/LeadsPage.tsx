@@ -526,10 +526,9 @@ export default function LeadsPage() {
 
       {/* 2. Action row below stage pills */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, flexWrap: 'wrap', gap: 10, width: '100%' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flex: 1, minWidth: isSmallMobile ? '100%' : 260, maxWidth: isSmallMobile ? '100%' : 440, width: isSmallMobile ? '100%' : undefined }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flex: 1, flexWrap: 'wrap', minWidth: isSmallMobile ? '100%' : 260, width: isSmallMobile ? '100%' : undefined }}>
           <TextField
             size="small"
-            fullWidth
             placeholder={isOpportunityRoute ? "Search Opportunities (use , for multiple)..." : "Search Leads (use , for multiple)..."}
             value={searchInput}
             onChange={(e) => {
@@ -568,6 +567,9 @@ export default function LeadsPage() {
             sx={{
               bgcolor: '#ffffff',
               borderRadius: '8px',
+              flex: isSmallMobile ? '1 1 100%' : '1 1 240px',
+              maxWidth: isSmallMobile ? '100%' : 360,
+              minWidth: isSmallMobile ? '100%' : 200,
               '& .MuiOutlinedInput-root': {
                 borderRadius: '8px',
                 fontSize: '13px',
@@ -623,7 +625,9 @@ export default function LeadsPage() {
               textTransform: 'none',
               fontWeight: 600,
               fontSize: 12,
-              height: 36,
+              height: 38,
+              px: 1.75,
+              flexShrink: 0,
               whiteSpace: 'nowrap',
               borderRadius: '8px',
             }}
