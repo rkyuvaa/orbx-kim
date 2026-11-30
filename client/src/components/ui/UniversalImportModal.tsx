@@ -31,7 +31,7 @@ import {
   FormLabel,
   Grid,
 } from '@mui/material';
-import { FileSpreadsheet, X, Upload, CheckCircle2, FileText, ArrowRight, AlertTriangle, RefreshCw, Check } from 'lucide-react';
+import { FileSpreadsheet, X, Upload, CheckCircle2, FileText, ArrowRight, AlertTriangle, RefreshCw, Check, Download } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import { useToast } from '@/components/ui/ToastHost';
 
@@ -277,6 +277,21 @@ export default function UniversalImportModal({
     }
   };
 
+  const handleDownloadTemplate = () => {
+    if (safeErpFields.length === 0) return;
+    const headers = safeErpFields.map((f) => f.label);
+    const worksheet = XLSX.utils.aoa_to_sheet([headers]);
+    worksheet['!cols'] = headers.map((h) => ({ wch: Math.max(h.length + 4, 16) }));
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, 'Template');
+    const slug = (entityName || 'records')
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '_')
+      .replace(/^_+|_+$/g, '') || 'records';
+    XLSX.writeFile(workbook, `${slug}_import_template.xlsx`);
+  };
+
   const steps = ['Upload File', 'Map Fields', 'Preview & Validate', 'Confirm Import'];
 
   return (
@@ -367,12 +382,26 @@ export default function UniversalImportModal({
             <Typography variant="body2" sx={{ color: '#64748b', mb: 3 }}>
               Supported formats: .csv, .xlsx, .xls (Max 10MB)
             </Typography>
-            <Button
-              variant="outlined"
-              sx={{ textTransform: 'none', borderColor: '#16C47F', color: '#16C47F', fontWeight: 600, px: 4, py: 1, '&:hover': { bgcolor: '#f0fdf4' } }}
-            >
-              Browse File
-            </Button>
+            <Stack direction="row" spacing={1.5} justifyContent="center" flexWrap="wrap" useFlexGap>
+              <Button
+                variant="outlined"
+                sx={{ textTransform: 'none', borderColor: '#16C47F', color: '#16C47F', fontWeight: 600, px: 4, py: 1, '&:hover': { bgcolor: '#f0fdf4' } }}
+              >
+                Browse File
+              </Button>
+              <Button
+                variant="outlined"
+                startIcon={<Download size={16} />}
+                disabled={safeErpFields.length === 0}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleDownloadTemplate();
+                }}
+                sx={{ textTransform: 'none', borderColor: '#cbd5e1', color: '#334155', fontWeight: 600, px: 3, py: 1, '&:hover': { borderColor: '#16C47F', color: '#16C47F', bgcolor: '#f0fdf4' } }}
+              >
+                Download Template
+              </Button>
+            </Stack>
           </Box>
         )}
 
