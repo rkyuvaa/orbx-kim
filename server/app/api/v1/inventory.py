@@ -53,6 +53,7 @@ from app.schemas.inventory import (
     InvGoodsReceiptUpdate,
     InvIssuedToJob,
     InvIssueCreate,
+    InvIssueMarkDoneRequest,
     InvIssueOut,
     InvIssueUpdate,
     InvItemCreate,
@@ -1281,6 +1282,38 @@ def cancel_issue(
 ):
     obj = _get_doc(db, InvIssue, issue_id, "Issue not found")
     _cancel(obj)
+    db.commit()
+    db.refresh(obj)
+    return obj
+
+
+@router.post("/issues/{issue_id}/mark-done", response_model=InvIssueOut)
+def mark_done_issue(
+    issue_id: int,
+    payload: InvIssueMarkDoneRequest,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_permission("approve", "inv_transactions")),
+):
+    obj = _get_doc(db, InvIssue, issue_id, "Issue not found")
+    if obj.status == InvDocStatus.CANCELLED:
+        raise HTTPException(status_code=400, detail="Cancelled document cannot be marked done")
+    if obj.status == InvDocStatus.APPROVED:
+        raise HTTPException(status_code=400, detail="Document already approved")
+    if not any(not ln.is_done for ln in obj.lines):
+        raise HTTPException(status_code=400, detail="No pending lines to mark done")
+    try:
+        inventory_service.post_issue_lines(
+            db,
+            obj,
+            user.id,
+            line_ids=payload.line_ids,
+            store_id=payload.store_id,
+            location_id=payload.location_id,
+            bin_id=payload.bin_id,
+        )
+    except ValueError as exc:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=str(exc))
     db.commit()
     db.refresh(obj)
     return obj

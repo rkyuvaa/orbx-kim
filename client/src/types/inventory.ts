@@ -223,9 +223,12 @@ export interface InvIssueLine {
   batch_no: string;
   serial_no: string;
   unit_cost: number;
-  store_id: number;
-  location_id: number;
-  bin_id: number;
+  store_id: number | null;
+  location_id: number | null;
+  bin_id: number | null;
+  is_done: boolean;
+  done_at: string | null;
+  done_by_id: number | null;
 }
 export interface InvIssue {
   id: number;

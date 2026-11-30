@@ -83,6 +83,7 @@ import { useToast } from '@/components/ui/ToastHost';
 import { useDropdownOptionsQuery, useUsersQuery } from '@/api/mastersApi';
 import { AppDropdown } from '@/components/ui/AppDropdown';
 import WorkOrderForm from './WorkOrderForm';
+import ComponentsPanel from './ComponentsPanel';
 import { LocationDisplay, formatNoteLocation, useResolvedAddress } from '@/utils/geolocation';
 import { formatDate, formatDateTime } from '@/utils/format';
 
@@ -2442,7 +2443,7 @@ export default function VSWorkOrdersTab() {
               categoryDisabled={isComplaintCategoriesLoading || isComplaintCategoriesError || !complaintCategories.length}
               description={newDescription}
               onDescriptionChange={setNewDescription}
-              tabs={[{ label: 'Service Workflow' }, { label: 'Issue Matrix', disabled: true }, { label: 'Technician Advice', disabled: true }]}
+              tabs={[{ label: 'Service Workflow' }, { label: 'Issue Matrix', disabled: true }, { label: 'Technician Advice', disabled: true }, { label: 'Components', disabled: true }]}
               tabValue={0}
               onTabChange={() => {}}
               componentSection={selectedKit && (<Paper sx={{ p: 0, borderRadius: '8px', borderBottom: '1px solid #EEF2F0', pb: 2 }}>
@@ -2771,7 +2772,7 @@ export default function VSWorkOrdersTab() {
               onDescriptionChange={setManageDescription}
               descriptionDisabled={!selectedComplaint.assigned_to_id}
               saveDetails={<Button size="small" variant="contained" onClick={handleSaveIntakeDetails} disabled={manageDetailsSaving || !selectedComplaint.assigned_to_id} sx={{ textTransform: 'none', fontWeight: 700 }}>{manageDetailsSaving ? 'Saving...' : 'Save Details'}</Button>}
-              tabs={[{ label: 'Service Workflow' }, { label: 'Issue Matrix' }, { label: 'Technician Advice' }]}
+              tabs={[{ label: 'Service Workflow' }, { label: 'Issue Matrix' }, { label: 'Technician Advice' }, { label: 'Components' }]}
               tabValue={selectedWorkOrderTab}
               onTabChange={setSelectedWorkOrderTab}
               fieldsetDisabled={!selectedComplaint.assigned_to_id}
@@ -3732,6 +3733,7 @@ export default function VSWorkOrdersTab() {
                     </Box>
                   )}
                 </Box>}
+              componentsPanel={<ComponentsPanel complaintId={selectedComplaint.id} />}
             />
               </Box>
 

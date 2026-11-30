@@ -341,6 +341,10 @@ export const inventoryApi = baseApi.injectEndpoints({
       query: (id) => ({ url: `/inventory/issues/${id}/cancel`, method: 'POST' }),
       invalidatesTags: invTag('InvTransactions') as any,
     }),
+    markDoneIssue: build.mutation<InvIssue, { id: number; body: { line_ids?: number[]; store_id: number; location_id: number; bin_id: number } }>({
+      query: ({ id, body }) => ({ url: `/inventory/issues/${id}/mark-done`, method: 'POST', body }),
+      invalidatesTags: [...invTag('InvTransactions'), ...invTag('InvStock')] as any,
+    }),
 
     // ---- Returns ----
     listReturns: build.query<InvReturn[], { status?: DocStatus } | void>({
@@ -516,6 +520,7 @@ export const {
   useSubmitIssueMutation,
   useApproveIssueMutation,
   useCancelIssueMutation,
+  useMarkDoneIssueMutation,
   useListReturnsQuery,
   useCreateReturnMutation,
   useUpdateReturnMutation,

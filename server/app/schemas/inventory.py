@@ -471,9 +471,10 @@ class InvIssueLineCreate(BaseModel):
     qty: float
     batch_no: str = ""
     serial_no: str = ""
-    store_id: int
-    location_id: int
-    bin_id: int
+    unit_cost: float = 0.0
+    store_id: Optional[int] = None
+    location_id: Optional[int] = None
+    bin_id: Optional[int] = None
 
 
 class InvIssueLineOut(ORMModel):
@@ -483,6 +484,16 @@ class InvIssueLineOut(ORMModel):
     batch_no: str
     serial_no: str
     unit_cost: float
+    store_id: Optional[int] = None
+    location_id: Optional[int] = None
+    bin_id: Optional[int] = None
+    is_done: bool = False
+    done_at: Optional[datetime] = None
+    done_by_id: Optional[int] = None
+
+
+class InvIssueMarkDoneRequest(BaseModel):
+    line_ids: Optional[List[int]] = None
     store_id: int
     location_id: int
     bin_id: int

@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import {
   Box,
   Button,
+  Checkbox,
   Dialog,
   DialogActions,
   DialogContent,
@@ -45,6 +46,7 @@ import {
   useListGoodsReceiptsQuery,
   useListIssuesQuery,
   useListItemsQuery,
+  useMarkDoneIssueMutation,
   useListLocationsQuery,
   useListPurchaseOrdersQuery,
   useListPurchaseRequestsQuery,
@@ -60,7 +62,7 @@ import {
   useSubmitReturnMutation,
   useSubmitTransferMutation,
 } from '@/api/inventoryApi';
-import type { InvDocStatus } from '@/types/inventory';
+import type { InvDocStatus, InvIssue } from '@/types/inventory';
 
 const money = (v: number) => `₹${v.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
 
@@ -102,7 +104,9 @@ export default function InventoryTransactionsPage() {
         {TABS.map((t) => <Tab key={t.key} value={t.key} label={t.label} />)}
       </Tabs>
 
-      {current.isLoading ? <PageLoader /> : current.isError ? <ErrorState onRetry={current.refetch} /> : (
+      {current.isLoading ? <PageLoader /> : current.isError ? <ErrorState onRetry={current.refetch} /> : tab === 'issue' ? (
+        <PartsIssuesPanel data={current.data as any[]} />
+      ) : (
         <DocList tab={tab} data={current.data as any[]} />
       )}
 
@@ -335,5 +339,135 @@ function CreateDocDialog({ tab, onClose }: { tab: TabKey; onClose: () => void })
         <Button variant="contained" disabled={createMut[1].isLoading} onClick={save}>Create</Button>
       </DialogActions>
     </Dialog>
+  );
+}
+
+function PartsIssuesPanel({ data }: { data: InvIssue[] }) {
+  const { showToast } = useToast();
+  const { data: items = [] } = useListItemsQuery({ is_active: true });
+  const { data: stores = [] } = useListStoresQuery();
+  const { data: locations = [] } = useListLocationsQuery();
+  const { data: bins = [] } = useListBinsQuery();
+  const [markDone] = useMarkDoneIssueMutation();
+
+  const itemMap = useMemo(() => Object.fromEntries(items.map((i) => [i.id, i])), [items]);
+  const [storeId, setStoreId] = useState('');
+  const [locId, setLocId] = useState('');
+  const [binId, setBinId] = useState('');
+  const [selected, setSelected] = useState<Record<number, number[]>>({});
+  const [busy, setBusy] = useState<number | null>(null);
+
+  if (data.length === 0) {
+    return <EmptyState title="No parts issues yet" hint="Component indents from work orders appear here." />;
+  }
+
+  const toggle = (issueId: number, lineId: number) =>
+    setSelected((prev) => {
+      const cur = prev[issueId] || [];
+      return {
+        ...prev,
+        [issueId]: cur.includes(lineId) ? cur.filter((x) => x !== lineId) : [...cur, lineId],
+      };
+    });
+
+  const mark = async (issue: InvIssue, lineIds?: number[]) => {
+    if (!storeId || !locId || !binId) {
+      showToast('Select store, location and bin first.', 'error');
+      return;
+    }
+    setBusy(issue.id);
+    try {
+      await markDone({
+        id: issue.id,
+        body: {
+          line_ids: lineIds,
+          store_id: Number(storeId),
+          location_id: Number(locId),
+          bin_id: Number(binId),
+        },
+      }).unwrap();
+      showToast('Marked done.', 'success');
+      setSelected((prev) => ({ ...prev, [issue.id]: [] }));
+    } catch (e: any) {
+      showToast(e?.data?.detail || 'Failed to mark done.', 'error');
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  return (
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+      <Paper variant="outlined" sx={{ p: 2, borderRadius: 2, borderColor: '#E4EBE1' }}>
+        <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 2 }}>
+          <TextField select label="Store" size="small" value={storeId} onChange={(e) => setStoreId(e.target.value)}>
+            {stores.map((s) => <MenuItem key={s.id} value={s.id}>{s.name}</MenuItem>)}
+          </TextField>
+          <TextField select label="Location" size="small" value={locId} onChange={(e) => setLocId(e.target.value)}>
+            {locations.map((l) => <MenuItem key={l.id} value={l.id}>{l.name}</MenuItem>)}
+          </TextField>
+          <TextField select label="Bin" size="small" value={binId} onChange={(e) => setBinId(e.target.value)}>
+            {bins.map((b) => <MenuItem key={b.id} value={b.id}>{b.name}</MenuItem>)}
+          </TextField>
+        </Box>
+      </Paper>
+
+      {data.map((issue) => {
+        const pending = issue.lines.filter((l) => !l.is_done);
+        const sel = selected[issue.id] || [];
+        return (
+          <Paper key={issue.id} variant="outlined" sx={{ p: 2, borderRadius: 2, borderColor: '#E4EBE1' }}>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
+              <Typography variant="subtitle2" fontWeight={700}>
+                {issue.issue_number} · Job #{issue.complaint_id}
+              </Typography>
+              <StatusChip status={issue.status} />
+            </Box>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+              {issue.lines.map((l) => (
+                <Box key={l.id} sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                  <Checkbox
+                    size="small"
+                    checked={l.is_done || sel.includes(l.id)}
+                    disabled={l.is_done}
+                    onChange={() => toggle(issue.id, l.id)}
+                  />
+                  <Typography variant="body2" sx={{ flex: 1, fontSize: 12.5 }}>
+                    {itemMap[l.item_id]?.name ?? l.item_id}
+                    <Typography component="span" variant="caption" color="text.secondary" sx={{ ml: 1 }}>
+                      × {l.qty}
+                    </Typography>
+                  </Typography>
+                  <Typography variant="body2" sx={{ fontSize: 12.5, fontWeight: 600 }}>
+                    {money(Number(l.unit_cost) * Number(l.qty))}
+                  </Typography>
+                  {l.is_done && <StatusChip status="APPROVED" />}
+                </Box>
+              ))}
+            </Box>
+            {pending.length > 0 && (
+              <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1, mt: 1.5 }}>
+                <Button
+                  size="small"
+                  variant="outlined"
+                  disabled={busy === issue.id || sel.length === 0}
+                  onClick={() => mark(issue, sel)}
+                >
+                  Mark Done (selected)
+                </Button>
+                <Button
+                  size="small"
+                  variant="contained"
+                  disabled={busy === issue.id}
+                  onClick={() => mark(issue)}
+                  sx={{ textTransform: 'none', fontWeight: 700, bgcolor: '#023020' }}
+                >
+                  Mark Done (all)
+                </Button>
+              </Box>
+            )}
+          </Paper>
+        );
+      })}
+    </Box>
   );
 }

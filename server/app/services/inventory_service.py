@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from app.models.inventory import (
     InvAdjustment,
+    InvDocStatus,
     InvGoodsReceipt,
     InvIssue,
     InvMoveType,
@@ -176,16 +177,42 @@ def post_goods_receipt(db: Session, gr: InvGoodsReceipt, user_id: Optional[int])
                 db.add(po_line_obj)
 
 
-def post_issue(db: Session, issue: InvIssue, user_id: Optional[int]) -> None:
+def post_issue_lines(
+    db: Session,
+    issue: InvIssue,
+    user_id: Optional[int],
+    line_ids: Optional[list[int]] = None,
+    store_id: Optional[int] = None,
+    location_id: Optional[int] = None,
+    bin_id: Optional[int] = None,
+) -> None:
+    """Post stock + job cost for selected (or all) not-done issue lines.
+
+    Lines without store/location/bin default from the provided args. Only
+    not-done lines are posted; each becomes done. Header is APPROVED when all
+    lines are done.
+    """
+
     from app.models.inventory import InvItem
 
-    for line in issue.lines:
+    selected = set(line_ids) if line_ids is not None else None
+    pending = [ln for ln in issue.lines if not ln.is_done]
+    if selected is not None:
+        pending = [ln for ln in pending if ln.id in selected]
+
+    for line in pending:
+        line_store = line.store_id if line.store_id is not None else store_id
+        line_loc = line.location_id if line.location_id is not None else location_id
+        line_bin = line.bin_id if line.bin_id is not None else bin_id
+        if line_store is None or line_loc is None or line_bin is None:
+            raise ValueError("Store/location/bin is required to mark a component done")
+
         unit_cost = apply_delta(
             db,
             item_id=line.item_id,
-            store_id=line.store_id,
-            location_id=line.location_id,
-            bin_id=line.bin_id,
+            store_id=line_store,
+            location_id=line_loc,
+            bin_id=line_bin,
             batch_no=line.batch_no,
             serial_no=line.serial_no,
             expiry_date=None,
@@ -197,6 +224,15 @@ def post_issue(db: Session, issue: InvIssue, user_id: Optional[int]) -> None:
             source_doc_id=issue.id,
             created_by_id=user_id,
         )
+        line.store_id = line_store
+        line.location_id = line_loc
+        line.bin_id = line_bin
+        line.unit_cost = unit_cost
+        line.is_done = True
+        line.done_at = _now()
+        line.done_by_id = user_id
+        db.add(line)
+
         item = db.get(InvItem, line.item_id)
         db.add(
             VSServiceCost(
@@ -208,6 +244,16 @@ def post_issue(db: Session, issue: InvIssue, user_id: Optional[int]) -> None:
                 created_at=_now(),
             )
         )
+
+    if issue.lines and all(ln.is_done for ln in issue.lines):
+        issue.status = InvDocStatus.APPROVED
+        issue.approved_by_id = user_id
+        issue.approved_at = _now()
+        db.add(issue)
+
+
+def post_issue(db: Session, issue: InvIssue, user_id: Optional[int]) -> None:
+    post_issue_lines(db, issue, user_id)
 
 
 def post_transfer(db: Session, transfer: InvTransfer, user_id: Optional[int]) -> None:

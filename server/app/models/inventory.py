@@ -476,9 +476,20 @@ class InvIssueLine(Base):
     batch_no: Mapped[str] = mapped_column(String(60), default="", server_default="", nullable=False)
     serial_no: Mapped[str] = mapped_column(String(80), default="", server_default="", nullable=False)
     unit_cost: Mapped[float] = mapped_column(Numeric(14,4), default=0, server_default="0", nullable=False)
-    store_id: Mapped[int] = mapped_column(ForeignKey("inv_stores.id", ondelete="RESTRICT"), nullable=False)
-    location_id: Mapped[int] = mapped_column(ForeignKey("inv_locations.id", ondelete="RESTRICT"), nullable=False)
-    bin_id: Mapped[int] = mapped_column(ForeignKey("inv_bins.id", ondelete="RESTRICT"), nullable=False)
+    store_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("inv_stores.id", ondelete="RESTRICT"), nullable=True, index=True
+    )
+    location_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("inv_locations.id", ondelete="RESTRICT"), nullable=True, index=True
+    )
+    bin_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("inv_bins.id", ondelete="RESTRICT"), nullable=True, index=True
+    )
+    is_done: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0", nullable=False)
+    done_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    done_by_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
 
     document: Mapped["InvIssue"] = relationship("InvIssue", back_populates="lines")
 
