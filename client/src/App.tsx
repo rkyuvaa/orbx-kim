@@ -33,6 +33,7 @@ import ReportsPage from '@/pages/ReportsPage';
 import NotificationsPage from '@/pages/NotificationsPage';
 import SettingsPage from '@/pages/SettingsPage';
 import ConfigurationPage from '@/pages/ConfigurationPage';
+import CustomersPage from '@/pages/CustomersPage';
 import DashboardPage from '@/features/dashboard/DashboardPage';
 import PublicFinancierDocumentView from '@/pages/PublicFinancierDocumentView';
 import VehicleServiceRegisterPage from '@/pages/VehicleServiceRegisterPage';
@@ -115,7 +116,7 @@ export default function App() {
                 <Route path="/leads/:id" element={<LeadDetailPage />} />
                 <Route path="/opportunities" element={<LeadsPage />} />
                 <Route path="/opportunities/:id" element={<LeadDetailPage />} />
-                <Route path="/customers" element={<LeadsPage />} />
+                <Route path="/customers" element={<CustomersPage />} />
                 <Route path="/customers/:id" element={<LeadDetailPage />} />
                 <Route path="/activities" element={<LeadsPage />} />
                 <Route path="/hr/onboarding/new" element={<EmployeeOnboardingPage />} />

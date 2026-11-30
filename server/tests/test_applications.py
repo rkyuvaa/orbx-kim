@@ -505,3 +505,79 @@ def test_custom_multi_select_filters(seeded_client, db):
     assert ids_resp.status_code == 200
     assert set(ids_resp.json()["ids"]) == {l1.id, l2.id}
 
+
+def test_customer_module_won_lost_archived(seeded_client, db):
+    """Customers module returns Won, Lost, Archived buckets with counts and is_archived round-trip."""
+    sales = db.query(User).filter_by(email="sales@kim.com").first()
+    now = datetime.now(UTC)
+
+    won_app = Application(
+        app_no="APP-701",
+        customer_name="Won Customer",
+        customer_phone="9777777701",
+        vehicle="Konwert EV Auto",
+        amount=400000,
+        status=ApplicationStatus.COMPLETED,
+        stage_key="completed",
+        assigned_to=sales.id,
+        created_at=now,
+        updated_at=now,
+    )
+    lost_app = Application(
+        app_no="APP-702",
+        customer_name="Lost Customer",
+        customer_phone="9777777702",
+        vehicle="Konwert EV Auto",
+        amount=0,
+        status=ApplicationStatus.LEAD,
+        stage_key="new",
+        lost_reason="Price Too High",
+        assigned_to=sales.id,
+        created_at=now,
+        updated_at=now,
+    )
+    active_lead = Application(
+        app_no="APP-703",
+        customer_name="Active Lead",
+        customer_phone="9777777703",
+        vehicle="Konwert EV Auto",
+        amount=0,
+        status=ApplicationStatus.LEAD,
+        stage_key="new",
+        assigned_to=sales.id,
+        created_at=now,
+        updated_at=now,
+    )
+    db.add_all([won_app, lost_app, active_lead])
+    db.commit()
+
+    headers = auth_headers(login(seeded_client, "sales@kim.com"))
+
+    # Archive active_lead via PATCH and verify round-trip
+    patch_resp = seeded_client.patch(
+        f"/api/v1/applications/{active_lead.id}",
+        headers=headers,
+        json={"is_archived": True},
+    )
+    assert patch_resp.status_code == 200
+    assert patch_resp.json()["is_archived"] is True
+
+    # Excluded from active LEAD module once archived
+    lead_list = seeded_client.get("/api/v1/applications?module=LEAD", headers=headers)
+    assert active_lead.id not in {i["id"] for i in lead_list.json()["items"]}
+
+    # Customers module lists Won, Lost, Archived with counts
+    cust_all = seeded_client.get("/api/v1/applications?module=CUSTOMER", headers=headers)
+    assert cust_all.status_code == 200
+    body = cust_all.json()
+    assert {i["id"] for i in body["items"]} == {won_app.id, lost_app.id, active_lead.id}
+    assert body["stage_counts"]["won"] == 1
+    assert body["stage_counts"]["lost"] == 1
+    assert body["stage_counts"]["archived"] == 1
+
+    # Filter by each pill
+    for bucket, expected_id in [("won", won_app.id), ("lost", lost_app.id), ("archived", active_lead.id)]:
+        r = seeded_client.get(f"/api/v1/applications?module=CUSTOMER&stage_key={bucket}", headers=headers)
+        assert r.status_code == 200
+        assert [i["id"] for i in r.json()["items"]] == [expected_id]
+

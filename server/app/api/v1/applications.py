@@ -82,6 +82,7 @@ def _to_out(app: Application) -> ApplicationOut:
         stage_key=stg_key,
         lead_source=getattr(app, "lead_source", None),
         lead_score=getattr(app, "lead_score", 0) or 0,
+        is_archived=bool(getattr(app, "is_archived", False)),
         finance_company_id=app.finance_company_id,
         finance_company_name=app.finance_company.name if app.finance_company else None,
         vehicle_model_id=app.vehicle_model_id,
@@ -136,6 +137,23 @@ def _tab_counts(db: Session, user: User, scope: str) -> TabCounts:
     return TabCounts(all=all_count, mine=mine, pending=pending)
 
 
+def _customer_bucket_cond(bucket: str):
+    b = bucket.lower().strip()
+    if b == "archived":
+        return Application.is_archived == True
+    if b == "won":
+        return (Application.is_archived == False) & (
+            (Application.status == ApplicationStatus.COMPLETED)
+            | (func.lower(Application.stage_key).in_(("completed", "won")))
+        )
+    # lost
+    return (Application.is_archived == False) & (
+        (Application.status == ApplicationStatus.REJECTED)
+        | (Application.lost_reason.isnot(None) & (Application.lost_reason != ""))
+        | (func.lower(Application.stage_key).in_(("lost", "rejected", "not_interested", "not-interested")))
+    )
+
+
 def _filtered_query(
     db: Session,
     user: User,
@@ -156,15 +174,28 @@ def _filtered_query(
     query = db.query(Application)
 
     if module:
-        if module.upper() == "LEAD":
+        mod_upper = module.upper()
+        if mod_upper == "LEAD":
             query = query.filter(
-                (Application.status == ApplicationStatus.LEAD)
-                | (func.lower(Application.stage_key).in_(LEAD_STAGE_KEYS))
+                (Application.is_archived == False)
+                & (
+                    (Application.status == ApplicationStatus.LEAD)
+                    | (func.lower(Application.stage_key).in_(LEAD_STAGE_KEYS))
+                )
             )
-        elif module.upper() == "OPPORTUNITY":
+        elif mod_upper == "OPPORTUNITY":
             query = query.filter(
-                (Application.status != ApplicationStatus.LEAD)
+                (Application.is_archived == False)
+                & (Application.status != ApplicationStatus.LEAD)
                 & (~func.lower(Application.stage_key).in_(LEAD_STAGE_KEYS))
+            )
+        elif mod_upper == "CUSTOMER":
+            query = query.filter(
+                or_(
+                    _customer_bucket_cond("won"),
+                    _customer_bucket_cond("lost"),
+                    _customer_bucket_cond("archived"),
+                )
             )
 
     # Apply role-based filtering (consistent with can_access_application)
@@ -257,7 +288,9 @@ def _filtered_query(
             query = query.filter(or_(*sk_conds))
     if stage_key:
         sk_lower = stage_key.lower().strip()
-        if sk_lower in LEAD_STAGE_KEYS:
+        if module and module.upper() == "CUSTOMER" and sk_lower in ("won", "lost", "archived"):
+            query = query.filter(_customer_bucket_cond(sk_lower))
+        elif sk_lower in LEAD_STAGE_KEYS:
             if sk_lower == "new":
                 query = query.filter(
                     (func.lower(Application.stage_key) == "new") | (Application.stage_key.is_(None))
@@ -298,6 +331,13 @@ def _stage_counts(
         date_from=date_from, date_to=date_to, stage_key=None, module=module, date_field=date_field,
         assigned_to_ids=assigned_to_ids, lead_sources=lead_sources, stage_keys=stage_keys,
     )
+
+    if module and module.upper() == "CUSTOMER":
+        return {
+            "won": base_query.filter(_customer_bucket_cond("won")).count(),
+            "lost": base_query.filter(_customer_bucket_cond("lost")).count(),
+            "archived": base_query.filter(_customer_bucket_cond("archived")).count(),
+        }
 
     stage_key_counts = base_query.with_entities(Application.stage_key, func.count(Application.id)).group_by(Application.stage_key).all()
     status_counts = base_query.with_entities(Application.status, func.count(Application.id)).group_by(Application.status).all()
@@ -531,6 +571,7 @@ def update_application(
         'coupon_code': 'Coupon Code',
         'lost_reason': 'Lost Reason',
         'notes': 'Notes',
+        'is_archived': 'Archived',
         'amount': 'Loan Amount',
         'status': 'Status',
         'stage_key': 'Stage',

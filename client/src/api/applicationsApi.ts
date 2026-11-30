@@ -50,6 +50,7 @@ export interface NewApplication {
   vehicle_price?: number;
   down_payment?: number;
   finance_company_id?: number | null;
+  is_archived?: boolean;
 }
 
 export const applicationsApi = baseApi.injectEndpoints({

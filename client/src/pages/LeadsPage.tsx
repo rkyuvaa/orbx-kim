@@ -38,6 +38,7 @@ import {
   XCircle,
   Upload,
   Download,
+  Archive,
   Search,
   X,
 } from 'lucide-react';
@@ -1503,6 +1504,26 @@ export default function LeadsPage() {
             sx={{ color: '#1976D2' }}
           >
             <Edit size={15} style={{ marginRight: 9 }} /> Edit
+          </MenuItem>
+        )}
+        {can('edit', currentResource) && (
+          <MenuItem
+            onClick={async () => {
+              if (!menuFor) return;
+              const target = menuFor;
+              setMenuAnchor(null);
+              setMenuFor(null);
+              try {
+                await updateApplication({ id: target.id, body: { is_archived: true } }).unwrap();
+                showToast(`${target.app_no} archived`, 'success');
+                refetch();
+              } catch {
+                showToast('Could not archive record', 'error');
+              }
+            }}
+            sx={{ color: '#475569' }}
+          >
+            <Archive size={15} style={{ marginRight: 9 }} /> Archive
           </MenuItem>
         )}
       </Menu>

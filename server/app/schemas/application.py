@@ -25,6 +25,7 @@ class ApplicationBase(BaseModel):
     vehicle_price: float | None = Field(default=None, ge=0)
     down_payment: float | None = Field(default=None, ge=0)
     assigned_to: int | None = None
+    is_archived: bool | None = None
 
 
 class ApplicationCreate(ApplicationBase):
@@ -51,6 +52,7 @@ class ApplicationUpdate(BaseModel):
     vehicle_price: float | None = Field(default=None, ge=0)
     down_payment: float | None = Field(default=None, ge=0)
     assigned_to: int | None = None
+    is_archived: bool | None = None
 
 
 class ApplicationOut(BaseModel):
@@ -71,6 +73,7 @@ class ApplicationOut(BaseModel):
     stage_key: str | None = "new"
     lead_source: str | None = None
     lead_score: int = 0
+    is_archived: bool = False
     finance_company_id: int | None = None
     finance_company_name: str | None = None
     vehicle_model_id: int | None = None

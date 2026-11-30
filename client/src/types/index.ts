@@ -508,6 +508,7 @@ export interface ApplicationItem {
   stage_key?: string | null;
   lead_source?: string | null;
   lead_score?: number;
+  is_archived?: boolean;
   finance_company_id: number | null;
   finance_company_name: string | null;
   vehicle_model_id: number | null;

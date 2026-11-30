@@ -103,10 +103,11 @@ export default function LeadDetailPage() {
   const location = useLocation();
   const isOpportunity = lead?.status ? lead.status.toUpperCase() !== 'LEAD' : false;
   const isOppUrl = location.pathname.startsWith('/opportunities');
+  const isCustomerUrl = location.pathname.startsWith('/customers');
   const targetModule = (isOpportunity || isOppUrl) ? 'OPPORTUNITY' : 'LEAD';
-  const backTarget = (isOpportunity || isOppUrl) ? '/opportunities' : '/leads';
-  const backLabel = (isOpportunity || isOppUrl) ? 'Back to Opportunities' : 'Back to Leads';
-  const detailTitle = (isOpportunity || isOppUrl) ? 'Opportunity Details' : 'Lead Details';
+  const backTarget = isCustomerUrl ? '/customers' : (isOpportunity || isOppUrl) ? '/opportunities' : '/leads';
+  const backLabel = isCustomerUrl ? 'Back to Customers' : (isOpportunity || isOppUrl) ? 'Back to Opportunities' : 'Back to Leads';
+  const detailTitle = isCustomerUrl ? 'Customer Details' : (isOpportunity || isOppUrl) ? 'Opportunity Details' : 'Lead Details';
 
   const { data: crmTabs = [] } = useTabsByModuleQuery(targetModule);
   const { data: moduleStages = [] } = useStagesByModuleQuery(targetModule);
