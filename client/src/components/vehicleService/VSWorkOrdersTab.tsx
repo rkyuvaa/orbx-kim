@@ -2157,6 +2157,7 @@ export default function VSWorkOrdersTab() {
         sx={{
           '& .MuiBackdrop-root': {
             left: { xs: 0, md: 'var(--current-sidebar-width, 244px)' },
+            bgcolor: 'rgba(15,23,42,0.45)',
           },
           '& .MuiDialog-container': {
             pl: { xs: 0, md: 'calc(var(--current-sidebar-width, 244px) + 16px)' },
@@ -2168,10 +2169,10 @@ export default function VSWorkOrdersTab() {
         PaperProps={{
           sx: {
             width: '100%',
-            maxWidth: '100%',
-            height: { xs: 'auto', md: '92vh' },
-            maxHeight: '94vh',
-            borderRadius: '16px',
+            maxWidth: 1120,
+            height: { xs: 'auto', md: '88vh' },
+            maxHeight: '90vh',
+            borderRadius: '12px',
             display: 'flex',
             flexDirection: 'column',
             backgroundColor: '#FFFFFF',
@@ -2185,16 +2186,21 @@ export default function VSWorkOrdersTab() {
               Create New Work Order
             </Typography>
           </Box>
-          <Chip
-            label="NEW"
-            sx={{ bgcolor: '#E8F5E9', color: '#1B5E20', fontWeight: 800 }}
-          />
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <Chip
+              label="NEW"
+              sx={{ bgcolor: '#E8F5E9', color: '#1B5E20', fontWeight: 800 }}
+            />
+            <IconButton size="small" aria-label="Close" onClick={() => setIsNewDialogOpen(false)}>
+              <X size={18} />
+            </IconButton>
+          </Box>
         </DialogTitle>
 
         <DialogContent
           dividers
           sx={{
-            p: { xs: 2, md: 3 },
+            p: { xs: 2, md: 2 },
             display: 'flex',
             flexDirection: { xs: 'column', md: 'row' },
             gap: 3,
@@ -2213,7 +2219,7 @@ export default function VSWorkOrdersTab() {
               pr: { xs: 0, md: 1 },
               display: 'flex',
               flexDirection: 'column',
-              gap: 2.5,
+              gap: 2,
             }}
           >
             {createError && (
@@ -2224,7 +2230,7 @@ export default function VSWorkOrdersTab() {
 
             <Grid container spacing={2}>
               <Grid item xs={12} sm={6}>
-                <Paper variant="outlined" sx={{ p: 2, borderRadius: 2, height: '100%' }}>
+                <Paper sx={{ p: 0, borderRadius: '8px', height: '100%', borderBottom: '1px solid #EEF2F0', pb: 2 }}>
                   <Typography variant="caption" fontWeight={700} color="text.secondary" display="block" gutterBottom>
                     VEHICLE & CUSTOMER DETAILS
                   </Typography>
@@ -2366,7 +2372,7 @@ export default function VSWorkOrdersTab() {
                 </Paper>
               </Grid>
               <Grid item xs={12} sm={6}>
-                <Paper variant="outlined" sx={{ p: 2, borderRadius: 2, height: '100%' }}>
+                <Paper sx={{ p: 0, borderRadius: '8px', height: '100%', borderBottom: '1px solid #EEF2F0', pb: 2 }}>
                   <Typography variant="caption" fontWeight={700} color="text.secondary" display="block" gutterBottom>
                     ASSIGN TECHNICIAN
                   </Typography>
@@ -2457,7 +2463,7 @@ export default function VSWorkOrdersTab() {
               </Box>
             )}
 
-            <Paper variant="outlined" sx={{ p: 2, borderRadius: 2 }}>
+            <Paper sx={{ p: 0, borderRadius: '8px', borderBottom: '1px solid #EEF2F0', pb: 2 }}>
               <Typography variant="caption" fontWeight={700} color="text.secondary" display="block" gutterBottom>
                 REPORTED BY
               </Typography>
@@ -2511,7 +2517,7 @@ export default function VSWorkOrdersTab() {
               <Tab label="Issue Matrix" disabled />
               <Tab label="Technician Advice" disabled />
             </Tabs>
-            <Paper variant="outlined" sx={{ p: 2, borderRadius: 2 }}>
+            <Paper sx={{ p: 0, borderRadius: '8px', borderBottom: '1px solid #EEF2F0', pb: 2 }}>
               <Typography variant="subtitle2" fontWeight={800} color="#023020" sx={{ mb: 1.5 }}>
                 SERVICE WORKFLOW
               </Typography>
@@ -2548,14 +2554,14 @@ export default function VSWorkOrdersTab() {
               label="Problem Description"
               placeholder="Describe issue, symptoms, or observation (optional - defaults to category issue)"
               multiline
-              rows={3}
+              rows={2}
               fullWidth
               value={newDescription}
               onChange={(e) => setNewDescription(e.target.value)}
             />
             </Paper>
             {selectedKit && (
-              <Paper variant="outlined" sx={{ p: 2, borderRadius: 2 }}>
+              <Paper sx={{ p: 0, borderRadius: '8px', borderBottom: '1px solid #EEF2F0', pb: 2 }}>
                 <Typography variant="caption" fontWeight={700} color="text.secondary" display="block" gutterBottom>
                   AFFECTED KIT COMPONENT
                 </Typography>
@@ -2575,14 +2581,14 @@ export default function VSWorkOrdersTab() {
           <Paper
             variant="outlined"
             sx={{
-              flex: { xs: '1 1 100%', md: '0 0 27%' },
-              width: { xs: '100%', md: '27%' },
-              minWidth: { xs: '100%', md: 280 },
-              maxWidth: { md: 420 },
+              flex: { xs: '1 1 100%', md: '0 0 300px' },
+              width: { xs: '100%', md: 300 },
+              minWidth: { xs: '100%', md: 260 },
+              maxWidth: { md: 300 },
               display: 'flex',
               flexDirection: 'column',
-              borderRadius: '12px',
-              borderColor: '#E4EBE1',
+              borderRadius: '8px',
+              borderColor: '#EEF2F0',
               backgroundColor: '#FAFBF9',
               p: 2,
               overflow: 'hidden',
@@ -2618,8 +2624,7 @@ export default function VSWorkOrdersTab() {
                 This note will appear in the work order changelog after creation.
               </Typography>
             </Box>
-            <Divider sx={{ my: 1.5, borderColor: '#E4EBE1' }} />
-            <Typography variant="caption" sx={{ color: '#64748B', display: 'block' }}>
+            <Typography variant="caption" sx={{ color: '#64748B', display: 'block', mt: 1.5 }}>
               The work order changelog will be available after the order is created.
             </Typography>
 
@@ -2658,8 +2663,7 @@ export default function VSWorkOrdersTab() {
                       </Paper>
         </DialogContent>
 
-        <DialogActions sx={{ p: 2, px: 3, borderTop: '1px solid #E4EBE1', justifyContent: 'space-between' }}>
-          <Typography variant="caption" color="text.secondary">Create the work order to begin tracking workflow and changelog updates.</Typography>
+        <DialogActions sx={{ p: 1.5, px: 3, borderTop: '1px solid #EEF2F0', justifyContent: 'flex-end' }}>
           <Box sx={{ display: 'flex', gap: 1 }}>
           <Button onClick={() => setIsNewDialogOpen(false)} sx={{ textTransform: 'none', color: '#64748B' }}>
             Cancel
@@ -2702,6 +2706,7 @@ export default function VSWorkOrdersTab() {
           sx={{
             '& .MuiBackdrop-root': {
               left: { xs: 0, md: 'var(--current-sidebar-width, 244px)' },
+              bgcolor: 'rgba(15,23,42,0.45)',
             },
             '& .MuiDialog-container': {
               pl: { xs: 0, md: 'calc(var(--current-sidebar-width, 244px) + 16px)' },
@@ -2713,10 +2718,10 @@ export default function VSWorkOrdersTab() {
           PaperProps={{
             sx: {
               width: '100%',
-              maxWidth: '100%',
-              height: { xs: 'auto', md: '92vh' },
-              maxHeight: '94vh',
-              borderRadius: '16px',
+              maxWidth: 1120,
+              height: { xs: 'auto', md: '88vh' },
+              maxHeight: '90vh',
+              borderRadius: '12px',
               display: 'flex',
               flexDirection: 'column',
               backgroundColor: '#FFFFFF',
@@ -2752,6 +2757,13 @@ export default function VSWorkOrdersTab() {
                   aria-label={`Work order status ${selectedComplaint.status.replace('_', ' ')}`}
                   sx={{ fontWeight: 800 }}
                 />
+                <IconButton
+                  size="small"
+                  aria-label="Close"
+                  onClick={() => { void handleCloseSelectedComplaint(); }}
+                >
+                  <X size={18} />
+                </IconButton>
               </Box>
               {selectedComplaint.status === 'CLOSED' && selectedComplaint.feedback && (
                 <Rating value={selectedComplaint.feedback.rating} readOnly size="small" aria-label="Customer satisfaction rating" />
@@ -2762,7 +2774,7 @@ export default function VSWorkOrdersTab() {
           <DialogContent
             dividers
             sx={{
-              p: { xs: 2, md: 3 },
+              p: { xs: 2, md: 2 },
               display: 'flex',
               flexDirection: { xs: 'column', md: 'row' },
               gap: 3,
@@ -2783,14 +2795,14 @@ export default function VSWorkOrdersTab() {
                 pr: { xs: 0, md: 1 },
                 display: 'flex',
                 flexDirection: 'column',
-                gap: 2.5,
+                gap: 2,
               }}
             >
 
               <Grid container spacing={2.5}>
                 {/* Vehicle & Customer Info */}
                 <Grid item xs={12} sm={6}>
-                  <Paper variant="outlined" sx={{ p: 2, borderRadius: 2, height: '100%' }}>
+                  <Paper sx={{ p: 0, borderRadius: '8px', height: '100%', borderBottom: '1px solid #EEF2F0', pb: 2 }}>
                     <Typography variant="caption" fontWeight={700} color="text.secondary" display="block" gutterBottom>
                       VEHICLE & CUSTOMER DETAILS
                     </Typography>
@@ -2851,7 +2863,7 @@ export default function VSWorkOrdersTab() {
 
                 {/* Component & Assignment Info */}
                 <Grid item xs={12} sm={6}>
-                  <Paper variant="outlined" sx={{ p: 2, borderRadius: 2, height: '100%' }}>
+                  <Paper sx={{ p: 0, borderRadius: '8px', height: '100%', borderBottom: '1px solid #EEF2F0', pb: 2 }}>
                     <Typography variant="caption" fontWeight={700} color="text.secondary" display="block" gutterBottom>
                       Assign Technician
                     </Typography>
@@ -2978,7 +2990,7 @@ export default function VSWorkOrdersTab() {
                 </Grid>
               </Grid>
 
-              <Paper variant="outlined" sx={{ p: 2, borderRadius: 2 }}>
+              <Paper sx={{ p: 0, borderRadius: '8px', borderBottom: '1px solid #EEF2F0', pb: 2 }}>
                 <Grid container spacing={2}>
                   <Grid item xs={12} sm={6}>
                     <AppDropdown
@@ -4028,15 +4040,15 @@ export default function VSWorkOrdersTab() {
             <Paper
               variant="outlined"
               sx={{
-                flex: { xs: '1 1 100%', md: '0 0 27%' },
-                width: { xs: '100%', md: '27%' },
+                flex: { xs: '1 1 100%', md: '0 0 300px' },
+                width: { xs: '100%', md: 300 },
                 minWidth: { xs: '100%', md: 260 },
-                maxWidth: { md: 340 },
+                maxWidth: { md: 300 },
                 minHeight: 0,
                 display: 'flex',
                 flexDirection: 'column',
-                borderRadius: '12px',
-                borderColor: '#E4EBE1',
+                borderRadius: '8px',
+                borderColor: '#EEF2F0',
                 backgroundColor: '#FAFBF9',
                 p: 2,
                 overflow: 'hidden',
@@ -4140,8 +4152,6 @@ export default function VSWorkOrdersTab() {
                 </Box>
               </Box>
 
-              <Divider sx={{ mb: 1.5, borderColor: '#E4EBE1' }} />
-
               {/* Scrollable Logs Stream */}
               <Box
                 sx={{
@@ -4150,7 +4160,7 @@ export default function VSWorkOrdersTab() {
                   overscrollBehavior: 'contain',
                   display: 'flex',
                   flexDirection: 'column',
-                  gap: 1.2,
+                  gap: 0.75,
                   pr: 0.5,
                   maxHeight: { xs: 350, md: 'none' },
                 }}
@@ -4162,12 +4172,13 @@ export default function VSWorkOrdersTab() {
                     <Box
                       key={n.id}
                       sx={{
-                        p: 1.2,
-                        borderRadius: '6px',
-                        backgroundColor: n.is_status_change ? '#F1F5F9' : '#FFFFFF',
-                        border: n.is_status_change ? '1px solid #CBD5E1' : '1px solid #E4EBE1',
-                        borderLeft: n.is_status_change ? '3px solid #2563EB' : '3px solid #023020',
-                        boxShadow: '0 1px 2px rgba(0,0,0,0.02)',
+                        p: 1,
+                        borderRadius: 0,
+                        backgroundColor: 'transparent',
+                        border: 'none',
+                        borderLeft: n.is_status_change ? '2px solid #2563EB' : '2px solid #023020',
+                        borderBottom: '1px solid #EEF2F0',
+                        boxShadow: 'none',
                       }}
                     >
                       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 0.5, flexWrap: 'wrap', gap: 0.3 }}>
@@ -4223,9 +4234,9 @@ export default function VSWorkOrdersTab() {
 
                     <DialogActions
                       sx={{
-                        p: 2,
+                        p: 1.5,
                         px: 3,
-                        borderTop: '1px solid #E4EBE1',
+                        borderTop: '1px solid #EEF2F0',
                         display: 'flex',
                         justifyContent: 'space-between',
                         alignItems: 'center',
@@ -4282,14 +4293,7 @@ export default function VSWorkOrdersTab() {
                           </>
                         )}
 
-                        <Button
-                          onClick={() => { void handleCloseSelectedComplaint(); }}
-                          variant="outlined"
-                          sx={{ textTransform: 'none', fontWeight: 600, borderColor: '#CBD5E1', color: '#64748B', borderRadius: '8px' }}
-                        >
-                          Close
-                        </Button>
-                      </Box>
+</Box>
                     </DialogActions>
         </Dialog>
       )}
