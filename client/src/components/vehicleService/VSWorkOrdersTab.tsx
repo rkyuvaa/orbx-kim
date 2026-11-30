@@ -82,6 +82,7 @@ import { usePermission } from '@/context/AuthPermissionContext';
 import { useToast } from '@/components/ui/ToastHost';
 import { useDropdownOptionsQuery, useUsersQuery } from '@/api/mastersApi';
 import { AppDropdown } from '@/components/ui/AppDropdown';
+import WorkOrderForm from './WorkOrderForm';
 import { LocationDisplay, formatNoteLocation, useResolvedAddress } from '@/utils/geolocation';
 import { formatDate, formatDateTime } from '@/utils/format';
 
@@ -2224,16 +2225,15 @@ export default function VSWorkOrdersTab() {
               flexDirection: 'column',
               gap: 2,
             }}
-          >
-            {createError && (
+          >            {createError && (
               <Alert severity="error" sx={{ borderRadius: 2 }}>
                 {createError}
               </Alert>
             )}
 
-            <Grid container spacing={2}>
-              <Grid item xs={12} sm={6}>
-                <Paper sx={{ p: 0, borderRadius: '8px', height: '100%', borderBottom: '1px solid #EEF2F0', pb: 2 }}>
+            <WorkOrderForm
+              mode="create"
+              vehicleSection={<Paper sx={{ p: 0, borderRadius: '8px', height: '100%', borderBottom: '1px solid #EEF2F0', pb: 2 }}>
                   <Typography variant="caption" fontWeight={700} color="text.secondary" display="block" gutterBottom>
                     VEHICLE & CUSTOMER DETAILS
                   </Typography>
@@ -2372,66 +2372,8 @@ export default function VSWorkOrdersTab() {
                       <Typography variant="body2"><strong>Kit:</strong> {selectedKit.kit_number}</Typography>
                     </Box>
                   )}
-                </Paper>
-              </Grid>
-              <Grid item xs={12} sm={6}>
-                <Paper sx={{ p: 0, borderRadius: '8px', height: '100%', borderBottom: '1px solid #EEF2F0', pb: 2 }}>
-                  <Typography variant="caption" fontWeight={700} color="text.secondary" display="block" gutterBottom>
-                    ASSIGN TECHNICIAN
-                  </Typography>
-                  <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 1.5 }}>
-                    <Box sx={{ flex: '1 1 calc(50% - 6px)' }}>
-                      <AppDropdown
-                        label="Assigned Technician"
-                        value={newAssignedTo}
-                        emptyLabel="Leave Unassigned"
-                        allowEmpty
-                        options={users.map((u) => ({ value: u.id, label: u.full_name }))}
-                        onChange={(val) => setNewAssignedTo(val as number | '')}
-                      />
-                    </Box>
-                    <Box sx={{ flex: '1 1 calc(50% - 6px)' }}>
-                      <AppDropdown
-                        label="Severity"
-                        value={newSeverity}
-                        options={[
-                          { value: 'CRITICAL', label: 'Critical' },
-                          { value: 'HIGH', label: 'High' },
-                          { value: 'MEDIUM', label: 'Medium' },
-                          { value: 'LOW', label: 'Low' },
-                        ]}
-                        onChange={(val) => setNewSeverity(String(val))}
-                      />
-                    </Box>
-                    <Box sx={{ width: '100%' }}>
-                      <AppDropdown
-                        label="Job Work Assigned to"
-                        value={newJobWorkAssignedTo}
-                        emptyLabel="Select User"
-                        allowEmpty
-                        options={users.map((u) => ({ value: u.id, label: u.full_name }))}
-                        onChange={(val) => setNewJobWorkAssignedTo(val as number | '')}
-                      />
-                    </Box>
-                  </Box>
-                  <Box sx={{ mt: 1.25, p: 1.25, border: '1px solid #E4EBE1', borderRadius: 1.5, display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 1 }}>
-                    {[
-                      { label: 'Start Time', value: 'Not started' },
-                      { label: 'End Time', value: '—' },
-                      { label: 'Total Time', value: '—' },
-                    ].map((item) => (
-                      <Box key={item.label} sx={{ minWidth: 0 }}>
-                        <Typography variant="caption" color="text.secondary" display="block">{item.label}</Typography>
-                        <Typography variant="body2" fontWeight={700}>{item.value}</Typography>
-                      </Box>
-                    ))}
-                  </Box>
-                </Paper>
-              </Grid>
-            </Grid>
-
-            {selectedKit && (
-              <Box sx={{ p: 1.5, bgcolor: '#F0FDF4', borderRadius: '8px', border: '1px solid #BBF7D0' }}>
+                </Paper>}
+              vehicleExtra={selectedKit && (<Box sx={{ p: 1.5, bgcolor: '#F0FDF4', borderRadius: '8px', border: '1px solid #BBF7D0' }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 0.5, flexWrap: 'wrap', gap: 1 }}>
                   <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#166534' }}>
                     {selectedKit.vehicle_number || selectedKit.kit_name}
@@ -2463,108 +2405,47 @@ export default function VSWorkOrdersTab() {
                     }</strong>
                   </Typography>
                 </Box>
-              </Box>
-            )}
-
-            <Paper sx={{ p: 0, borderRadius: '8px', borderBottom: '1px solid #EEF2F0', pb: 2 }}>
-              <Typography variant="caption" fontWeight={700} color="text.secondary" display="block" gutterBottom>
-                REPORTED BY
-              </Typography>
-              <Grid container spacing={2}>
-                <Grid item xs={12} sm={4}>
-                  <TextField label="Reporter Name" size="small" fullWidth value={newReportedBy} onChange={(e) => setNewReportedBy(e.target.value)} placeholder="Owner / Driver name" />
-                </Grid>
-                <Grid item xs={12} sm={4}>
-                  <TextField label="Reporter Phone" size="small" fullWidth value={newReportedPhone} onChange={(e) => setNewReportedPhone(e.target.value)} placeholder="Contact phone" />
-                </Grid>
-                <Grid item xs={12} sm={4}>
-                  <AppDropdown
-                    label="Source"
-                    value={newSource}
-                    emptyLabel="Select Source"
-                    allowEmpty
-                    options={sourceOptions.filter((option) => option.is_active).map((option) => ({
-                      value: option.value,
-                      label: option.label,
-                    }))}
-                    onChange={(value) => setNewSource(String(value))}
-                    disabled={isSourceOptionsLoading || sourceOptions.every((option) => !option.is_active)}
-                  />
-                </Grid>
-                <Grid item xs={12}>
-                  <TextField
-                    label="Address"
-                    size="small"
-                    fullWidth
-                    multiline
-                    rows={2}
-                    value={newReporterAddress}
-                    onChange={(e) => setNewReporterAddress(e.target.value)}
-                    placeholder="Reporter address (2 lines)"
-                  />
-                </Grid>
-              </Grid>
-              {!isSourceOptionsLoading && sourceOptions.filter((option) => option.is_active).length === 0 && (
-                <Typography variant="caption" color="error" sx={{ display: 'block', mt: 1 }}>
-                  No Source options configured. Add options under Vehicle Service Configuration - Fields - Source.
-                </Typography>
-              )}
-            </Paper>
-
-            <Tabs
-              value={0}
-              aria-label="New work order sections"
-              sx={{ minHeight: 40, borderBottom: '1px solid #E4EBE1', '& .MuiTab-root': { minHeight: 40, textTransform: 'none', fontWeight: 700 } }}
-            >
-              <Tab label="Service Workflow" />
-              <Tab label="Issue Matrix" disabled />
-              <Tab label="Technician Advice" disabled />
-            </Tabs>
-            <Paper sx={{ p: 0, borderRadius: '8px', borderBottom: '1px solid #EEF2F0', pb: 2 }}>
-              <Typography variant="subtitle2" fontWeight={800} color="#023020" sx={{ mb: 1.5 }}>
-                SERVICE WORKFLOW
-              </Typography>
-
-            {/* Category */}
-            <Grid container spacing={2}>
-              <Grid item xs={6}>
-                <AppDropdown
-                  label="Category"
-                  value={newCategory}
-                  options={complaintCategories.map((category) => ({
-                    value: category.key,
-                    label: category.label,
-                  }))}
-                  onChange={(val) => setNewCategory(String(val))}
-                  disabled={isComplaintCategoriesLoading || isComplaintCategoriesError || !complaintCategories.length}
-                />
-              </Grid>
-            </Grid>
-            {isComplaintCategoriesError ? (
-              <Alert severity="error">
-                Could not load categories from Vehicle Service Configuration. Please try again.
-              </Alert>
-            ) : complaintCategories.length === 0 && !isComplaintCategoriesLoading ? (
-              <Alert severity="info">
-                No complaint categories are configured. Add categories in Vehicle Service Configuration first.
-              </Alert>
-            ) : null}
-
-            {/* Technician assignment is in the summary card above, matching Manage Work Order. */}
-
-            {/* Description */}
-            <TextField
-              label="Problem Description"
-              placeholder="Describe issue, symptoms, or observation (optional - defaults to category issue)"
-              multiline
-              rows={2}
-              fullWidth
-              value={newDescription}
-              onChange={(e) => setNewDescription(e.target.value)}
-            />
-            </Paper>
-            {selectedKit && (
-              <Paper sx={{ p: 0, borderRadius: '8px', borderBottom: '1px solid #EEF2F0', pb: 2 }}>
+              </Box>)}
+              userOptions={users.map((u) => ({ value: u.id, label: u.full_name }))}
+              assignedTo={newAssignedTo}
+              onAssignedToChange={(v) => setNewAssignedTo(v)}
+              severity={newSeverity}
+              onSeverityChange={setNewSeverity}
+              jobWorkAssignedTo={newJobWorkAssignedTo}
+              onJobWorkAssignedToChange={(v) => setNewJobWorkAssignedTo(v)}
+              timers={<Box sx={{ mt: 1.25, p: 1.25, border: '1px solid #E4EBE1', borderRadius: 1.5, display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 1 }}>
+                    {[
+                      { label: 'Start Time', value: 'Not started' },
+                      { label: 'End Time', value: '—' },
+                      { label: 'Total Time', value: '—' },
+                    ].map((item) => (
+                      <Box key={item.label} sx={{ minWidth: 0 }}>
+                        <Typography variant="caption" color="text.secondary" display="block">{item.label}</Typography>
+                        <Typography variant="body2" fontWeight={700}>{item.value}</Typography>
+                      </Box>
+                    ))}
+                  </Box>}
+              reportedBy={newReportedBy}
+              reportedPhone={newReportedPhone}
+              reporterAddress={newReporterAddress}
+              reportedByEditable
+              onReportedByChange={setNewReportedBy}
+              onReportedPhoneChange={setNewReportedPhone}
+              onReporterAddressChange={setNewReporterAddress}
+              source={newSource}
+              onSourceChange={(v) => setNewSource(String(v))}
+              sourceOptions={sourceOptions.filter((o) => o.is_active).map((o) => ({ value: o.value, label: o.label }))}
+              sourceDisabled={isSourceOptionsLoading || sourceOptions.every((o) => !o.is_active)}
+              category={newCategory}
+              categoryOptions={complaintCategories.map((c) => ({ value: c.key, label: c.label }))}
+              onCategoryChange={(v) => setNewCategory(String(v))}
+              categoryDisabled={isComplaintCategoriesLoading || isComplaintCategoriesError || !complaintCategories.length}
+              description={newDescription}
+              onDescriptionChange={setNewDescription}
+              tabs={[{ label: 'Service Workflow' }, { label: 'Issue Matrix', disabled: true }, { label: 'Technician Advice', disabled: true }]}
+              tabValue={0}
+              onTabChange={() => {}}
+              componentSection={selectedKit && (<Paper sx={{ p: 0, borderRadius: '8px', borderBottom: '1px solid #EEF2F0', pb: 2 }}>
                 <Typography variant="caption" fontWeight={700} color="text.secondary" display="block" gutterBottom>
                   AFFECTED KIT COMPONENT
                 </Typography>
@@ -2576,8 +2457,8 @@ export default function VSWorkOrdersTab() {
                   options={availableComponents.map((component) => ({ value: component.id, label: `${component.label}${component.serial_number ? ` (SN: ${component.serial_number})` : ''}` }))}
                   onChange={(value) => setNewComponentId(value ? Number(value) : '')}
                 />
-              </Paper>
-            )}
+              </Paper>)}
+            />
           </Box>
 
           {/* RIGHT SIDE: Intake changelog panel matching Manage Work Order */}
@@ -2785,12 +2666,9 @@ export default function VSWorkOrdersTab() {
                 flexDirection: 'column',
                 gap: 2,
               }}
-            >
-
-              <Grid container spacing={2.5}>
-                {/* Vehicle & Customer Info */}
-                <Grid item xs={12} sm={6}>
-                  <Paper sx={{ p: 0, borderRadius: '8px', height: '100%', borderBottom: '1px solid #EEF2F0', pb: 2 }}>
+            >            <WorkOrderForm
+              mode="manage"
+              vehicleSection={<Paper sx={{ p: 0, borderRadius: '8px', height: '100%', borderBottom: '1px solid #EEF2F0', pb: 2 }}>
                     <Typography variant="caption" fontWeight={700} color="text.secondary" display="block" gutterBottom>
                       VEHICLE & CUSTOMER DETAILS
                     </Typography>
@@ -2823,61 +2701,16 @@ export default function VSWorkOrdersTab() {
                         showMapLink
                       />
                     </Box>
-                  </Paper>
-                </Grid>
-
-                {/* Component & Assignment Info */}
-                <Grid item xs={12} sm={6}>
-                  <Paper sx={{ p: 0, borderRadius: '8px', height: '100%', borderBottom: '1px solid #EEF2F0', pb: 2 }}>
-                    <Typography variant="caption" fontWeight={700} color="text.secondary" display="block" gutterBottom>
-                      Assign Technician
-                    </Typography>
-
-                    {/* Technician Assignment */}
-                    <AppDropdown
-                      label="Assigned Technician"
-                      value={selectedComplaint.assigned_to_id ?? -1}
-                      options={[
-                        { value: -1, label: 'Unassigned', disabled: true },
-                        ...users.map((u) => ({
-                          value: u.id,
-                          label: u.full_name,
-                        })),
-                      ]}
-                      onChange={(val) => {
-                        if (val) void handleAssignUser(selectedComplaint.id, Number(val));
-                      }}
-                    />
-
-                    <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5, mt: 1.5 }}>
-                      <Box sx={{ flex: '1 1 calc(50% - 6px)' }}>
-                        <AppDropdown
-                          label="Severity"
-                          value={manageSeverity}
-                          options={[
-                            { value: 'CRITICAL', label: 'Critical' },
-                            { value: 'HIGH', label: 'High' },
-                            { value: 'MEDIUM', label: 'Medium' },
-                            { value: 'LOW', label: 'Low' },
-                          ]}
-                          onChange={(val) => setManageSeverity(String(val))}
-                          disabled={!selectedComplaint.assigned_to_id}
-                        />
-                      </Box>
-                      <Box sx={{ flex: '1 1 calc(50% - 6px)' }}>
-                        <AppDropdown
-                          label="Job Work Assigned to"
-                          value={manageJobWorkAssignedTo}
-                          emptyLabel="Select User"
-                          allowEmpty
-                          options={users.map((u) => ({ value: u.id, label: u.full_name }))}
-                          onChange={(value) => setManageJobWorkAssignedTo(value as number | '')}
-                          disabled={!selectedComplaint.assigned_to_id}
-                        />
-                      </Box>
-                    </Box>
-
-                    <Box
+                  </Paper>}
+              userOptions={users.map((u) => ({ value: u.id, label: u.full_name }))}
+              assignedTo={selectedComplaint.assigned_to_id ?? -1}
+              onAssignedToChange={(v) => { if (v) void handleAssignUser(selectedComplaint.id, Number(v)); }}
+              severity={manageSeverity}
+              onSeverityChange={setManageSeverity}
+              jobWorkAssignedTo={manageJobWorkAssignedTo}
+              onJobWorkAssignedToChange={(v) => setManageJobWorkAssignedTo(v as number | '')}
+              assignmentDisabled={!selectedComplaint.assigned_to_id}
+              timers={<Box
                       sx={{
                         mt: 1.25,
                         p: 1.25,
@@ -2922,578 +2755,27 @@ export default function VSWorkOrdersTab() {
                           </Typography>
                         </Box>
                       ))}
-                    </Box>
-
-                  </Paper>
-                </Grid>
-              </Grid>
-
-              <Paper sx={{ p: 0, borderRadius: '8px', borderBottom: '1px solid #EEF2F0', pb: 2 }}>
-                <Typography variant="caption" fontWeight={700} color="text.secondary" display="block" gutterBottom>
-                  REPORTED BY
-                </Typography>
-                <Grid container spacing={2}>
-                  <Grid item xs={12} sm={4}>
-                    <TextField label="Reporter Name" size="small" fullWidth value={selectedComplaint.reported_by || ''} disabled />
-                  </Grid>
-                  <Grid item xs={12} sm={4}>
-                    <TextField label="Reporter Phone" size="small" fullWidth value={selectedComplaint.reported_phone || ''} disabled />
-                  </Grid>
-                  <Grid item xs={12} sm={4}>
-                    <AppDropdown
-                      label="Source"
-                      value={manageSource}
-                      emptyLabel="Select Source"
-                      allowEmpty
-                      options={sourceOptions.filter((option) => option.is_active).map((option) => ({
-                        value: option.value,
-                        label: option.label,
-                      }))}
-                      onChange={(value) => setManageSource(String(value))}
-                      disabled={!selectedComplaint.assigned_to_id || isSourceOptionsLoading || sourceOptions.every((option) => !option.is_active)}
-                    />
-                  </Grid>
-                  <Grid item xs={12}>
-                    <TextField
-                      label="Address"
-                      size="small"
-                      fullWidth
-                      multiline
-                      rows={2}
-                      value={selectedComplaint.reporter_address || ''}
-                      disabled
-                    />
-                  </Grid>
-                </Grid>
-              </Paper>
-
-              <Box
-                component="fieldset"
-                disabled={!selectedComplaint.assigned_to_id}
-                sx={{
-                  minWidth: 0,
-                  m: 0,
-                  p: 0,
-                  border: 0,
-                  opacity: selectedComplaint.assigned_to_id ? 1 : 0.55,
-                }}
-              >
-              <Tabs
-                value={selectedWorkOrderTab}
-                onChange={(_, value: number) => setSelectedWorkOrderTab(value)}
-                aria-label="Work order sections"
-                sx={{
-                  minHeight: 40,
-                  borderBottom: '1px solid #E4EBE1',
-                  '& .MuiTab-root': { minHeight: 40, textTransform: 'none', fontWeight: 700 },
-                }}
-              >
-                <Tab label="Service Workflow" id="work-order-tab-0" aria-controls="work-order-panel-0" />
-                <Tab label="Issue Matrix" id="work-order-tab-1" aria-controls="work-order-panel-1" />
-                <Tab label="Technician Advice" id="work-order-tab-2" aria-controls="work-order-panel-2" />
-              </Tabs>
-
-              {selectedWorkOrderTab === 1 && (
-                <Box role="tabpanel" id="work-order-panel-1" aria-labelledby="work-order-tab-1" sx={{ pt: 2 }}>
-                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1.5 }}>
-                    <Typography variant="subtitle2" fontWeight={800} color="#023020">
-                      ISSUE MATRIX
-                    </Typography>
-                    <Button
-                      size="small"
-                      variant="contained"
-                      startIcon={<Plus size={16} />}
-                      onClick={handleOpenIssueMatrixPicker}
-                      disabled={isIssueMatrixConfigLoading || !issueMatrixConfig?.rows.length}
-                      sx={{ textTransform: 'none', fontWeight: 700 }}
-                    >
-                      Add Issue Matrix
-                    </Button>
-                  </Box>
-                  {!issueMatrixConfig?.rows.length && !isIssueMatrixConfigLoading && (
-                    <Alert severity="info" sx={{ mb: 1.5 }}>
-                      No Issue Matrix is configured. Import one from Configuration first.
-                    </Alert>
-                  )}
-                  {isSelectedIssueMatrixError && (
-                    <Alert severity="error" sx={{ mb: 1.5 }}>
-                      Could not load the issues selected for this work order.
-                    </Alert>
-                  )}
-                  {isSelectedIssueMatrixLoading ? (
-                    <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
-                      <CircularProgress size={26} />
-                    </Box>
-                  ) : selectedIssueMatrixItems.length === 0 ? (
-                    <Typography variant="body2" color="text.secondary" sx={{ py: 1 }}>
-                      No issues selected for this work order.
-                    </Typography>
-                  ) : (
-                    <Box sx={{ overflowX: 'auto' }}>
-                      <Box sx={{ minWidth: 760 }}>
-                        <Box
-                          sx={{
-                            display: 'grid',
-                            gridTemplateColumns: '40px minmax(260px, 1fr) minmax(130px, 160px) minmax(130px, 160px) 36px',
-                            alignItems: 'center',
-                            gap: 1,
-                            py: 1,
-                            borderBottom: '1px solid #E4EBE1',
-                          }}
-                        >
-                          <Box />
-                          <Typography variant="caption" fontWeight={700} color="text.secondary">Issue</Typography>
-                          <Typography variant="caption" fontWeight={700} color="text.secondary" textAlign="right">
-                            Rework Cost
-                          </Typography>
-                          <Typography variant="caption" fontWeight={700} color="text.secondary" textAlign="right">
-                            Labour Cost
-                          </Typography>
-                          <Box />
-                        </Box>
-                        {selectedIssueMatrixItems.map((item, index) => {
-                          const issueTitle = item.issue_row[issueColumnIndex] || 'Unnamed issue';
-                          const details = [
-                            item.issue_row[subsystemColumnIndex],
-                            item.issue_row[systemColumnIndex],
-                          ].filter(Boolean);
-                          return (
-                            <React.Fragment key={item.id}>
-                              <Box
-                                sx={{
-                                  display: 'grid',
-                                  gridTemplateColumns: '40px minmax(260px, 1fr) minmax(130px, 160px) minmax(130px, 160px) 36px',
-                                  alignItems: 'center',
-                                  gap: 1,
-                                  py: 0.75,
-                                }}
-                              >
-                                <Typography
-                                  variant="body2"
-                                  sx={{ fontWeight: 700, color: 'text.secondary' }}
-                                >
-                                  {index + 1}.
-                                </Typography>
-                                <Box sx={{ minWidth: 0 }}>
-                                  <Typography variant="body2" sx={{ overflowWrap: 'anywhere' }}>
-                                    {issueTitle}
-                                  </Typography>
-                                  {details.length > 0 && (
-                                    <Typography variant="caption" color="text.secondary">
-                                      {details.join(' · ')}
-                                    </Typography>
-                                  )}
-                                </Box>
-                                <Typography variant="body2" textAlign="right" sx={{ whiteSpace: 'nowrap' }}>
-                                  {formatIssueMatrixCost(
-                                    Number((item.issue_row[reworkCostColumnIndex] ?? '').replace(/,/g, '').trim()) || 0,
-                                  )}
-                                </Typography>
-                                <Typography variant="body2" textAlign="right" sx={{ whiteSpace: 'nowrap' }}>
-                                  {formatIssueMatrixCost(
-                                    Number((item.issue_row[labourCostColumnIndex] ?? '').replace(/,/g, '').trim()) || 0,
-                                  )}
-                                </Typography>
-                                <Tooltip title="Remove from work order">
-                                  <IconButton
-                                    size="small"
-                                    aria-label="Remove issue from work order"
-                                    onClick={() => handleRemoveIssueMatrixItem(item.id)}
-                                  >
-                                    <X size={16} />
-                                  </IconButton>
-                                </Tooltip>
-                              </Box>
-                              {index < selectedIssueMatrixItems.length - 1 && <Divider />}
-                            </React.Fragment>
-                          );
-                        })}
-                        <Box
-                          sx={{
-                            display: 'grid',
-                            gridTemplateColumns: '40px minmax(260px, 1fr) minmax(130px, 160px) minmax(130px, 160px) 36px',
-                            alignItems: 'center',
-                            gap: 1,
-                            py: 1.25,
-                            borderTop: '2px solid #CBD5E1',
-                            bgcolor: '#F8FAFC',
-                          }}
-                        >
-                          <Box />
-                          <Typography variant="body2" fontWeight={800}>Total</Typography>
-                          <Typography variant="body2" fontWeight={800} textAlign="right">
-                            {formatIssueMatrixCost(selectedIssueMatrixTotals.reworkCost)}
-                          </Typography>
-                          <Typography variant="body2" fontWeight={800} textAlign="right">
-                            {formatIssueMatrixCost(selectedIssueMatrixTotals.labourCost)}
-                          </Typography>
-                          <Box />
-                        </Box>
-                    </Box>
-                    </Box>
-                  )}
-
-                  <Dialog
-                    open={isIssueMatrixPickerOpen}
-                    onClose={() => setIsIssueMatrixPickerOpen(false)}
-                    maxWidth="xl"
-                    fullWidth
-                  >
-                    <DialogTitle sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                      Add: Issue Matrix
-                      <IconButton aria-label="Close issue matrix picker" onClick={() => setIsIssueMatrixPickerOpen(false)}>
-                        <X size={20} />
-                      </IconButton>
-                    </DialogTitle>
-                    <DialogContent dividers>
-                      <Box
-                        sx={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: 1.5,
-                          mb: 1.5,
-                          flexWrap: 'wrap',
-                        }}
-                      >
-                        <TextField
-                          size="small"
-                          placeholder="Search issues"
-                          value={issueMatrixSearch}
-                          onChange={(event) => setIssueMatrixSearch(event.target.value)}
-                          InputProps={{
-                            startAdornment: (
-                              <InputAdornment position="start">
-                                <Search size={16} />
-                              </InputAdornment>
-                            ),
-                          }}
-                          sx={{ flex: 1, minWidth: 220 }}
-                        />
-                        <FormControl size="small" sx={{ minWidth: 220 }}>
-                          <InputLabel id="issue-matrix-system-filter-label">System</InputLabel>
-                          <Select
-                            labelId="issue-matrix-system-filter-label"
-                            value={issueMatrixSystemFilter}
-                            label="System"
-                            onChange={(event) => setIssueMatrixSystemFilter(event.target.value)}
-                          >
-                            <MenuItem value="">All Systems</MenuItem>
-                            {issueMatrixSystems.map((system) => (
-                              <MenuItem key={system} value={system}>{system}</MenuItem>
-                            ))}
-                          </Select>
-                        </FormControl>
-                        <Typography variant="body2" color="text.secondary">
-                          {selectedIssueRowIndexes.length} selected
-                        </Typography>
-                      </Box>
-
-                      {issueMatrixConfig?.rows.length ? (
-                        <TableContainer
-                          component={Paper}
-                          variant="outlined"
-                          sx={{ maxHeight: '60vh', overflowX: 'auto', width: '100%' }}
-                        >
-                          <Table
-                            size="small"
-                            stickyHeader
-                            sx={{ minWidth: 3000, tableLayout: 'fixed' }}
-                          >
-                            <colgroup>
-                              <col style={{ width: 44 }} />
-                              {issueMatrixHeaders.map((header, index) => (
-                                <col
-                                  key={`${header}-${index}`}
-                                  style={{ width: ISSUE_MATRIX_PICKER_COLUMN_WIDTHS[header] ?? 150 }}
-                                />
-                              ))}
-                            </colgroup>
-                            <TableHead>
-                              <TableRow>
-                                <TableCell padding="checkbox" sx={{ bgcolor: '#F8FAFC' }} />
-                                {issueMatrixHeaders.map((header, index) => (
-                                  <TableCell
-                                    key={`${header}-${index}`}
-                                    sx={{
-                                      width: ISSUE_MATRIX_PICKER_COLUMN_WIDTHS[header] ?? 150,
-                                      bgcolor: '#F8FAFC',
-                                      fontWeight: 700,
-                                      whiteSpace: 'normal',
-                                      overflowWrap: 'anywhere',
-                                      verticalAlign: 'top',
-                                    }}
-                                  >
-                                    {header}
-                                  </TableCell>
-                                ))}
-                              </TableRow>
-                            </TableHead>
-                            <TableBody>
-                              {filteredIssueMatrixGroups.map(([system, entries]) => {
-                                const isExpanded = expandedIssueSystems[system] === true;
-                                return (
-                                  <React.Fragment key={system}>
-                                    <TableRow
-                                      hover
-                                      sx={{ cursor: 'pointer', bgcolor: '#F8FAFC' }}
-                                      onClick={() =>
-                                        setExpandedIssueSystems((current) => ({
-                                          ...current,
-                                          [system]: !isExpanded,
-                                        }))
-                                      }
-                                    >
-                                      <TableCell padding="checkbox">
-                                        <IconButton size="small" aria-label={`${isExpanded ? 'Collapse' : 'Expand'} ${system}`}>
-                                          <ChevronRight
-                                            size={16}
-                                            style={{ transform: isExpanded ? 'rotate(90deg)' : undefined }}
-                                          />
-                                        </IconButton>
-                                      </TableCell>
-                                      <TableCell colSpan={issueMatrixHeaders.length} sx={{ fontWeight: 700 }}>
-                                        {system} ({entries.length})
-                                      </TableCell>
-                                    </TableRow>
-                                    {isExpanded && entries.map(({ row, index }) => {
-                                      const code = getIssueMatrixCode(row, index);
-                                      const isAlreadyAdded = selectedIssueCodes.has(code);
-                                      return (
-                                        <TableRow key={`${index}-${code}`} hover>
-                                          <TableCell padding="checkbox">
-                                            <Checkbox
-                                              size="small"
-                                              checked={isAlreadyAdded || selectedIssueRowIndexes.includes(index)}
-                                              disabled={isAlreadyAdded || isAddingIssueMatrixItems}
-                                              onChange={() => handleToggleIssueMatrixRow(index)}
-                                            />
-                                          </TableCell>
-                                          {issueMatrixHeaders.map((header, columnIndex) => (
-                                            <TableCell
-                                              key={`${index}-${header}-${columnIndex}`}
-                                              sx={{
-                                                width: ISSUE_MATRIX_PICKER_COLUMN_WIDTHS[header] ?? 150,
-                                                whiteSpace: 'normal',
-                                                overflowWrap: 'anywhere',
-                                                verticalAlign: 'top',
-                                              }}
-                                            >
-                                              {row[columnIndex] ?? ''}
-                                              {header === 'Issue' && isAlreadyAdded && (
-                                                <Typography component="span" variant="caption" color="success.main" sx={{ ml: 1 }}>
-                                                  Added
-                                                </Typography>
-                                              )}
-                                            </TableCell>
-                                          ))}
-                                        </TableRow>
-                                      );
-                                    })}
-                                  </React.Fragment>
-                                );
-                              })}
-                              {filteredIssueMatrixGroups.length === 0 && (
-                                <TableRow>
-                                  <TableCell
-                                    colSpan={issueMatrixHeaders.length + 1}
-                                    align="center"
-                                    sx={{ py: 4, color: 'text.secondary' }}
-                                  >
-                                    No matching issues found.
-                                  </TableCell>
-                                </TableRow>
-                              )}
-                            </TableBody>
-                          </Table>
-                        </TableContainer>
-                      ) : (
-                        <Alert severity="info">Import an Issue Matrix in Configuration before selecting issues.</Alert>
-                      )}
-                    </DialogContent>
-                    <DialogActions sx={{ justifyContent: 'space-between', px: 3, py: 2 }}>
-                      <Button
-                        variant="contained"
-                        onClick={handleAddSelectedIssueMatrixRows}
-                        disabled={!selectedIssueRowIndexes.length || isAddingIssueMatrixItems}
-                        startIcon={isAddingIssueMatrixItems ? <CircularProgress size={16} color="inherit" /> : <Check size={16} />}
-                        sx={{ textTransform: 'none', fontWeight: 700 }}
-                      >
-                        Select
-                      </Button>
-                      <Button onClick={() => setIsIssueMatrixPickerOpen(false)} sx={{ textTransform: 'none' }}>
-                        Close
-                      </Button>
-                    </DialogActions>
-                  </Dialog>
-                </Box>
-              )}
-
-              {selectedWorkOrderTab === 2 && (
-                <Box role="tabpanel" id="work-order-panel-2" aria-labelledby="work-order-tab-2" sx={{ pt: 2 }}>
-                  <Box
-                    component="form"
-                    onSubmit={(event: React.FormEvent) => {
-                      event.preventDefault();
-                      void handleCreateAdvice();
-                    }}
-                    sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 2 }}
-                  >
-                    <TextField
-                      variant="standard"
-                      placeholder="Type an issue and press Enter"
-                      value={newAdviceIssue}
-                      onChange={(event) => setNewAdviceIssue(event.target.value)}
-                      fullWidth
-                      inputProps={{ maxLength: 2000 }}
-                      disabled={isCreatingAdvice}
-                    />
-                    <Button
-                      type="submit"
-                      variant="text"
-                      startIcon={isCreatingAdvice ? <CircularProgress size={16} /> : <Plus size={16} />}
-                      disabled={!newAdviceIssue.trim() || isCreatingAdvice}
-                      sx={{ whiteSpace: 'nowrap', textTransform: 'none', fontWeight: 700 }}
-                    >
-                      Add Issue
-                    </Button>
-                  </Box>
-                  {isAdviceError && (
-                    <Alert severity="error" sx={{ mb: 2 }}>
-                      Could not load technician advice for this work order.
-                    </Alert>
-                  )}
-                  {isAdviceLoading ? (
-                    <Box sx={{ display: 'flex', justifyContent: 'center', py: 5 }}>
-                      <CircularProgress size={28} />
-                    </Box>
-                  ) : technicianAdvice.length === 0 ? (
-                    <Box sx={{ py: 2, color: 'text.secondary' }}>
-                      <Typography variant="body2">No technician advice added.</Typography>
-                    </Box>
-                  ) : (
-                    <Box>
-                      {technicianAdvice.map((advice, index) => (
-                        <React.Fragment key={advice.id}>
-                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, py: 0.75 }}>
-                            <Typography
-                              variant="body2"
-                              sx={{ minWidth: 72, fontWeight: 700, color: 'text.secondary' }}
-                            >
-                              {index + 1}.
-                            </Typography>
-                            {editingAdviceId === advice.id ? (
-                              <TextField
-                                variant="standard"
-                                value={editingAdviceIssue}
-                                onChange={(event) => setEditingAdviceIssue(event.target.value)}
-                                fullWidth
-                                inputProps={{ maxLength: 2000 }}
-                              />
-                            ) : (
-                              <Typography variant="body2" sx={{ flex: 1, overflowWrap: 'anywhere' }}>
-                                {advice.issue_to_resolve}
-                              </Typography>
-                            )}
-                            {editingAdviceId === advice.id ? (
-                              <>
-                                <Button
-                                  size="small"
-                                  onClick={() => handleUpdateAdvice(advice.id)}
-                                  disabled={!editingAdviceIssue.trim() || isUpdatingAdvice}
-                                  sx={{ textTransform: 'none' }}
-                                >
-                                  Save
-                                </Button>
-                                <Button
-                                  size="small"
-                                  onClick={() => {
-                                    setEditingAdviceId(null);
-                                    setEditingAdviceIssue('');
-                                  }}
-                                  sx={{ textTransform: 'none' }}
-                                >
-                                  Cancel
-                                </Button>
-                              </>
-                            ) : (
-                              <>
-                                <Tooltip title="Edit issue">
-                                  <IconButton
-                                    size="small"
-                                    aria-label="Edit issue"
-                                    onClick={() => {
-                                      setEditingAdviceId(advice.id);
-                                      setEditingAdviceIssue(advice.issue_to_resolve);
-                                    }}
-                                  >
-                                    <Edit2 size={16} />
-                                  </IconButton>
-                                </Tooltip>
-                                <Tooltip title="Delete issue">
-                                  <IconButton
-                                    size="small"
-                                    aria-label="Delete issue"
-                                    onClick={() => handleDeleteAdvice(advice.id)}
-                                  >
-                                    <TrashIcon size={16} />
-                                  </IconButton>
-                                </Tooltip>
-                              </>
-                            )}
-                          </Box>
-                          {index < technicianAdvice.length - 1 && <Divider />}
-                        </React.Fragment>
-                      ))}
-                    </Box>
-                  )}
-                </Box>
-              )}
-
-              {selectedWorkOrderTab === 0 && (
-                <Box role="tabpanel" id="work-order-panel-0" aria-labelledby="work-order-tab-0" sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
-              {/* Service Workflow Section */}
-              <Paper variant="outlined" sx={{ p: 2, borderRadius: 2, border: '1px solid #E4EBE1' }}>
-                              <Typography variant="subtitle2" fontWeight={800} color="#023020" sx={{ mb: 1.5, lineHeight: 1.3 }}>
-                                SERVICE WORKFLOW
-                              </Typography>
-
-                              <Grid container spacing={2} sx={{ mb: 2 }}>
-                                <Grid item xs={12} sm={6}>
-                                  <AppDropdown
-                                    label="Category"
-                                    value={manageCategory}
-                                    options={complaintCategories.map((category) => ({
-                                      value: category.key,
-                                      label: category.label,
-                                    }))}
-                                    onChange={(value) => setManageCategory(String(value))}
-                                    disabled={!selectedComplaint.assigned_to_id || isComplaintCategoriesLoading || isComplaintCategoriesError || !complaintCategories.length}
-                                  />
-                                </Grid>
-                                <Grid item xs={12} sm={6}>
-                                  <TextField
-                                    label="Problem Description"
-                                    size="small"
-                                    fullWidth
-                                    multiline
-                                    rows={2}
-                                    value={manageDescription}
-                                    onChange={(e) => setManageDescription(e.target.value)}
-                                    disabled={!selectedComplaint.assigned_to_id}
-                                  />
-                                </Grid>
-                              </Grid>
-                              <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 2 }}>
-                                <Button
-                                  size="small"
-                                  variant="contained"
-                                  onClick={handleSaveIntakeDetails}
-                                  disabled={manageDetailsSaving || !selectedComplaint.assigned_to_id}
-                                  sx={{ textTransform: 'none', fontWeight: 700 }}
-                                >
-                                  {manageDetailsSaving ? 'Saving...' : 'Save Details'}
-                                </Button>
-                              </Box>
+                    </Box>}
+              reportedBy={selectedComplaint.reported_by || ''}
+              reportedPhone={selectedComplaint.reported_phone || ''}
+              reporterAddress={selectedComplaint.reporter_address || ''}
+              source={manageSource}
+              onSourceChange={(v) => setManageSource(String(v))}
+              sourceOptions={sourceOptions.filter((o) => o.is_active).map((o) => ({ value: o.value, label: o.label }))}
+              sourceDisabled={!selectedComplaint.assigned_to_id || isSourceOptionsLoading || sourceOptions.every((o) => !o.is_active)}
+              category={manageCategory}
+              categoryOptions={complaintCategories.map((c) => ({ value: c.key, label: c.label }))}
+              onCategoryChange={(v) => setManageCategory(String(v))}
+              categoryDisabled={!selectedComplaint.assigned_to_id || isComplaintCategoriesLoading || isComplaintCategoriesError || !complaintCategories.length}
+              description={manageDescription}
+              onDescriptionChange={setManageDescription}
+              descriptionDisabled={!selectedComplaint.assigned_to_id}
+              saveDetails={<Button size="small" variant="contained" onClick={handleSaveIntakeDetails} disabled={manageDetailsSaving || !selectedComplaint.assigned_to_id} sx={{ textTransform: 'none', fontWeight: 700 }}>{manageDetailsSaving ? 'Saving...' : 'Save Details'}</Button>}
+              tabs={[{ label: 'Service Workflow' }, { label: 'Issue Matrix' }, { label: 'Technician Advice' }]}
+              tabValue={selectedWorkOrderTab}
+              onTabChange={setSelectedWorkOrderTab}
+              fieldsetDisabled={!selectedComplaint.assigned_to_id}
+              workflowChildren={<>
 
                               {/* Row 1: Delivery date, service type, odometer and timer */}
                               <Grid container spacing={2}>
@@ -3999,11 +3281,458 @@ export default function VSWorkOrdersTab() {
                                   </Paper>
                                 </Grid>
                               </Grid>
-                            </Paper>
-                </Box>
-              )}
+                            </>}
+              issueMatrixPanel={<Box role="tabpanel" id="work-order-panel-1" aria-labelledby="work-order-tab-1" sx={{ pt: 2 }}>
+                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1.5 }}>
+                    <Typography variant="subtitle2" fontWeight={800} color="#023020">
+                      ISSUE MATRIX
+                    </Typography>
+                    <Button
+                      size="small"
+                      variant="contained"
+                      startIcon={<Plus size={16} />}
+                      onClick={handleOpenIssueMatrixPicker}
+                      disabled={isIssueMatrixConfigLoading || !issueMatrixConfig?.rows.length}
+                      sx={{ textTransform: 'none', fontWeight: 700 }}
+                    >
+                      Add Issue Matrix
+                    </Button>
+                  </Box>
+                  {!issueMatrixConfig?.rows.length && !isIssueMatrixConfigLoading && (
+                    <Alert severity="info" sx={{ mb: 1.5 }}>
+                      No Issue Matrix is configured. Import one from Configuration first.
+                    </Alert>
+                  )}
+                  {isSelectedIssueMatrixError && (
+                    <Alert severity="error" sx={{ mb: 1.5 }}>
+                      Could not load the issues selected for this work order.
+                    </Alert>
+                  )}
+                  {isSelectedIssueMatrixLoading ? (
+                    <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
+                      <CircularProgress size={26} />
+                    </Box>
+                  ) : selectedIssueMatrixItems.length === 0 ? (
+                    <Typography variant="body2" color="text.secondary" sx={{ py: 1 }}>
+                      No issues selected for this work order.
+                    </Typography>
+                  ) : (
+                    <Box sx={{ overflowX: 'auto' }}>
+                      <Box sx={{ minWidth: 760 }}>
+                        <Box
+                          sx={{
+                            display: 'grid',
+                            gridTemplateColumns: '40px minmax(260px, 1fr) minmax(130px, 160px) minmax(130px, 160px) 36px',
+                            alignItems: 'center',
+                            gap: 1,
+                            py: 1,
+                            borderBottom: '1px solid #E4EBE1',
+                          }}
+                        >
+                          <Box />
+                          <Typography variant="caption" fontWeight={700} color="text.secondary">Issue</Typography>
+                          <Typography variant="caption" fontWeight={700} color="text.secondary" textAlign="right">
+                            Rework Cost
+                          </Typography>
+                          <Typography variant="caption" fontWeight={700} color="text.secondary" textAlign="right">
+                            Labour Cost
+                          </Typography>
+                          <Box />
+                        </Box>
+                        {selectedIssueMatrixItems.map((item, index) => {
+                          const issueTitle = item.issue_row[issueColumnIndex] || 'Unnamed issue';
+                          const details = [
+                            item.issue_row[subsystemColumnIndex],
+                            item.issue_row[systemColumnIndex],
+                          ].filter(Boolean);
+                          return (
+                            <React.Fragment key={item.id}>
+                              <Box
+                                sx={{
+                                  display: 'grid',
+                                  gridTemplateColumns: '40px minmax(260px, 1fr) minmax(130px, 160px) minmax(130px, 160px) 36px',
+                                  alignItems: 'center',
+                                  gap: 1,
+                                  py: 0.75,
+                                }}
+                              >
+                                <Typography
+                                  variant="body2"
+                                  sx={{ fontWeight: 700, color: 'text.secondary' }}
+                                >
+                                  {index + 1}.
+                                </Typography>
+                                <Box sx={{ minWidth: 0 }}>
+                                  <Typography variant="body2" sx={{ overflowWrap: 'anywhere' }}>
+                                    {issueTitle}
+                                  </Typography>
+                                  {details.length > 0 && (
+                                    <Typography variant="caption" color="text.secondary">
+                                      {details.join(' · ')}
+                                    </Typography>
+                                  )}
+                                </Box>
+                                <Typography variant="body2" textAlign="right" sx={{ whiteSpace: 'nowrap' }}>
+                                  {formatIssueMatrixCost(
+                                    Number((item.issue_row[reworkCostColumnIndex] ?? '').replace(/,/g, '').trim()) || 0,
+                                  )}
+                                </Typography>
+                                <Typography variant="body2" textAlign="right" sx={{ whiteSpace: 'nowrap' }}>
+                                  {formatIssueMatrixCost(
+                                    Number((item.issue_row[labourCostColumnIndex] ?? '').replace(/,/g, '').trim()) || 0,
+                                  )}
+                                </Typography>
+                                <Tooltip title="Remove from work order">
+                                  <IconButton
+                                    size="small"
+                                    aria-label="Remove issue from work order"
+                                    onClick={() => handleRemoveIssueMatrixItem(item.id)}
+                                  >
+                                    <X size={16} />
+                                  </IconButton>
+                                </Tooltip>
+                              </Box>
+                              {index < selectedIssueMatrixItems.length - 1 && <Divider />}
+                            </React.Fragment>
+                          );
+                        })}
+                        <Box
+                          sx={{
+                            display: 'grid',
+                            gridTemplateColumns: '40px minmax(260px, 1fr) minmax(130px, 160px) minmax(130px, 160px) 36px',
+                            alignItems: 'center',
+                            gap: 1,
+                            py: 1.25,
+                            borderTop: '2px solid #CBD5E1',
+                            bgcolor: '#F8FAFC',
+                          }}
+                        >
+                          <Box />
+                          <Typography variant="body2" fontWeight={800}>Total</Typography>
+                          <Typography variant="body2" fontWeight={800} textAlign="right">
+                            {formatIssueMatrixCost(selectedIssueMatrixTotals.reworkCost)}
+                          </Typography>
+                          <Typography variant="body2" fontWeight={800} textAlign="right">
+                            {formatIssueMatrixCost(selectedIssueMatrixTotals.labourCost)}
+                          </Typography>
+                          <Box />
+                        </Box>
+                    </Box>
+                    </Box>
+                  )}
 
+                  <Dialog
+                    open={isIssueMatrixPickerOpen}
+                    onClose={() => setIsIssueMatrixPickerOpen(false)}
+                    maxWidth="xl"
+                    fullWidth
+                  >
+                    <DialogTitle sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                      Add: Issue Matrix
+                      <IconButton aria-label="Close issue matrix picker" onClick={() => setIsIssueMatrixPickerOpen(false)}>
+                        <X size={20} />
+                      </IconButton>
+                    </DialogTitle>
+                    <DialogContent dividers>
+                      <Box
+                        sx={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 1.5,
+                          mb: 1.5,
+                          flexWrap: 'wrap',
+                        }}
+                      >
+                        <TextField
+                          size="small"
+                          placeholder="Search issues"
+                          value={issueMatrixSearch}
+                          onChange={(event) => setIssueMatrixSearch(event.target.value)}
+                          InputProps={{
+                            startAdornment: (
+                              <InputAdornment position="start">
+                                <Search size={16} />
+                              </InputAdornment>
+                            ),
+                          }}
+                          sx={{ flex: 1, minWidth: 220 }}
+                        />
+                        <FormControl size="small" sx={{ minWidth: 220 }}>
+                          <InputLabel id="issue-matrix-system-filter-label">System</InputLabel>
+                          <Select
+                            labelId="issue-matrix-system-filter-label"
+                            value={issueMatrixSystemFilter}
+                            label="System"
+                            onChange={(event) => setIssueMatrixSystemFilter(event.target.value)}
+                          >
+                            <MenuItem value="">All Systems</MenuItem>
+                            {issueMatrixSystems.map((system) => (
+                              <MenuItem key={system} value={system}>{system}</MenuItem>
+                            ))}
+                          </Select>
+                        </FormControl>
+                        <Typography variant="body2" color="text.secondary">
+                          {selectedIssueRowIndexes.length} selected
+                        </Typography>
+                      </Box>
+
+                      {issueMatrixConfig?.rows.length ? (
+                        <TableContainer
+                          component={Paper}
+                          variant="outlined"
+                          sx={{ maxHeight: '60vh', overflowX: 'auto', width: '100%' }}
+                        >
+                          <Table
+                            size="small"
+                            stickyHeader
+                            sx={{ minWidth: 3000, tableLayout: 'fixed' }}
+                          >
+                            <colgroup>
+                              <col style={{ width: 44 }} />
+                              {issueMatrixHeaders.map((header, index) => (
+                                <col
+                                  key={`${header}-${index}`}
+                                  style={{ width: ISSUE_MATRIX_PICKER_COLUMN_WIDTHS[header] ?? 150 }}
+                                />
+                              ))}
+                            </colgroup>
+                            <TableHead>
+                              <TableRow>
+                                <TableCell padding="checkbox" sx={{ bgcolor: '#F8FAFC' }} />
+                                {issueMatrixHeaders.map((header, index) => (
+                                  <TableCell
+                                    key={`${header}-${index}`}
+                                    sx={{
+                                      width: ISSUE_MATRIX_PICKER_COLUMN_WIDTHS[header] ?? 150,
+                                      bgcolor: '#F8FAFC',
+                                      fontWeight: 700,
+                                      whiteSpace: 'normal',
+                                      overflowWrap: 'anywhere',
+                                      verticalAlign: 'top',
+                                    }}
+                                  >
+                                    {header}
+                                  </TableCell>
+                                ))}
+                              </TableRow>
+                            </TableHead>
+                            <TableBody>
+                              {filteredIssueMatrixGroups.map(([system, entries]) => {
+                                const isExpanded = expandedIssueSystems[system] === true;
+                                return (
+                                  <React.Fragment key={system}>
+                                    <TableRow
+                                      hover
+                                      sx={{ cursor: 'pointer', bgcolor: '#F8FAFC' }}
+                                      onClick={() =>
+                                        setExpandedIssueSystems((current) => ({
+                                          ...current,
+                                          [system]: !isExpanded,
+                                        }))
+                                      }
+                                    >
+                                      <TableCell padding="checkbox">
+                                        <IconButton size="small" aria-label={`${isExpanded ? 'Collapse' : 'Expand'} ${system}`}>
+                                          <ChevronRight
+                                            size={16}
+                                            style={{ transform: isExpanded ? 'rotate(90deg)' : undefined }}
+                                          />
+                                        </IconButton>
+                                      </TableCell>
+                                      <TableCell colSpan={issueMatrixHeaders.length} sx={{ fontWeight: 700 }}>
+                                        {system} ({entries.length})
+                                      </TableCell>
+                                    </TableRow>
+                                    {isExpanded && entries.map(({ row, index }) => {
+                                      const code = getIssueMatrixCode(row, index);
+                                      const isAlreadyAdded = selectedIssueCodes.has(code);
+                                      return (
+                                        <TableRow key={`${index}-${code}`} hover>
+                                          <TableCell padding="checkbox">
+                                            <Checkbox
+                                              size="small"
+                                              checked={isAlreadyAdded || selectedIssueRowIndexes.includes(index)}
+                                              disabled={isAlreadyAdded || isAddingIssueMatrixItems}
+                                              onChange={() => handleToggleIssueMatrixRow(index)}
+                                            />
+                                          </TableCell>
+                                          {issueMatrixHeaders.map((header, columnIndex) => (
+                                            <TableCell
+                                              key={`${index}-${header}-${columnIndex}`}
+                                              sx={{
+                                                width: ISSUE_MATRIX_PICKER_COLUMN_WIDTHS[header] ?? 150,
+                                                whiteSpace: 'normal',
+                                                overflowWrap: 'anywhere',
+                                                verticalAlign: 'top',
+                                              }}
+                                            >
+                                              {row[columnIndex] ?? ''}
+                                              {header === 'Issue' && isAlreadyAdded && (
+                                                <Typography component="span" variant="caption" color="success.main" sx={{ ml: 1 }}>
+                                                  Added
+                                                </Typography>
+                                              )}
+                                            </TableCell>
+                                          ))}
+                                        </TableRow>
+                                      );
+                                    })}
+                                  </React.Fragment>
+                                );
+                              })}
+                              {filteredIssueMatrixGroups.length === 0 && (
+                                <TableRow>
+                                  <TableCell
+                                    colSpan={issueMatrixHeaders.length + 1}
+                                    align="center"
+                                    sx={{ py: 4, color: 'text.secondary' }}
+                                  >
+                                    No matching issues found.
+                                  </TableCell>
+                                </TableRow>
+                              )}
+                            </TableBody>
+                          </Table>
+                        </TableContainer>
+                      ) : (
+                        <Alert severity="info">Import an Issue Matrix in Configuration before selecting issues.</Alert>
+                      )}
+                    </DialogContent>
+                    <DialogActions sx={{ justifyContent: 'space-between', px: 3, py: 2 }}>
+                      <Button
+                        variant="contained"
+                        onClick={handleAddSelectedIssueMatrixRows}
+                        disabled={!selectedIssueRowIndexes.length || isAddingIssueMatrixItems}
+                        startIcon={isAddingIssueMatrixItems ? <CircularProgress size={16} color="inherit" /> : <Check size={16} />}
+                        sx={{ textTransform: 'none', fontWeight: 700 }}
+                      >
+                        Select
+                      </Button>
+                      <Button onClick={() => setIsIssueMatrixPickerOpen(false)} sx={{ textTransform: 'none' }}>
+                        Close
+                      </Button>
+                    </DialogActions>
+                  </Dialog>
+                </Box>}
+              technicianAdvicePanel={<Box role="tabpanel" id="work-order-panel-2" aria-labelledby="work-order-tab-2" sx={{ pt: 2 }}>
+                  <Box
+                    component="form"
+                    onSubmit={(event: React.FormEvent) => {
+                      event.preventDefault();
+                      void handleCreateAdvice();
+                    }}
+                    sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 2 }}
+                  >
+                    <TextField
+                      variant="standard"
+                      placeholder="Type an issue and press Enter"
+                      value={newAdviceIssue}
+                      onChange={(event) => setNewAdviceIssue(event.target.value)}
+                      fullWidth
+                      inputProps={{ maxLength: 2000 }}
+                      disabled={isCreatingAdvice}
+                    />
+                    <Button
+                      type="submit"
+                      variant="text"
+                      startIcon={isCreatingAdvice ? <CircularProgress size={16} /> : <Plus size={16} />}
+                      disabled={!newAdviceIssue.trim() || isCreatingAdvice}
+                      sx={{ whiteSpace: 'nowrap', textTransform: 'none', fontWeight: 700 }}
+                    >
+                      Add Issue
+                    </Button>
+                  </Box>
+                  {isAdviceError && (
+                    <Alert severity="error" sx={{ mb: 2 }}>
+                      Could not load technician advice for this work order.
+                    </Alert>
+                  )}
+                  {isAdviceLoading ? (
+                    <Box sx={{ display: 'flex', justifyContent: 'center', py: 5 }}>
+                      <CircularProgress size={28} />
+                    </Box>
+                  ) : technicianAdvice.length === 0 ? (
+                    <Box sx={{ py: 2, color: 'text.secondary' }}>
+                      <Typography variant="body2">No technician advice added.</Typography>
+                    </Box>
+                  ) : (
+                    <Box>
+                      {technicianAdvice.map((advice, index) => (
+                        <React.Fragment key={advice.id}>
+                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, py: 0.75 }}>
+                            <Typography
+                              variant="body2"
+                              sx={{ minWidth: 72, fontWeight: 700, color: 'text.secondary' }}
+                            >
+                              {index + 1}.
+                            </Typography>
+                            {editingAdviceId === advice.id ? (
+                              <TextField
+                                variant="standard"
+                                value={editingAdviceIssue}
+                                onChange={(event) => setEditingAdviceIssue(event.target.value)}
+                                fullWidth
+                                inputProps={{ maxLength: 2000 }}
+                              />
+                            ) : (
+                              <Typography variant="body2" sx={{ flex: 1, overflowWrap: 'anywhere' }}>
+                                {advice.issue_to_resolve}
+                              </Typography>
+                            )}
+                            {editingAdviceId === advice.id ? (
+                              <>
+                                <Button
+                                  size="small"
+                                  onClick={() => handleUpdateAdvice(advice.id)}
+                                  disabled={!editingAdviceIssue.trim() || isUpdatingAdvice}
+                                  sx={{ textTransform: 'none' }}
+                                >
+                                  Save
+                                </Button>
+                                <Button
+                                  size="small"
+                                  onClick={() => {
+                                    setEditingAdviceId(null);
+                                    setEditingAdviceIssue('');
+                                  }}
+                                  sx={{ textTransform: 'none' }}
+                                >
+                                  Cancel
+                                </Button>
+                              </>
+                            ) : (
+                              <>
+                                <Tooltip title="Edit issue">
+                                  <IconButton
+                                    size="small"
+                                    aria-label="Edit issue"
+                                    onClick={() => {
+                                      setEditingAdviceId(advice.id);
+                                      setEditingAdviceIssue(advice.issue_to_resolve);
+                                    }}
+                                  >
+                                    <Edit2 size={16} />
+                                  </IconButton>
+                                </Tooltip>
+                                <Tooltip title="Delete issue">
+                                  <IconButton
+                                    size="small"
+                                    aria-label="Delete issue"
+                                    onClick={() => handleDeleteAdvice(advice.id)}
+                                  >
+                                    <TrashIcon size={16} />
+                                  </IconButton>
+                                </Tooltip>
+                              </>
+                            )}
                           </Box>
+                          {index < technicianAdvice.length - 1 && <Divider />}
+                        </React.Fragment>
+                      ))}
+                    </Box>
+                  )}
+                </Box>}
+            />
               </Box>
 
             {/* RIGHT SIDE: Changelog & Activity Logs (~27%) */}
