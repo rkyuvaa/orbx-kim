@@ -72,12 +72,14 @@ import type { ApplicationItem, ApplicationStatus, PipelineStage } from '@/types'
 
 const LEAD_TABLE_COLUMNS: { field?: string; label: string; sortable?: boolean; align?: 'left' | 'center' | 'right' }[] = [
   { field: 'customer_name', label: 'Customer', sortable: true },
-  { field: 'vehicle', label: 'Vehicle', sortable: true },
-  { field: 'amount', label: 'Amount', sortable: true },
-  { field: 'status', label: 'Status', sortable: true },
+  { field: 'customer_phone', label: 'Phone Number', sortable: true },
+  { field: 'customer_status', label: 'Customer Status', sortable: true },
+  { field: 'lead_source', label: 'Source', sortable: true },
+  { field: 'assigned_to_name', label: 'Responsible', sortable: true },
+  { field: 'stage_key', label: 'Stage', sortable: true },
+  { field: 'created_at', label: 'Created on', sortable: true },
+  { field: 'updated_at', label: 'Updated on', sortable: true },
   { field: 'aging', label: 'Aging', sortable: true },
-  { field: 'created_at', label: 'Created', sortable: true },
-  { field: 'updated_at', label: 'Updated On', sortable: true },
   { label: 'Actions', sortable: false, align: 'left' },
 ];
 
@@ -308,9 +310,26 @@ export default function LeadsPage() {
     return true;
   });
 
+  const resolveDropdownLabel = (val: string | null | undefined, options: { value: string; label: string }[]) => {
+    if (!val) return '';
+    const norm = val.toLowerCase().trim();
+    return options.find((o) => o.value.toLowerCase() === norm || o.label.toLowerCase() === norm)?.label || val;
+  };
+
+  const resolveStageLabel = (app: ApplicationItem) => {
+    const key = (app.stage_key || '').toLowerCase().trim();
+    const matched = pipelineStages.find((s) => s.key.toLowerCase().trim() === key);
+    if (matched) return matched.label;
+    return app.stage_key ? app.stage_key.replace(/[_-]+/g, ' ').toUpperCase() : app.status;
+  };
+
   const { sortState, handleSort, sortData } = useTableSort<ApplicationItem>({
     getValue: {
       aging: (app) => app.created_at,
+      customer_status: (app) => resolveDropdownLabel(app.customer_status, customerStatuses),
+      lead_source: (app) => resolveDropdownLabel(app.lead_source, leadSources),
+      assigned_to_name: (app) => app.assigned_to_name || '',
+      stage_key: (app) => resolveStageLabel(app),
     },
   });
 
@@ -725,33 +744,79 @@ export default function LeadsPage() {
                             />
                           </td>
                         )}
-                        {isOpportunityRoute && (
-                          <td style={{ padding: '11px 16px', borderBottom: '1px solid var(--border)' }}>
-                            <span className="app-id">{app.app_no}</span>
-                          </td>
+                        {isOpportunityRoute ? (
+                          <>
+                            <td style={{ padding: '11px 16px', borderBottom: '1px solid var(--border)' }}>
+                              <span className="app-id">{app.app_no}</span>
+                            </td>
+                            <td style={{ padding: '11px 16px', borderBottom: '1px solid var(--border)' }}>
+                              <div>
+                                <div style={{ fontWeight: 600, color: 'var(--text)', fontSize: 13 }}>{app.customer_name}</div>
+                                <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>{app.customer_phone}</div>
+                              </div>
+                            </td>
+                            <td style={{ padding: '11px 16px', borderBottom: '1px solid var(--border)', color: 'var(--text-soft)' }}>{app.vehicle}</td>
+                            <td style={{ padding: '11px 16px', borderBottom: '1px solid var(--border)', fontWeight: 700, color: 'var(--text)' }}>
+                              {formatAmount(app.amount)}
+                            </td>
+                            <td style={{ padding: '11px 16px', borderBottom: '1px solid var(--border)' }}>
+                              <StatusBadge status={app.status} />
+                            </td>
+                            <td style={{ padding: '11px 16px', borderBottom: '1px solid var(--border)', color: 'var(--text-soft)', fontSize: 12 }}>
+                              {app.aging_label}
+                            </td>
+                            <td style={{ padding: '11px 16px', borderBottom: '1px solid var(--border)', color: 'var(--text-muted)', fontSize: 12 }}>
+                              {formatDate(app.created_at)}
+                            </td>
+                            <td style={{ padding: '11px 16px', borderBottom: '1px solid var(--border)', color: 'var(--text-muted)', fontSize: 12 }}>
+                              {formatDate(app.updated_at)}
+                            </td>
+                          </>
+                        ) : (
+                          <>
+                            <td style={{ padding: '11px 16px', borderBottom: '1px solid var(--border)', fontWeight: 600, color: 'var(--text)', fontSize: 13 }}>
+                              {app.customer_name}
+                            </td>
+                            <td style={{ padding: '11px 16px', borderBottom: '1px solid var(--border)', color: 'var(--text-soft)', fontSize: 13 }}>
+                              {app.customer_phone || '—'}
+                            </td>
+                            <td style={{ padding: '11px 16px', borderBottom: '1px solid var(--border)', color: 'var(--text-soft)', fontSize: 12.5 }}>
+                              {resolveDropdownLabel(app.customer_status, customerStatuses) || '—'}
+                            </td>
+                            <td style={{ padding: '11px 16px', borderBottom: '1px solid var(--border)', color: 'var(--text-soft)', fontSize: 12.5 }}>
+                              {resolveDropdownLabel(app.lead_source, leadSources) || '—'}
+                            </td>
+                            <td style={{ padding: '11px 16px', borderBottom: '1px solid var(--border)', color: 'var(--text-soft)', fontSize: 12.5 }}>
+                              {app.assigned_to_name || 'Unassigned'}
+                            </td>
+                            <td style={{ padding: '11px 16px', borderBottom: '1px solid var(--border)' }}>
+                              <span
+                                style={{
+                                  display: 'inline-block',
+                                  padding: '3px 10px',
+                                  borderRadius: 999,
+                                  fontSize: 11,
+                                  fontWeight: 700,
+                                  background: '#F0F4EE',
+                                  color: '#04552B',
+                                  border: '1px solid #D8E2D5',
+                                  whiteSpace: 'nowrap',
+                                }}
+                              >
+                                {resolveStageLabel(app)}
+                              </span>
+                            </td>
+                            <td style={{ padding: '11px 16px', borderBottom: '1px solid var(--border)', color: 'var(--text-muted)', fontSize: 12, whiteSpace: 'nowrap' }}>
+                              {formatDate(app.created_at)}
+                            </td>
+                            <td style={{ padding: '11px 16px', borderBottom: '1px solid var(--border)', color: 'var(--text-muted)', fontSize: 12, whiteSpace: 'nowrap' }}>
+                              {formatDate(app.updated_at)}
+                            </td>
+                            <td style={{ padding: '11px 16px', borderBottom: '1px solid var(--border)', color: 'var(--text-soft)', fontSize: 12, whiteSpace: 'nowrap' }}>
+                              {app.aging_label}
+                            </td>
+                          </>
                         )}
-                        <td style={{ padding: '11px 16px', borderBottom: '1px solid var(--border)' }}>
-                          <div>
-                            <div style={{ fontWeight: 600, color: 'var(--text)', fontSize: 13 }}>{app.customer_name}</div>
-                            <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>{app.customer_phone}</div>
-                          </div>
-                        </td>
-                        <td style={{ padding: '11px 16px', borderBottom: '1px solid var(--border)', color: 'var(--text-soft)' }}>{app.vehicle}</td>
-                        <td style={{ padding: '11px 16px', borderBottom: '1px solid var(--border)', fontWeight: 700, color: 'var(--text)' }}>
-                          {formatAmount(app.amount)}
-                        </td>
-                        <td style={{ padding: '11px 16px', borderBottom: '1px solid var(--border)' }}>
-                          <StatusBadge status={app.status} />
-                        </td>
-                        <td style={{ padding: '11px 16px', borderBottom: '1px solid var(--border)', color: 'var(--text-soft)', fontSize: 12 }}>
-                          {app.aging_label}
-                        </td>
-                        <td style={{ padding: '11px 16px', borderBottom: '1px solid var(--border)', color: 'var(--text-muted)', fontSize: 12 }}>
-                          {formatDate(app.created_at)}
-                        </td>
-                        <td style={{ padding: '11px 16px', borderBottom: '1px solid var(--border)', color: 'var(--text-muted)', fontSize: 12 }}>
-                          {formatDate(app.updated_at)}
-                        </td>
                         <td style={{ padding: '11px 16px', borderBottom: '1px solid var(--border)', textAlign: 'right' }}>
                           <IconButton
                             size="small"
