@@ -56,6 +56,8 @@ from app.schemas.inventory import (
     InvIssueOut,
     InvIssueUpdate,
     InvItemCreate,
+    InvItemImportRequest,
+    InvItemImportResult,
     InvItemOut,
     InvItemUpdate,
     InvLocationCreate,
@@ -640,6 +642,114 @@ def delete_item(
         raise HTTPException(status_code=404, detail="Item not found")
     db.delete(obj)
     db.commit()
+
+
+@router.post("/items/import", response_model=InvItemImportResult)
+def import_items(
+    payload: InvItemImportRequest,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_permission("import", "inv_stock")),
+):
+    errors: List[str] = []
+    parsed: List[dict] = []
+
+    def parse_num(value) -> float:
+        if value is None or str(value).strip() == "":
+            return 0.0
+        return float(str(value).strip())
+
+    for idx, row in enumerate(payload.rows, start=1):
+        name = (row.name or "").strip()
+        if not name:
+            errors.append(f"Row {idx}: Product Name is required")
+            continue
+        item_type = (row.item_type or "").strip().upper().replace(" ", "_").replace("-", "_") or "GOODS"
+        if item_type not in ("GOODS", "SERVICE"):
+            errors.append(f"Row {idx}: Type must be GOODS or SERVICE")
+            continue
+        tracking_mode = (
+            (row.tracking_mode or "").strip().upper().replace(" ", "_").replace("-", "_")
+            or "BY_QUANTITY"
+        )
+        if tracking_mode not in ("BY_QUANTITY", "BY_SERIAL_NUMBER"):
+            errors.append(
+                f"Row {idx}: Inventory Tracking must be BY_QUANTITY or BY_SERIAL_NUMBER"
+            )
+            continue
+        try:
+            sales_price = parse_num(row.sales_price)
+            sales_tax_pct = parse_num(row.sales_tax_pct)
+            purchase_price = parse_num(row.purchase_price)
+            purchase_tax_pct = parse_num(row.purchase_tax_pct)
+        except (ValueError, TypeError):
+            errors.append(f"Row {idx}: Sales/Purchase price and tax must be numbers")
+            continue
+
+        parsed.append(
+            {
+                "name": name,
+                "category": (row.category or "").strip(),
+                "item_type": item_type,
+                "tracking_mode": tracking_mode,
+                "sales_price": sales_price,
+                "sales_tax_pct": sales_tax_pct,
+                "purchase_price": purchase_price,
+                "purchase_tax_pct": purchase_tax_pct,
+                "internal_reference": (row.internal_reference or "").strip() or None,
+                "barcode": (row.barcode or "").strip() or None,
+                "hsn_sac_code": (row.hsn_sac_code or "").strip() or None,
+            }
+        )
+
+    if errors:
+        raise HTTPException(status_code=400, detail=errors)
+
+    # Resolve categories by name/code (case-insensitive); unknown -> None
+    cat_by_key: dict[str, int] = {}
+    for c in db.query(InvCategory).all():
+        if c.name:
+            cat_by_key[c.name.strip().lower()] = c.id
+        if c.code:
+            cat_by_key.setdefault(c.code.strip().lower(), c.id)
+
+    existing_barcodes = {
+        b for (b,) in db.query(InvItem.barcode).filter(InvItem.barcode.isnot(None)).all()
+    }
+
+    created = 0
+    skipped = 0
+    try:
+        for p in parsed:
+            if p["barcode"] and p["barcode"] in existing_barcodes:
+                skipped += 1
+                continue
+            category_id = cat_by_key.get(p["category"].lower()) if p["category"] else None
+            obj = InvItem(
+                sku=generate_next_document_number(
+                    db, "inventory_item", default_prefix="ITEM-", default_padding=4
+                ),
+                name=p["name"],
+                category_id=category_id,
+                item_type=p["item_type"],
+                tracking_mode=p["tracking_mode"],
+                sales_price=p["sales_price"],
+                sales_tax_pct=p["sales_tax_pct"],
+                purchase_price=p["purchase_price"],
+                purchase_tax_pct=p["purchase_tax_pct"],
+                internal_reference=p["internal_reference"],
+                barcode=p["barcode"],
+                hsn_sac_code=p["hsn_sac_code"],
+            )
+            db.add(obj)
+            created += 1
+            if p["barcode"]:
+                existing_barcodes.add(p["barcode"])
+        db.commit()
+    except Exception as exc:  # noqa: BLE001
+        db.rollback()
+        raise HTTPException(status_code=400, detail=[f"Import failed: {exc}"])
+
+    return InvItemImportResult(created=created, skipped=skipped, failed=0, errors=[])
 
 
 # ===========================================================================

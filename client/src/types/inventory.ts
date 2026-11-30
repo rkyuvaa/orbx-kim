@@ -383,3 +383,10 @@ export interface InvNonMovingRow {
   qty: number;
   last_move_date: string | null;
 }
+
+export interface InvItemImportResult {
+  created: number;
+  skipped: number;
+  failed: number;
+  errors: string[];
+}

@@ -756,3 +756,31 @@ class InvNonMovingRow(BaseModel):
     name: str
     qty: float
     last_move_date: Optional[datetime] = None
+
+
+# ---------------------------------------------------------------------------
+# Item master import
+# ---------------------------------------------------------------------------
+class InvItemImportRow(BaseModel):
+    name: str = Field(..., max_length=200)
+    category: Optional[str] = Field(None, max_length=120)
+    item_type: Optional[str] = Field(None, max_length=20)
+    tracking_mode: Optional[str] = Field(None, max_length=20)
+    sales_price: Optional[str] = Field(None, max_length=40)
+    sales_tax_pct: Optional[str] = Field(None, max_length=40)
+    purchase_price: Optional[str] = Field(None, max_length=40)
+    purchase_tax_pct: Optional[str] = Field(None, max_length=40)
+    internal_reference: Optional[str] = Field(None, max_length=100)
+    barcode: Optional[str] = Field(None, max_length=100)
+    hsn_sac_code: Optional[str] = Field(None, max_length=40)
+
+
+class InvItemImportRequest(BaseModel):
+    rows: List[InvItemImportRow] = []
+
+
+class InvItemImportResult(BaseModel):
+    created: int = 0
+    skipped: int = 0
+    failed: int = 0
+    errors: List[str] = []

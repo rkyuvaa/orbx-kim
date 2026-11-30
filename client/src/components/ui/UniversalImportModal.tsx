@@ -48,6 +48,7 @@ export interface UniversalImportModalProps {
   entityName: string;
   erpFields: ERPFieldOption[];
   onImport: (mappedRows: Record<string, string>[], rawRows: Record<string, string>[]) => Promise<number | void> | number | void;
+  showDuplicateOptions?: boolean;
 }
 
 export default function UniversalImportModal({
@@ -57,6 +58,7 @@ export default function UniversalImportModal({
   entityName = 'Records',
   erpFields = [],
   onImport,
+  showDuplicateOptions = true,
 }: UniversalImportModalProps) {
   const safeErpFields = Array.isArray(erpFields) ? erpFields : [];
   const { showToast } = useToast();
@@ -568,6 +570,7 @@ export default function UniversalImportModal({
             </TableContainer>
 
             {/* Duplicate Handling Options */}
+            {showDuplicateOptions && (
             <Paper elevation={0} sx={{ p: 2, border: '1px solid #e2e8f0', borderRadius: 2, bgcolor: '#f8fafc' }}>
               <FormControl component="fieldset">
                 <FormLabel component="legend" sx={{ fontWeight: 700, color: '#0f172a', fontSize: 14, mb: 1 }}>
@@ -584,6 +587,7 @@ export default function UniversalImportModal({
                 </RadioGroup>
               </FormControl>
             </Paper>
+            )}
           </Box>
         )}
 

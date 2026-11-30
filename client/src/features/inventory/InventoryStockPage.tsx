@@ -15,14 +15,17 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import { Package, MoreVertical } from 'lucide-react';
+import { Package, MoreVertical, Download, Upload } from 'lucide-react';
+import * as XLSX from 'xlsx';
 
 import EmptyState from '@/components/ui/EmptyState';
 import { ErrorState, PageLoader } from '@/components/ui/PageState';
 import { useToast } from '@/components/ui/ToastHost';
+import UniversalImportModal, { type ERPFieldOption } from '@/components/ui/UniversalImportModal';
 import {
   useCreateItemMutation,
   useDeleteItemMutation,
+  useImportItemsMutation,
   useListBalancesQuery,
   useListCategoriesQuery,
   useListItemsQuery,
@@ -33,6 +36,20 @@ import {
 import type { InvItem } from '@/types/inventory';
 
 const money = (v: number) => `₹${v.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
+
+const ITEM_IMPORT_FIELDS: ERPFieldOption[] = [
+  { key: 'name', label: 'Product Name', required: true },
+  { key: 'category', label: 'Category' },
+  { key: 'item_type', label: 'Type (Goods/Service)' },
+  { key: 'tracking_mode', label: 'Inventory Tracking (By Quantity/By Serial Number)' },
+  { key: 'sales_price', label: 'Sales Price' },
+  { key: 'sales_tax_pct', label: 'Sales Tax %' },
+  { key: 'purchase_price', label: 'Purchase Cost' },
+  { key: 'purchase_tax_pct', label: 'Purchase Tax %' },
+  { key: 'internal_reference', label: 'Internal Reference' },
+  { key: 'barcode', label: 'Barcode' },
+  { key: 'hsn_sac_code', label: 'HSN/SAC Code' },
+];
 
 export default function InventoryStockPage() {
   const [tab, setTab] = useState(0);
@@ -60,6 +77,8 @@ function CatalogueTab() {
   const [createItem, { isLoading: saving }] = useCreateItemMutation();
   const [updateItem] = useUpdateItemMutation();
   const [deleteItem] = useDeleteItemMutation();
+  const [importItems] = useImportItemsMutation();
+  const [importOpen, setImportOpen] = useState(false);
   const [menuAnchor, setMenuAnchor] = useState<null | HTMLElement>(null);
   const [menuItem, setMenuItem] = useState<InvItem | null>(null);
   const categoryMap = useMemo(
@@ -134,11 +153,44 @@ function CatalogueTab() {
     }
   };
 
+  const downloadTemplate = () => {
+    const ws = XLSX.utils.aoa_to_sheet([ITEM_IMPORT_FIELDS.map((f) => f.label)]);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Items');
+    XLSX.writeFile(wb, 'item_master_template.xlsx');
+  };
+
+  const handleImport = async (mappedRows: Record<string, string>[]) => {
+    try {
+      const result = await importItems({ rows: mappedRows }).unwrap();
+      if (result.skipped > 0) {
+        showToast(`${result.created} created, ${result.skipped} skipped (duplicate barcode).`, 'success');
+      }
+      return result.created;
+    } catch (e: any) {
+      const detail = e?.data?.detail;
+      const message = Array.isArray(detail)
+        ? detail.map((d: any) => (typeof d === 'string' ? d : d?.msg || JSON.stringify(d))).join('\n')
+        : typeof detail === 'string'
+          ? detail
+          : 'Import failed.';
+      throw new Error(message);
+    }
+  };
+
   return (
     <Paper variant="outlined" sx={{ borderColor: '#E4EBE1', borderRadius: 2 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 16px', borderBottom: '1px solid #E4EBE1' }}>
         <span style={{ fontSize: 12, fontWeight: 700, color: '#7A8B80', textTransform: 'uppercase', letterSpacing: 0.6 }}>Parts Catalogue</span>
-        <Button size="small" variant="contained" onClick={openAdd}>Add Item</Button>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <Button size="small" variant="outlined" startIcon={<Download size={14} />} onClick={downloadTemplate}>
+            Template
+          </Button>
+          <Button size="small" variant="outlined" startIcon={<Upload size={14} />} onClick={() => setImportOpen(true)}>
+            Import
+          </Button>
+          <Button size="small" variant="contained" onClick={openAdd}>Add Item</Button>
+        </div>
       </div>
       {items.length === 0 ? (
         <EmptyState title="No items yet" hint="Add parts and consumables to start tracking stock." />
@@ -232,6 +284,16 @@ function CatalogueTab() {
           <Button variant="contained" disabled={saving || !form.name} onClick={save}>Save</Button>
         </DialogActions>
       </Dialog>
+
+      <UniversalImportModal
+        open={importOpen}
+        onClose={() => setImportOpen(false)}
+        title="Import Item Master"
+        entityName="items"
+        erpFields={ITEM_IMPORT_FIELDS}
+        onImport={handleImport}
+        showDuplicateOptions={false}
+      />
     </Paper>
   );
 }
@@ -256,7 +318,7 @@ function BalancesTab() {
           <table style={{ width: '100%', borderCollapse: 'collapse' }}>
             <thead>
               <tr style={{ background: '#F7FAF6' }}>
-                {['Item', 'Store', 'Batch', 'Serial', 'Expiry', 'Qty', 'Avg Cost'].map((h) => (
+                {['Item', 'Barcode', 'Store', 'Batch', 'Serial', 'Expiry', 'Qty', 'Avg Cost'].map((h) => (
                   <th key={h} style={{ textAlign: 'left', padding: '10px 16px', fontSize: 11, color: '#7A8B80', textTransform: 'uppercase' }}>{h}</th>
                 ))}
               </tr>
@@ -265,6 +327,7 @@ function BalancesTab() {
               {rows.map((b) => (
                 <tr key={b.id} style={{ borderTop: '1px solid #F0F4EE' }}>
                   <td style={{ padding: '10px 16px', fontSize: 13 }}>{itemMap[b.item_id]?.name ?? b.item_id}</td>
+                  <td style={{ padding: '10px 16px', fontSize: 13 }}>{itemMap[b.item_id]?.barcode || '-'}</td>
                   <td style={{ padding: '10px 16px', fontSize: 13 }}>{storeMap[b.store_id] ?? b.store_id}</td>
                   <td style={{ padding: '10px 16px', fontSize: 13 }}>{b.batch_no || '-'}</td>
                   <td style={{ padding: '10px 16px', fontSize: 13 }}>{b.serial_no || '-'}</td>
@@ -298,7 +361,7 @@ function MovesTab() {
           <table style={{ width: '100%', borderCollapse: 'collapse' }}>
             <thead>
               <tr style={{ background: '#F7FAF6' }}>
-                {['Date', 'Item', 'Type', 'Qty', 'Unit Cost', 'Document'].map((h) => (
+                {['Date', 'Item', 'Barcode', 'Type', 'Qty', 'Unit Cost', 'Document'].map((h) => (
                   <th key={h} style={{ textAlign: 'left', padding: '10px 16px', fontSize: 11, color: '#7A8B80', textTransform: 'uppercase' }}>{h}</th>
                 ))}
               </tr>
@@ -308,6 +371,7 @@ function MovesTab() {
                 <tr key={m.id} style={{ borderTop: '1px solid #F0F4EE' }}>
                   <td style={{ padding: '10px 16px', fontSize: 12, color: '#7A8B80' }}>{new Date(m.created_at).toLocaleString('en-IN')}</td>
                   <td style={{ padding: '10px 16px', fontSize: 13 }}>{itemMap[m.item_id]?.name ?? m.item_id}</td>
+                  <td style={{ padding: '10px 16px', fontSize: 13 }}>{itemMap[m.item_id]?.barcode || '-'}</td>
                   <td style={{ padding: '10px 16px', fontSize: 12 }}>{m.move_type}</td>
                   <td style={{ padding: '10px 16px', fontSize: 13, fontWeight: 600, color: m.qty >= 0 ? '#16C47F' : '#F04438' }}>{m.qty >= 0 ? '+' : ''}{m.qty}</td>
                   <td style={{ padding: '10px 16px', fontSize: 13 }}>{money(m.unit_cost)}</td>
