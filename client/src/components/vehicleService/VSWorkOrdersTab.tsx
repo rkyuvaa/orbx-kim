@@ -4006,40 +4006,6 @@ export default function VSWorkOrdersTab() {
                           </Box>
               </Box>
 
-              <Paper sx={{ p: 0, borderRadius: '8px', borderBottom: '1px solid #EEF2F0', pb: 2 }}>
-                <Typography variant="caption" fontWeight={700} color="text.secondary" display="block" gutterBottom>
-                  AFFECTED KIT COMPONENT
-                </Typography>
-                {selectedComplaint.affected_component_label ? (
-                  <Box sx={{ p: 1.5, bgcolor: '#f8fafc', borderRadius: 1.5 }}>
-                    <Typography variant="subtitle2" fontWeight={700}>
-                      {selectedComplaint.affected_component_label}
-                    </Typography>
-                    <Typography variant="caption" color="text.secondary" display="block">
-                      Active Serial Number: <strong>{selectedComplaint.affected_component_serial}</strong>
-                    </Typography>
-                    <Button
-                      size="small"
-                      variant="outlined"
-                      disabled={!selectedComplaint.assigned_to_id}
-                      onClick={() => {
-                        setReplaceComponentId(selectedComplaint.affected_component_id || '');
-                        setReplaceNewSerial('');
-                        setReplaceReason('');
-                        setIsReplaceDialogOpen(true);
-                      }}
-                      sx={{ mt: 1, textTransform: 'none', fontSize: 11, py: 0.3 }}
-                    >
-                      Replace This Component Serial
-                    </Button>
-                  </Box>
-                ) : (
-                  <Typography variant="caption" color="text.secondary">
-                    No component linked to this work order.
-                  </Typography>
-                )}
-              </Paper>
-
             {/* RIGHT SIDE: Changelog & Activity Logs (~27%) */}
             <Paper
               variant="outlined"
