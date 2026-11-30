@@ -19,9 +19,7 @@ type ConfigTabKey =
   | 'fuel_type'
   | 'customer_status'
   | 'lead_source'
-  | 'lost_reason'
-  | 'complaint_category'
-  | 'work_order_source';
+  | 'lost_reason';
 
 export default function ConfigurationPage() {
   const [tab, setTab] = useState<ConfigTabKey>('module_tabs');
@@ -59,8 +57,6 @@ export default function ConfigurationPage() {
           <Tab value="customer_status" label="Customer Statuses" />
           <Tab value="lead_source" label="Sources" />
           <Tab value="lost_reason" label="Lost Reasons" />
-          <Tab value="complaint_category" label="Complaint Categories" />
-          <Tab value="work_order_source" label="Work Order Sources" />
         </Tabs>
       </Box>
 
@@ -104,24 +100,6 @@ export default function ConfigurationPage() {
           singularTitle="Lost Reason"
           description="Reasons when a lead or opportunity is lost (e.g. Price Too High, Bought Another Brand, Dropped Out)."
           placeholder="e.g. Price Too High"
-        />
-      )}
-      {tab === 'complaint_category' && (
-        <DropdownOptionsPanel
-          category="complaint_category"
-          title="Complaint Categories"
-          singularTitle="Complaint Category"
-          description="Configurable service complaint categories used across vehicle service and customer reporting."
-          placeholder="e.g. Battery / Range Issue"
-        />
-      )}
-      {tab === 'work_order_source' && (
-        <DropdownOptionsPanel
-          category="source"
-          title="Work Order Sources"
-          singularTitle="Source"
-          description="Configurable sources used in the Create New Work Order form."
-          placeholder="e.g. Walk-in"
         />
       )}
     </div>
