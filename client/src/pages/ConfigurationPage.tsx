@@ -9,8 +9,22 @@ import StagesPanel from '@/features/configuration/StagesPanel';
 import TabsPanel from '@/features/configuration/TabsPanel';
 import VehicleModelsPanel from '@/features/configuration/VehicleModelsPanel';
 
+type ConfigTabKey =
+  | 'module_tabs'
+  | 'vehicle_models'
+  | 'financiers'
+  | 'stages'
+  | 'activity_types'
+  | 'stage_automove'
+  | 'fuel_type'
+  | 'customer_status'
+  | 'lead_source'
+  | 'lost_reason'
+  | 'complaint_category'
+  | 'work_order_source';
+
 export default function ConfigurationPage() {
-  const [tab, setTab] = useState(0);
+  const [tab, setTab] = useState<ConfigTabKey>('module_tabs');
 
   return (
     <div>
@@ -26,7 +40,7 @@ export default function ConfigurationPage() {
       <Box sx={{ borderBottom: 1, borderColor: '#E4EBE1', mb: 2 }}>
         <Tabs
           value={tab}
-          onChange={(_, next) => setTab(next)}
+          onChange={(_, next: ConfigTabKey) => setTab(next)}
           textColor="primary"
           indicatorColor="primary"
           variant="scrollable"
@@ -35,37 +49,28 @@ export default function ConfigurationPage() {
             '& .MuiTab-root': { textTransform: 'none', fontSize: 13, fontWeight: 600 },
           }}
         >
-          <Tab label="Module Tabs" />
-          <Tab label="Vehicle Models" />
-          <Tab label="Financiers" />
-          <Tab label="Stages" />
-          <Tab label="Activity Types" />
-          <Tab label="Stage Auto-Move Rules" />
-          <Tab label="Fuel Types" />
-          <Tab label="Customer Statuses" />
-          <Tab label="Sources" />
-          <Tab label="Lost Reasons" />
-          <Tab label="Complaint Categories" />
-          <Tab label="Work Order Sources" />
+          <Tab value="module_tabs" label="Module Tabs" />
+          <Tab value="vehicle_models" label="Vehicle Models" />
+          <Tab value="financiers" label="Financiers" />
+          <Tab value="stages" label="Stages" />
+          <Tab value="activity_types" label="Activity Types" />
+          <Tab value="stage_automove" label="Stage Auto-Move Rules" />
+          <Tab value="fuel_type" label="Fuel Types" />
+          <Tab value="customer_status" label="Customer Statuses" />
+          <Tab value="lead_source" label="Sources" />
+          <Tab value="lost_reason" label="Lost Reasons" />
+          <Tab value="complaint_category" label="Complaint Categories" />
+          <Tab value="work_order_source" label="Work Order Sources" />
         </Tabs>
       </Box>
 
-      {tab === 0 && <TabsPanel />}
-      {tab === 1 && <VehicleModelsPanel />}
-      {tab === 2 && <FinanciersPanel />}
-      {tab === 3 && <StagesPanel />}
-      {tab === 4 && <ActivityTypesPanel />}
-      {tab === 5 && <StageAutomovePanel />}
-      {tab === 6 && (
-        <DropdownOptionsPanel
-          category="cost_centre"
-          title="Cost Centre"
-          singularTitle="Cost Centre"
-          description="Configurable cost centres for material/service requisitions and project budgeting."
-          placeholder="e.g. CC-100 Manufacturing"
-        />
-      )}
-      {tab === 7 && (
+      {tab === 'module_tabs' && <TabsPanel />}
+      {tab === 'vehicle_models' && <VehicleModelsPanel />}
+      {tab === 'financiers' && <FinanciersPanel />}
+      {tab === 'stages' && <StagesPanel />}
+      {tab === 'activity_types' && <ActivityTypesPanel />}
+      {tab === 'stage_automove' && <StageAutomovePanel />}
+      {tab === 'fuel_type' && (
         <DropdownOptionsPanel
           category="fuel_type"
           title="Fuel Types"
@@ -74,7 +79,7 @@ export default function ConfigurationPage() {
           placeholder="e.g. Electric"
         />
       )}
-      {tab === 8 && (
+      {tab === 'customer_status' && (
         <DropdownOptionsPanel
           category="customer_status"
           title="Customer Statuses"
@@ -83,7 +88,7 @@ export default function ConfigurationPage() {
           placeholder="e.g. Hot"
         />
       )}
-      {tab === 9 && (
+      {tab === 'lead_source' && (
         <DropdownOptionsPanel
           category="lead_source"
           title="Lead Sources"
@@ -92,7 +97,7 @@ export default function ConfigurationPage() {
           placeholder="e.g. Walk-in"
         />
       )}
-      {tab === 10 && (
+      {tab === 'lost_reason' && (
         <DropdownOptionsPanel
           category="lost_reason"
           title="Lost Reasons"
@@ -101,7 +106,7 @@ export default function ConfigurationPage() {
           placeholder="e.g. Price Too High"
         />
       )}
-      {tab === 11 && (
+      {tab === 'complaint_category' && (
         <DropdownOptionsPanel
           category="complaint_category"
           title="Complaint Categories"
@@ -110,7 +115,7 @@ export default function ConfigurationPage() {
           placeholder="e.g. Battery / Range Issue"
         />
       )}
-      {tab === 12 && (
+      {tab === 'work_order_source' && (
         <DropdownOptionsPanel
           category="source"
           title="Work Order Sources"
