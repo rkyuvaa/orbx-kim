@@ -15,8 +15,7 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import { Package, MoreVertical, Download, Upload } from 'lucide-react';
-import * as XLSX from 'xlsx';
+import { Package, MoreVertical, Upload } from 'lucide-react';
 
 import EmptyState from '@/components/ui/EmptyState';
 import { ErrorState, PageLoader } from '@/components/ui/PageState';
@@ -153,13 +152,6 @@ function CatalogueTab() {
     }
   };
 
-  const downloadTemplate = () => {
-    const ws = XLSX.utils.aoa_to_sheet([ITEM_IMPORT_FIELDS.map((f) => f.label)]);
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, 'Items');
-    XLSX.writeFile(wb, 'item_master_template.xlsx');
-  };
-
   const handleImport = async (mappedRows: Record<string, string>[]) => {
     try {
       const result = await importItems({ rows: mappedRows }).unwrap();
@@ -183,9 +175,6 @@ function CatalogueTab() {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 16px', borderBottom: '1px solid #E4EBE1' }}>
         <span style={{ fontSize: 12, fontWeight: 700, color: '#7A8B80', textTransform: 'uppercase', letterSpacing: 0.6 }}>Parts Catalogue</span>
         <div style={{ display: 'flex', gap: 8 }}>
-          <Button size="small" variant="outlined" startIcon={<Download size={14} />} onClick={downloadTemplate}>
-            Template
-          </Button>
           <Button size="small" variant="outlined" startIcon={<Upload size={14} />} onClick={() => setImportOpen(true)}>
             Import
           </Button>
