@@ -2814,15 +2814,6 @@ export default function VSWorkOrdersTab() {
                       }
                       return null;
                     })()}
-                    <Typography variant="body2">
-                      <strong>Reported By:</strong> {selectedComplaint.reported_by} ({selectedComplaint.reported_phone})
-                    </Typography>
-                    {selectedComplaint.reporter_address && (
-                      <Typography variant="body2" sx={{ whiteSpace: 'pre-line' }}>
-                        <strong>Address:</strong> {selectedComplaint.reporter_address}
-                      </Typography>
-                    )}
-
                     <Box sx={{ mt: 1.5 }}>
                       <LocationDisplay
                         lat={selectedComplaint.gps_latitude}
@@ -2830,20 +2821,6 @@ export default function VSWorkOrdersTab() {
                         address={selectedComplaint.gps_address}
                         variant="card"
                         showMapLink
-                      />
-                    </Box>
-                    <Box sx={{ mt: 2 }}>
-                      <AppDropdown
-                        label="Source"
-                        value={manageSource}
-                        emptyLabel="Select Source"
-                        allowEmpty
-                        options={sourceOptions.filter((option) => option.is_active).map((option) => ({
-                          value: option.value,
-                          label: option.label,
-                        }))}
-                        onChange={(value) => setManageSource(String(value))}
-                        disabled={!selectedComplaint.assigned_to_id || isSourceOptionsLoading || sourceOptions.every((option) => !option.is_active)}
                       />
                     </Box>
                   </Paper>
@@ -2855,33 +2832,6 @@ export default function VSWorkOrdersTab() {
                     <Typography variant="caption" fontWeight={700} color="text.secondary" display="block" gutterBottom>
                       Assign Technician
                     </Typography>
-
-                    {selectedComplaint.affected_component_label ? (
-                      <Box sx={{ mb: 2, p: 1.5, bgcolor: '#f8fafc', borderRadius: 1.5 }}>
-                        <Typography variant="subtitle2" fontWeight={700}>
-                          {selectedComplaint.affected_component_label}
-                        </Typography>
-                        <Typography variant="caption" color="text.secondary" display="block">
-                          Active Serial Number: <strong>{selectedComplaint.affected_component_serial}</strong>
-                        </Typography>
-                        <Button
-                          size="small"
-                          variant="outlined"
-                          disabled={!selectedComplaint.assigned_to_id}
-                          onClick={() => {
-                            setReplaceComponentId(selectedComplaint.affected_component_id || '');
-                            setReplaceNewSerial('');
-                            setReplaceReason('');
-                            setIsReplaceDialogOpen(true);
-                          }}
-                          sx={{ mt: 1, textTransform: 'none', fontSize: 11, py: 0.3 }}
-                        >
-                          Replace This Component Serial
-                        </Button>
-                      </Box>
-                    ) : (
-                      <Box sx={{ mb: 2 }} />
-                    )}
 
                     {/* Technician Assignment */}
                     <AppDropdown
@@ -2979,43 +2929,42 @@ export default function VSWorkOrdersTab() {
               </Grid>
 
               <Paper sx={{ p: 0, borderRadius: '8px', borderBottom: '1px solid #EEF2F0', pb: 2 }}>
+                <Typography variant="caption" fontWeight={700} color="text.secondary" display="block" gutterBottom>
+                  REPORTED BY
+                </Typography>
                 <Grid container spacing={2}>
-                  <Grid item xs={12} sm={6}>
+                  <Grid item xs={12} sm={4}>
+                    <TextField label="Reporter Name" size="small" fullWidth value={selectedComplaint.reported_by || ''} disabled />
+                  </Grid>
+                  <Grid item xs={12} sm={4}>
+                    <TextField label="Reporter Phone" size="small" fullWidth value={selectedComplaint.reported_phone || ''} disabled />
+                  </Grid>
+                  <Grid item xs={12} sm={4}>
                     <AppDropdown
-                      label="Category"
-                      value={manageCategory}
-                      options={complaintCategories.map((category) => ({
-                        value: category.key,
-                        label: category.label,
+                      label="Source"
+                      value={manageSource}
+                      emptyLabel="Select Source"
+                      allowEmpty
+                      options={sourceOptions.filter((option) => option.is_active).map((option) => ({
+                        value: option.value,
+                        label: option.label,
                       }))}
-                      onChange={(value) => setManageCategory(String(value))}
-                      disabled={!selectedComplaint.assigned_to_id || isComplaintCategoriesLoading || isComplaintCategoriesError || !complaintCategories.length}
+                      onChange={(value) => setManageSource(String(value))}
+                      disabled={!selectedComplaint.assigned_to_id || isSourceOptionsLoading || sourceOptions.every((option) => !option.is_active)}
                     />
                   </Grid>
-                  <Grid item xs={12} sm={6}>
+                  <Grid item xs={12}>
                     <TextField
-                      label="Problem Description"
+                      label="Address"
                       size="small"
                       fullWidth
                       multiline
                       rows={2}
-                      value={manageDescription}
-                      onChange={(e) => setManageDescription(e.target.value)}
-                      disabled={!selectedComplaint.assigned_to_id}
+                      value={selectedComplaint.reporter_address || ''}
+                      disabled
                     />
                   </Grid>
                 </Grid>
-                <Box sx={{ mt: 1.5, display: 'flex', justifyContent: 'flex-end' }}>
-                  <Button
-                    size="small"
-                    variant="contained"
-                    onClick={handleSaveIntakeDetails}
-                    disabled={manageDetailsSaving || !selectedComplaint.assigned_to_id}
-                    sx={{ textTransform: 'none', fontWeight: 700 }}
-                  >
-                    {manageDetailsSaving ? 'Saving...' : 'Save Details'}
-                  </Button>
-                </Box>
               </Paper>
 
               <Box
@@ -3507,7 +3456,45 @@ export default function VSWorkOrdersTab() {
                               <Typography variant="subtitle2" fontWeight={800} color="#023020" sx={{ mb: 1.5, lineHeight: 1.3 }}>
                                 SERVICE WORKFLOW
                               </Typography>
-                
+
+                              <Grid container spacing={2} sx={{ mb: 2 }}>
+                                <Grid item xs={12} sm={6}>
+                                  <AppDropdown
+                                    label="Category"
+                                    value={manageCategory}
+                                    options={complaintCategories.map((category) => ({
+                                      value: category.key,
+                                      label: category.label,
+                                    }))}
+                                    onChange={(value) => setManageCategory(String(value))}
+                                    disabled={!selectedComplaint.assigned_to_id || isComplaintCategoriesLoading || isComplaintCategoriesError || !complaintCategories.length}
+                                  />
+                                </Grid>
+                                <Grid item xs={12} sm={6}>
+                                  <TextField
+                                    label="Problem Description"
+                                    size="small"
+                                    fullWidth
+                                    multiline
+                                    rows={2}
+                                    value={manageDescription}
+                                    onChange={(e) => setManageDescription(e.target.value)}
+                                    disabled={!selectedComplaint.assigned_to_id}
+                                  />
+                                </Grid>
+                              </Grid>
+                              <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 2 }}>
+                                <Button
+                                  size="small"
+                                  variant="contained"
+                                  onClick={handleSaveIntakeDetails}
+                                  disabled={manageDetailsSaving || !selectedComplaint.assigned_to_id}
+                                  sx={{ textTransform: 'none', fontWeight: 700 }}
+                                >
+                                  {manageDetailsSaving ? 'Saving...' : 'Save Details'}
+                                </Button>
+                              </Box>
+
                               {/* Row 1: Delivery date, service type, odometer and timer */}
                               <Grid container spacing={2}>
                                 <Grid item xs={12} sm={6} md={3}>
@@ -4018,6 +4005,40 @@ export default function VSWorkOrdersTab() {
 
                           </Box>
               </Box>
+
+              <Paper sx={{ p: 0, borderRadius: '8px', borderBottom: '1px solid #EEF2F0', pb: 2 }}>
+                <Typography variant="caption" fontWeight={700} color="text.secondary" display="block" gutterBottom>
+                  AFFECTED KIT COMPONENT
+                </Typography>
+                {selectedComplaint.affected_component_label ? (
+                  <Box sx={{ p: 1.5, bgcolor: '#f8fafc', borderRadius: 1.5 }}>
+                    <Typography variant="subtitle2" fontWeight={700}>
+                      {selectedComplaint.affected_component_label}
+                    </Typography>
+                    <Typography variant="caption" color="text.secondary" display="block">
+                      Active Serial Number: <strong>{selectedComplaint.affected_component_serial}</strong>
+                    </Typography>
+                    <Button
+                      size="small"
+                      variant="outlined"
+                      disabled={!selectedComplaint.assigned_to_id}
+                      onClick={() => {
+                        setReplaceComponentId(selectedComplaint.affected_component_id || '');
+                        setReplaceNewSerial('');
+                        setReplaceReason('');
+                        setIsReplaceDialogOpen(true);
+                      }}
+                      sx={{ mt: 1, textTransform: 'none', fontSize: 11, py: 0.3 }}
+                    >
+                      Replace This Component Serial
+                    </Button>
+                  </Box>
+                ) : (
+                  <Typography variant="caption" color="text.secondary">
+                    No component linked to this work order.
+                  </Typography>
+                )}
+              </Paper>
 
             {/* RIGHT SIDE: Changelog & Activity Logs (~27%) */}
             <Paper
