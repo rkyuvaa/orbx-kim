@@ -2279,9 +2279,9 @@ export default function VSWorkOrdersTab() {
                   ) : null,
                 }}
                 helperText={
-                  !hasMinDigits
-                    ? 'Type at least 4 digits/characters to view matching records from KIT Master.'
-                    : `${matchedKits.length} matching record(s) found in KIT Master.`
+                  hasMinDigits
+                    ? `${matchedKits.length} matching record(s) found in KIT Master.`
+                    : ''
                 }
               />
 
@@ -2615,14 +2615,6 @@ export default function VSWorkOrdersTab() {
                 onChange={(e) => setNewInitialNote(e.target.value)}
                 disabled={!newAssignedTo}
               />
-              {!newAssignedTo && (
-                <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>
-                  Assign a technician before entering notes or custom field values.
-                </Typography>
-              )}
-              <Typography variant="caption" sx={{ color: '#64748B', fontSize: 10.5, display: 'block', mt: 0.75 }}>
-                This note will appear in the work order changelog after creation.
-              </Typography>
             </Box>
             <Typography variant="caption" sx={{ color: '#64748B', display: 'block', mt: 1.5 }}>
               The work order changelog will be available after the order is created.
@@ -2649,17 +2641,7 @@ export default function VSWorkOrdersTab() {
                               ))}
                             </Box>
                           </Box>
-                                    ) : (
-                                      <Box sx={{ mt: 1 }}>
-                                        <Divider sx={{ mb: 1.5, borderColor: '#E4EBE1' }} />
-                                        <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#023020', fontSize: 13 }}>
-                                          Custom Fields
-                                        </Typography>
-                                        <Typography variant="caption" color="text.secondary" sx={{ py: 2 }}>
-                                          No custom fields configured for OPEN status in your department.
-                                        </Typography>
-                                      </Box>
-                                    )}
+                                    ) : null}
                       </Paper>
         </DialogContent>
 
@@ -3030,11 +3012,6 @@ export default function VSWorkOrdersTab() {
                 </Box>
               </Paper>
 
-              {!selectedComplaint.assigned_to_id && (
-                <Alert severity="info">
-                  Assign a technician before entering or changing work-order details.
-                </Alert>
-              )}
               <Box
                 component="fieldset"
                 disabled={!selectedComplaint.assigned_to_id}
