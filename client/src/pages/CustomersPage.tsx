@@ -641,12 +641,15 @@ export default function CustomersPage() {
                         onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--primary-light)')}
                         onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
                       >
-                        <td style={{ padding: '11px 8px', borderBottom: '1px solid var(--border)', textAlign: 'center' }}>
+                        <td
+                          onClick={(e) => e.stopPropagation()}
+                          style={{ padding: '11px 8px', borderBottom: '1px solid var(--border)', textAlign: 'center' }}
+                        >
                           <Checkbox
                             size="small"
                             checked={selectedIds.has(app.id)}
-                            onChange={(e) => {
-                              e.stopPropagation();
+                            onClick={(e) => e.stopPropagation()}
+                            onChange={() => {
                               const next = new Set(selectedIds);
                               if (next.has(app.id)) next.delete(app.id);
                               else next.add(app.id);

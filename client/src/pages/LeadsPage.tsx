@@ -1126,14 +1126,15 @@ export default function LeadsPage() {
                         onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
                       >
                         {!isOpportunityRoute && (
-                          <td style={{ padding: '11px 8px', borderBottom: '1px solid var(--border)', textAlign: 'center' }}>
+                          <td
+                            onClick={(e) => e.stopPropagation()}
+                            style={{ padding: '11px 8px', borderBottom: '1px solid var(--border)', textAlign: 'center' }}
+                          >
                             <Checkbox
                               size="small"
                               checked={selectedIds.has(app.id)}
-                              onChange={(e) => {
-                                e.stopPropagation();
-                                handleSelectRow(app.id);
-                              }}
+                              onClick={(e) => e.stopPropagation()}
+                              onChange={() => handleSelectRow(app.id)}
                             />
                           </td>
                         )}
