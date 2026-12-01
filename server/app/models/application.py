@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Boolean, DateTime, Enum, ForeignKey, Integer, Numeric, String, Text, func
+from sqlalchemy import Boolean, DateTime, Enum, ForeignKey, Integer, Numeric, String, Text, false, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
@@ -36,7 +36,7 @@ class Application(Base):
     coupon_code: Mapped[str | None] = mapped_column(String(50), nullable=True)
     lost_reason: Mapped[str | None] = mapped_column(String(120), nullable=True)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
-    is_archived: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0", nullable=False, index=True)
+    is_archived: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false(), nullable=False, index=True)
     amount: Mapped[float | None] = mapped_column(Numeric(14, 2), nullable=True, default=0.0)
     vehicle_model_id: Mapped[int | None] = mapped_column(
         ForeignKey("vehicle_models.id"), nullable=True, index=True

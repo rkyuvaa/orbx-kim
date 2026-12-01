@@ -22,7 +22,7 @@ def upgrade() -> None:
     if "is_archived" not in columns:
         op.add_column(
             "applications",
-            sa.Column("is_archived", sa.Boolean(), server_default=sa.text("0"), nullable=False),
+            sa.Column("is_archived", sa.Boolean(), server_default=sa.false(), nullable=False),
         )
         op.create_index("ix_applications_is_archived", "applications", ["is_archived"])
 
