@@ -24,6 +24,7 @@ import EmptyState from '@/components/ui/EmptyState';
 import { useToast } from '@/components/ui/ToastHost';
 import { formatDateTime } from '@/utils/format';
 import { useListItemsQuery, useListStoresQuery } from '@/api/inventoryApi';
+import { useGetVSVehicleQuery } from '@/api/vehicleServiceApi';
 import {
   useCheckAndReserveVSPartsMutation,
   useCreateVSDispatchMutation,
@@ -47,6 +48,10 @@ export default function ApprovalsAndPartsSection({ wf, users }: Props) {
   const { showToast } = useToast();
   const { data: items = [] } = useListItemsQuery({ is_active: true });
   const { data: stores = [] } = useListStoresQuery();
+  const { data: vehicleDetail } = useGetVSVehicleQuery(wf.breakdown_request.vehicle_id || 0, {
+    skip: !wf.breakdown_request.vehicle_id,
+  });
+  const vehicleComponents = vehicleDetail?.components || [];
 
   const [saveWarranty, { isLoading: savingWa }] = useSaveVSWarrantyMutation();
   const [saveEstimate, { isLoading: savingEst }] = useSaveVSEstimateMutation();
@@ -63,7 +68,10 @@ export default function ApprovalsAndPartsSection({ wf, users }: Props) {
 
   // Stage 5: Warranty
   const [waDecision, setWaDecision] = useState<'ELIGIBLE' | 'NOT_ELIGIBLE' | 'PENDING'>(wa?.decision || 'PENDING');
+  const [waCompId, setWaCompId] = useState<number | ''>(wa?.affected_component_id || '');
+  const [waApproverId, setWaApproverId] = useState<number | ''>(wa?.approver_id || '');
   const [waBomRef, setWaBomRef] = useState(wa?.bom_reference || wf.breakdown_request.retrofit_kit_no || '');
+  const [waChecklist, setWaChecklist] = useState<Record<string, boolean>>(wa?.checklist_answers || {});
   const [waReason, setWaReason] = useState(wa?.decision_reason || '');
   const [waPendingOwner, setWaPendingOwner] = useState<number | ''>(wa?.pending_owner_id || '');
   const [waPendingDue, setWaPendingDue] = useState(wa?.pending_due_at ? wa.pending_due_at.slice(0, 16) : '');
@@ -75,6 +83,7 @@ export default function ApprovalsAndPartsSection({ wf, users }: Props) {
   const [estLines, setEstLines] = useState<VSEstimateLine[]>(
     latestEst?.lines?.length ? latestEst.lines : [{ line_type: 'PART', description: '', qty: 1, unit_price: 0, tax_pct: 18 }],
   );
+  const [consentDecisionAt, setConsentDecisionAt] = useState(latestEst?.customer_decision_at ? latestEst.customer_decision_at.slice(0, 16) : '');
   const [consentEvidenceUrl, setConsentEvidenceUrl] = useState(latestEst?.consent_evidence_url || '');
   const [consentRemarks, setConsentRemarks] = useState(latestEst?.consent_remarks || '');
 
@@ -84,6 +93,7 @@ export default function ApprovalsAndPartsSection({ wf, users }: Props) {
   const [hoReason, setHoReason] = useState('');
   const [hoApproverId, setHoApproverId] = useState<number | ''>('');
   const [hoEvidence, setHoEvidence] = useState<string[]>([]);
+  const [hoComments, setHoComments] = useState('');
 
   // Stage 8: Parts Reservation
   const [partItemId, setPartItemId] = useState<number | ''>('');
@@ -94,18 +104,25 @@ export default function ApprovalsAndPartsSection({ wf, users }: Props) {
   const [sourcingType, setSourcingType] = useState<'PURCHASE' | 'PRODUCTION' | 'TRANSFER'>('PURCHASE');
   const [sourcingOwnerId, setSourcingOwnerId] = useState<number | ''>('');
   const [expectedAvailDate, setExpectedAvailDate] = useState('');
+  const [sourcingNotes, setSourcingNotes] = useState('');
 
   // Stage 9: Dispatch
   const [dispSourceType, setDispSourceType] = useState<'PRODUCTION' | 'SOURCING' | 'STORES'>('STORES');
   const [dispCarrier, setDispCarrier] = useState('');
   const [dispTracking, setDispTracking] = useState('');
   const [dispQty, setDispQty] = useState('1');
+  const [dispPartAvailAt, setDispPartAvailAt] = useState('');
+  const [dispDispatchedAt, setDispDispatchedAt] = useState('');
+  const [dispExpectedDelivAt, setDispExpectedDelivAt] = useState('');
   const [dispRevisedEta, setDispRevisedEta] = useState('');
 
   useEffect(() => {
     if (wa) {
       setWaDecision(wa.decision);
+      setWaCompId(wa.affected_component_id || '');
+      setWaApproverId(wa.approver_id || '');
       setWaBomRef(wa.bom_reference || wf.breakdown_request.retrofit_kit_no || '');
+      setWaChecklist(wa.checklist_answers || {});
       setWaReason(wa.decision_reason || '');
       setWaPendingOwner(wa.pending_owner_id || '');
       setWaPendingDue(wa.pending_due_at ? wa.pending_due_at.slice(0, 16) : '');
@@ -122,6 +139,7 @@ export default function ApprovalsAndPartsSection({ wf, users }: Props) {
           ? latestEst.lines
           : [{ line_type: 'PART', description: '', qty: 1, unit_price: 0, tax_pct: 18 }],
       );
+      setConsentDecisionAt(latestEst.customer_decision_at ? latestEst.customer_decision_at.slice(0, 16) : '');
       setConsentEvidenceUrl(latestEst.consent_evidence_url || '');
       setConsentRemarks(latestEst.consent_remarks || '');
     }
@@ -132,7 +150,10 @@ export default function ApprovalsAndPartsSection({ wf, users }: Props) {
       await saveWarranty({
         complaintId: wf.complaint_id,
         body: {
+          affected_component_id: waCompId ? Number(waCompId) : undefined,
+          approver_id: waApproverId ? Number(waApproverId) : undefined,
           bom_reference: waBomRef || undefined,
+          checklist_answers: waChecklist,
           decision: waDecision,
           decision_reason: waReason || undefined,
           pending_owner_id: waDecision === 'PENDING' && waPendingOwner ? Number(waPendingOwner) : undefined,
@@ -173,6 +194,7 @@ export default function ApprovalsAndPartsSection({ wf, users }: Props) {
         complaintId: wf.complaint_id,
         body: {
           consent_status: statusVal,
+          customer_decision_at: consentDecisionAt ? new Date(consentDecisionAt).toISOString() : undefined,
           consent_evidence_url: consentEvidenceUrl || undefined,
           consent_remarks: consentRemarks || undefined,
         },
@@ -226,6 +248,7 @@ export default function ApprovalsAndPartsSection({ wf, users }: Props) {
               sourcing_owner_id: sourcingOwnerId ? Number(sourcingOwnerId) : undefined,
               expected_available_date: expectedAvailDate || undefined,
               create_inv_pr: createInvPr,
+              notes: sourcingNotes || undefined,
             },
           ],
         },
@@ -244,13 +267,19 @@ export default function ApprovalsAndPartsSection({ wf, users }: Props) {
           source_type: dispSourceType,
           carrier_name: dispCarrier || undefined,
           tracking_no: dispTracking || undefined,
+          part_available_at: dispPartAvailAt ? new Date(dispPartAvailAt).toISOString() : undefined,
+          dispatched_at: dispDispatchedAt ? new Date(dispDispatchedAt).toISOString() : undefined,
+          expected_delivery_at: dispExpectedDelivAt ? new Date(dispExpectedDelivAt).toISOString() : undefined,
           qty_dispatched: Number(dispQty) || 1,
           revised_completion_eta: dispRevisedEta ? new Date(dispRevisedEta).toISOString() : undefined,
-          status: dispTracking ? 'DISPATCHED' : 'PENDING',
+          status: dispTracking || dispDispatchedAt ? 'DISPATCHED' : 'PENDING',
         },
       }).unwrap();
       setDispCarrier('');
       setDispTracking('');
+      setDispPartAvailAt('');
+      setDispDispatchedAt('');
+      setDispExpectedDelivAt('');
       showToast('Parts dispatch created (24–72h window).', 'success');
     } catch (err: any) {
       showToast(err?.data?.detail || 'Failed to create dispatch.', 'error');
@@ -314,10 +343,35 @@ export default function ApprovalsAndPartsSection({ wf, users }: Props) {
             </>
           )}
           <Grid item xs={12} sm={4}>
+            <AppDropdown
+              label="Affected Vehicle Component"
+              value={waCompId}
+              allowEmpty
+              emptyLabel={vehicleComponents.length ? 'Select Component' : 'No Linked Vehicle Components'}
+              options={vehicleComponents.map((c) => ({ value: c.id, label: `${c.component_label} (${c.serial_number})` }))}
+              onChange={(v) => setWaCompId(v as number | '')}
+            />
+          </Grid>
+          <Grid item xs={12} sm={4}>
+            <AppDropdown
+              label="Warranty Approver"
+              value={waApproverId}
+              allowEmpty
+              emptyLabel="Default Current User"
+              options={users.map((u) => ({ value: u.id, label: u.full_name }))}
+              onChange={(v) => setWaApproverId(v as number | '')}
+            />
+          </Grid>
+          <Grid item xs={12} sm={4}>
             <TextField label="OEM Warranty Auth Ref" size="small" fullWidth value={waAuthRef} onChange={(e) => setWaAuthRef(e.target.value)} />
           </Grid>
-          <Grid item xs={12} sm={8}>
+          <Grid item xs={12}>
             <TextField label="Warranty Reason & Assessment Notes" size="small" fullWidth value={waReason} onChange={(e) => setWaReason(e.target.value)} />
+          </Grid>
+          <Grid item xs={12} sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap' }}>
+            <FormControlLabel control={<Checkbox size="small" checked={Boolean(waChecklist.service_history_checked)} onChange={(e) => setWaChecklist((p) => ({ ...p, service_history_checked: e.target.checked }))} />} label={<Typography variant="caption">Service History Verified</Typography>} />
+            <FormControlLabel control={<Checkbox size="small" checked={Boolean(waChecklist.bom_matched)} onChange={(e) => setWaChecklist((p) => ({ ...p, bom_matched: e.target.checked }))} />} label={<Typography variant="caption">Component &amp; BOM Matched</Typography>} />
+            <FormControlLabel control={<Checkbox size="small" checked={Boolean(waChecklist.no_physical_damage)} onChange={(e) => setWaChecklist((p) => ({ ...p, no_physical_damage: e.target.checked }))} />} label={<Typography variant="caption">No External / Water Damage</Typography>} />
           </Grid>
           <Grid item xs={12}>
             <StageEvidenceField label="Warranty Supporting Documents" urls={waDocs} onChange={setWaDocs} />
@@ -359,7 +413,7 @@ export default function ApprovalsAndPartsSection({ wf, users }: Props) {
                 onChange={(v) => setEstLines((p) => p.map((x, i) => (i === idx ? { ...x, line_type: v as 'PART' | 'LABOR' } : x)))}
               />
             </Grid>
-            <Grid item xs={12} sm={4}>
+            <Grid item xs={12} sm={3}>
               <TextField
                 label="Description"
                 size="small"
@@ -368,7 +422,21 @@ export default function ApprovalsAndPartsSection({ wf, users }: Props) {
                 onChange={(e) => setEstLines((p) => p.map((x, i) => (i === idx ? { ...x, description: e.target.value } : x)))}
               />
             </Grid>
-            <Grid item xs={4} sm={2}>
+            <Grid item xs={12} sm={2.5}>
+              <AppDropdown
+                label="Part Link (Opt)"
+                value={ln.inv_item_id || ''}
+                allowEmpty
+                emptyLabel="Custom"
+                options={items.map((it) => ({ value: it.id, label: `${it.sku} - ${it.name}` }))}
+                disabled={ln.line_type !== 'PART'}
+                onChange={(v) => {
+                  const item = items.find((it) => it.id === Number(v));
+                  setEstLines((p) => p.map((x, i) => (i === idx ? { ...x, inv_item_id: v ? Number(v) : undefined, description: item ? item.name : x.description, unit_price: item ? Number(item.sales_price || 0) : x.unit_price, tax_pct: item ? Number(item.sales_tax_pct ?? x.tax_pct) : x.tax_pct } : x)));
+                }}
+              />
+            </Grid>
+            <Grid item xs={4} sm={1.5}>
               <TextField
                 label="Qty"
                 type="number"
@@ -378,7 +446,7 @@ export default function ApprovalsAndPartsSection({ wf, users }: Props) {
                 onChange={(e) => setEstLines((p) => p.map((x, i) => (i === idx ? { ...x, qty: Number(e.target.value) || 1 } : x)))}
               />
             </Grid>
-            <Grid item xs={4} sm={2}>
+            <Grid item xs={4} sm={1.5}>
               <TextField
                 label="Rate"
                 type="number"
@@ -388,7 +456,7 @@ export default function ApprovalsAndPartsSection({ wf, users }: Props) {
                 onChange={(e) => setEstLines((p) => p.map((x, i) => (i === idx ? { ...x, unit_price: Number(e.target.value) || 0 } : x)))}
               />
             </Grid>
-            <Grid item xs={3} sm={1.5}>
+            <Grid item xs={3} sm={1}>
               <TextField
                 label="Tax %"
                 type="number"
@@ -420,11 +488,17 @@ export default function ApprovalsAndPartsSection({ wf, users }: Props) {
         </Box>
         {latestEst && (
           <Grid container spacing={1.5} sx={{ pt: 1, borderTop: '1px dashed #E2E8F0' }}>
-            <Grid item xs={12} sm={6}>
+            <Grid item xs={12} sm={4}>
               <TextField label="Consent Evidence URL / Reference" size="small" fullWidth value={consentEvidenceUrl} onChange={(e) => setConsentEvidenceUrl(e.target.value)} />
             </Grid>
-            <Grid item xs={12} sm={6}>
+            <Grid item xs={12} sm={4}>
+              <TextField label="Customer Decision Date & Time" type="datetime-local" size="small" fullWidth InputLabelProps={{ shrink: true }} value={consentDecisionAt} onChange={(e) => setConsentDecisionAt(e.target.value)} />
+            </Grid>
+            <Grid item xs={12} sm={4}>
               <TextField label="Customer Consent Remarks" size="small" fullWidth value={consentRemarks} onChange={(e) => setConsentRemarks(e.target.value)} />
+            </Grid>
+            <Grid item xs={12}>
+              <StageEvidenceField label="Upload Signed Quote / Consent Proof" urls={consentEvidenceUrl ? [consentEvidenceUrl] : []} onChange={(u) => setConsentEvidenceUrl(u[u.length - 1] || '')} />
             </Grid>
             <Grid item xs={12} sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
               <Button size="small" color="success" variant="contained" onClick={() => handleRecordConsent('APPROVED')} disabled={savingConsent} sx={{ textTransform: 'none' }}>
@@ -505,9 +579,10 @@ export default function ApprovalsAndPartsSection({ wf, users }: Props) {
                   <TableCell><Chip size="small" label={ho.decision} color={ho.decision === 'APPROVED' ? 'success' : ho.decision === 'REJECTED' ? 'error' : 'warning'} /></TableCell>
                   <TableCell align="right">
                     {ho.decision === 'PENDING' && (
-                      <Box sx={{ display: 'flex', gap: 0.5, justifyContent: 'flex-end' }}>
-                        <Button size="small" color="success" variant="contained" disabled={decidingHO} onClick={() => decideHO({ approvalId: ho.id, complaintId: wf.complaint_id, body: { decision: 'APPROVED' } })} sx={{ textTransform: 'none', py: 0.2 }}>Approve</Button>
-                        <Button size="small" color="error" variant="outlined" disabled={decidingHO} onClick={() => decideHO({ approvalId: ho.id, complaintId: wf.complaint_id, body: { decision: 'REJECTED' } })} sx={{ textTransform: 'none', py: 0.2 }}>Reject</Button>
+                      <Box sx={{ display: 'flex', gap: 0.5, justifyContent: 'flex-end', alignItems: 'center', flexWrap: 'wrap' }}>
+                        <TextField label="Comments" size="small" value={hoComments} onChange={(e) => setHoComments(e.target.value)} sx={{ width: 150 }} />
+                        <Button size="small" color="success" variant="contained" disabled={decidingHO} onClick={() => decideHO({ approvalId: ho.id, complaintId: wf.complaint_id, body: { decision: 'APPROVED', comments: hoComments || undefined } })} sx={{ textTransform: 'none', py: 0.2 }}>Approve</Button>
+                        <Button size="small" color="error" variant="outlined" disabled={decidingHO} onClick={() => decideHO({ approvalId: ho.id, complaintId: wf.complaint_id, body: { decision: 'REJECTED', comments: hoComments || undefined } })} sx={{ textTransform: 'none', py: 0.2 }}>Reject</Button>
                       </Box>
                     )}
                   </TableCell>
@@ -572,7 +647,10 @@ export default function ApprovalsAndPartsSection({ wf, users }: Props) {
           <Grid item xs={12} sm={3}>
             <TextField label="Expected Avail Date" type="date" size="small" fullWidth InputLabelProps={{ shrink: true }} value={expectedAvailDate} onChange={(e) => setExpectedAvailDate(e.target.value)} />
           </Grid>
-          <Grid item xs={12} sm={5} sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+          <Grid item xs={12} sm={4}>
+            <TextField label="Shortage / Sourcing Notes" size="small" fullWidth value={sourcingNotes} onChange={(e) => setSourcingNotes(e.target.value)} />
+          </Grid>
+          <Grid item xs={12} sm={4} sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
             <FormControlLabel control={<Checkbox size="small" checked={partCompatible} onChange={(e) => setPartCompatible(e.target.checked)} />} label={<Typography variant="caption">BOM Compatible</Typography>} />
             <FormControlLabel control={<Checkbox size="small" checked={createInvPr} onChange={(e) => setCreateInvPr(e.target.checked)} />} label={<Typography variant="caption">Auto-create PR on Shortage</Typography>} />
           </Grid>
@@ -620,19 +698,28 @@ export default function ApprovalsAndPartsSection({ wf, users }: Props) {
 
         <Divider sx={{ my: 1.5 }} />
         <Grid container spacing={1.25} sx={{ mb: 1 }}>
-          <Grid item xs={12} sm={2.5}>
+          <Grid item xs={12} sm={3}>
             <AppDropdown label="Dispatch From" value={dispSourceType} options={[{ value: 'STORES', label: 'Stores' }, { value: 'SOURCING', label: 'Sourcing' }, { value: 'PRODUCTION', label: 'Production' }]} onChange={(v) => setDispSourceType(v as any)} />
           </Grid>
-          <Grid item xs={12} sm={2.5}>
+          <Grid item xs={12} sm={3}>
             <TextField label="Carrier" size="small" fullWidth value={dispCarrier} onChange={(e) => setDispCarrier(e.target.value)} />
           </Grid>
-          <Grid item xs={12} sm={2.5}>
+          <Grid item xs={12} sm={3}>
             <TextField label="Tracking #" size="small" fullWidth value={dispTracking} onChange={(e) => setDispTracking(e.target.value)} />
           </Grid>
-          <Grid item xs={4} sm={1.5}>
-            <TextField label="Qty" type="number" size="small" fullWidth value={dispQty} onChange={(e) => setDispQty(e.target.value)} />
+          <Grid item xs={6} sm={3}>
+            <TextField label="Qty Dispatched" type="number" size="small" fullWidth value={dispQty} onChange={(e) => setDispQty(e.target.value)} />
           </Grid>
-          <Grid item xs={8} sm={3}>
+          <Grid item xs={6} sm={3}>
+            <TextField label="Part Available At" type="datetime-local" size="small" fullWidth InputLabelProps={{ shrink: true }} value={dispPartAvailAt} onChange={(e) => setDispPartAvailAt(e.target.value)} />
+          </Grid>
+          <Grid item xs={6} sm={3}>
+            <TextField label="Dispatched Date" type="datetime-local" size="small" fullWidth InputLabelProps={{ shrink: true }} value={dispDispatchedAt} onChange={(e) => setDispDispatchedAt(e.target.value)} />
+          </Grid>
+          <Grid item xs={6} sm={3}>
+            <TextField label="Expected Delivery" type="datetime-local" size="small" fullWidth InputLabelProps={{ shrink: true }} value={dispExpectedDelivAt} onChange={(e) => setDispExpectedDelivAt(e.target.value)} />
+          </Grid>
+          <Grid item xs={6} sm={3}>
             <TextField label="Revised Completion ETA" type="datetime-local" size="small" fullWidth InputLabelProps={{ shrink: true }} value={dispRevisedEta} onChange={(e) => setDispRevisedEta(e.target.value)} />
           </Grid>
         </Grid>

@@ -37,9 +37,9 @@ In the left sidebar under **Vehicle Service**:
 Before daily operations begin, Service / Operations Admins should complete:
 
 1. **Master Data Prerequisites**:
-   - **Dealers / Service Centers**: Configured in **Branches** (`Branch`).
+   - **Dealers / Service Centers**: Configured directly under **`Vehicle Service -> Configuration -> 7. Breakdown SLAs & SOPs -> Dealers / Service Centers (Branches)`** (enter `Center Code *`, `Service Center / Dealer Name *`, `Address`, click **`Add Service Center`**).
    - **Inventory Stores, Parts & Stock**: Configured in **Inventory** (`InvStore`, `InvItem`, `InvStockBalance`) and **Suppliers** (`InvSupplier`).
-   - **Vehicles, Retrofit Kits & Components**: Configured under **Vehicle Service** (`VSVehicle`, `VSKit`, `VSVehicleComponent` with Battery/Motor serial numbers).
+   - **Vehicles, Retrofit Kits & Components**: Configured under **Vehicle Service -> Configuration** (`VSVehicle`, `VSKit`, `VSVehicleComponent` with Battery/Motor serial numbers).
    - **Users**: Service Advisors, Technicians, OEM Engineering Owners, HO Technical Approvers, Work Managers, NPD Owners, Quality Owners.
 
 2. **SLA & Policy Settings** — Navigate to **`Vehicle Service -> Configuration -> 7. Breakdown SLAs & SOPs`**:
@@ -120,20 +120,20 @@ flowchart TD
 | **Report Channel** | Yes | `Dealer`, `RSA`, `Call Center`, `QR Code` | Source of breakdown intake |
 | **Priority** | Yes | `P1 (Critical Immobilized)`, `P2 (High / Functional)`, `Other` | Drives SLA urgency & diagnostic SOP filtering |
 | **Assigned Service Advisor** | Rec | User dropdown | Sets advisor & owner on request |
-| **Dealer / Service Center** | Rec | Branch dropdown | Links servicing location (`Branch`) |
+| **Customer (CRM Account)** | Opt | CRM Customer dropdown (`applications`) | Selecting a customer links CRM record and auto-fills Customer Name, Phone, Reporter & Reg No |
+| **Dealer / Service Center** | Rec | Branch dropdown | Links servicing location (`Branch`); add centers in **`Config -> 7`** if empty |
 | **Registered Vehicle (Optional)** | Opt | Vehicle lookup | Selecting a registered vehicle auto-fills Customer Name/Phone, VIN, Reg No, Kit, and Battery/Motor serial numbers |
 | **Retrofit Kit (Optional)** | Opt | Kit dropdown | Links `VSKit` if applicable |
 | **Customer Name * / Customer Phone *** | **Yes** | Non-blank text; phone >= 5 digits | Required to submit |
 | **Reported By / Reporter Phone** | Yes* | Defaults to Customer Name/Phone if left blank | Contact person who called in |
 | **VIN / Chassis No, Reg No, Retrofit Kit No, Battery Serial No, Motor Serial No** | Rec | Alphanumeric IDs | Searchable later in Control Tower |
 | **Odometer (km) / Battery SOC %** | Opt | `Odometer >= 0`; `0 <= SOC <= 100` | Captured as reported |
-| **Breakdown Date & Time** | Yes | Datetime picker (defaults to current time) | Timestamp of breakdown event |
-| **Breakdown Location *** | **Yes** | Non-blank address / landmark | Required |
-| **Customer Complaint / Voice of Customer (VOC) *** | **Yes** | Non-blank description | Customer problem statement |
+| **Breakdown Date & Time / GPS Latitude / GPS Longitude** | Yes / Opt | Datetime + optional coordinates | Breakdown timestamp and geolocation |
+| **Breakdown Location *** | **Yes** | Non-blank address / landmark | Required before submission |
+| **Customer Complaint / Voice of Customer (VOC) *** | **Yes** | Non-blank description | Required before submission |
 | **Photos, Videos & Breakdown Evidence** | Opt | Multi-file upload | Click **`Upload File`** to attach images/videos/logs |
 
-- **Action:** Click **`Submit Breakdown Request`**.
-- **Result:** Creates `BR-XXXX`, links Customer/Vehicle/Center, and **starts the response timer and downtime clock immediately**. The request appears in the Control Tower amber queue (**`Stage 1 → 2: Breakdown Requests Awaiting FIR & ERP Job Card`**).
+> **Important:** Stage 2–15 workflow tabs do **not** appear inside the Stage 1 modal. First complete Stage 1 (including **`Breakdown Location *`** and **`VOC *`**) and click **`Submit Breakdown Request`**, then click **`Create FIR & Job Card`** to open the full 16-stage **`Job Card Workflow Workspace`**.
 
 ---
 
@@ -145,8 +145,10 @@ flowchart TD
 |---|---|---|
 | **Service Mode** | **Yes** | `Service Center (30m SLA)` or `Offsite Service (2h SLA)` |
 | **Assign Technician** | Rec | User dropdown (defaults from advisor if pre-filled) |
+| **Odometer (km) / Battery SOC %** | Opt | Pre-filled from Breakdown Request; editable (`>= 0`, `0–100`) |
 | **Fault Codes (comma separated)** | Opt | e.g., `BMS_OVP, DTC_P102` |
 | **Initial Observations *** | **Yes** | Non-blank initial inspection findings |
+| **FIR Photos & Evidence** | Opt | Upload initial photos/fault screenshots (`Upload File`) |
 
 - **Action:** Click **`Create Job Card & Complete FIR`**.
 - **System Behavior & Gates:**
@@ -166,7 +168,7 @@ flowchart TD
 | Field Label | Req | Purpose |
 |---|---|---|
 | **SOP Template (from Configuration)** | Rec | Selects active P1/P2/ALL SOP template; auto-populates SOP Code, Version, and dynamic checklist |
-| **SOP Code / SOP Version** | **Yes** | Recorded automatically from template or entered manually |
+| **SOP Code / SOP Version / Assigned Technician** | **Yes** / Rec | Recorded from template or entered manually; technician assigned to run SOP |
 | **SOP Checklist** | Gate | Tick every item marked `*` (required) |
 | **Diagnostic Test Results *** | **Yes** | Measured readings (voltage, insulation resistance, fault trace) |
 | **Diagnostic Observations *** | **Yes** | Technician diagnosis summary |
@@ -191,8 +193,10 @@ flowchart TD
 |---|---|---|
 | **OEM Engineering Owner** | Rec | Internal/OEM engineer user responsible for triage |
 | **OEM Contact Name / Email** | Opt | Contact name & valid email address (validated by `EmailStr`) |
+| **Escalation Status** | Opt | `Open`, `In Review`, `RCA Received`, `Closed` |
 | **Preliminary Cause** | Rec | Initial root-cause hypothesis |
-| **Initial RCA Summary (24h Target)** | Rec | Entering text and saving transitions status to **`RCA_RECEIVED`** and timestamps `rca_submitted_at` |
+| **Initial RCA Summary (24h Target)** | Rec | Entering text and saving transitions `OPEN` escalations to **`RCA_RECEIVED`** and timestamps `rca_submitted_at` |
+| **Next Decision Note** | Opt | Action / next gate required from OEM or Service team |
 | **OEM Investigation Evidence** | Opt | Logs, scope captures, dump files |
 
 - **Action:** Click **`Save OEM Escalation / Submit RCA`**.
@@ -208,9 +212,10 @@ flowchart TD
 | **Warranty Decision** | **Yes** | `Warranty Eligible → OEM Auth`, `Not Eligible → Customer Estimate`, or `Pending (Hold with Owner & Due)` |
 | **BOM / Kit Reference** | Opt | Auto-pre-filled from Request's `retrofit_kit_no` if present; editable |
 | **OEM Warranty Auth Status** | Opt | `Not Required`, `Requested`, `Approved`, `Rejected` |
+| **Affected Vehicle Component / Warranty Approver** | Opt | Select component from linked vehicle + warranty decision approver |
 | **OEM Warranty Auth Ref** | Opt | OEM claim / authorization code |
 | **Pending Owner *** & **Pending Due Date & Time *** | **Yes if Pending** | Shown and mandatory whenever **Decision = Pending** |
-| **Warranty Reason & Assessment Notes** | Rec | Justification citing service history, vehicle warranty expiry, and component/BOM checks |
+| **Warranty Reason & Checklist Flags** | Rec | Notes + checkboxes (`Service History Verified`, `Component & BOM Matched`, `No External / Water Damage`) |
 | **Warranty Supporting Documents** | Opt | Warranty checklist / photos / claim PDFs |
 
 - **Action:** Click **`Save Warranty Decision`**.
@@ -225,10 +230,10 @@ flowchart TD
 - **UI Path:** Tab **`5–9. Warranty, Consent, HO & Parts`** -> card **`Stage 6: Estimate / Proforma & Customer Consent`**.
 
 1. **Build Itemized Estimate (`EST-XXXX`)**:
-   - Add Part and Labor lines: choose **Type** (`Part` / `Labor`), enter non-blank **Description**, **Qty** (`> 0`), **Rate** (`>= 0`), **Tax %** (`0–100`). Use **`Add Line`** for more rows or trash icon to remove.
+   - Add Part and Labor lines: choose **Type** (`Part` / `Labor`), optionally pick **Part Link (Opt)** from Inventory (auto-fills description, sales price & tax %), or enter custom **Description**, **Qty** (`> 0`), **Rate** (`>= 0`), **Tax %** (`0–100`). Use **`Add Line`** for more rows or trash icon to remove.
    - Click **`Save Draft Estimate`** (keeps `DRAFT`) or **`Send to Customer`** (marks `SENT` and generates `consent_token`). System auto-computes `subtotal_parts`, `subtotal_labor`, `tax_amount`, and `total_amount`.
 2. **Record Customer Decision**:
-   - In the lower section, enter **`Consent Evidence URL / Reference`** (signed proforma upload or WhatsApp/email ref) and **`Customer Consent Remarks`**.
+   - Enter **`Consent Evidence URL / Reference`** (or use **`Upload File`** below it), optional **`Customer Decision Date & Time`**, and **`Customer Consent Remarks`**.
    - Click **`Record Customer Approval`** (`APPROVED`) or **`Record Rejection`** (`REJECTED`).
    - *(Backend API also exposes `/api/v1/vehicle-service/workflow/public/estimate/{token}` and `/consent` if integrating an external customer portal.)*
 - **Hard Gate:** If Warranty = **`NOT_ELIGIBLE`**, attempting to save **Stage 11 Repair Execution** before Customer Consent = **`APPROVED`** is blocked (`409 Conflict`).
@@ -244,7 +249,7 @@ flowchart TD
    - Select **HO Approver** (optional/recommended), enter **Proposed Repair *** and **Technical Reason ***, upload **Supporting RCA / Evidence**.
    - Click **`Request HO Technical Approval`**. Starts the 24-hour target clock.
 2. **Record Approver Decision**:
-   - In the table below, click **`Approve`** or **`Reject`** on the `PENDING` `HOA-...` row.
+   - In the table below, enter optional **`Comments`** and click **`Approve`** or **`Reject`** on the `PENDING` `HOA-...` row.
 - **Hard Gate:** In Stage 11, if **`Controlled Part / SW Change (Require HO Approval)`** is checked (or if open/unapproved HO technical approvals exist), saving Repair Execution without an **`APPROVED`** HO approval is blocked (`409 Conflict`).
 
 ---
@@ -254,13 +259,13 @@ flowchart TD
 
 #### Step 8: Inventory Check & VIN Reservation
 - Select **`Part (Inventory Item)`** (from Inventory master), **`Service Center Store`** (or `Any Active Store`), **`Qty`** (`> 0`), and verify checkboxes **`BOM Compatible`** and **`Auto-create PR on Shortage`**.
-- Fill shortage defaults if needed: **`If Shortage: Source Type`** (`Sourcing / Purchase`, `Production`, `Store Transfer`), **`Sourcing Owner`**, and **`Expected Avail Date`**.
+- Fill shortage defaults if needed: **`If Shortage: Source Type`** (`Sourcing / Purchase`, `Production`, `Store Transfer`), **`Sourcing Owner`**, **`Expected Avail Date`**, and **`Shortage / Sourcing Notes`**.
 - Click **`Check & Reserve Against VIN`**:
   - **If sufficient stock (`qty - reserved_qty >= qty_required`)**: Atomically increments `InvStockBalance.reserved_qty`, creates a **`RESERVED`** row linked to the vehicle's **VIN** (`vin_chassis_no`), and links an Inventory Issue (`InvIssue`).
   - **If short on stock**: Automatically creates a **`Sourcing Request` (`SRC-XXXX`)** with `owner`, `expected_available_date`, and (when checked) an `InvPurchaseRequest`. Click **`Notify Customer ETA`** on any `SRC-...` alert banner to record customer communication in the audit/update log.
 
 #### Step 9: Part Dispatch & Dealer Receipt
-- Below the divider, select **`Dispatch From`** (`Stores`, `Sourcing`, `Production`), enter **`Carrier`**, **`Tracking #`**, **`Qty`**, **`Revised Completion ETA`**, and click **`Log Parts Dispatch`**.
+- Below the divider, select **`Dispatch From`** (`Stores`, `Sourcing`, `Production`), enter **`Carrier`**, **`Tracking #`**, **`Qty Dispatched`**, optional **`Part Available At`**, **`Dispatched Date`**, **`Expected Delivery`**, **`Revised Completion ETA`**, and click **`Log Parts Dispatch`**.
 - System creates **`DSP-XXXX`** with a **24–72h delivery window** (`target_min_at` – `target_max_at`) and notifies the service team.
 - On the dispatch row:
   - Click **`Mark Delayed`** if transit is delayed (triggers delay alert).
@@ -292,15 +297,16 @@ flowchart TD
 
 | Field Label | Req | Notes |
 |---|---|---|
-| **Repair Type *** | **Yes** | Non-blank (e.g., `COMPONENT_REPAIR`, `BMS_REPLACEMENT`, `SOFTWARE_FLASH`) |
-| **Repair SOP Code** | Opt | Reference SOP used for repair |
+| **Repair Type * / Repair SOP Code / Repair Technician** | **Yes** / Opt | Non-blank repair type (e.g., `BMS_REPLACEMENT`), SOP code, technician |
 | **Repair Outcome** | **Yes** | `In Progress`, `Completed → PDIR`, or `Blocked (Reason & Revised ETA)` |
+| **Linked HO Approval (Optional)** | Opt | Associate with approved Stage 7 `HOA-...` request |
+| **Old Part Serial No / New Part Serial No** | Rec | Capture replaced serial numbers on the repair record |
 | **Software Version Before / After** | Opt | Required audit record whenever firmware is updated |
 | **Controlled Part / SW Change (Require HO Approval)** | Flag | Check when Stage 7 HO approval must gate this repair |
-| **BOM & Old/New Serial Details** | Rec | Capture replaced serials & BOM details |
+| **BOM & Parts/Labor Details** | Rec | Parts/labor and BOM details |
 | **Post-Repair Test Results** | Rec | Functional/load/charging measurements |
 | **Repair Evidence & Photos** | Rec | Attach before/after photos, test logs |
-| **If `Blocked`:** **Block Reason ***, **Block Owner ***, **Next Action ***, **Revised ETA *** | **Yes if Blocked** | Displayed when Outcome = `Blocked`; records customer update if API includes `customer_update_text` |
+| **If `Blocked`:** **Block Reason ***, **Block Owner ***, **Next Action ***, **Revised ETA ***, **Customer Update Note** | **Yes if Blocked** | Displayed when Outcome = `Blocked`; optional note logs customer communication automatically |
 
 - **Action:** Click **`Save Repair Execution`**. When `Completed`, routes case to Stage 12 (`PDIR & Safety Checks`).
 
@@ -314,7 +320,7 @@ flowchart TD
 | Checkboxes: **`PDIR Complete`**, **`Safety Check`**, **`Charging Check`**, **`Functional Check`**, **`Road Test / Roadside Alt Passed`** | All 5 checkboxes must be ticked to **`RELEASED`** |
 | **Road Test Mode** | `Road Test` or `Approved Roadside Alternative` |
 | **Road Test Distance (km)** | Number `>= 0` |
-| **Road Test / Work Manager Remarks** | Summary of road test or sign-off notes |
+| **Road Test Notes / Work Manager Remarks** | Separate notes for road test verification and Work Manager sign-off |
 | **Interim 8D Release Applies** | Tick if vehicle is released under interim 8D containment; then **Interim 8D Reference *** and **Interim 8D Approver *** become required |
 | **PDIR & Road Test Evidence** | Upload inspection sheet, charging log, photos |
 
@@ -353,12 +359,12 @@ flowchart TD
 - **UI Path B (Post-Closure / Quality Team):** **`Vehicle Service -> Quality & RCA/8D`** -> tab **`Failed-Part Returns & OEM Inspection`**.
 
 1. **Create Failed-Part Return (`FPR-XXXX`)**:
-   - Enter **`Failed Part Name *`**, **`Failure Remarks *`**, optional **`Component Serial No`**, **`Dealer / Branch`**, **`RMA Number`**, and **`Failed-Part Photos`**.
+   - Optionally select **`Inventory Part (Opt)`**, enter **`Failed Part Name *`**, **`Failure Remarks *`**, optional **`Component Serial No`**, **`Dealer / Branch`**, **`RMA Number`**, and **`Failed-Part Photos`**.
    - Click **`Create Failed-Part Return`**. Target **`due_date`** is set (`+7` days per Configuration).
 2. **Track Shipping, OEM Receipt & 7wd Inspection**:
-   - Click **`Mark Shipped`** when shipped (`SHIPPED`, sets `shipped_at`).
+   - Optionally enter **`Carrier Name`** & **`Tracking No`**, then click **`Mark Shipped`** when shipped (`SHIPPED`, sets `shipped_at`).
    - Click **`Confirm OEM Receipt`** (`Mark Received` in standalone tab) -> sets **`RECEIVED`** and stamps `received_at`.
-   - Click **`Complete OEM Inspection`** (`Complete Inspection`) -> creates/updates **`VSOEMInspection`** (7 working-day SLA measured from `received_at`), sets **`COMPLETED`** with cause category (`MANUFACTURING`, `SUPPLIER`, `INSTALLATION`, `REPEAT_FAILURE`, `OTHER`), and transitions the return status to **`INSPECTED`**.
+   - Select **`OEM Inspector`**, **`Cause Category`** (`MANUFACTURING`, `SUPPLIER`, `INSTALLATION`, `REPEAT_FAILURE`, `OTHER`), enter **`OEM Inspection Findings`**, upload **`Inspection Report Upload`**, then click **`Complete OEM Inspection`** -> creates/updates **`VSOEMInspection`** (7 working-day SLA measured from `received_at`) and transitions the return status to **`INSPECTED`**.
    - Click **`Close Return`** (`Close`) once inspection & disposition are complete.
 
 ---
@@ -369,11 +375,11 @@ flowchart TD
 
 1. **Create RCA / 8D Action (`8D-XXXX`)**:
    - Select **`Severity (Sets SLA)`**: `Minor (2 days)`, `Medium (1 week / 7d)`, or `Major (15 days)`.
-   - Select **`Action Owner`**, **`Supplier (Optional)`**.
+   - Select **`Action Owner`**, **`Supplier (Optional)`**, **`Linked OEM Inspection (Opt)`**, and **`Affected Component (Opt)`**.
    - If recurring/systemic issue: tick **`Repeat Failure → Supplier/NPD Review`** and assign **`NPD Owner`** and **`Quality Owner`**.
-   - Enter **`Containment Action`**, **`Root Cause`**, **`Corrective Action`**, **`Preventive Action`** -> click **`Create RCA / 8D Action`**.
+   - Enter **`Containment Action`**, **`Root Cause`**, **`Corrective Action`**, **`Preventive Action`**, upload **`RCA / 8D Evidence & CAPA Docs`** -> click **`Create RCA / 8D Action`**.
 2. **Close Review & 8D Action Independently**:
-   - Click **`Verify FMEA & Close NPD Review`** (`Verify FMEA & Close NPD`) to mark `fmea_updated = true`, `capa_closure_verified = true`, and close the Supplier/NPD review.
+   - Enter **`FMEA Reference #`** and **`NPD / Quality Closure Notes`**, then click **`Verify FMEA & Close NPD Review`** (`Verify FMEA & Close NPD`) to mark `fmea_updated = true`, `capa_closure_verified = true`, and close the Supplier/NPD review.
    - Click **`Approve & Close 8D`** to verify corrective/preventive actions and close `8D-XXXX`.
 
 ---

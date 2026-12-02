@@ -54,6 +54,7 @@ export default function IntakeAndDiagnosisSection({ wf, users }: Props) {
   const [templateId, setTemplateId] = useState<number | ''>(latestDiag?.template_id || '');
   const [sopCode, setSopCode] = useState(latestDiag?.sop_code || '');
   const [sopVersion, setSopVersion] = useState(latestDiag?.sop_version || '1.0');
+  const [diagTechId, setDiagTechId] = useState<number | ''>(latestDiag?.technician_id || '');
   const [checklistAnswers, setChecklistAnswers] = useState<Record<string, any>>(latestDiag?.checklist_answers || {});
   const [testResults, setTestResults] = useState(latestDiag?.test_results || '');
   const [diagObs, setDiagObs] = useState(latestDiag?.observations || '');
@@ -63,8 +64,10 @@ export default function IntakeAndDiagnosisSection({ wf, users }: Props) {
   const [oemOwnerId, setOemOwnerId] = useState<number | ''>(latestOem?.oem_owner_id || '');
   const [oemContactName, setOemContactName] = useState(latestOem?.oem_contact_name || '');
   const [oemContactEmail, setOemContactEmail] = useState(latestOem?.oem_contact_email || '');
+  const [oemStatus, setOemStatus] = useState<'OPEN' | 'IN_REVIEW' | 'RCA_RECEIVED' | 'CLOSED'>(latestOem?.status || 'OPEN');
   const [prelimCause, setPrelimCause] = useState(latestOem?.preliminary_cause || '');
   const [initialRca, setInitialRca] = useState(latestOem?.initial_rca_summary || '');
+  const [oemNextDecision, setOemNextDecision] = useState(latestOem?.next_decision_note || '');
   const [oemEvidence, setOemEvidence] = useState<string[]>(latestOem?.investigation_evidence || []);
 
   useEffect(() => {
@@ -84,6 +87,7 @@ export default function IntakeAndDiagnosisSection({ wf, users }: Props) {
       setTemplateId(latestDiag.template_id || '');
       setSopCode(latestDiag.sop_code);
       setSopVersion(latestDiag.sop_version);
+      setDiagTechId(latestDiag.technician_id || '');
       setChecklistAnswers(latestDiag.checklist_answers || {});
       setTestResults(latestDiag.test_results || '');
       setDiagObs(latestDiag.observations || '');
@@ -96,8 +100,10 @@ export default function IntakeAndDiagnosisSection({ wf, users }: Props) {
       setOemOwnerId(latestOem.oem_owner_id || '');
       setOemContactName(latestOem.oem_contact_name || '');
       setOemContactEmail(latestOem.oem_contact_email || '');
+      setOemStatus(latestOem.status || 'OPEN');
       setPrelimCause(latestOem.preliminary_cause || '');
       setInitialRca(latestOem.initial_rca_summary || '');
+      setOemNextDecision(latestOem.next_decision_note || '');
       setOemEvidence(latestOem.investigation_evidence || []);
     }
   }, [latestOem]);
@@ -142,6 +148,7 @@ export default function IntakeAndDiagnosisSection({ wf, users }: Props) {
           template_id: templateId ? Number(templateId) : undefined,
           sop_code: code,
           sop_version: activeTemplate?.version || sopVersion || '1.0',
+          technician_id: diagTechId ? Number(diagTechId) : undefined,
           checklist_answers: checklistAnswers,
           test_results: testResults,
           observations: diagObs,
@@ -188,8 +195,9 @@ export default function IntakeAndDiagnosisSection({ wf, users }: Props) {
           oem_contact_email: oemContactEmail || undefined,
           preliminary_cause: prelimCause || undefined,
           initial_rca_summary: initialRca || undefined,
+          next_decision_note: oemNextDecision || undefined,
           investigation_evidence: oemEvidence,
-          status: initialRca.trim() ? 'RCA_RECEIVED' : undefined,
+          status: initialRca.trim() && oemStatus === 'OPEN' ? 'RCA_RECEIVED' : oemStatus,
         },
       }).unwrap();
       showToast('OEM Escalation updated.', 'success');
@@ -264,7 +272,7 @@ export default function IntakeAndDiagnosisSection({ wf, users }: Props) {
           {latestDiag && <Chip size="small" label={`Outcome: ${latestDiag.outcome}`} color={latestDiag.outcome === 'RESOLVED' ? 'success' : latestDiag.outcome === 'UNRESOLVED' ? 'warning' : 'default'} />}
         </Box>
         <Grid container spacing={1.5}>
-          <Grid item xs={12} sm={5}>
+          <Grid item xs={12} sm={4}>
             <AppDropdown
               label="SOP Template (from Configuration)"
               value={templateId}
@@ -281,11 +289,21 @@ export default function IntakeAndDiagnosisSection({ wf, users }: Props) {
               }}
             />
           </Grid>
-          <Grid item xs={12} sm={4}>
+          <Grid item xs={12} sm={3}>
             <TextField label="SOP Code" size="small" fullWidth value={sopCode} onChange={(e) => setSopCode(e.target.value)} />
           </Grid>
-          <Grid item xs={12} sm={3}>
+          <Grid item xs={6} sm={2}>
             <TextField label="SOP Version" size="small" fullWidth value={sopVersion} onChange={(e) => setSopVersion(e.target.value)} />
+          </Grid>
+          <Grid item xs={6} sm={3}>
+            <AppDropdown
+              label="Assigned Technician"
+              value={diagTechId}
+              allowEmpty
+              emptyLabel="Select Technician"
+              options={users.map((u) => ({ value: u.id, label: u.full_name }))}
+              onChange={(v) => setDiagTechId(v as number | '')}
+            />
           </Grid>
           {activeTemplate && activeTemplate.checklist_schema.length > 0 && (
             <Grid item xs={12}>
@@ -347,7 +365,7 @@ export default function IntakeAndDiagnosisSection({ wf, users }: Props) {
             </Alert>
           )}
           <Grid container spacing={1.5}>
-            <Grid item xs={12} sm={4}>
+            <Grid item xs={12} sm={3}>
               <AppDropdown
                 label="OEM Engineering Owner"
                 value={oemOwnerId}
@@ -357,17 +375,33 @@ export default function IntakeAndDiagnosisSection({ wf, users }: Props) {
                 onChange={(v) => setOemOwnerId(v as number | '')}
               />
             </Grid>
-            <Grid item xs={12} sm={4}>
+            <Grid item xs={12} sm={3}>
               <TextField label="OEM Contact Name" size="small" fullWidth value={oemContactName} onChange={(e) => setOemContactName(e.target.value)} />
             </Grid>
-            <Grid item xs={12} sm={4}>
+            <Grid item xs={12} sm={3}>
               <TextField label="OEM Contact Email" size="small" fullWidth value={oemContactEmail} onChange={(e) => setOemContactEmail(e.target.value)} />
             </Grid>
-            <Grid item xs={12} sm={6}>
+            <Grid item xs={12} sm={3}>
+              <AppDropdown
+                label="Escalation Status"
+                value={oemStatus}
+                options={[
+                  { value: 'OPEN', label: 'Open' },
+                  { value: 'IN_REVIEW', label: 'In Review' },
+                  { value: 'RCA_RECEIVED', label: 'RCA Received' },
+                  { value: 'CLOSED', label: 'Closed' },
+                ]}
+                onChange={(v) => setOemStatus(v as any)}
+              />
+            </Grid>
+            <Grid item xs={12} sm={4}>
               <TextField label="Preliminary Cause" size="small" fullWidth multiline rows={2} value={prelimCause} onChange={(e) => setPrelimCause(e.target.value)} />
             </Grid>
-            <Grid item xs={12} sm={6}>
+            <Grid item xs={12} sm={4}>
               <TextField label="Initial RCA Summary (24h Target)" size="small" fullWidth multiline rows={2} value={initialRca} onChange={(e) => setInitialRca(e.target.value)} />
+            </Grid>
+            <Grid item xs={12} sm={4}>
+              <TextField label="Next Decision Note" size="small" fullWidth multiline rows={2} value={oemNextDecision} onChange={(e) => setOemNextDecision(e.target.value)} />
             </Grid>
             <Grid item xs={12}>
               <StageEvidenceField label="OEM Investigation Evidence" urls={oemEvidence} onChange={setOemEvidence} />
