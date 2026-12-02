@@ -120,6 +120,7 @@ export interface InvStockBalance {
   serial_no: string;
   expiry_date: string | null;
   qty: number;
+  reserved_qty?: number;
   avg_cost: number;
   updated_at: string;
 }

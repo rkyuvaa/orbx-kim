@@ -247,6 +247,7 @@ class InvStockBalance(Base):
     serial_no: Mapped[str] = mapped_column(String(80), default="", server_default="", nullable=False)
     expiry_date: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
     qty: Mapped[float] = mapped_column(Float, default=0, server_default="0", nullable=False)
+    reserved_qty: Mapped[float] = mapped_column(Float, default=0, server_default="0", nullable=False)
     avg_cost: Mapped[float] = mapped_column(Numeric(14, 4), default=0, server_default="0", nullable=False)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()

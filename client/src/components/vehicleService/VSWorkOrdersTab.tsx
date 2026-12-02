@@ -84,6 +84,7 @@ import { useDropdownOptionsQuery, useUsersQuery } from '@/api/mastersApi';
 import { AppDropdown } from '@/components/ui/AppDropdown';
 import WorkOrderForm from './WorkOrderForm';
 import ComponentsPanel from './ComponentsPanel';
+import JobCardWorkflowPanel from './workflow/JobCardWorkflowPanel';
 import { LocationDisplay, formatNoteLocation, useResolvedAddress } from '@/utils/geolocation';
 import { formatDate, formatDateTime } from '@/utils/format';
 
@@ -2772,7 +2773,7 @@ export default function VSWorkOrdersTab() {
               onDescriptionChange={setManageDescription}
               descriptionDisabled={!selectedComplaint.assigned_to_id}
               saveDetails={<Button size="small" variant="contained" onClick={handleSaveIntakeDetails} disabled={manageDetailsSaving || !selectedComplaint.assigned_to_id} sx={{ textTransform: 'none', fontWeight: 700 }}>{manageDetailsSaving ? 'Saving...' : 'Save Details'}</Button>}
-              tabs={[{ label: 'Service Workflow' }, { label: 'Issue Matrix' }, { label: 'Technician Advice' }, { label: 'Components' }]}
+              tabs={[{ label: 'Service Workflow' }, { label: 'Issue Matrix' }, { label: 'Technician Advice' }, { label: 'Components' }, { label: 'Breakdown & Quality Flow' }]}
               tabValue={selectedWorkOrderTab}
               onTabChange={setSelectedWorkOrderTab}
               fieldsetDisabled={!selectedComplaint.assigned_to_id}
@@ -3734,6 +3735,7 @@ export default function VSWorkOrdersTab() {
                   )}
                 </Box>}
               componentsPanel={<ComponentsPanel complaintId={selectedComplaint.id} />}
+              breakdownWorkflowPanel={<JobCardWorkflowPanel complaintId={selectedComplaint.id} users={users} />}
             />
               </Box>
 

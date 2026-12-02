@@ -127,6 +127,13 @@ export const baseApi = createApi({
       'InvTransactions',
       'InvDashboard',
       'InvReports',
+      'VSBreakdownRequests',
+      'VSWorkflowCase',
+      'VSControlTower',
+      'VSFailedPartReturns',
+      'VSRCA8DActions',
+      'VSSOPTemplates',
+      'VSWorkflowSettings',
     ],
   endpoints: () => ({}),
 });

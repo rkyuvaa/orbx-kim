@@ -99,7 +99,9 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
         badge: null,
         children: [
           { key: 'vs_dashboard', label: 'Dashboard', path: '/vehicle-service', icon: LayoutDashboard, badge: null },
+          { key: 'vs_control_tower', label: 'Control Tower', path: '/vehicle-service/control-tower', icon: ShieldCheck, badge: null },
           { key: 'vs_work_orders', label: 'Work Orders', path: '/vehicle-service/work-orders', icon: Wrench, badge: null },
+          { key: 'vs_quality_actions', label: 'Quality & RCA/8D', path: '/vehicle-service/quality-actions', icon: ClipboardCheck, badge: null },
           { key: 'vs_service_history', label: 'Service History', path: '/vehicle-service/service-history', icon: ClipboardType, badge: null },
           { key: 'vs_reports', label: 'Reports', path: '/vehicle-service/reports', icon: BarChart3, badge: null },
           { key: 'vs_configuration', label: 'Configuration', path: '/vehicle-service/configuration', icon: Settings2, badge: null },
@@ -299,6 +301,9 @@ export default function Sidebar({
                   can('view', 'expenses_approvals') ||
                   can('view', 'expenses_payouts')
                 );
+              }
+              if (child.key === 'vs_control_tower' || child.key === 'vs_quality_actions') {
+                return can('view', child.key) || can('view', 'vs_work_orders');
               }
               return can('view', child.key);
             });

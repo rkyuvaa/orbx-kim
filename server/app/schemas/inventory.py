@@ -296,6 +296,7 @@ class InvStockBalanceOut(ORMModel):
     serial_no: str
     expiry_date: Optional[date] = None
     qty: float
+    reserved_qty: float = 0.0
     avg_cost: float
     updated_at: datetime
 

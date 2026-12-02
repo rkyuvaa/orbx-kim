@@ -45,6 +45,7 @@ export interface WorkOrderFormProps {
   issueMatrixPanel?: ReactNode;
   technicianAdvicePanel?: ReactNode;
   componentsPanel?: ReactNode;
+  breakdownWorkflowPanel?: ReactNode;
   componentSection?: ReactNode;
 }
 
@@ -88,11 +89,20 @@ export default function WorkOrderForm(props: WorkOrderFormProps) {
     issueMatrixPanel,
     technicianAdvicePanel,
     componentsPanel,
+    breakdownWorkflowPanel,
     componentSection,
   } = props;
 
   const tabContent =
-    tabValue === 1 ? issueMatrixPanel : tabValue === 2 ? technicianAdvicePanel : tabValue === 3 ? componentsPanel : (
+    tabValue === 1
+      ? issueMatrixPanel
+      : tabValue === 2
+        ? technicianAdvicePanel
+        : tabValue === 3
+          ? componentsPanel
+          : tabValue === 4
+            ? breakdownWorkflowPanel
+            : (
       <Paper variant="outlined" sx={{ p: 2, borderRadius: 2, border: '1px solid #E4EBE1' }}>
         <Typography variant="subtitle2" fontWeight={800} color="#023020" sx={{ mb: 1.5, lineHeight: 1.3 }}>
           SERVICE WORKFLOW

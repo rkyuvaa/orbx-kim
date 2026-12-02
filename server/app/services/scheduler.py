@@ -76,6 +76,8 @@ def start_scheduler():
     loop = asyncio.get_running_loop()
     loop.create_task(_reminder_loop())
     loop.create_task(_digest_loop())
+    from app.services.vs_sla_monitor import vs_sla_monitor_loop
+    loop.create_task(vs_sla_monitor_loop())
 
 
 async def _digest_loop():

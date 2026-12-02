@@ -65,6 +65,7 @@ import { useToast } from '@/components/ui/ToastHost';
 import { formatDate, formatDateTime } from '@/utils/format';
 import DropdownOptionsPanel from '@/features/configuration/DropdownOptionsPanel';
 import SmsGatewayConfigCard from '@/components/settings/SmsGatewayConfigCard';
+import WorkflowAdminSettingsSection from './workflow/WorkflowAdminSettingsSection';
 import {
   useCreateVSKitMutation,
   useCreateVSMaintenanceMutation,
@@ -817,6 +818,7 @@ export default function VSConfigurationTab() {
           <Tab value={5} label="4. Issue Matrix config" />
           <Tab value={6} label="5. SMS Gateway" />
           <Tab value={7} label="6. Source" />
+          <Tab value={8} label="7. Breakdown SLAs & SOPs" />
         </Tabs>
       </Box>
 
@@ -1490,6 +1492,15 @@ export default function VSConfigurationTab() {
                 placeholder="e.g. Walk-in"
                 permissionResource="vs_configuration"
               />
+            </Box>
+          )}
+
+          {/* =================================================================
+              SUB-TAB 8: BREAKDOWN SLAs & SOPs
+          ================================================================== */}
+          {activeTab === 8 && (
+            <Box sx={{ mt: 1 }}>
+              <WorkflowAdminSettingsSection />
             </Box>
           )}
 

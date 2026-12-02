@@ -136,7 +136,9 @@ export const AuthPermissionProvider: React.FC<{ children: React.ReactNode }> = (
 
     if (path.startsWith('/vehicle-service')) {
       if (path === '/vehicle-service') return can('view', 'vs_dashboard') || can('view', 'vs_work_orders') || can('view', 'vehicle_service');
+      if (path === '/vehicle-service/control-tower') return can('view', 'vs_control_tower') || can('view', 'vs_work_orders') || can('view', 'vs_dashboard') || can('view', 'vehicle_service');
       if (path === '/vehicle-service/work-orders') return can('view', 'vs_work_orders') || can('view', 'vehicle_service');
+      if (path === '/vehicle-service/quality-actions') return can('view', 'vs_quality_actions') || can('view', 'vs_work_orders') || can('view', 'vehicle_service');
       if (path === '/vehicle-service/service-history') return can('view', 'vs_service_history') || can('view', 'vehicle_service');
       if (path === '/vehicle-service/reports') return can('view', 'vs_reports') || can('view', 'vehicle_service');
       if (path === '/vehicle-service/configuration') return can('view', 'vs_configuration') || can('view', 'vehicle_service');

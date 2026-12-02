@@ -245,6 +245,45 @@ def post_issue_lines(
             )
         )
 
+        # Release any matching Stage 8 VIN stock reservation without altering stock move ledger
+        from app.models.vs_breakdown_workflow import VSPartReservation
+
+        reservations = (
+            db.query(VSPartReservation)
+            .filter(
+                VSPartReservation.complaint_id == issue.complaint_id,
+                VSPartReservation.inv_item_id == line.item_id,
+                VSPartReservation.status == "RESERVED",
+                VSPartReservation.qty_reserved > 0,
+            )
+            .order_by(VSPartReservation.id.asc())
+            .all()
+        )
+        remaining_to_release = float(line.qty or 0)
+        for res in reservations:
+            if remaining_to_release <= 0:
+                break
+            rel_qty = min(float(res.qty_reserved or 0), remaining_to_release)
+            if rel_qty <= 0:
+                continue
+            res_bal = _lock_balance(
+                db,
+                line.item_id,
+                res.store_id or line_store,
+                res.location_id or line_loc,
+                res.bin_id or line_bin,
+                line.batch_no,
+                line.serial_no,
+                None,
+            )
+            res_bal.reserved_qty = max(0.0, float(res_bal.reserved_qty or 0) - rel_qty)
+            res.qty_reserved = max(0.0, float(res.qty_reserved or 0) - rel_qty)
+            res.inv_issue_id = issue.id
+            if res.qty_reserved <= 1e-9:
+                res.status = "ISSUED"
+            remaining_to_release -= rel_qty
+            db.add(res)
+
     if issue.lines and all(ln.is_done for ln in issue.lines):
         issue.status = InvDocStatus.APPROVED
         issue.approved_by_id = user_id
