@@ -1,11 +1,50 @@
 from datetime import date, datetime
+import re
 from typing import Any, List, Literal, Optional
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
 
 class ORMModel(BaseModel):
     model_config = ConfigDict(from_attributes=True)
+
+
+def _require_non_blank(val: Any, field_label: str) -> str:
+    if not isinstance(val, str) or not val.strip():
+        raise ValueError(f"{field_label} is required and cannot be blank")
+    return val.strip()
+
+
+def _optional_non_blank(val: Any, field_label: str) -> Optional[str]:
+    if val is None:
+        return None
+    if not isinstance(val, str):
+        raise ValueError(f"{field_label} must be text")
+    stripped = val.strip()
+    if not stripped:
+        raise ValueError(f"{field_label} cannot be blank")
+    return stripped
+
+
+def _validate_attachment_url(val: Any) -> str:
+    if not isinstance(val, str) or not val.strip():
+        raise ValueError("Attachment URL cannot be blank")
+    s = val.strip()
+    if not (s.startswith("/uploads/") or s.startswith("http://") or s.startswith("https://")):
+        raise ValueError(f"Invalid attachment reference '{s}'; must be an uploaded path or http(s) URL")
+    return s
+
+
+def _validate_attachment_list(vals: Any) -> List[str]:
+    if vals is None:
+        return []
+    return [_validate_attachment_url(v) for v in vals]
+
+
+def _empty_to_none(val: Any) -> Any:
+    if isinstance(val, str) and not val.strip():
+        return None
+    return val
 
 
 # ---------------------------------------------------------------------------
@@ -33,12 +72,84 @@ class VSBreakdownRequestCreate(BaseModel):
 
     breakdown_at: Optional[datetime] = None
     breakdown_location: str = Field(..., min_length=1, max_length=500)
-    gps_latitude: Optional[float] = None
-    gps_longitude: Optional[float] = None
-    odometer_km: Optional[float] = None
-    battery_soc_pct: Optional[float] = None
+    gps_latitude: Optional[float] = Field(None, ge=-90, le=90)
+    gps_longitude: Optional[float] = Field(None, ge=-180, le=180)
+    odometer_km: Optional[float] = Field(None, ge=0)
+    battery_soc_pct: Optional[float] = Field(None, ge=0, le=100)
     voc_description: str = Field(..., min_length=1)
     evidence_urls: List[str] = Field(default_factory=list)
+
+    @field_validator("customer_name", "reported_by_name", "breakdown_location", "voc_description")
+    @classmethod
+    def _v_req_text(cls, v: str, info) -> str:
+        return _require_non_blank(v, info.field_name)
+
+    @field_validator("customer_phone", "reported_by_phone")
+    @classmethod
+    def _v_phone(cls, v: str, info) -> str:
+        s = _require_non_blank(v, info.field_name)
+        digits = re.sub(r"\D", "", s)
+        if len(digits) < 5:
+            raise ValueError(f"{info.field_name} must contain at least 5 digits")
+        return s
+
+    @field_validator("evidence_urls")
+    @classmethod
+    def _v_evidence(cls, v: List[str]) -> List[str]:
+        return _validate_attachment_list(v)
+
+
+class VSBreakdownRequestUpdate(BaseModel):
+    report_channel: Optional[Literal["DEALER", "RSA", "CALL_CENTER", "QR"]] = None
+    priority: Optional[Literal["P1", "P2", "OTHER"]] = None
+    customer_application_id: Optional[int] = None
+    service_center_id: Optional[int] = None
+    vehicle_id: Optional[int] = None
+    kit_id: Optional[int] = None
+    assigned_advisor_id: Optional[int] = None
+
+    customer_name: Optional[str] = Field(None, max_length=120)
+    customer_phone: Optional[str] = Field(None, max_length=20)
+    reported_by_name: Optional[str] = Field(None, max_length=120)
+    reported_by_phone: Optional[str] = Field(None, max_length=20)
+
+    vin_chassis_no: Optional[str] = Field(None, max_length=80)
+    vehicle_reg_no: Optional[str] = Field(None, max_length=40)
+    retrofit_kit_no: Optional[str] = Field(None, max_length=80)
+    battery_serial_no: Optional[str] = Field(None, max_length=100)
+    motor_serial_no: Optional[str] = Field(None, max_length=100)
+
+    breakdown_at: Optional[datetime] = None
+    breakdown_location: Optional[str] = Field(None, max_length=500)
+    gps_latitude: Optional[float] = Field(None, ge=-90, le=90)
+    gps_longitude: Optional[float] = Field(None, ge=-180, le=180)
+    odometer_km: Optional[float] = Field(None, ge=0)
+    battery_soc_pct: Optional[float] = Field(None, ge=0, le=100)
+    voc_description: Optional[str] = None
+    evidence_urls: Optional[List[str]] = None
+
+    @field_validator("customer_name", "reported_by_name", "breakdown_location", "voc_description")
+    @classmethod
+    def _v_opt_text(cls, v: Optional[str], info) -> Optional[str]:
+        return _optional_non_blank(v, info.field_name)
+
+    @field_validator("customer_phone", "reported_by_phone")
+    @classmethod
+    def _v_opt_phone(cls, v: Optional[str], info) -> Optional[str]:
+        if v is None:
+            return None
+        s = _require_non_blank(v, info.field_name)
+        digits = re.sub(r"\D", "", s)
+        if len(digits) < 5:
+            raise ValueError(f"{info.field_name} must contain at least 5 digits")
+        return s
+
+    @field_validator("evidence_urls")
+    @classmethod
+    def _v_opt_evidence(cls, v: Optional[List[str]]) -> Optional[List[str]]:
+        if v is None:
+            return None
+        return _validate_attachment_list(v)
 
 
 class VSBreakdownRequestOut(ORMModel):
@@ -93,14 +204,24 @@ class VSJobCardFIRCreate(BaseModel):
     technician_id: Optional[int] = None
     service_mode: Literal["CENTER", "OFFSITE"] = "CENTER"
     initial_observations: str = Field(..., min_length=1)
-    odometer_km: Optional[float] = None
-    battery_soc_pct: Optional[float] = None
+    odometer_km: Optional[float] = Field(None, ge=0)
+    battery_soc_pct: Optional[float] = Field(None, ge=0, le=100)
     fault_codes: List[str] = Field(default_factory=list)
     evidence_urls: List[str] = Field(default_factory=list)
     source: Optional[str] = None
     category: Optional[str] = None
     completed_at: Optional[datetime] = None
     mark_completed: bool = True
+
+    @field_validator("initial_observations")
+    @classmethod
+    def _v_obs(cls, v: str, info) -> str:
+        return _require_non_blank(v, info.field_name)
+
+    @field_validator("evidence_urls")
+    @classmethod
+    def _v_ev(cls, v: List[str]) -> List[str]:
+        return _validate_attachment_list(v)
 
 
 class VSJobCardFIROut(ORMModel):
@@ -147,12 +268,22 @@ class VSDiagnosticSOPTemplateCreate(BaseModel):
     checklist_schema: List[VSSOPChecklistItem] = Field(default_factory=list)
     is_active: bool = True
 
+    @field_validator("code", "name", "version")
+    @classmethod
+    def _v_tpl_text(cls, v: str, info) -> str:
+        return _require_non_blank(v, info.field_name)
+
 
 class VSDiagnosticSOPTemplateUpdate(BaseModel):
     name: Optional[str] = Field(None, max_length=160)
     priority_scope: Optional[Literal["P1", "P2", "ALL"]] = None
     checklist_schema: Optional[List[VSSOPChecklistItem]] = None
     is_active: Optional[bool] = None
+
+    @field_validator("name")
+    @classmethod
+    def _v_tpl_name(cls, v: Optional[str], info) -> Optional[str]:
+        return _optional_non_blank(v, info.field_name)
 
 
 class VSDiagnosticSOPTemplateOut(ORMModel):
@@ -178,14 +309,29 @@ class VSDiagnosticSOPRunSave(BaseModel):
     evidence_urls: List[str] = Field(default_factory=list)
     create_new: bool = False
 
+    @field_validator("evidence_urls")
+    @classmethod
+    def _v_ev(cls, v: List[str]) -> List[str]:
+        return _validate_attachment_list(v)
+
 
 class VSDiagnosticSOPDecide(BaseModel):
     outcome: Literal["RESOLVED", "UNRESOLVED"]
     oem_owner_id: Optional[int] = None
     oem_contact_name: Optional[str] = Field(None, max_length=120)
-    oem_contact_email: Optional[str] = Field(None, max_length=200)
+    oem_contact_email: Optional[EmailStr] = None
     preliminary_cause: Optional[str] = None
     investigation_evidence: List[str] = Field(default_factory=list)
+
+    @field_validator("oem_contact_email", mode="before")
+    @classmethod
+    def _v_email(cls, v: Any) -> Any:
+        return _empty_to_none(v)
+
+    @field_validator("investigation_evidence")
+    @classmethod
+    def _v_ev(cls, v: List[str]) -> List[str]:
+        return _validate_attachment_list(v)
 
 
 class VSDiagnosticSOPRunOut(ORMModel):
@@ -214,12 +360,24 @@ class VSDiagnosticSOPRunOut(ORMModel):
 class VSOEMEscalationSave(BaseModel):
     oem_owner_id: Optional[int] = None
     oem_contact_name: Optional[str] = Field(None, max_length=120)
-    oem_contact_email: Optional[str] = Field(None, max_length=200)
+    oem_contact_email: Optional[EmailStr] = None
     investigation_evidence: Optional[List[str]] = None
     preliminary_cause: Optional[str] = None
     initial_rca_summary: Optional[str] = None
     next_decision_note: Optional[str] = Field(None, max_length=255)
     status: Optional[Literal["OPEN", "IN_REVIEW", "RCA_RECEIVED", "CLOSED"]] = None
+
+    @field_validator("oem_contact_email", mode="before")
+    @classmethod
+    def _v_email(cls, v: Any) -> Any:
+        return _empty_to_none(v)
+
+    @field_validator("investigation_evidence")
+    @classmethod
+    def _v_ev(cls, v: Optional[List[str]]) -> Optional[List[str]]:
+        if v is None:
+            return None
+        return _validate_attachment_list(v)
 
 
 class VSOEMEscalationOut(ORMModel):
@@ -262,6 +420,11 @@ class VSWarrantySave(BaseModel):
     oem_warranty_auth_status: Optional[Literal["NOT_REQUIRED", "REQUESTED", "APPROVED", "REJECTED"]] = None
     oem_warranty_auth_ref: Optional[str] = Field(None, max_length=100)
 
+    @field_validator("supporting_docs")
+    @classmethod
+    def _v_docs(cls, v: List[str]) -> List[str]:
+        return _validate_attachment_list(v)
+
 
 class VSWarrantyAssessmentOut(ORMModel):
     id: int
@@ -297,7 +460,12 @@ class VSEstimateLineIn(BaseModel):
     description: str = Field(..., min_length=1, max_length=255)
     qty: float = Field(1.0, gt=0)
     unit_price: float = Field(0.0, ge=0)
-    tax_pct: float = Field(0.0, ge=0)
+    tax_pct: float = Field(0.0, ge=0, le=100)
+
+    @field_validator("description")
+    @classmethod
+    def _v_desc(cls, v: str, info) -> str:
+        return _require_non_blank(v, info.field_name)
 
 
 class VSEstimateSave(BaseModel):
@@ -311,6 +479,12 @@ class VSEstimateConsentSave(BaseModel):
     customer_decision_at: Optional[datetime] = None
     consent_evidence_url: Optional[str] = Field(None, max_length=500)
     consent_remarks: Optional[str] = None
+
+    @field_validator("consent_evidence_url", mode="before")
+    @classmethod
+    def _v_url(cls, v: Any) -> Any:
+        v = _empty_to_none(v)
+        return _validate_attachment_url(v) if v is not None else None
 
 
 class VSEstimateLineOut(ORMModel):
@@ -353,6 +527,34 @@ class VSTechnicalApprovalCreate(BaseModel):
     technical_reason: str = Field(..., min_length=1)
     supporting_rca_evidence: List[str] = Field(default_factory=list)
     approver_id: Optional[int] = None
+
+    @field_validator("proposed_repair", "technical_reason")
+    @classmethod
+    def _v_req(cls, v: str, info) -> str:
+        return _require_non_blank(v, info.field_name)
+
+    @field_validator("supporting_rca_evidence")
+    @classmethod
+    def _v_ev(cls, v: List[str]) -> List[str]:
+        return _validate_attachment_list(v)
+
+
+class VSTechnicalApprovalUpdate(BaseModel):
+    change_category: Optional[Literal["CHILD_PART", "SOFTWARE_UPDATE", "ASSEMBLY_REPLACEMENT"]] = None
+    proposed_repair: Optional[str] = None
+    technical_reason: Optional[str] = None
+    supporting_rca_evidence: Optional[List[str]] = None
+    approver_id: Optional[int] = None
+
+    @field_validator("proposed_repair", "technical_reason")
+    @classmethod
+    def _v_opt(cls, v: Optional[str], info) -> Optional[str]:
+        return _optional_non_blank(v, info.field_name)
+
+    @field_validator("supporting_rca_evidence")
+    @classmethod
+    def _v_ev(cls, v: Optional[List[str]]) -> Optional[List[str]]:
+        return _validate_attachment_list(v) if v is not None else None
 
 
 class VSTechnicalApprovalDecide(BaseModel):
@@ -555,6 +757,16 @@ class VSRepairExecutionSave(BaseModel):
     revised_eta: Optional[datetime] = None
     customer_update_text: Optional[str] = None
 
+    @field_validator("repair_type")
+    @classmethod
+    def _v_rep_type(cls, v: str, info) -> str:
+        return _require_non_blank(v, info.field_name)
+
+    @field_validator("evidence_urls")
+    @classmethod
+    def _v_ev(cls, v: List[str]) -> List[str]:
+        return _validate_attachment_list(v)
+
 
 class VSRepairExecutionOut(ORMModel):
     id: int
@@ -594,7 +806,7 @@ class VSPDIRCheckSave(BaseModel):
     charging_check_passed: bool = False
     functional_check_passed: bool = False
     road_test_mode: Literal["ROAD_TEST", "ROADSIDE_ALTERNATIVE"] = "ROAD_TEST"
-    road_test_distance_km: Optional[float] = None
+    road_test_distance_km: Optional[float] = Field(None, ge=0)
     road_test_passed: bool = False
     road_test_notes: Optional[str] = None
     evidence_urls: List[str] = Field(default_factory=list)
@@ -604,6 +816,11 @@ class VSPDIRCheckSave(BaseModel):
     interim_8d_ref: Optional[str] = Field(None, max_length=100)
     interim_8d_approved_by_id: Optional[int] = None
     release_decision: Literal["PENDING", "RELEASED", "HOLD"] = "PENDING"
+
+    @field_validator("evidence_urls")
+    @classmethod
+    def _v_ev(cls, v: List[str]) -> List[str]:
+        return _validate_attachment_list(v)
 
 
 class VSPDIRCheckOut(ORMModel):
@@ -634,8 +851,8 @@ class VSPDIRCheckOut(ORMModel):
 class VSDeliveryHandoverSave(BaseModel):
     repair_summary: Optional[str] = None
     delivered_at: Optional[datetime] = None
-    delivery_odometer_km: Optional[float] = None
-    delivery_soc_pct: Optional[float] = None
+    delivery_odometer_km: Optional[float] = Field(None, ge=0)
+    delivery_soc_pct: Optional[float] = Field(None, ge=0, le=100)
     customer_comments: Optional[str] = None
     customer_signature_data: Optional[str] = None
     customer_acknowledged: bool = False
@@ -674,6 +891,16 @@ class VSFailedPartReturnCreate(BaseModel):
     photos: List[str] = Field(default_factory=list)
     rma_number: Optional[str] = Field(None, max_length=100)
 
+    @field_validator("part_name", "failure_remarks")
+    @classmethod
+    def _v_fpr_req(cls, v: str, info) -> str:
+        return _require_non_blank(v, info.field_name)
+
+    @field_validator("photos")
+    @classmethod
+    def _v_photos(cls, v: List[str]) -> List[str]:
+        return _validate_attachment_list(v)
+
 
 class VSFailedPartReturnUpdate(BaseModel):
     rma_number: Optional[str] = Field(None, max_length=100)
@@ -685,6 +912,16 @@ class VSFailedPartReturnUpdate(BaseModel):
     failure_remarks: Optional[str] = None
     status: Optional[Literal["OPEN", "RMA_ISSUED", "SHIPPED", "RECEIVED", "INSPECTED", "CLOSED"]] = None
 
+    @field_validator("failure_remarks")
+    @classmethod
+    def _v_remarks(cls, v: Optional[str], info) -> Optional[str]:
+        return _optional_non_blank(v, info.field_name)
+
+    @field_validator("photos")
+    @classmethod
+    def _v_photos(cls, v: Optional[List[str]]) -> Optional[List[str]]:
+        return _validate_attachment_list(v) if v is not None else None
+
 
 class VSOEMInspectionSave(BaseModel):
     inspector_id: Optional[int] = None
@@ -693,6 +930,12 @@ class VSOEMInspectionSave(BaseModel):
     findings: Optional[str] = None
     report_url: Optional[str] = Field(None, max_length=500)
     status: Literal["PENDING", "IN_PROGRESS", "COMPLETED"] = "IN_PROGRESS"
+
+    @field_validator("report_url", mode="before")
+    @classmethod
+    def _v_rep_url(cls, v: Any) -> Any:
+        v = _empty_to_none(v)
+        return _validate_attachment_url(v) if v is not None else None
 
 
 class VSOEMInspectionOut(ORMModel):
@@ -753,6 +996,11 @@ class VSRCA8DCreate(BaseModel):
     npd_owner_id: Optional[int] = None
     quality_owner_id: Optional[int] = None
 
+    @field_validator("evidence_urls")
+    @classmethod
+    def _v_ev(cls, v: List[str]) -> List[str]:
+        return _validate_attachment_list(v)
+
 
 class VSRCA8DUpdate(BaseModel):
     containment_action: Optional[str] = None
@@ -764,6 +1012,11 @@ class VSRCA8DUpdate(BaseModel):
     evidence_urls: Optional[List[str]] = None
     approve: bool = False
     status: Optional[Literal["OPEN", "CONTAINMENT", "CAPA_IN_PROGRESS", "PENDING_APPROVAL", "CLOSED"]] = None
+
+    @field_validator("evidence_urls")
+    @classmethod
+    def _v_ev(cls, v: Optional[List[str]]) -> Optional[List[str]]:
+        return _validate_attachment_list(v) if v is not None else None
 
 
 class VSSupplierNPDReviewSave(BaseModel):
@@ -832,6 +1085,11 @@ class VSCustomerUpdateCreate(BaseModel):
     update_text: str = Field(..., min_length=1)
     next_update_due_at: Optional[datetime] = None
 
+    @field_validator("update_text")
+    @classmethod
+    def _v_txt(cls, v: str, info) -> str:
+        return _require_non_blank(v, info.field_name)
+
 
 class VSCustomerUpdateOut(ORMModel):
     id: int
@@ -875,8 +1133,8 @@ class VSWorkflowSLAAlertOut(ORMModel):
 
 class VSWorkflowSettingsSave(BaseModel):
     sla_calendar_mode: Literal["CALENDAR", "BUSINESS_HOURS"] = "CALENDAR"
-    working_hours_start: str = "09:00"
-    working_hours_end: str = "18:00"
+    working_hours_start: str = Field("09:00", pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
+    working_hours_end: str = Field("18:00", pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
     working_days: List[int] = Field(default_factory=lambda: [0, 1, 2, 3, 4, 5])
     sla_pause_on_warranty_pending: bool = True
     sla_pause_on_customer_consent: bool = True

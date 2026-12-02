@@ -11,12 +11,16 @@ from fastapi import HTTPException
 from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
+from app.models.application import Application
+from app.models.branch import Branch
 from app.models.enums import ComplaintCategory, ComplaintSeverity, ComplaintStatus, RegisteredVia
 from app.models.inventory import (
     InvItem,
     InvPurchaseRequest,
     InvPurchaseRequestLine,
     InvStockBalance,
+    InvStore,
+    InvSupplier,
 )
 from app.models.notification import Notification
 from app.models.user import User, UserStatus
@@ -277,6 +281,15 @@ def _sync_pause_state(br: VSBreakdownRequest, should_pause: bool) -> None:
         br.sla_paused_at = None
 
 
+def _require_fk(db: Session, model: type[Any], record_id: Any, label: str) -> Any:
+    if record_id is None:
+        return None
+    obj = db.get(model, int(record_id))
+    if obj is None:
+        raise HTTPException(status_code=422, detail=f"Selected {label} (id={record_id}) does not exist")
+    return obj
+
+
 def _resolve_vehicle_and_kit(
     db: Session,
     *,
@@ -288,8 +301,8 @@ def _resolve_vehicle_and_kit(
     customer_name: str,
     customer_phone: str,
 ) -> tuple[Optional[VSVehicle], Optional[VSKit]]:
-    vehicle = db.get(VSVehicle, vehicle_id) if vehicle_id else None
-    kit = db.get(VSKit, kit_id) if kit_id else None
+    vehicle = _require_fk(db, VSVehicle, vehicle_id, "vehicle") if vehicle_id is not None else None
+    kit = _require_fk(db, VSKit, kit_id, "retrofit kit") if kit_id is not None else None
 
     if not kit and retrofit_kit_no:
         kit = db.query(VSKit).filter(VSKit.kit_number == retrofit_kit_no.strip()).first()
@@ -417,6 +430,11 @@ def ensure_workflow_for_complaint(
 # ---------------------------------------------------------------------------
 def create_breakdown_request(db: Session, payload: dict[str, Any], current_user: User) -> VSBreakdownRequest:
     now = now_utc()
+    _require_fk(db, Application, payload.get("customer_application_id"), "customer application")
+    _require_fk(db, Branch, payload.get("service_center_id"), "service center / branch")
+    advisor_id = payload.get("assigned_advisor_id")
+    _require_fk(db, User, advisor_id, "assigned service advisor")
+
     vehicle, kit = _resolve_vehicle_and_kit(
         db,
         vehicle_id=payload.get("vehicle_id"),
@@ -427,10 +445,6 @@ def create_breakdown_request(db: Session, payload: dict[str, Any], current_user:
         customer_name=payload["customer_name"],
         customer_phone=payload["customer_phone"],
     )
-
-    advisor_id = payload.get("assigned_advisor_id")
-    if advisor_id is not None and db.get(User, advisor_id) is None:
-        raise HTTPException(status_code=422, detail="Assigned service advisor does not exist")
 
     req_no = _generate_doc_no(
         db,
@@ -497,6 +511,80 @@ def create_breakdown_request(db: Session, payload: dict[str, Any], current_user:
     return br
 
 
+def update_breakdown_request(
+    db: Session, request_id: int, payload: dict[str, Any], current_user: User
+) -> VSBreakdownRequest:
+    br = db.get(VSBreakdownRequest, request_id)
+    if not br:
+        raise HTTPException(status_code=404, detail="Breakdown request not found")
+    if br.is_closed:
+        raise HTTPException(status_code=409, detail="Cannot update a closed breakdown request")
+
+    _require_fk(db, Application, payload.get("customer_application_id"), "customer application")
+    _require_fk(db, Branch, payload.get("service_center_id"), "service center / branch")
+    _require_fk(db, VSVehicle, payload.get("vehicle_id"), "vehicle")
+    _require_fk(db, VSKit, payload.get("kit_id"), "retrofit kit")
+    _require_fk(db, User, payload.get("assigned_advisor_id"), "assigned service advisor")
+
+    for field in (
+        "report_channel",
+        "priority",
+        "customer_application_id",
+        "service_center_id",
+        "vehicle_id",
+        "kit_id",
+        "assigned_advisor_id",
+        "customer_name",
+        "customer_phone",
+        "reported_by_name",
+        "reported_by_phone",
+        "vin_chassis_no",
+        "vehicle_reg_no",
+        "retrofit_kit_no",
+        "battery_serial_no",
+        "motor_serial_no",
+        "breakdown_at",
+        "breakdown_location",
+        "gps_latitude",
+        "gps_longitude",
+        "odometer_km",
+        "battery_soc_pct",
+        "voc_description",
+        "evidence_urls",
+    ):
+        if field in payload and payload[field] is not None:
+            val = ensure_aware(payload[field]) if field == "breakdown_at" else payload[field]
+            setattr(br, field, val)
+
+    if payload.get("assigned_advisor_id") is not None:
+        br.current_owner_id = payload["assigned_advisor_id"]
+
+    db.flush()
+    log_audit(
+        db,
+        complaint_id=br.complaint_id,
+        breakdown_request_id=br.id,
+        entity_type="VSBreakdownRequest",
+        entity_id=br.id,
+        action="BREAKDOWN_UPDATED",
+        actor=current_user,
+    )
+    return br
+
+
+def delete_breakdown_request(db: Session, request_id: int) -> None:
+    br = db.get(VSBreakdownRequest, request_id)
+    if not br:
+        raise HTTPException(status_code=404, detail="Breakdown request not found")
+    if br.complaint_id is not None or br.is_closed:
+        raise HTTPException(
+            status_code=409,
+            detail="Cannot delete a breakdown request linked to an ERP Job Card or already closed",
+        )
+    db.delete(br)
+    db.flush()
+
+
 # ---------------------------------------------------------------------------
 # Stage 2: Create FIR & Job Card
 # ---------------------------------------------------------------------------
@@ -505,10 +593,17 @@ def create_fir_and_job_card(
     breakdown_request_id: int,
     payload: dict[str, Any],
     current_user: User,
+    *,
+    reject_if_linked: bool = False,
 ) -> tuple[VSBreakdownRequest, VSComplaint, VSJobCardFIR]:
     br = db.get(VSBreakdownRequest, breakdown_request_id)
     if not br:
         raise HTTPException(status_code=404, detail="Breakdown request not found")
+    if reject_if_linked and br.complaint_id is not None:
+        raise HTTPException(
+            status_code=409,
+            detail="Job Card already created for this breakdown request",
+        )
 
     settings = get_or_create_settings(db)
     now = now_utc()
@@ -673,7 +768,8 @@ def save_diagnostic_sop_run(
     br = ensure_workflow_for_complaint(db, complaint, current_user)
     settings = get_or_create_settings(db)
 
-    tpl = db.get(VSDiagnosticSOPTemplate, payload["template_id"]) if payload.get("template_id") else None
+    tpl = _require_fk(db, VSDiagnosticSOPTemplate, payload.get("template_id"), "diagnostic SOP template")
+    _require_fk(db, User, payload.get("technician_id"), "technician")
     sop_code = payload.get("sop_code") or (tpl.code if tpl else "")
     sop_version = payload.get("sop_version") or (tpl.version if tpl else "1.0")
     if not sop_code:
@@ -881,6 +977,7 @@ def update_oem_escalation(
     complaint = db.get(VSComplaint, complaint_id)
     if not complaint:
         raise HTTPException(status_code=404, detail="Job Card not found")
+    _require_fk(db, User, payload.get("oem_owner_id"), "OEM owner")
     br = ensure_workflow_for_complaint(db, complaint, current_user)
     settings = get_or_create_settings(db)
 
@@ -965,6 +1062,10 @@ def save_warranty_decision(
     if decision == "PENDING" and (not payload.get("pending_owner_id") or not payload.get("pending_due_at")):
         raise HTTPException(status_code=422, detail="Pending warranty decision requires pending_owner_id and pending_due_at")
 
+    _require_fk(db, VSVehicleComponent, payload.get("affected_component_id"), "affected component")
+    _require_fk(db, User, payload.get("approver_id"), "warranty approver")
+    _require_fk(db, User, payload.get("pending_owner_id"), "pending warranty owner")
+
     now = now_utc()
     latest_esc = (
         db.query(VSOEMEscalation)
@@ -995,6 +1096,8 @@ def save_warranty_decision(
     wa.decision = decision
     wa.decision_reason = payload.get("decision_reason")
     wa.approver_id = payload.get("approver_id") or current_user.id
+    if "oem_warranty_auth_ref" in payload and payload["oem_warranty_auth_ref"] is not None:
+        wa.oem_warranty_auth_ref = payload["oem_warranty_auth_ref"]
 
     if decision == "ELIGIBLE":
         wa.decided_at = now
@@ -1003,8 +1106,6 @@ def save_warranty_decision(
         wa.oem_warranty_auth_status = payload.get("oem_warranty_auth_status") or "REQUESTED"
         if wa.oem_warranty_auth_status == "REQUESTED" and not wa.oem_warranty_auth_requested_at:
             wa.oem_warranty_auth_requested_at = now
-        if payload.get("oem_warranty_auth_ref"):
-            wa.oem_warranty_auth_ref = payload["oem_warranty_auth_ref"]
         _sync_pause_state(br, False)
         br.workflow_stage = "HO_TECHNICAL_APPROVAL"
         br.next_action = "Obtain HO Technical Approval or check spare parts"
@@ -1013,7 +1114,7 @@ def save_warranty_decision(
         wa.decided_at = now
         wa.pending_owner_id = None
         wa.pending_due_at = None
-        wa.oem_warranty_auth_status = "NOT_REQUIRED"
+        wa.oem_warranty_auth_status = payload.get("oem_warranty_auth_status") or "NOT_REQUIRED"
         _sync_pause_state(br, False)
         br.workflow_stage = "CUSTOMER_CONSENT"
         br.next_action = "Prepare estimate and obtain customer consent"
@@ -1021,6 +1122,8 @@ def save_warranty_decision(
     else:  # PENDING
         wa.pending_owner_id = payload["pending_owner_id"]
         wa.pending_due_at = ensure_aware(payload["pending_due_at"])
+        if payload.get("oem_warranty_auth_status"):
+            wa.oem_warranty_auth_status = payload["oem_warranty_auth_status"]
         _sync_pause_state(br, bool(settings.sla_pause_on_warranty_pending))
         br.workflow_stage = "WARRANTY_PENDING"
         br.current_owner_id = wa.pending_owner_id
@@ -1084,6 +1187,7 @@ def upsert_service_estimate(
     sub_labor = 0.0
     tax_total = 0.0
     for ln in payload.get("lines", []):
+        _require_fk(db, InvItem, ln.get("inv_item_id"), "inventory item")
         qty = float(ln.get("qty") or 1)
         unit_price = float(ln.get("unit_price") or 0)
         tax_pct = float(ln.get("tax_pct") or 0)
@@ -1199,6 +1303,7 @@ def request_technical_approval(
     cat = payload["change_category"]
     if cat not in ("CHILD_PART", "SOFTWARE_UPDATE", "ASSEMBLY_REPLACEMENT"):
         raise HTTPException(status_code=422, detail="Invalid technical change category")
+    _require_fk(db, User, payload.get("approver_id"), "HO approver")
 
     now = now_utc()
     due = compute_deadline(now, hours=settings.ho_approval_target_hours, settings=settings)
@@ -1314,6 +1419,8 @@ def check_and_reserve_parts(
         if qty_req <= 0:
             raise HTTPException(status_code=422, detail="qty_required must be positive")
         store_id = req.get("store_id")
+        _require_fk(db, InvStore, store_id, "inventory store")
+        _require_fk(db, User, req.get("sourcing_owner_id"), "sourcing owner")
 
         bal_query = db.query(InvStockBalance).filter(InvStockBalance.item_id == item_id)
         if store_id:
@@ -1440,6 +1547,7 @@ def update_sourcing_request(
     src = db.get(VSPartSourcingRequest, sourcing_id)
     if not src:
         raise HTTPException(status_code=404, detail="Sourcing request not found")
+    _require_fk(db, User, payload.get("owner_id"), "sourcing owner")
 
     for field in ("owner_id", "expected_available_date", "status", "notes", "sourcing_type"):
         if field in payload and payload[field] is not None:
@@ -1482,6 +1590,7 @@ def create_or_update_dispatch(
         if not disp or disp.complaint_id != complaint_id:
             raise HTTPException(status_code=404, detail="Dispatch record not found")
     else:
+        _require_fk(db, VSPartSourcingRequest, payload.get("sourcing_request_id"), "sourcing request")
         avail_at = ensure_aware(payload.get("part_available_at")) or now
         disp_no = _generate_doc_no(
             db, "vs_part_dispatch", "DSP-", "Parts Dispatch", "Sequence for Service Parts Dispatches"
@@ -1705,6 +1814,9 @@ def upsert_repair_execution(
     complaint = db.get(VSComplaint, complaint_id)
     if not complaint:
         raise HTTPException(status_code=404, detail="Job Card not found")
+    _require_fk(db, VSTechnicalApproval, payload.get("technical_approval_id"), "technical approval")
+    _require_fk(db, User, payload.get("technician_id"), "technician")
+    _require_fk(db, User, payload.get("block_owner_id"), "block owner")
     br = ensure_workflow_for_complaint(db, complaint, current_user)
     _assert_repair_gates(db, complaint_id)
 
@@ -1835,6 +1947,7 @@ def upsert_pdir_check(
     complaint = db.get(VSComplaint, complaint_id)
     if not complaint:
         raise HTTPException(status_code=404, detail="Job Card not found")
+    _require_fk(db, User, payload.get("interim_8d_approved_by_id"), "interim 8D approver")
     br = ensure_workflow_for_complaint(db, complaint, current_user)
     now = now_utc()
 
@@ -2014,6 +2127,8 @@ def create_failed_part_return(
     complaint = db.get(VSComplaint, complaint_id)
     if not complaint:
         raise HTTPException(status_code=404, detail="Job Card not found")
+    _require_fk(db, Branch, payload.get("dealer_branch_id"), "dealer branch")
+    _require_fk(db, InvItem, payload.get("inv_item_id"), "inventory item")
     br = get_breakdown_by_complaint(db, complaint_id)
     settings = get_or_create_settings(db)
     now = now_utc()
@@ -2101,6 +2216,7 @@ def upsert_oem_inspection(
     fpr = db.get(VSFailedPartReturn, return_id)
     if not fpr:
         raise HTTPException(status_code=404, detail="Failed-part return not found")
+    _require_fk(db, User, payload.get("inspector_id"), "OEM inspector")
     settings = get_or_create_settings(db)
     now = now_utc()
     base = fpr.received_at or now
@@ -2149,6 +2265,12 @@ def create_rca_8d_action(
     complaint = db.get(VSComplaint, complaint_id)
     if not complaint:
         raise HTTPException(status_code=404, detail="Job Card not found")
+    _require_fk(db, VSOEMInspection, payload.get("inspection_id"), "OEM inspection")
+    _require_fk(db, VSVehicleComponent, payload.get("vehicle_component_id"), "vehicle component")
+    _require_fk(db, InvSupplier, payload.get("supplier_id"), "supplier")
+    _require_fk(db, User, payload.get("owner_id"), "RCA owner")
+    _require_fk(db, User, payload.get("npd_owner_id"), "NPD owner")
+    _require_fk(db, User, payload.get("quality_owner_id"), "Quality owner")
     br = get_breakdown_by_complaint(db, complaint_id)
     settings = get_or_create_settings(db)
     now = now_utc()
@@ -2219,6 +2341,8 @@ def update_rca_8d_action(
     act = db.get(VSRCA8DAction, action_id)
     if not act:
         raise HTTPException(status_code=404, detail="RCA/8D action not found")
+    _require_fk(db, User, payload.get("owner_id"), "RCA owner")
+    _require_fk(db, InvSupplier, payload.get("supplier_id"), "supplier")
     old_status = act.status
     now = now_utc()
     for field in (
@@ -2273,6 +2397,9 @@ def upsert_supplier_npd_review(
     act = db.get(VSRCA8DAction, action_id)
     if not act:
         raise HTTPException(status_code=404, detail="RCA/8D action not found")
+    _require_fk(db, InvSupplier, payload.get("supplier_id"), "supplier")
+    _require_fk(db, User, payload.get("npd_owner_id"), "NPD owner")
+    _require_fk(db, User, payload.get("quality_owner_id"), "Quality owner")
     rev = db.query(VSSupplierNPDReview).filter(VSSupplierNPDReview.rca_action_id == action_id).first()
     if rev is None:
         rev = VSSupplierNPDReview(rca_action_id=action_id, supplier_id=act.supplier_id)
@@ -2541,3 +2668,255 @@ def query_control_tower(
         "recurring_components": recurring_components,
         "items": items,
     }
+
+
+# ---------------------------------------------------------------------------
+# Disposable Record CRUD Update / Delete Helpers (Business-History Protected)
+# ---------------------------------------------------------------------------
+def delete_sop_template(db: Session, template_id: int) -> None:
+    tpl = db.get(VSDiagnosticSOPTemplate, template_id)
+    if not tpl:
+        raise HTTPException(status_code=404, detail="SOP template not found")
+    in_use = db.query(VSDiagnosticSOPRun.id).filter(VSDiagnosticSOPRun.template_id == template_id).first()
+    if in_use:
+        raise HTTPException(status_code=409, detail="Cannot delete SOP template referenced by diagnostic runs")
+    db.delete(tpl)
+    db.flush()
+
+
+def delete_sop_run(db: Session, run_id: int) -> None:
+    run = db.get(VSDiagnosticSOPRun, run_id)
+    if not run:
+        raise HTTPException(status_code=404, detail="Diagnostic run not found")
+    if run.outcome != "PENDING":
+        raise HTTPException(status_code=409, detail="Cannot delete a finalized diagnostic run")
+    br = get_breakdown_by_complaint(db, run.complaint_id)
+    if br and br.is_closed:
+        raise HTTPException(status_code=409, detail="Cannot delete diagnosis for a closed Job Card")
+    db.delete(run)
+    db.flush()
+
+
+def delete_fir(db: Session, complaint_id: int) -> None:
+    fir = db.query(VSJobCardFIR).filter(VSJobCardFIR.complaint_id == complaint_id).first()
+    if not fir:
+        raise HTTPException(status_code=404, detail="FIR not found")
+    br = get_breakdown_by_complaint(db, complaint_id)
+    if br and br.is_closed:
+        raise HTTPException(status_code=409, detail="Cannot delete FIR for a closed Job Card")
+    db.delete(fir)
+    db.flush()
+
+
+def delete_oem_escalation(db: Session, escalation_id: int) -> None:
+    esc = db.get(VSOEMEscalation, escalation_id)
+    if not esc:
+        raise HTTPException(status_code=404, detail="OEM escalation not found")
+    if esc.status != "OPEN" or esc.rca_submitted_at is not None:
+        raise HTTPException(status_code=409, detail="Cannot delete OEM escalation once RCA or review has started")
+    db.delete(esc)
+    db.flush()
+
+
+def delete_warranty_assessment(db: Session, complaint_id: int) -> None:
+    wa = db.query(VSWarrantyAssessment).filter(VSWarrantyAssessment.complaint_id == complaint_id).first()
+    if not wa:
+        raise HTTPException(status_code=404, detail="Warranty assessment not found")
+    if wa.decision != "PENDING":
+        raise HTTPException(status_code=409, detail="Cannot delete a decided warranty assessment")
+    db.delete(wa)
+    db.flush()
+
+
+def delete_estimate(db: Session, estimate_id: int) -> None:
+    est = db.get(VSServiceEstimate, estimate_id)
+    if not est:
+        raise HTTPException(status_code=404, detail="Estimate not found")
+    if est.consent_status in ("APPROVED", "REJECTED"):
+        raise HTTPException(status_code=409, detail="Cannot delete an estimate with recorded customer consent")
+    db.delete(est)
+    db.flush()
+
+
+def update_technical_approval(
+    db: Session, approval_id: int, payload: dict[str, Any], current_user: User
+) -> VSTechnicalApproval:
+    rec = db.get(VSTechnicalApproval, approval_id)
+    if not rec:
+        raise HTTPException(status_code=404, detail="Technical approval request not found")
+    if rec.decision != "PENDING":
+        raise HTTPException(status_code=409, detail="Cannot modify a decided technical approval")
+    _require_fk(db, User, payload.get("approver_id"), "HO approver")
+    for field in ("change_category", "proposed_repair", "technical_reason", "supporting_rca_evidence", "approver_id"):
+        if field in payload and payload[field] is not None:
+            setattr(rec, field, payload[field])
+    db.flush()
+    br = get_breakdown_by_complaint(db, rec.complaint_id)
+    log_audit(
+        db,
+        complaint_id=rec.complaint_id,
+        breakdown_request_id=br.id if br else None,
+        entity_type="VSTechnicalApproval",
+        entity_id=rec.id,
+        action="HO_APPROVAL_UPDATED",
+        actor=current_user,
+    )
+    return rec
+
+
+def delete_technical_approval(db: Session, approval_id: int) -> None:
+    rec = db.get(VSTechnicalApproval, approval_id)
+    if not rec:
+        raise HTTPException(status_code=404, detail="Technical approval request not found")
+    if rec.decision != "PENDING":
+        raise HTTPException(status_code=409, detail="Cannot delete a decided technical approval")
+    db.delete(rec)
+    db.flush()
+
+
+def release_and_delete_reservation(db: Session, reservation_id: int) -> None:
+    res = db.get(VSPartReservation, reservation_id)
+    if not res:
+        raise HTTPException(status_code=404, detail="Part reservation not found")
+    if res.status == "ISSUED" or res.inv_issue_id is not None:
+        raise HTTPException(status_code=409, detail="Cannot delete a part reservation already posted to an inventory issue")
+    if float(res.qty_reserved or 0) > 0:
+        bal_q = db.query(InvStockBalance).filter(InvStockBalance.item_id == res.inv_item_id)
+        if res.store_id:
+            bal_q = bal_q.filter(InvStockBalance.store_id == res.store_id)
+        remaining = float(res.qty_reserved)
+        for bal in bal_q.order_by(InvStockBalance.id.asc()).all():
+            if remaining <= 0:
+                break
+            cur_res = float(bal.reserved_qty or 0)
+            if cur_res <= 0:
+                continue
+            rel = min(cur_res, remaining)
+            bal.reserved_qty = max(0.0, cur_res - rel)
+            remaining -= rel
+            db.add(bal)
+    db.delete(res)
+    db.flush()
+
+
+def delete_sourcing_request(db: Session, sourcing_id: int) -> None:
+    src = db.get(VSPartSourcingRequest, sourcing_id)
+    if not src:
+        raise HTTPException(status_code=404, detail="Sourcing request not found")
+    if src.status in ("AVAILABLE",) or src.inv_purchase_request_id is not None:
+        raise HTTPException(status_code=409, detail="Cannot delete sourcing request linked to a Purchase Request or already fulfilled")
+    db.delete(src)
+    db.flush()
+
+
+def delete_part_dispatch(db: Session, complaint_id: int, dispatch_id: int) -> None:
+    disp = db.get(VSPartDispatch, dispatch_id)
+    if not disp or disp.complaint_id != complaint_id:
+        raise HTTPException(status_code=404, detail="Dispatch record not found")
+    if disp.status != "PENDING":
+        raise HTTPException(status_code=409, detail="Cannot delete dispatch once dispatched or received")
+    db.delete(disp)
+    db.flush()
+
+
+def delete_downtime_support(db: Session, complaint_id: int) -> None:
+    rev = db.query(VSDowntimeSupportReview).filter(VSDowntimeSupportReview.complaint_id == complaint_id).first()
+    if not rev:
+        raise HTTPException(status_code=404, detail="Downtime support review not found")
+    if rev.loaner_status == "APPROVED":
+        raise HTTPException(status_code=409, detail="Cannot delete downtime support review with an approved loaner")
+    db.delete(rev)
+    db.flush()
+
+
+def delete_repair_execution(db: Session, complaint_id: int) -> None:
+    rep = db.query(VSRepairExecution).filter(VSRepairExecution.complaint_id == complaint_id).first()
+    if not rep:
+        raise HTTPException(status_code=404, detail="Repair execution record not found")
+    if rep.outcome == "COMPLETED":
+        raise HTTPException(status_code=409, detail="Cannot delete a completed repair execution")
+    db.delete(rep)
+    db.flush()
+
+
+def delete_pdir_check(db: Session, complaint_id: int) -> None:
+    pdir = db.query(VSPDIRCheck).filter(VSPDIRCheck.complaint_id == complaint_id).first()
+    if not pdir:
+        raise HTTPException(status_code=404, detail="PDIR check not found")
+    if pdir.release_decision == "RELEASED":
+        raise HTTPException(status_code=409, detail="Cannot delete a released PDIR check")
+    db.delete(pdir)
+    db.flush()
+
+
+def update_delivery_handover(
+    db: Session, complaint_id: int, payload: dict[str, Any], current_user: User
+) -> VSDeliveryHandover:
+    complaint = db.get(VSComplaint, complaint_id)
+    if not complaint:
+        raise HTTPException(status_code=404, detail="Job Card not found")
+    br = get_breakdown_by_complaint(db, complaint_id)
+    if br and br.is_closed:
+        raise HTTPException(status_code=409, detail="Cannot edit delivery handover after Job Card closure")
+    handover = db.query(VSDeliveryHandover).filter(VSDeliveryHandover.complaint_id == complaint_id).first()
+    if handover is None:
+        handover = VSDeliveryHandover(complaint_id=complaint_id, ack_token=secrets.token_urlsafe(24))
+        db.add(handover)
+    for field in (
+        "repair_summary",
+        "delivery_odometer_km",
+        "delivery_soc_pct",
+        "customer_comments",
+        "customer_signature_data",
+        "customer_acknowledged",
+        "commercial_cleared",
+        "commercial_clearance_ref",
+    ):
+        if field in payload and payload[field] is not None:
+            setattr(handover, field, payload[field])
+    db.flush()
+    log_audit(
+        db,
+        complaint_id=complaint_id,
+        breakdown_request_id=br.id if br else None,
+        entity_type="VSDeliveryHandover",
+        entity_id=handover.id,
+        action="DELIVERY_DRAFT_UPDATED",
+        actor=current_user,
+    )
+    return handover
+
+
+def delete_delivery_handover(db: Session, complaint_id: int) -> None:
+    br = get_breakdown_by_complaint(db, complaint_id)
+    if br and br.is_closed:
+        raise HTTPException(status_code=409, detail="Cannot delete delivery handover of a closed Job Card")
+    handover = db.query(VSDeliveryHandover).filter(VSDeliveryHandover.complaint_id == complaint_id).first()
+    if not handover:
+        raise HTTPException(status_code=404, detail="Delivery handover not found")
+    db.delete(handover)
+    db.flush()
+
+
+def delete_failed_part_return(db: Session, return_id: int) -> None:
+    fpr = db.get(VSFailedPartReturn, return_id)
+    if not fpr:
+        raise HTTPException(status_code=404, detail="Failed-part return not found")
+    if fpr.status in ("SHIPPED", "RECEIVED", "INSPECTED", "CLOSED"):
+        raise HTTPException(status_code=409, detail="Cannot delete failed-part return after shipment, inspection, or closure")
+    if fpr.inspection and fpr.inspection.status == "COMPLETED":
+        raise HTTPException(status_code=409, detail="Cannot delete failed-part return with a completed OEM inspection")
+    db.delete(fpr)
+    db.flush()
+
+
+def delete_rca_8d_action(db: Session, action_id: int) -> None:
+    act = db.get(VSRCA8DAction, action_id)
+    if not act:
+        raise HTTPException(status_code=404, detail="RCA/8D action not found")
+    if act.status == "CLOSED" or act.approved_at is not None:
+        raise HTTPException(status_code=409, detail="Cannot delete an approved or closed RCA/8D action")
+    if act.supplier_npd_review and act.supplier_npd_review.status == "CLOSED":
+        raise HTTPException(status_code=409, detail="Cannot delete RCA/8D action with a closed Supplier/NPD review")
+    db.delete(act)
+    db.flush()

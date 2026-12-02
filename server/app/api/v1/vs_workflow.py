@@ -40,6 +40,7 @@ from app.models.vs_breakdown_workflow import (
 from app.schemas.vs_breakdown_workflow import (
     VSBreakdownRequestCreate,
     VSBreakdownRequestOut,
+    VSBreakdownRequestUpdate,
     VSControlTowerOut,
     VSCreateJobCardResponse,
     VSCustomerUpdateCreate,
@@ -85,6 +86,7 @@ from app.schemas.vs_breakdown_workflow import (
     VSTechnicalApprovalCreate,
     VSTechnicalApprovalDecide,
     VSTechnicalApprovalOut,
+    VSTechnicalApprovalUpdate,
     VSWarrantyAssessmentOut,
     VSWarrantySave,
     VSWorkflowAuditLogOut,
@@ -604,6 +606,17 @@ def update_sop_template(
     return tpl
 
 
+@router.delete("/sop-templates/{template_id}")
+def delete_sop_template_endpoint(
+    template_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    svc.delete_sop_template(db, template_id)
+    db.commit()
+    return {"detail": "SOP template deleted"}
+
+
 # ---------------------------------------------------------------------------
 # Stage 1 & 2: Breakdown Requests & FIR/Job Card
 # ---------------------------------------------------------------------------
@@ -631,6 +644,42 @@ def create_breakdown_request_endpoint(
     return _fmt_br(br)
 
 
+@router.get("/breakdown-requests/{request_id}", response_model=VSBreakdownRequestOut)
+def get_breakdown_request_endpoint(
+    request_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    br = db.get(VSBreakdownRequest, request_id)
+    if not br:
+        raise HTTPException(status_code=404, detail="Breakdown Request not found")
+    return _fmt_br(br)
+
+
+@router.patch("/breakdown-requests/{request_id}", response_model=VSBreakdownRequestOut)
+def update_breakdown_request_endpoint(
+    request_id: int,
+    payload: VSBreakdownRequestUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    br = svc.update_breakdown_request(db, request_id, payload.model_dump(exclude_unset=True), current_user)
+    db.commit()
+    db.refresh(br)
+    return _fmt_br(br)
+
+
+@router.delete("/breakdown-requests/{request_id}")
+def delete_breakdown_request_endpoint(
+    request_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    svc.delete_breakdown_request(db, request_id)
+    db.commit()
+    return {"detail": "Breakdown Request deleted"}
+
+
 @router.post("/breakdown-requests/{request_id}/create-job-card", response_model=VSCreateJobCardResponse, status_code=status.HTTP_201_CREATED)
 def create_job_card_and_fir_endpoint(
     request_id: int,
@@ -638,7 +687,9 @@ def create_job_card_and_fir_endpoint(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    br, complaint, fir = svc.create_fir_and_job_card(db, request_id, payload.model_dump(), current_user)
+    br, complaint, fir = svc.create_fir_and_job_card(
+        db, request_id, payload.model_dump(), current_user, reject_if_linked=True
+    )
     db.commit()
     db.refresh(br)
     db.refresh(fir)
@@ -648,6 +699,18 @@ def create_job_card_and_fir_endpoint(
         complaint_no=complaint.complaint_no,
         fir=_fmt_fir(fir),
     )
+
+
+@router.get("/cases/{complaint_id}/fir", response_model=VSJobCardFIROut)
+def get_fir_for_complaint(
+    complaint_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    fir = db.query(VSJobCardFIR).filter(VSJobCardFIR.complaint_id == complaint_id).first()
+    if not fir:
+        raise HTTPException(status_code=404, detail="FIR not found")
+    return _fmt_fir(fir)
 
 
 @router.put("/cases/{complaint_id}/fir", response_model=VSJobCardFIROut)
@@ -665,6 +728,17 @@ def upsert_fir_for_complaint(
     db.commit()
     db.refresh(fir)
     return _fmt_fir(fir)
+
+
+@router.delete("/cases/{complaint_id}/fir")
+def delete_fir_for_complaint(
+    complaint_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    svc.delete_fir(db, complaint_id)
+    db.commit()
+    return {"detail": "FIR deleted"}
 
 
 # ---------------------------------------------------------------------------
@@ -767,6 +841,29 @@ def decide_diagnosis_endpoint(
     }
 
 
+@router.delete("/diagnosis/{run_id}")
+def delete_sop_run_endpoint(
+    run_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    svc.delete_sop_run(db, run_id)
+    db.commit()
+    return {"detail": "Diagnostic SOP run deleted"}
+
+
+@router.get("/oem-escalations", response_model=List[VSOEMEscalationOut])
+def list_oem_escalations_endpoint(
+    status_filter: Optional[str] = Query(None, alias="status"),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    q = db.query(VSOEMEscalation).order_by(VSOEMEscalation.created_at.desc())
+    if status_filter:
+        q = q.filter(VSOEMEscalation.status == status_filter)
+    return [_fmt_oem(e) for e in q.all()]
+
+
 @router.put("/cases/{complaint_id}/oem-escalation", response_model=VSOEMEscalationOut)
 def update_oem_escalation_endpoint(
     complaint_id: int,
@@ -780,6 +877,17 @@ def update_oem_escalation_endpoint(
     return _fmt_oem(esc)
 
 
+@router.delete("/oem-escalations/{escalation_id}")
+def delete_oem_escalation_endpoint(
+    escalation_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    svc.delete_oem_escalation(db, escalation_id)
+    db.commit()
+    return {"detail": "OEM escalation deleted"}
+
+
 @router.put("/cases/{complaint_id}/warranty", response_model=VSWarrantyAssessmentOut)
 def save_warranty_endpoint(
     complaint_id: int,
@@ -791,6 +899,17 @@ def save_warranty_endpoint(
     db.commit()
     db.refresh(wa)
     return _fmt_warranty(wa)
+
+
+@router.delete("/cases/{complaint_id}/warranty")
+def delete_warranty_endpoint(
+    complaint_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    svc.delete_warranty_assessment(db, complaint_id)
+    db.commit()
+    return {"detail": "Warranty assessment deleted"}
 
 
 @router.put("/cases/{complaint_id}/estimate", response_model=VSServiceEstimateOut)
@@ -819,6 +938,17 @@ def record_estimate_consent_endpoint(
     return VSServiceEstimateOut.model_validate(est)
 
 
+@router.delete("/estimates/{estimate_id}")
+def delete_estimate_endpoint(
+    estimate_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    svc.delete_estimate(db, estimate_id)
+    db.commit()
+    return {"detail": "Service estimate deleted"}
+
+
 @router.post("/cases/{complaint_id}/ho-approval", response_model=VSTechnicalApprovalOut, status_code=status.HTTP_201_CREATED)
 def request_ho_approval_endpoint(
     complaint_id: int,
@@ -827,6 +957,19 @@ def request_ho_approval_endpoint(
     current_user: User = Depends(get_current_user),
 ):
     rec = svc.request_technical_approval(db, complaint_id, payload.model_dump(), current_user)
+    db.commit()
+    db.refresh(rec)
+    return _fmt_ho(rec)
+
+
+@router.patch("/ho-approval/{approval_id}", response_model=VSTechnicalApprovalOut)
+def update_ho_approval_endpoint(
+    approval_id: int,
+    payload: VSTechnicalApprovalUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    rec = svc.update_technical_approval(db, approval_id, payload.model_dump(exclude_unset=True), current_user)
     db.commit()
     db.refresh(rec)
     return _fmt_ho(rec)
@@ -843,6 +986,17 @@ def decide_ho_approval_endpoint(
     db.commit()
     db.refresh(rec)
     return _fmt_ho(rec)
+
+
+@router.delete("/ho-approval/{approval_id}")
+def delete_ho_approval_endpoint(
+    approval_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    svc.delete_technical_approval(db, approval_id)
+    db.commit()
+    return {"detail": "Technical approval deleted"}
 
 
 @router.post("/cases/{complaint_id}/parts/check-and-reserve")
@@ -877,6 +1031,28 @@ def update_sourcing_endpoint(
     return _fmt_src(src)
 
 
+@router.delete("/reservations/{reservation_id}")
+def release_and_delete_reservation_endpoint(
+    reservation_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    svc.release_and_delete_reservation(db, reservation_id)
+    db.commit()
+    return {"detail": "Part reservation released and deleted"}
+
+
+@router.delete("/sourcing/{sourcing_id}")
+def delete_sourcing_endpoint(
+    sourcing_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    svc.delete_sourcing_request(db, sourcing_id)
+    db.commit()
+    return {"detail": "Sourcing request deleted"}
+
+
 @router.post("/cases/{complaint_id}/parts/dispatch", response_model=VSPartDispatchOut, status_code=status.HTTP_201_CREATED)
 def create_dispatch_endpoint(
     complaint_id: int,
@@ -906,6 +1082,18 @@ def update_dispatch_endpoint(
     return disp
 
 
+@router.delete("/cases/{complaint_id}/parts/dispatch/{dispatch_id}")
+def delete_dispatch_endpoint(
+    complaint_id: int,
+    dispatch_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    svc.delete_part_dispatch(db, complaint_id, dispatch_id)
+    db.commit()
+    return {"detail": "Part dispatch deleted"}
+
+
 @router.put("/cases/{complaint_id}/downtime-support", response_model=VSDowntimeSupportReviewOut)
 def upsert_downtime_support_endpoint(
     complaint_id: int,
@@ -932,6 +1120,17 @@ def approve_loaner_jointly_endpoint(
     return _fmt_downtime(rev)
 
 
+@router.delete("/cases/{complaint_id}/downtime-support")
+def delete_downtime_support_endpoint(
+    complaint_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    svc.delete_downtime_support(db, complaint_id)
+    db.commit()
+    return {"detail": "Downtime support review deleted"}
+
+
 @router.put("/cases/{complaint_id}/repair", response_model=VSRepairExecutionOut)
 def upsert_repair_endpoint(
     complaint_id: int,
@@ -945,6 +1144,17 @@ def upsert_repair_endpoint(
     return _fmt_repair(rep)
 
 
+@router.delete("/cases/{complaint_id}/repair")
+def delete_repair_endpoint(
+    complaint_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    svc.delete_repair_execution(db, complaint_id)
+    db.commit()
+    return {"detail": "Repair execution deleted"}
+
+
 @router.put("/cases/{complaint_id}/pdir", response_model=VSPDIRCheckOut)
 def upsert_pdir_endpoint(
     complaint_id: int,
@@ -956,6 +1166,17 @@ def upsert_pdir_endpoint(
     db.commit()
     db.refresh(pdir)
     return _fmt_pdir(pdir)
+
+
+@router.delete("/cases/{complaint_id}/pdir")
+def delete_pdir_endpoint(
+    complaint_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    svc.delete_pdir_check(db, complaint_id)
+    db.commit()
+    return {"detail": "PDIR check deleted"}
 
 
 @router.post("/cases/{complaint_id}/deliver-and-close")
@@ -973,6 +1194,30 @@ def deliver_and_close_endpoint(
         "delivery_handover": VSDeliveryHandoverOut.model_validate(handover),
         "breakdown_request": _fmt_br(br),
     }
+
+
+@router.patch("/cases/{complaint_id}/delivery-handover", response_model=VSDeliveryHandoverOut)
+def update_delivery_handover_endpoint(
+    complaint_id: int,
+    payload: VSDeliveryHandoverSave,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    handover = svc.update_delivery_handover(db, complaint_id, payload.model_dump(exclude_unset=True), current_user)
+    db.commit()
+    db.refresh(handover)
+    return VSDeliveryHandoverOut.model_validate(handover)
+
+
+@router.delete("/cases/{complaint_id}/delivery-handover")
+def delete_delivery_handover_endpoint(
+    complaint_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    svc.delete_delivery_handover(db, complaint_id)
+    db.commit()
+    return {"detail": "Delivery handover deleted"}
 
 
 # ---------------------------------------------------------------------------
@@ -1003,6 +1248,18 @@ def create_failed_part_return_endpoint(
     return _fmt_fpr(fpr)
 
 
+@router.get("/failed-part-returns/{return_id}", response_model=VSFailedPartReturnOut)
+def get_failed_part_return_endpoint(
+    return_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    fpr = db.get(VSFailedPartReturn, return_id)
+    if not fpr:
+        raise HTTPException(status_code=404, detail="Failed part return not found")
+    return _fmt_fpr(fpr)
+
+
 @router.patch("/failed-part-returns/{return_id}", response_model=VSFailedPartReturnOut)
 def update_failed_part_return_endpoint(
     return_id: int,
@@ -1014,6 +1271,17 @@ def update_failed_part_return_endpoint(
     db.commit()
     db.refresh(fpr)
     return _fmt_fpr(fpr)
+
+
+@router.delete("/failed-part-returns/{return_id}")
+def delete_failed_part_return_endpoint(
+    return_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    svc.delete_failed_part_return(db, return_id)
+    db.commit()
+    return {"detail": "Failed part return deleted"}
 
 
 @router.put("/failed-part-returns/{return_id}/inspection", response_model=VSOEMInspectionOut)
@@ -1054,6 +1322,18 @@ def create_rca_8d_endpoint(
     return _fmt_rca(act)
 
 
+@router.get("/rca-8d/{action_id}", response_model=VSRCA8DActionOut)
+def get_rca_8d_endpoint(
+    action_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    act = db.get(VSRCA8DAction, action_id)
+    if not act:
+        raise HTTPException(status_code=404, detail="RCA/8D action not found")
+    return _fmt_rca(act)
+
+
 @router.patch("/rca-8d/{action_id}", response_model=VSRCA8DActionOut)
 def update_rca_8d_endpoint(
     action_id: int,
@@ -1065,6 +1345,17 @@ def update_rca_8d_endpoint(
     db.commit()
     db.refresh(act)
     return _fmt_rca(act)
+
+
+@router.delete("/rca-8d/{action_id}")
+def delete_rca_8d_endpoint(
+    action_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    svc.delete_rca_8d_action(db, action_id)
+    db.commit()
+    return {"detail": "RCA/8D action deleted"}
 
 
 @router.put("/rca-8d/{action_id}/supplier-npd", response_model=VSSupplierNPDReviewOut)

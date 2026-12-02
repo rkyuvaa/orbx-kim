@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Alert,
   Box,
@@ -101,6 +101,31 @@ export default function ApprovalsAndPartsSection({ wf, users }: Props) {
   const [dispTracking, setDispTracking] = useState('');
   const [dispQty, setDispQty] = useState('1');
   const [dispRevisedEta, setDispRevisedEta] = useState('');
+
+  useEffect(() => {
+    if (wa) {
+      setWaDecision(wa.decision);
+      setWaBomRef(wa.bom_reference || wf.breakdown_request.retrofit_kit_no || '');
+      setWaReason(wa.decision_reason || '');
+      setWaPendingOwner(wa.pending_owner_id || '');
+      setWaPendingDue(wa.pending_due_at ? wa.pending_due_at.slice(0, 16) : '');
+      setWaAuthStatus(wa.oem_warranty_auth_status || 'NOT_REQUIRED');
+      setWaAuthRef(wa.oem_warranty_auth_ref || '');
+      setWaDocs(wa.supporting_docs || []);
+    }
+  }, [wa, wf.breakdown_request.retrofit_kit_no]);
+
+  useEffect(() => {
+    if (latestEst) {
+      setEstLines(
+        latestEst.lines?.length
+          ? latestEst.lines
+          : [{ line_type: 'PART', description: '', qty: 1, unit_price: 0, tax_pct: 18 }],
+      );
+      setConsentEvidenceUrl(latestEst.consent_evidence_url || '');
+      setConsentRemarks(latestEst.consent_remarks || '');
+    }
+  }, [latestEst]);
 
   const handleSaveWarranty = async () => {
     try {

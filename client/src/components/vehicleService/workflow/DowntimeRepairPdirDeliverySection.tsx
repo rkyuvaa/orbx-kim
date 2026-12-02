@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Alert,
   Box,
@@ -61,7 +61,7 @@ export default function DowntimeRepairPdirDeliverySection({ wf, users }: Props) 
   const [swAfter, setSwAfter] = useState(rep?.software_version_after || '');
   const [repTests, setRepTests] = useState(rep?.test_results || '');
   const [repOutcome, setRepOutcome] = useState<'IN_PROGRESS' | 'COMPLETED' | 'BLOCKED'>(rep?.outcome || 'IN_PROGRESS');
-  const [reqHo, setReqHo] = useState(false);
+  const [reqHo, setReqHo] = useState(Boolean(rep?.technical_approval_id));
   const [blockReason, setBlockReason] = useState(rep?.block_reason || '');
   const [blockOwnerId, setBlockOwnerId] = useState<number | ''>(rep?.block_owner_id || '');
   const [blockNextAction, setBlockNextAction] = useState(rep?.next_action || '');
@@ -92,6 +92,66 @@ export default function DowntimeRepairPdirDeliverySection({ wf, users }: Props) 
   const [custAck, setCustAck] = useState(deliv?.customer_acknowledged || false);
   const [commCleared, setCommCleared] = useState(deliv?.commercial_cleared || false);
   const [commRef, setCommRef] = useState(deliv?.commercial_clearance_ref || '');
+
+  useEffect(() => {
+    if (dt) {
+      setStandby(dt.standby_vehicle_assessed || false);
+      setCharger(dt.charger_support_assessed || false);
+      setGoodwill(dt.goodwill_assessed || false);
+      setLoanerReq(dt.loaner_requested || false);
+      setSupportDetails(dt.support_details || '');
+      setNextUpdateDue(dt.next_customer_update_due_at ? dt.next_customer_update_due_at.slice(0, 16) : '');
+    }
+  }, [dt]);
+
+  useEffect(() => {
+    if (rep) {
+      setRepairType(rep.repair_type || 'COMPONENT_REPAIR');
+      setRepairSopCode(rep.repair_sop_code || '');
+      setBomDetails(rep.bom_details || '');
+      setSwBefore(rep.software_version_before || '');
+      setSwAfter(rep.software_version_after || '');
+      setRepTests(rep.test_results || '');
+      setRepOutcome(rep.outcome || 'IN_PROGRESS');
+      setReqHo(Boolean(rep.technical_approval_id));
+      setBlockReason(rep.block_reason || '');
+      setBlockOwnerId(rep.block_owner_id || '');
+      setBlockNextAction(rep.next_action || '');
+      setBlockEta(rep.revised_eta ? rep.revised_eta.slice(0, 16) : '');
+      setRepEvidence(rep.evidence_urls || []);
+    }
+  }, [rep]);
+
+  useEffect(() => {
+    if (pdir) {
+      setPdirPassed(pdir.pdir_passed || false);
+      setSafetyPassed(pdir.safety_check_passed || false);
+      setChargingPassed(pdir.charging_check_passed || false);
+      setFunctionalPassed(pdir.functional_check_passed || false);
+      setRoadMode(pdir.road_test_mode || 'ROAD_TEST');
+      setRoadDist(pdir.road_test_distance_km?.toString() || '');
+      setRoadPassed(pdir.road_test_passed || false);
+      setRoadNotes(pdir.road_test_notes || '');
+      setInterim8dReq(pdir.interim_8d_required || false);
+      setInterim8dRef(pdir.interim_8d_ref || '');
+      setInterim8dApprover(pdir.interim_8d_approved_by_id || '');
+      setWmRemarks(pdir.work_manager_remarks || '');
+      setPdirEvidence(pdir.evidence_urls || []);
+    }
+  }, [pdir]);
+
+  useEffect(() => {
+    if (deliv) {
+      setRepairSummary(deliv.repair_summary || '');
+      setDelivOdo(deliv.delivery_odometer_km?.toString() || '');
+      setDelivSoc(deliv.delivery_soc_pct?.toString() || '');
+      setCustComments(deliv.customer_comments || '');
+      setCustSig(deliv.customer_signature_data || '');
+      setCustAck(deliv.customer_acknowledged || false);
+      setCommCleared(deliv.commercial_cleared || false);
+      setCommRef(deliv.commercial_clearance_ref || '');
+    }
+  }, [deliv]);
 
   const handleSaveSupport = async () => {
     try {
