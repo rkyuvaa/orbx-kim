@@ -15,7 +15,6 @@ import { Plus } from 'lucide-react';
 import { AppDropdown } from '@/components/ui/AppDropdown';
 import EmptyState from '@/components/ui/EmptyState';
 import { useToast } from '@/components/ui/ToastHost';
-import { useBranchesQuery, useCreateBranchMutation } from '@/api/mastersApi';
 import {
   useCreateVSSOPTemplateMutation,
   useGetVSSOPTemplatesQuery,
@@ -28,10 +27,8 @@ export default function WorkflowAdminSettingsSection() {
   const { showToast } = useToast();
   const { data: settings } = useGetVSWorkflowSettingsQuery();
   const { data: sopTemplates = [] } = useGetVSSOPTemplatesQuery();
-  const { data: branches = [] } = useBranchesQuery();
   const [updateSettings, { isLoading: savingSettings }] = useUpdateVSWorkflowSettingsMutation();
   const [createSop, { isLoading: creatingSop }] = useCreateVSSOPTemplateMutation();
-  const [createBranch, { isLoading: creatingBranch }] = useCreateBranchMutation();
 
   const [form, setForm] = useState<Partial<VSWorkflowSettings>>({});
   const [sopCode, setSopCode] = useState('');
@@ -39,9 +36,6 @@ export default function WorkflowAdminSettingsSection() {
   const [sopScope, setSopScope] = useState<'P1' | 'P2' | 'ALL'>('P1');
   const [sopVersion, setSopVersion] = useState('1.0');
   const [checklistText, setChecklistText] = useState('');
-  const [branchCode, setBranchCode] = useState('');
-  const [branchName, setBranchName] = useState('');
-  const [branchAddress, setBranchAddress] = useState('');
 
   useEffect(() => {
     if (settings) setForm(settings);
@@ -109,27 +103,6 @@ export default function WorkflowAdminSettingsSection() {
       showToast('Diagnostic SOP template created.', 'success');
     } catch (err: any) {
       showToast(err?.data?.detail || 'Failed to create SOP template.', 'error');
-    }
-  };
-
-  const handleCreateBranch = async () => {
-    if (!branchCode.trim() || !branchName.trim()) {
-      showToast('Service Center code and name are required.', 'warning');
-      return;
-    }
-    try {
-      await createBranch({
-        code: branchCode.trim(),
-        name: branchName.trim(),
-        address: branchAddress.trim() || undefined,
-        is_active: true,
-      }).unwrap();
-      setBranchCode('');
-      setBranchName('');
-      setBranchAddress('');
-      showToast('Dealer / Service Center added.', 'success');
-    } catch (err: any) {
-      showToast(err?.data?.detail || 'Failed to add Service Center.', 'error');
     }
   };
 
@@ -252,42 +225,6 @@ export default function WorkflowAdminSettingsSection() {
                   <strong>{t.code}</strong> v{t.version} — {t.name} ({t.checklist_schema.length} checks)
                 </Typography>
                 <Chip size="small" label={t.priority_scope} />
-              </Box>
-            ))}
-          </Box>
-        )}
-      </Paper>
-
-      <Paper variant="outlined" sx={{ p: 2, borderRadius: 2 }}>
-        <Typography variant="subtitle2" fontWeight={800} color="#023020" sx={{ mb: 1.5 }}>
-          Dealers / Service Centers (Branches)
-        </Typography>
-        <Grid container spacing={1.5} sx={{ mb: 1.5 }}>
-          <Grid item xs={12} sm={3}>
-            <TextField label="Center Code *" size="small" fullWidth value={branchCode} onChange={(e) => setBranchCode(e.target.value)} placeholder="e.g. SC-CHN-01" />
-          </Grid>
-          <Grid item xs={12} sm={4}>
-            <TextField label="Service Center / Dealer Name *" size="small" fullWidth value={branchName} onChange={(e) => setBranchName(e.target.value)} placeholder="e.g. Chennai EV Hub" />
-          </Grid>
-          <Grid item xs={12} sm={5}>
-            <TextField label="Address" size="small" fullWidth value={branchAddress} onChange={(e) => setBranchAddress(e.target.value)} />
-          </Grid>
-        </Grid>
-        <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 1.5 }}>
-          <Button size="small" variant="contained" startIcon={<Plus size={14} />} onClick={handleCreateBranch} disabled={creatingBranch} sx={{ textTransform: 'none', bgcolor: '#023020' }}>
-            Add Service Center
-          </Button>
-        </Box>
-        {branches.length === 0 ? (
-          <EmptyState title="No Dealers / Service Centers configured yet" hint="Add at least one Service Center above so it appears in Stage 1 Breakdown Intake." />
-        ) : (
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.75 }}>
-            {branches.map((b) => (
-              <Box key={b.id} sx={{ p: 1.25, border: '1px solid #E2E8F0', borderRadius: 1, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <Typography variant="body2">
-                  <strong>{b.code}</strong> — {b.name}{b.address ? ` (${b.address})` : ''}
-                </Typography>
-                <Chip size="small" label={b.is_active ? 'Active' : 'Inactive'} color={b.is_active ? 'success' : 'default'} />
               </Box>
             ))}
           </Box>

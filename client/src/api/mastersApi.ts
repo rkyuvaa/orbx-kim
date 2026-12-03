@@ -169,10 +169,6 @@ export const mastersApi = baseApi.injectEndpoints({
       query: () => ({ url: '/masters/branches' }),
       providesTags: ['Branches'],
     }),
-    createBranch: build.mutation<Branch, { code: string; name: string; address?: string; is_active?: boolean }>({
-      query: (body) => ({ url: '/masters/branches', method: 'POST', body }),
-      invalidatesTags: ['Branches'],
-    }),
     dropdownOptions: build.query<CrmDropdownOption[], string | void>({
       query: (category) => ({
         url: category ? `/masters/dropdown-options?category=${category}` : '/masters/dropdown-options',
@@ -230,7 +226,6 @@ export const {
   useUsersQuery,
   useCostCentersQuery,
   useBranchesQuery,
-  useCreateBranchMutation,
   useDropdownOptionsQuery,
   useCreateDropdownOptionMutation,
   useUpdateDropdownOptionMutation,

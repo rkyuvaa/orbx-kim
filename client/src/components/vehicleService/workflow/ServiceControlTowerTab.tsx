@@ -37,7 +37,6 @@ import {
 import type { ServiceMode, VSBreakdownRequest } from '@/types/vsWorkflow';
 import BreakdownIntakeDialog from './BreakdownIntakeDialog';
 import JobCardWorkflowPanel from './JobCardWorkflowPanel';
-import StageEvidenceField from './StageEvidenceField';
 
 export default function ServiceControlTowerTab() {
   const { showToast } = useToast();
@@ -62,10 +61,7 @@ export default function ServiceControlTowerTab() {
   const [firTechId, setFirTechId] = useState<number | ''>('');
   const [firMode, setFirMode] = useState<ServiceMode>('CENTER');
   const [firObs, setFirObs] = useState('');
-  const [firOdo, setFirOdo] = useState('');
-  const [firSoc, setFirSoc] = useState('');
   const [firFaultCodes, setFirFaultCodes] = useState('');
-  const [firEvidence, setFirEvidence] = useState<string[]>([]);
 
   // Quick inspect Job Card Workflow modal
   const [inspectComplaintId, setInspectComplaintId] = useState<number | null>(null);
@@ -95,20 +91,14 @@ export default function ServiceControlTowerTab() {
           technician_id: firTechId ? Number(firTechId) : undefined,
           service_mode: firMode,
           initial_observations: firObs.trim(),
-          odometer_km: firOdo ? Number(firOdo) : undefined,
-          battery_soc_pct: firSoc ? Number(firSoc) : undefined,
           fault_codes: firFaultCodes.split(',').map((s) => s.trim()).filter(Boolean),
-          evidence_urls: firEvidence,
           mark_completed: true,
         },
       }).unwrap();
       showToast(`Job Card ${res.complaint_no} & FIR created.`, 'success');
       setFirTargetBr(null);
       setFirObs('');
-      setFirOdo('');
-      setFirSoc('');
       setFirFaultCodes('');
-      setFirEvidence([]);
       setInspectComplaintId(res.complaint_id);
       refetch();
     } catch (err: any) {
@@ -188,7 +178,7 @@ export default function ServiceControlTowerTab() {
                 <Typography variant="body2">
                   <strong>{b.request_no}</strong> ({b.priority} • {b.report_channel}) — {b.vehicle_reg_no || b.vin_chassis_no || b.customer_name} • {b.breakdown_location} • Timer started: {formatDateTime(b.response_timer_started_at)}
                 </Typography>
-                <Button size="small" variant="contained" onClick={() => { setFirTargetBr(b); setFirTechId(b.assigned_advisor_id || ''); setFirOdo(b.odometer_km?.toString() || ''); setFirSoc(b.battery_soc_pct?.toString() || ''); setFirEvidence([]); }} sx={{ textTransform: 'none', bgcolor: '#023020' }}>
+                <Button size="small" variant="contained" onClick={() => { setFirTargetBr(b); setFirTechId(b.assigned_advisor_id || ''); }} sx={{ textTransform: 'none', bgcolor: '#023020' }}>
                   Create FIR &amp; Job Card
                 </Button>
               </Box>
@@ -314,7 +304,7 @@ export default function ServiceControlTowerTab() {
                       ) : (
                         <Button size="small" variant="contained" onClick={() => {
                           const found = pendingBreakdowns.find((p) => p.id === item.breakdown_request_id);
-                          if (found) { setFirTargetBr(found); setFirTechId(found.assigned_advisor_id || ''); setFirOdo(found.odometer_km?.toString() || ''); setFirSoc(found.battery_soc_pct?.toString() || ''); setFirEvidence([]); }
+                          if (found) setFirTargetBr(found);
                         }} sx={{ textTransform: 'none', mt: 0.5, py: 0.2, bgcolor: '#023020' }}>
                           Create FIR
                         </Button>
@@ -371,20 +361,11 @@ export default function ServiceControlTowerTab() {
                 onChange={(v) => setFirTechId(v as number | '')}
               />
             </Grid>
-            <Grid item xs={6} sm={3}>
-              <TextField label="Odometer (km)" type="number" size="small" fullWidth value={firOdo} onChange={(e) => setFirOdo(e.target.value)} />
-            </Grid>
-            <Grid item xs={6} sm={3}>
-              <TextField label="Battery SOC %" type="number" size="small" fullWidth value={firSoc} onChange={(e) => setFirSoc(e.target.value)} />
-            </Grid>
-            <Grid item xs={12} sm={6}>
+            <Grid item xs={12}>
               <TextField label="Fault Codes (comma separated)" size="small" fullWidth value={firFaultCodes} onChange={(e) => setFirFaultCodes(e.target.value)} />
             </Grid>
             <Grid item xs={12}>
               <TextField label="Initial Observations *" size="small" fullWidth multiline rows={3} value={firObs} onChange={(e) => setFirObs(e.target.value)} />
-            </Grid>
-            <Grid item xs={12}>
-              <StageEvidenceField label="FIR Photos & Evidence" urls={firEvidence} onChange={setFirEvidence} />
             </Grid>
           </Grid>
         </DialogContent>

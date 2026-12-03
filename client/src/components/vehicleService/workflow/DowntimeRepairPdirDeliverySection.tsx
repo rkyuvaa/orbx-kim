@@ -56,10 +56,6 @@ export default function DowntimeRepairPdirDeliverySection({ wf, users }: Props) 
   // Stage 11
   const [repairType, setRepairType] = useState(rep?.repair_type || 'COMPONENT_REPAIR');
   const [repairSopCode, setRepairSopCode] = useState(rep?.repair_sop_code || '');
-  const [repTechId, setRepTechId] = useState<number | ''>(rep?.technician_id || '');
-  const [repHoId, setRepHoId] = useState<number | ''>(rep?.technical_approval_id || '');
-  const [oldPartSerial, setOldPartSerial] = useState<string>(rep?.serial_changes?.[0]?.old || '');
-  const [newPartSerial, setNewPartSerial] = useState<string>(rep?.serial_changes?.[0]?.new || '');
   const [bomDetails, setBomDetails] = useState(rep?.bom_details || '');
   const [swBefore, setSwBefore] = useState(rep?.software_version_before || '');
   const [swAfter, setSwAfter] = useState(rep?.software_version_after || '');
@@ -70,7 +66,6 @@ export default function DowntimeRepairPdirDeliverySection({ wf, users }: Props) 
   const [blockOwnerId, setBlockOwnerId] = useState<number | ''>(rep?.block_owner_id || '');
   const [blockNextAction, setBlockNextAction] = useState(rep?.next_action || '');
   const [blockEta, setBlockEta] = useState(rep?.revised_eta ? rep.revised_eta.slice(0, 16) : '');
-  const [repCustUpdate, setRepCustUpdate] = useState('');
   const [repEvidence, setRepEvidence] = useState<string[]>(rep?.evidence_urls || []);
 
   // Stage 12
@@ -113,10 +108,6 @@ export default function DowntimeRepairPdirDeliverySection({ wf, users }: Props) 
     if (rep) {
       setRepairType(rep.repair_type || 'COMPONENT_REPAIR');
       setRepairSopCode(rep.repair_sop_code || '');
-      setRepTechId(rep.technician_id || '');
-      setRepHoId(rep.technical_approval_id || '');
-      setOldPartSerial(rep.serial_changes?.[0]?.old || '');
-      setNewPartSerial(rep.serial_changes?.[0]?.new || '');
       setBomDetails(rep.bom_details || '');
       setSwBefore(rep.software_version_before || '');
       setSwAfter(rep.software_version_after || '');
@@ -195,11 +186,8 @@ export default function DowntimeRepairPdirDeliverySection({ wf, users }: Props) 
       await saveRepair({
         complaintId: wf.complaint_id,
         body: {
-          technical_approval_id: repHoId ? Number(repHoId) : undefined,
-          technician_id: repTechId ? Number(repTechId) : undefined,
           repair_type: repairType,
           repair_sop_code: repairSopCode || undefined,
-          serial_changes: oldPartSerial.trim() || newPartSerial.trim() ? [{ old: oldPartSerial.trim(), new: newPartSerial.trim() }] : undefined,
           bom_details: bomDetails || undefined,
           software_version_before: swBefore || undefined,
           software_version_after: swAfter || undefined,
@@ -211,7 +199,6 @@ export default function DowntimeRepairPdirDeliverySection({ wf, users }: Props) 
           block_owner_id: repOutcome === 'BLOCKED' && blockOwnerId ? Number(blockOwnerId) : undefined,
           next_action: repOutcome === 'BLOCKED' ? blockNextAction : undefined,
           revised_eta: repOutcome === 'BLOCKED' && blockEta ? new Date(blockEta).toISOString() : undefined,
-          customer_update_text: repCustUpdate.trim() || undefined,
         },
       }).unwrap();
       showToast('Repair execution saved.', 'success');
@@ -326,23 +313,13 @@ export default function DowntimeRepairPdirDeliverySection({ wf, users }: Props) 
           Stage 11: Approved Repair Execution (Same / Next Day After Part Receipt)
         </Typography>
         <Grid container spacing={1.5}>
-          <Grid item xs={12} sm={3}>
+          <Grid item xs={12} sm={4}>
             <TextField label="Repair Type *" size="small" fullWidth value={repairType} onChange={(e) => setRepairType(e.target.value)} />
           </Grid>
-          <Grid item xs={12} sm={3}>
+          <Grid item xs={12} sm={4}>
             <TextField label="Repair SOP Code" size="small" fullWidth value={repairSopCode} onChange={(e) => setRepairSopCode(e.target.value)} />
           </Grid>
-          <Grid item xs={12} sm={3}>
-            <AppDropdown
-              label="Repair Technician"
-              value={repTechId}
-              allowEmpty
-              emptyLabel="Select Technician"
-              options={users.map((u) => ({ value: u.id, label: u.full_name }))}
-              onChange={(v) => setRepTechId(v as number | '')}
-            />
-          </Grid>
-          <Grid item xs={12} sm={3}>
+          <Grid item xs={12} sm={4}>
             <AppDropdown
               label="Repair Outcome"
               value={repOutcome}
@@ -355,22 +332,6 @@ export default function DowntimeRepairPdirDeliverySection({ wf, users }: Props) 
             />
           </Grid>
           <Grid item xs={12} sm={4}>
-            <AppDropdown
-              label="Linked HO Approval (Optional)"
-              value={repHoId}
-              allowEmpty
-              emptyLabel="Select Approved HO Request"
-              options={wf.technical_approvals.map((h) => ({ value: h.id, label: `${h.approval_no} (${h.decision})` }))}
-              onChange={(v) => setRepHoId(v as number | '')}
-            />
-          </Grid>
-          <Grid item xs={6} sm={4}>
-            <TextField label="Old Part Serial No" size="small" fullWidth value={oldPartSerial} onChange={(e) => setOldPartSerial(e.target.value)} />
-          </Grid>
-          <Grid item xs={6} sm={4}>
-            <TextField label="New Part Serial No" size="small" fullWidth value={newPartSerial} onChange={(e) => setNewPartSerial(e.target.value)} />
-          </Grid>
-          <Grid item xs={12} sm={4}>
             <TextField label="Software Version Before" size="small" fullWidth value={swBefore} onChange={(e) => setSwBefore(e.target.value)} />
           </Grid>
           <Grid item xs={12} sm={4}>
@@ -380,14 +341,14 @@ export default function DowntimeRepairPdirDeliverySection({ wf, users }: Props) 
             <FormControlLabel control={<Checkbox size="small" checked={reqHo} onChange={(e) => setReqHo(e.target.checked)} />} label={<Typography variant="caption">Controlled Part / SW Change (Require HO Approval)</Typography>} />
           </Grid>
           <Grid item xs={12} sm={6}>
-            <TextField label="BOM & Parts/Labor Details" size="small" fullWidth multiline rows={2} value={bomDetails} onChange={(e) => setBomDetails(e.target.value)} />
+            <TextField label="BOM & Old/New Serial Details" size="small" fullWidth multiline rows={2} value={bomDetails} onChange={(e) => setBomDetails(e.target.value)} />
           </Grid>
           <Grid item xs={12} sm={6}>
             <TextField label="Post-Repair Test Results" size="small" fullWidth multiline rows={2} value={repTests} onChange={(e) => setRepTests(e.target.value)} />
           </Grid>
           {repOutcome === 'BLOCKED' && (
             <>
-              <Grid item xs={12} sm={3}>
+              <Grid item xs={12} sm={4}>
                 <TextField label="Block Reason *" size="small" fullWidth value={blockReason} onChange={(e) => setBlockReason(e.target.value)} />
               </Grid>
               <Grid item xs={12} sm={3}>
@@ -396,11 +357,8 @@ export default function DowntimeRepairPdirDeliverySection({ wf, users }: Props) 
               <Grid item xs={12} sm={3}>
                 <TextField label="Next Action *" size="small" fullWidth value={blockNextAction} onChange={(e) => setBlockNextAction(e.target.value)} />
               </Grid>
-              <Grid item xs={12} sm={3}>
+              <Grid item xs={12} sm={2}>
                 <TextField label="Revised ETA *" type="datetime-local" size="small" fullWidth InputLabelProps={{ shrink: true }} value={blockEta} onChange={(e) => setBlockEta(e.target.value)} />
-              </Grid>
-              <Grid item xs={12}>
-                <TextField label="Customer Update Note (Optional)" size="small" fullWidth value={repCustUpdate} onChange={(e) => setRepCustUpdate(e.target.value)} />
               </Grid>
             </>
           )}
@@ -431,17 +389,14 @@ export default function DowntimeRepairPdirDeliverySection({ wf, users }: Props) 
           <FormControlLabel control={<Checkbox size="small" checked={roadPassed} onChange={(e) => setRoadPassed(e.target.checked)} />} label="Road Test / Roadside Alt Passed" />
         </Box>
         <Grid container spacing={1.5}>
-          <Grid item xs={12} sm={3}>
+          <Grid item xs={12} sm={4}>
             <AppDropdown label="Road Test Mode" value={roadMode} options={[{ value: 'ROAD_TEST', label: 'Road Test' }, { value: 'ROADSIDE_ALTERNATIVE', label: 'Approved Roadside Alternative' }]} onChange={(v) => setRoadMode(v as any)} />
           </Grid>
           <Grid item xs={12} sm={3}>
             <TextField label="Road Test Distance (km)" type="number" size="small" fullWidth value={roadDist} onChange={(e) => setRoadDist(e.target.value)} />
           </Grid>
-          <Grid item xs={12} sm={3}>
-            <TextField label="Road Test Notes" size="small" fullWidth value={roadNotes} onChange={(e) => setRoadNotes(e.target.value)} />
-          </Grid>
-          <Grid item xs={12} sm={3}>
-            <TextField label="Work Manager Remarks" size="small" fullWidth value={wmRemarks} onChange={(e) => setWmRemarks(e.target.value)} />
+          <Grid item xs={12} sm={5}>
+            <TextField label="Road Test / Work Manager Remarks" size="small" fullWidth value={wmRemarks || roadNotes} onChange={(e) => { setWmRemarks(e.target.value); setRoadNotes(e.target.value); }} />
           </Grid>
           <Grid item xs={12} sm={4} sx={{ display: 'flex', alignItems: 'center' }}>
             <FormControlLabel control={<Checkbox size="small" checked={interim8dReq} onChange={(e) => setInterim8dReq(e.target.checked)} />} label="Interim 8D Release Applies" />

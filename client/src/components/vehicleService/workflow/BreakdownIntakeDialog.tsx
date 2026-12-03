@@ -12,7 +12,6 @@ import {
 } from '@mui/material';
 import { AppDropdown } from '@/components/ui/AppDropdown';
 import { useToast } from '@/components/ui/ToastHost';
-import { useApplicationsQuery } from '@/api/applicationsApi';
 import { useBranchesQuery, useUsersQuery } from '@/api/mastersApi';
 import { useGetVSKitsQuery, useGetVSVehiclesQuery } from '@/api/vehicleServiceApi';
 import { useCreateVSBreakdownRequestMutation } from '@/api/vsWorkflowApi';
@@ -29,15 +28,12 @@ export default function BreakdownIntakeDialog({ open, onClose, onCreated }: Brea
   const { showToast } = useToast();
   const { data: users = [] } = useUsersQuery();
   const { data: branches = [] } = useBranchesQuery();
-  const { data: appsResp } = useApplicationsQuery({ page_size: 100 });
-  const customers = appsResp?.items || [];
   const { data: vehicles = [] } = useGetVSVehiclesQuery();
   const { data: kits = [] } = useGetVSKitsQuery();
   const [createBreakdown, { isLoading }] = useCreateVSBreakdownRequestMutation();
 
   const [channel, setChannel] = useState<BreakdownChannel>('CALL_CENTER');
   const [priority, setPriority] = useState<BreakdownPriority>('P1');
-  const [customerAppId, setCustomerAppId] = useState<number | ''>('');
   const [serviceCenterId, setServiceCenterId] = useState<number | ''>('');
   const [vehicleId, setVehicleId] = useState<number | ''>('');
   const [kitId, setKitId] = useState<number | ''>('');
@@ -54,37 +50,20 @@ export default function BreakdownIntakeDialog({ open, onClose, onCreated }: Brea
   const [motorSerialNo, setMotorSerialNo] = useState('');
   const [breakdownAt, setBreakdownAt] = useState(() => new Date().toISOString().slice(0, 16));
   const [breakdownLocation, setBreakdownLocation] = useState('');
-  const [gpsLat, setGpsLat] = useState('');
-  const [gpsLng, setGpsLng] = useState('');
   const [odometerKm, setOdometerKm] = useState<string>('');
   const [batterySocPct, setBatterySocPct] = useState<string>('');
   const [vocDescription, setVocDescription] = useState('');
   const [evidenceUrls, setEvidenceUrls] = useState<string[]>([]);
-
-  const handleCustomerSelect = (val: number | '') => {
-    setCustomerAppId(val);
-    if (!val) return;
-    const app = customers.find((a) => a.id === Number(val));
-    if (app) {
-      setCustomerName(app.customer_name || '');
-      if (app.customer_phone) setCustomerPhone(app.customer_phone);
-      if (!reportedByName) setReportedByName(app.customer_name || '');
-      if (!reportedByPhone && app.customer_phone) setReportedByPhone(app.customer_phone);
-      if (app.vehicle_number && !vehicleRegNo) setVehicleRegNo(app.vehicle_number);
-    }
-  };
 
   const handleVehicleSelect = (val: number | '') => {
     setVehicleId(val);
     if (!val) return;
     const veh = vehicles.find((v) => v.id === Number(val));
     if (veh) {
-      if (veh.owner_name) setCustomerName(veh.owner_name);
-      if (veh.owner_phone && /\d{5,}/.test(veh.owner_phone)) {
-        setCustomerPhone(veh.owner_phone);
-        if (!reportedByPhone) setReportedByPhone(veh.owner_phone);
-      }
-      if (!reportedByName && veh.owner_name) setReportedByName(veh.owner_name);
+      setCustomerName(veh.owner_name || '');
+      setCustomerPhone(veh.owner_phone || '');
+      if (!reportedByName) setReportedByName(veh.owner_name || '');
+      if (!reportedByPhone) setReportedByPhone(veh.owner_phone || '');
       setVehicleRegNo(veh.vehicle_number || '');
       setVinChassisNo(veh.chassis_number || '');
       if (veh.kit_id) setKitId(veh.kit_id);
@@ -97,20 +76,14 @@ export default function BreakdownIntakeDialog({ open, onClose, onCreated }: Brea
   };
 
   const handleSubmit = async () => {
-    const missing: string[] = [];
-    if (!customerName.trim()) missing.push('Customer Name');
-    if (!customerPhone.trim()) missing.push('Customer Phone');
-    if (!breakdownLocation.trim()) missing.push('Breakdown Location');
-    if (!vocDescription.trim()) missing.push('VOC / Complaint Description');
-    if (missing.length > 0) {
-      showToast(`Required fields missing: ${missing.join(', ')}.`, 'warning');
+    if (!customerName.trim() || !customerPhone.trim() || !breakdownLocation.trim() || !vocDescription.trim()) {
+      showToast('Customer, contact, breakdown location, and VOC description are required.', 'warning');
       return;
     }
     try {
       await createBreakdown({
         report_channel: channel,
         priority,
-        customer_application_id: customerAppId ? Number(customerAppId) : undefined,
         service_center_id: serviceCenterId ? Number(serviceCenterId) : undefined,
         vehicle_id: vehicleId ? Number(vehicleId) : undefined,
         kit_id: kitId ? Number(kitId) : undefined,
@@ -126,8 +99,6 @@ export default function BreakdownIntakeDialog({ open, onClose, onCreated }: Brea
         motor_serial_no: motorSerialNo.trim() || undefined,
         breakdown_at: breakdownAt ? new Date(breakdownAt).toISOString() : undefined,
         breakdown_location: breakdownLocation.trim(),
-        gps_latitude: gpsLat ? Number(gpsLat) : undefined,
-        gps_longitude: gpsLng ? Number(gpsLng) : undefined,
         odometer_km: odometerKm ? Number(odometerKm) : undefined,
         battery_soc_pct: batterySocPct ? Number(batterySocPct) : undefined,
         voc_description: vocDescription.trim(),
@@ -184,20 +155,10 @@ export default function BreakdownIntakeDialog({ open, onClose, onCreated }: Brea
 
           <Grid item xs={12} sm={4}>
             <AppDropdown
-              label="Customer (CRM Account)"
-              value={customerAppId}
-              allowEmpty
-              emptyLabel={customers.length ? 'Select CRM Customer' : 'No CRM Customers Found'}
-              options={customers.map((c) => ({ value: c.id, label: `${c.customer_name} (${c.customer_phone || c.app_no})` }))}
-              onChange={(v) => handleCustomerSelect(v as number | '')}
-            />
-          </Grid>
-          <Grid item xs={12} sm={4}>
-            <AppDropdown
               label="Dealer / Service Center"
               value={serviceCenterId}
               allowEmpty
-              emptyLabel={branches.length ? 'Select Service Center' : 'No Centers (Add in Config → 7)'}
+              emptyLabel="Select Service Center"
               options={branches.map((b) => ({ value: b.id, label: b.name }))}
               onChange={(v) => setServiceCenterId(v as number | '')}
             />
@@ -217,16 +178,16 @@ export default function BreakdownIntakeDialog({ open, onClose, onCreated }: Brea
               label="Retrofit Kit (Optional)"
               value={kitId}
               allowEmpty
-              emptyLabel={kits.length ? 'Select Kit' : 'No Kits Configured'}
+              emptyLabel="Select Kit"
               options={kits.map((k) => ({ value: k.id, label: `${k.kit_number} - ${k.kit_name}` }))}
               onChange={(v) => setKitId(v as number | '')}
             />
           </Grid>
 
-          <Grid item xs={12} sm={4}>
+          <Grid item xs={12} sm={3}>
             <TextField label="Customer Name *" size="small" fullWidth value={customerName} onChange={(e) => setCustomerName(e.target.value)} />
           </Grid>
-          <Grid item xs={12} sm={4}>
+          <Grid item xs={12} sm={3}>
             <TextField label="Customer Phone *" size="small" fullWidth value={customerPhone} onChange={(e) => setCustomerPhone(e.target.value)} />
           </Grid>
           <Grid item xs={12} sm={3}>
@@ -236,26 +197,26 @@ export default function BreakdownIntakeDialog({ open, onClose, onCreated }: Brea
             <TextField label="Reporter Phone" size="small" fullWidth value={reportedByPhone} onChange={(e) => setReportedByPhone(e.target.value)} />
           </Grid>
 
-          <Grid item xs={12} sm={3}>
+          <Grid item xs={12} sm={4}>
             <TextField label="VIN / Chassis No" size="small" fullWidth value={vinChassisNo} onChange={(e) => setVinChassisNo(e.target.value)} />
           </Grid>
-          <Grid item xs={12} sm={3}>
+          <Grid item xs={12} sm={4}>
             <TextField label="Vehicle Registration No" size="small" fullWidth value={vehicleRegNo} onChange={(e) => setVehicleRegNo(e.target.value)} />
           </Grid>
-          <Grid item xs={12} sm={3}>
+          <Grid item xs={12} sm={4}>
             <TextField label="Retrofit Kit No" size="small" fullWidth value={retrofitKitNo} onChange={(e) => setRetrofitKitNo(e.target.value)} />
           </Grid>
 
-          <Grid item xs={12} sm={3}>
+          <Grid item xs={12} sm={4}>
             <TextField label="Battery Serial No" size="small" fullWidth value={batterySerialNo} onChange={(e) => setBatterySerialNo(e.target.value)} />
           </Grid>
-          <Grid item xs={12} sm={3}>
+          <Grid item xs={12} sm={4}>
             <TextField label="Motor Serial No" size="small" fullWidth value={motorSerialNo} onChange={(e) => setMotorSerialNo(e.target.value)} />
           </Grid>
-          <Grid item xs={6} sm={3}>
+          <Grid item xs={12} sm={2}>
             <TextField label="Odometer (km)" type="number" size="small" fullWidth value={odometerKm} onChange={(e) => setOdometerKm(e.target.value)} />
           </Grid>
-          <Grid item xs={6} sm={3}>
+          <Grid item xs={12} sm={2}>
             <TextField label="Battery SOC %" type="number" size="small" fullWidth value={batterySocPct} onChange={(e) => setBatterySocPct(e.target.value)} />
           </Grid>
 
@@ -270,14 +231,8 @@ export default function BreakdownIntakeDialog({ open, onClose, onCreated }: Brea
               onChange={(e) => setBreakdownAt(e.target.value)}
             />
           </Grid>
-          <Grid item xs={6} sm={4}>
-            <TextField label="GPS Latitude (Optional)" type="number" size="small" fullWidth value={gpsLat} onChange={(e) => setGpsLat(e.target.value)} />
-          </Grid>
-          <Grid item xs={6} sm={4}>
-            <TextField label="GPS Longitude (Optional)" type="number" size="small" fullWidth value={gpsLng} onChange={(e) => setGpsLng(e.target.value)} />
-          </Grid>
-          <Grid item xs={12}>
-            <TextField label="Breakdown Location *" placeholder="Street, Highway km marker, Landmark, City" size="small" fullWidth value={breakdownLocation} onChange={(e) => setBreakdownLocation(e.target.value)} />
+          <Grid item xs={12} sm={8}>
+            <TextField label="Breakdown Location *" size="small" fullWidth value={breakdownLocation} onChange={(e) => setBreakdownLocation(e.target.value)} />
           </Grid>
 
           <Grid item xs={12}>
