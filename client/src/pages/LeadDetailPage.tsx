@@ -35,11 +35,11 @@ import {
   useDropdownOptionsQuery,
   useFinanceCompaniesQuery,
   useStagesByModuleQuery,
-  useTabsQuery,
   useTabsByModuleQuery,
   useVehicleModelsQuery,
   useUsersQuery,
 } from '@/api/mastersApi';
+import ControlledTextField from '@/components/ui/ControlledTextField';
 import { useToast } from '@/components/ui/ToastHost';
 import DynamicFieldEngine from '@/components/fields/DynamicFieldEngine';
 import DocumentVerificationPanel from '@/components/fields/DocumentVerificationPanel';
@@ -107,17 +107,40 @@ export default function LeadDetailPage() {
   const targetModule = (isOpportunity || isOppUrl) ? 'OPPORTUNITY' : 'LEAD';
   const backTarget = isCustomerUrl ? '/customers' : (isOpportunity || isOppUrl) ? '/opportunities' : '/leads';
   const backLabel = isCustomerUrl ? 'Back to Customers' : (isOpportunity || isOppUrl) ? 'Back to Opportunities' : 'Back to Leads';
-  const detailTitle = isCustomerUrl ? 'Customer Details' : (isOpportunity || isOppUrl) ? 'Opportunity Details' : 'Lead Details';
+  const entityLabel = isCustomerUrl ? 'Customer' : (isOpportunity || isOppUrl) ? 'Opportunity' : 'Lead';
+  const detailTitle = `${entityLabel} Details`;
 
   const { data: crmTabs = [] } = useTabsByModuleQuery(targetModule);
   const { data: moduleStages = [] } = useStagesByModuleQuery(targetModule);
+
+  const extraCrmTabs = crmTabs.filter((t) => {
+    if (!t.is_active) return false;
+    const code = (t.code || '').toLowerCase().trim();
+    const name = (t.name || '').toLowerCase().trim();
+    if (['general', 'lead_details', 'all_leads', 'all_opportunities'].includes(code)) {
+      return false;
+    }
+    if (
+      name === detailTitle.toLowerCase() ||
+      name === 'lead details' ||
+      name === 'all leads' ||
+      name === 'all opportunities'
+    ) {
+      return false;
+    }
+    return true;
+  });
 
   const [activeLeadTabCode, setActiveLeadTabCode] = useState<string>('general');
   const [sideTab, setSideTab] = useState(0);
   const [planDialogOpen, setPlanDialogOpen] = useState(false);
 
+  useEffect(() => {
+    setActiveLeadTabCode('general');
+  }, [appId, targetModule]);
+
   const {
-    register,
+    control,
     handleSubmit,
     reset,
     setValue,
@@ -125,10 +148,28 @@ export default function LeadDetailPage() {
     formState: { errors },
   } = useForm<EditForm>({
     resolver: zodResolver(editSchema),
+    defaultValues: {
+      customer_name: '',
+      customer_phone: '',
+      vehicle_number: '',
+      vehicle_model_id: '',
+      vehicle_year: '',
+      fuel_type: '',
+      customer_status: '',
+      lead_source: '',
+      coupon_code: '',
+      assigned_to: '',
+      lost_reason: '',
+      notes: '',
+      vehicle_price: 0,
+      down_payment: 0,
+      amount: 0,
+      finance_company_id: '',
+    },
   });
 
   const {
-    register: registerPlan,
+    control: planControl,
     handleSubmit: handleSubmitPlan,
     reset: resetPlan,
     setValue: setPlanValue,
@@ -136,7 +177,7 @@ export default function LeadDetailPage() {
     formState: { errors: planErrors },
   } = useForm<PlanForm>({
     resolver: zodResolver(planSchema),
-    defaultValues: { activity_type_name: '', subject: '', due_date: '', notes: '' },
+    defaultValues: { activity_type_name: '', subject: '', due_date: '', notes: '', assigned_to: '' },
   });
 
   const modelId = watch('vehicle_model_id');
@@ -198,10 +239,10 @@ export default function LeadDetailPage() {
           finance_company_id: lead.finance_company_id ?? null,
         } as any,
       }).unwrap();
-      showToast(`Lead ${lead.app_no} updated`, 'success');
+      showToast(`${entityLabel} ${lead.app_no} updated`, 'success');
     } catch (err) {
       const errData = (err as { data?: { detail?: unknown } })?.data;
-      let detailMsg = 'Could not update the lead';
+      let detailMsg = `Could not update the ${entityLabel.toLowerCase()}`;
       if (typeof errData?.detail === 'string') {
         detailMsg = errData.detail;
       } else if (Array.isArray(errData?.detail)) {
@@ -370,30 +411,28 @@ export default function LeadDetailPage() {
                   boxShadow: activeLeadTabCode === 'general' ? '0 2px 6px rgba(8,122,61,0.2)' : 'none',
                 }}
               >
-                Lead Details
+                {detailTitle}
               </Button>
-              {crmTabs
-                .filter((t) => t.is_active)
-                .map((t) => (
-                  <Button
-                    key={t.code}
-                    size="small"
-                    variant={activeLeadTabCode === t.code ? 'contained' : 'outlined'}
-                    color={activeLeadTabCode === t.code ? 'primary' : 'inherit'}
-                    onClick={() => setActiveLeadTabCode(t.code)}
-                    sx={{
-                      borderRadius: '8px',
-                      textTransform: 'none',
-                      fontWeight: 700,
-                      fontSize: 13,
-                      px: 2,
-                      py: 0.8,
-                      boxShadow: activeLeadTabCode === t.code ? '0 2px 6px rgba(8,122,61,0.2)' : 'none',
-                    }}
-                  >
-                    {t.name}
-                  </Button>
-                ))}
+              {extraCrmTabs.map((t) => (
+                <Button
+                  key={t.code}
+                  size="small"
+                  variant={activeLeadTabCode === t.code ? 'contained' : 'outlined'}
+                  color={activeLeadTabCode === t.code ? 'primary' : 'inherit'}
+                  onClick={() => setActiveLeadTabCode(t.code)}
+                  sx={{
+                    borderRadius: '8px',
+                    textTransform: 'none',
+                    fontWeight: 700,
+                    fontSize: 13,
+                    px: 2,
+                    py: 0.8,
+                    boxShadow: activeLeadTabCode === t.code ? '0 2px 6px rgba(8,122,61,0.2)' : 'none',
+                  }}
+                >
+                  {t.name}
+                </Button>
+              ))}
             </Box>
 
             <TextField
@@ -446,31 +485,34 @@ export default function LeadDetailPage() {
               <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
                 {/* Customer Name & Phone Number */}
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 14 }}>
-                  <TextField
+                  <ControlledTextField
+                    name="customer_name"
+                    control={control}
                     fullWidth
                     size="small"
                     label="Customer Name *"
                     error={Boolean(errors.customer_name)}
                     helperText={errors.customer_name?.message}
-                    {...register('customer_name')}
                   />
-                  <TextField
+                  <ControlledTextField
+                    name="customer_phone"
+                    control={control}
                     fullWidth
                     size="small"
                     label="Phone Number *"
                     error={Boolean(errors.customer_phone)}
                     helperText={errors.customer_phone?.message}
-                    {...register('customer_phone')}
                   />
                 </div>
 
                 {/* Vehicle Number & Customer Vehicle Model */}
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 14 }}>
-                  <TextField
+                  <ControlledTextField
+                    name="vehicle_number"
+                    control={control}
                     fullWidth
                     size="small"
                     label="Vehicle Number"
-                    {...register('vehicle_number')}
                   />
                   <TextField
                     select
@@ -497,11 +539,12 @@ export default function LeadDetailPage() {
 
                 {/* Vehicle Year & Fuel Type */}
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 14 }}>
-                  <TextField
+                  <ControlledTextField
+                    name="vehicle_year"
+                    control={control}
                     fullWidth
                     size="small"
                     label="Vehicle Year"
-                    {...register('vehicle_year')}
                   />
                   <TextField
                     select
@@ -571,11 +614,12 @@ export default function LeadDetailPage() {
 
                 {/* Coupon Code & Responsible */}
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 14 }}>
-                  <TextField
+                  <ControlledTextField
+                    name="coupon_code"
+                    control={control}
                     fullWidth
                     size="small"
                     label="Coupon Code"
-                    {...register('coupon_code')}
                   />
                   <TextField
                     select
@@ -649,13 +693,14 @@ export default function LeadDetailPage() {
                 </TextField>
 
                 {/* Notes (2-line box) */}
-                <TextField
+                <ControlledTextField
+                  name="notes"
+                  control={control}
                   fullWidth
                   size="small"
                   label="Notes"
                   multiline
                   rows={2}
-                  {...register('notes')}
                 />
 
                 {/* Lead Score */}
@@ -764,7 +809,7 @@ export default function LeadDetailPage() {
           {sideTab === 0 && (
             <div>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
-                <span style={{ fontSize: 13, fontWeight: 700, color: '#16231B' }}>Planned Lead Activities</span>
+                <span style={{ fontSize: 13, fontWeight: 700, color: '#16231B' }}>Planned {entityLabel} Activities</span>
                 <Button
                   size="small"
                   variant="outlined"
@@ -892,7 +937,7 @@ export default function LeadDetailPage() {
       </div>
 
       <Dialog open={planDialogOpen} onClose={() => setPlanDialogOpen(false)} maxWidth="xs" fullWidth>
-        <DialogTitle sx={{ fontWeight: 700 }}>Plan Lead Activity</DialogTitle>
+        <DialogTitle sx={{ fontWeight: 700 }}>Plan {entityLabel} Activity</DialogTitle>
         <form onSubmit={handleSubmitPlan(onPlanSubmit)}>
           <DialogContent>
             <Select
@@ -921,14 +966,15 @@ export default function LeadDetailPage() {
               </div>
             )}
 
-            <TextField
+            <ControlledTextField
+              name="subject"
+              control={planControl}
               fullWidth
               label="Subject / Title"
               margin="dense"
               placeholder="e.g. Call customer for documents"
               error={Boolean(planErrors.subject)}
               helperText={planErrors.subject?.message}
-              {...registerPlan('subject')}
             />
 
             <Select
@@ -948,22 +994,24 @@ export default function LeadDetailPage() {
               ))}
             </Select>
 
-            <TextField
+            <ControlledTextField
+              name="due_date"
+              control={planControl}
               fullWidth
               label="Due Date & Time"
               type="datetime-local"
               margin="dense"
               slotProps={{ inputLabel: { shrink: true } }}
-              {...registerPlan('due_date')}
             />
 
-            <TextField
+            <ControlledTextField
+              name="notes"
+              control={planControl}
               fullWidth
               label="Notes / Instructions"
               margin="dense"
               multiline
               rows={3}
-              {...registerPlan('notes')}
             />
           </DialogContent>
           <DialogActions sx={{ px: 3, pb: 2 }}>

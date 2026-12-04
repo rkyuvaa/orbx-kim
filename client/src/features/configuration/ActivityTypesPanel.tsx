@@ -7,7 +7,6 @@ import {
   DialogTitle,
   IconButton,
   Paper,
-  TextField,
 } from '@mui/material';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -22,6 +21,7 @@ import {
   useDeleteActivityTypeMutation,
   useUpdateActivityTypeMutation,
 } from '@/api/mastersApi';
+import ControlledTextField from '@/components/ui/ControlledTextField';
 import EmptyState from '@/components/ui/EmptyState';
 import { LoadingRows } from '@/components/ui/PageState';
 import { useToast } from '@/components/ui/ToastHost';
@@ -48,7 +48,7 @@ function ActivityTypeFormDialog({
   const [updateType, { isLoading: updating }] = useUpdateActivityTypeMutation();
   const { showToast } = useToast();
   const {
-    register,
+    control,
     handleSubmit,
     reset,
     formState: { errors },
@@ -90,22 +90,24 @@ function ActivityTypeFormDialog({
       </DialogTitle>
       <form onSubmit={handleSubmit(onSubmit)}>
         <DialogContent>
-          <TextField
+          <ControlledTextField
+            name="name"
+            control={control}
             fullWidth
             label="Activity type name (e.g. Phone Call, Follow-up, Meeting)"
             margin="dense"
             autoFocus
             error={Boolean(errors.name)}
             helperText={errors.name?.message}
-            {...register('name')}
           />
-          <TextField
+          <ControlledTextField
+            name="description"
+            control={control}
             fullWidth
             label="Description (optional)"
             margin="dense"
             multiline
             rows={2}
-            {...register('description')}
           />
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2 }}>

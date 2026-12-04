@@ -7,7 +7,6 @@ import {
   DialogTitle,
   IconButton,
   Paper,
-  TextField,
 } from '@mui/material';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -22,6 +21,7 @@ import {
   useUpdateVehicleModelMutation,
   useVehicleModelsQuery,
 } from '@/api/mastersApi';
+import ControlledTextField from '@/components/ui/ControlledTextField';
 import EmptyState from '@/components/ui/EmptyState';
 import { LoadingRows } from '@/components/ui/PageState';
 import { useToast } from '@/components/ui/ToastHost';
@@ -68,7 +68,7 @@ function ModelFormDialog({
   const [updateModel, { isLoading: updating }] = useUpdateVehicleModelMutation();
   const { showToast } = useToast();
   const {
-    register,
+    control,
     handleSubmit,
     reset,
     setValue,
@@ -141,17 +141,20 @@ function ModelFormDialog({
       <DialogTitle sx={{ fontWeight: 700 }}>{editing ? 'Edit Vehicle Model' : 'Add Vehicle Model'}</DialogTitle>
       <form onSubmit={handleSubmit(onSubmit)}>
         <DialogContent>
-          <TextField
+          <ControlledTextField
+            name="name"
+            control={control}
             fullWidth
             label="Model name (optional)"
             placeholder="e.g. Konwert EV Pro"
             margin="dense"
             error={Boolean(errors.name)}
             helperText={errors.name?.message}
-            {...register('name')}
           />
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-            <TextField
+            <ControlledTextField
+              name="vehicle_price"
+              control={control}
               fullWidth
               label="Vehicle price (₹) (optional)"
               type="number"
@@ -159,9 +162,10 @@ function ModelFormDialog({
               margin="dense"
               error={Boolean(errors.vehicle_price)}
               helperText={errors.vehicle_price?.message}
-              {...register('vehicle_price')}
             />
-            <TextField
+            <ControlledTextField
+              name="down_payment"
+              control={control}
               fullWidth
               label="Down payment (₹) (optional)"
               type="number"
@@ -169,10 +173,11 @@ function ModelFormDialog({
               margin="dense"
               error={Boolean(errors.down_payment)}
               helperText={errors.down_payment?.message}
-              {...register('down_payment')}
             />
           </div>
-          <TextField
+          <ControlledTextField
+            name="loan_amount"
+            control={control}
             fullWidth
             label="Loan amount (₹) (optional)"
             type="number"
@@ -180,7 +185,6 @@ function ModelFormDialog({
             margin="dense"
             helperText="Auto-calculated as price minus down payment; you can override it or leave blank."
             error={Boolean(errors.loan_amount)}
-            {...register('loan_amount')}
           />
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2 }}>

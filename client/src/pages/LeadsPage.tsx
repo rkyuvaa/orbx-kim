@@ -1028,7 +1028,7 @@ export default function LeadsPage() {
         <Paper sx={{ border: '1px solid', borderColor: 'divider', borderRadius: '14px', overflow: 'hidden' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 16px', borderBottom: '1px solid var(--border)' }}>
             <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--text)' }}>
-              {isOpportunityRoute ? 'All Opportunities' : 'All Records'} ({rows.length})
+              {isOpportunityRoute ? 'All Opportunities' : location.pathname === '/activities' ? 'All Activities' : 'All Leads'} ({rows.length})
             </span>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <IconButton

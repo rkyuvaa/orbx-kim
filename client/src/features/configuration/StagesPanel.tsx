@@ -13,7 +13,6 @@ import {
   Switch,
   Tab,
   Tabs,
-  TextField,
   ToggleButton,
   ToggleButtonGroup,
 } from '@mui/material';
@@ -30,6 +29,7 @@ import {
   useStagesQuery,
   useUpdateStageMutation,
 } from '@/api/mastersApi';
+import ControlledTextField from '@/components/ui/ControlledTextField';
 import EmptyState from '@/components/ui/EmptyState';
 import { LoadingRows } from '@/components/ui/PageState';
 import { useToast } from '@/components/ui/ToastHost';
@@ -77,7 +77,7 @@ function StageFormDialog({
   const [updateStage, { isLoading: updating }] = useUpdateStageMutation();
   const { showToast } = useToast();
   const {
-    register,
+    control,
     handleSubmit,
     reset,
     setValue,
@@ -159,7 +159,9 @@ function StageFormDialog({
             )}
           </div>
 
-          <TextField
+          <ControlledTextField
+            name="key"
+            control={control}
             fullWidth
             label="Key"
             margin="dense"
@@ -167,24 +169,25 @@ function StageFormDialog({
             placeholder="e.g. lead_new"
             error={Boolean(errors.key)}
             helperText={errors.key?.message}
-            {...register('key')}
           />
-          <TextField
+          <ControlledTextField
+            name="label"
+            control={control}
             fullWidth
             label="Label"
             margin="dense"
             error={Boolean(errors.label)}
             helperText={errors.label?.message}
-            {...register('label')}
           />
-          <TextField
+          <ControlledTextField
+            name="order_index"
+            control={control}
             fullWidth
             label="Order"
             type="number"
             margin="dense"
             error={Boolean(errors.order_index)}
             helperText={errors.order_index?.message}
-            {...register('order_index')}
           />
 
           <div style={{ marginTop: 14, marginBottom: 8 }}>
@@ -213,14 +216,15 @@ function StageFormDialog({
             </div>
           </div>
 
-          <TextField
+          <ControlledTextField
+            name="color"
+            control={control}
             fullWidth
             label="Custom Hex Color"
             margin="dense"
             placeholder="#2563EB"
             error={Boolean(errors.color)}
             helperText={errors.color?.message}
-            {...register('color')}
           />
 
           <FormControlLabel

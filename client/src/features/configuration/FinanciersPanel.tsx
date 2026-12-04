@@ -7,7 +7,6 @@ import {
   DialogTitle,
   IconButton,
   Paper,
-  TextField,
 } from '@mui/material';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -22,6 +21,7 @@ import {
   useFinanceCompaniesQuery,
   useUpdateFinanceCompanyMutation,
 } from '@/api/mastersApi';
+import ControlledTextField from '@/components/ui/ControlledTextField';
 import EmptyState from '@/components/ui/EmptyState';
 import { LoadingRows } from '@/components/ui/PageState';
 import { useToast } from '@/components/ui/ToastHost';
@@ -49,7 +49,7 @@ function FinancierFormDialog({
   const [updateCompany, { isLoading: updating }] = useUpdateFinanceCompanyMutation();
   const { showToast } = useToast();
   const {
-    register,
+    control,
     handleSubmit,
     reset,
     formState: { errors },
@@ -90,16 +90,19 @@ function FinancierFormDialog({
       <DialogTitle sx={{ fontWeight: 700 }}>{editing ? 'Edit Financier' : 'Add Financier'}</DialogTitle>
       <form onSubmit={handleSubmit(onSubmit)}>
         <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: 1 }}>
-          <TextField
+          <ControlledTextField
+            name="name"
+            control={control}
             fullWidth
             label="Financier name"
             margin="dense"
             autoFocus
             error={Boolean(errors.name)}
             helperText={errors.name?.message}
-            {...register('name')}
           />
-          <TextField
+          <ControlledTextField
+            name="email"
+            control={control}
             fullWidth
             label="Email ID"
             type="email"
@@ -107,18 +110,20 @@ function FinancierFormDialog({
             placeholder="e.g. credit@financier.com"
             error={Boolean(errors.email)}
             helperText={errors.email?.message}
-            {...register('email')}
           />
-          <TextField
+          <ControlledTextField
+            name="contact_number"
+            control={control}
             fullWidth
             label="Contact Number"
             margin="dense"
             placeholder="e.g. +91 9876543210"
             error={Boolean(errors.contact_number)}
             helperText={errors.contact_number?.message}
-            {...register('contact_number')}
           />
-          <TextField
+          <ControlledTextField
+            name="address"
+            control={control}
             fullWidth
             label="Address"
             margin="dense"
@@ -127,7 +132,6 @@ function FinancierFormDialog({
             placeholder="e.g. Street, City, State, Pincode"
             error={Boolean(errors.address)}
             helperText={errors.address?.message}
-            {...register('address')}
           />
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2 }}>

@@ -8,7 +8,6 @@ import {
   DialogTitle,
   IconButton,
   Paper,
-  TextField,
 } from '@mui/material';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -23,6 +22,7 @@ import {
   useDropdownOptionsQuery,
   useUpdateDropdownOptionMutation,
 } from '@/api/mastersApi';
+import ControlledTextField from '@/components/ui/ControlledTextField';
 import EmptyState from '@/components/ui/EmptyState';
 import { LoadingRows } from '@/components/ui/PageState';
 import { useToast } from '@/components/ui/ToastHost';
@@ -66,10 +66,9 @@ export default function DropdownOptionsPanel({
   const [deleteTarget, setDeleteTarget] = useState<CrmDropdownOption | null>(null);
 
   const {
-    register,
+    control,
     handleSubmit,
     reset,
-    setValue,
     watch,
     formState: { errors },
   } = useForm<OptionFormValues>({
@@ -80,7 +79,7 @@ export default function DropdownOptionsPanel({
   const watchLabel = watch('label');
 
   useEffect(() => {
-    if (!open) return;
+    if (!dialogOpen) return;
     if (editing) {
       reset({
         label: editing.label,
@@ -90,7 +89,7 @@ export default function DropdownOptionsPanel({
     } else {
       reset({ label: '', value: '', order_index: options.length + 1 });
     }
-  }, [editing, reset, options.length]);
+  }, [dialogOpen, editing, reset, options.length]);
 
   const openCreate = () => {
     setEditing(null);
@@ -284,29 +283,32 @@ export default function DropdownOptionsPanel({
         </DialogTitle>
         <form onSubmit={handleSubmit(onSubmit)}>
           <DialogContent>
-            <TextField
+            <ControlledTextField
+              name="label"
+              control={control}
               fullWidth
               label="Display Label"
               placeholder={placeholder}
               margin="dense"
               error={Boolean(errors.label)}
               helperText={errors.label?.message}
-              {...register('label')}
             />
-            <TextField
+            <ControlledTextField
+              name="value"
+              control={control}
               fullWidth
               label="Option Key / Code (optional)"
               placeholder={watchLabel ? watchLabel.toLowerCase().replace(/\s+/g, '_') : 'auto_generated'}
               margin="dense"
               helperText="Internal value stored in database; auto-generated if left empty."
-              {...register('value')}
             />
-            <TextField
+            <ControlledTextField
+              name="order_index"
+              control={control}
               fullWidth
               label="Display Order"
               type="number"
               margin="dense"
-              {...register('order_index')}
             />
           </DialogContent>
           <DialogActions sx={{ px: 3, pb: 2 }}>

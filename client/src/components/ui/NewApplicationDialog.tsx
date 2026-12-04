@@ -20,6 +20,7 @@ import {
   useUsersQuery,
   useVehicleModelsQuery,
 } from '@/api/mastersApi';
+import ControlledTextField from '@/components/ui/ControlledTextField';
 import { useToast } from '@/components/ui/ToastHost';
 import type { ApplicationStatus } from '@/types';
 
@@ -67,7 +68,7 @@ export default function NewApplicationDialog({
 
   const { showToast } = useToast();
   const {
-    register,
+    control,
     handleSubmit,
     reset,
     setValue,
@@ -170,31 +171,34 @@ export default function NewApplicationDialog({
           <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
             {/* Customer Name & Phone Number */}
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-              <TextField
+              <ControlledTextField
+                name="customer_name"
+                control={control}
                 fullWidth
                 size="small"
                 label="Customer Name *"
                 error={Boolean(errors.customer_name)}
                 helperText={errors.customer_name?.message}
-                {...register('customer_name')}
               />
-              <TextField
+              <ControlledTextField
+                name="customer_phone"
+                control={control}
                 fullWidth
                 size="small"
                 label="Phone Number *"
                 error={Boolean(errors.customer_phone)}
                 helperText={errors.customer_phone?.message}
-                {...register('customer_phone')}
               />
             </div>
 
             {/* Vehicle Number & Customer Vehicle Model */}
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-              <TextField
+              <ControlledTextField
+                name="vehicle_number"
+                control={control}
                 fullWidth
                 size="small"
                 label="Vehicle Number"
-                {...register('vehicle_number')}
               />
               <TextField
                 select
@@ -221,11 +225,12 @@ export default function NewApplicationDialog({
 
             {/* Vehicle Year & Fuel Type */}
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-              <TextField
+              <ControlledTextField
+                name="vehicle_year"
+                control={control}
                 fullWidth
                 size="small"
                 label="Vehicle Year"
-                {...register('vehicle_year')}
               />
               <TextField
                 select
@@ -295,11 +300,12 @@ export default function NewApplicationDialog({
 
             {/* Coupon Code & Responsible */}
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-              <TextField
+              <ControlledTextField
+                name="coupon_code"
+                control={control}
                 fullWidth
                 size="small"
                 label="Coupon Code"
-                {...register('coupon_code')}
               />
               <TextField
                 select
@@ -373,13 +379,14 @@ export default function NewApplicationDialog({
             </TextField>
 
             {/* Notes (2-line box) */}
-            <TextField
+            <ControlledTextField
+              name="notes"
+              control={control}
               fullWidth
               size="small"
               label="Notes"
               multiline
               rows={2}
-              {...register('notes')}
             />
           </div>
         </DialogContent>

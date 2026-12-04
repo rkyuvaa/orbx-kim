@@ -14,7 +14,6 @@ import {
   Switch,
   Tab,
   Tabs,
-  TextField,
   ToggleButton,
   ToggleButtonGroup,
 } from '@mui/material';
@@ -32,6 +31,7 @@ import {
   useStagesByModuleQuery,
   useUpdateAutomoveRuleMutation,
 } from '@/api/mastersApi';
+import ControlledTextField from '@/components/ui/ControlledTextField';
 import EmptyState from '@/components/ui/EmptyState';
 import { LoadingRows } from '@/components/ui/PageState';
 import { useToast } from '@/components/ui/ToastHost';
@@ -80,7 +80,7 @@ function AutomoveRuleDialog({
   const { showToast } = useToast();
 
   const {
-    register,
+    control,
     handleSubmit,
     reset,
     setValue,
@@ -186,14 +186,15 @@ function AutomoveRuleDialog({
             </ToggleButtonGroup>
           </div>
 
-          <TextField
+          <ControlledTextField
+            name="name"
+            control={control}
             fullWidth
             label="Rule Name *"
             margin="dense"
             placeholder="e.g. Move from New to Contacted when Phone number is filled"
             error={Boolean(errors.name)}
             helperText={errors.name?.message}
-            {...register('name')}
           />
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginTop: 10 }}>
@@ -250,12 +251,13 @@ function AutomoveRuleDialog({
           )}
 
           {watch('condition_operator') === 'equals' && (
-            <TextField
+            <ControlledTextField
+              name="condition_value"
+              control={control}
               fullWidth
               label="Expected Trigger Value"
               margin="dense"
               placeholder="e.g. Yes"
-              {...register('condition_value')}
             />
           )}
 
