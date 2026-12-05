@@ -305,8 +305,7 @@ export default function WorkOrderForm(props: WorkOrderFormProps) {
                 variant="standard"
                 hideLabel
                 value={assignedTo}
-                emptyLabel="Leave Unassigned"
-                allowEmpty
+                placeholder="Leave Unassigned"
                 options={userOptions}
                 onChange={(val) => onAssignedToChange(val as number | '')}
                 disabled={assignmentDisabled}
@@ -332,8 +331,7 @@ export default function WorkOrderForm(props: WorkOrderFormProps) {
                 variant="standard"
                 hideLabel
                 value={jobWorkAssignedTo}
-                emptyLabel="Select User"
-                allowEmpty
+                placeholder="Select User"
                 options={userOptions}
                 onChange={(val) => onJobWorkAssignedToChange(val as number | '')}
                 disabled={assignmentDisabled}
@@ -382,8 +380,7 @@ export default function WorkOrderForm(props: WorkOrderFormProps) {
                 variant="standard"
                 hideLabel
                 value={source}
-                emptyLabel="Select Source"
-                allowEmpty
+                placeholder="Select Source"
                 options={sourceOptions}
                 onChange={(val) => onSourceChange(String(val))}
                 disabled={sourceDisabled}

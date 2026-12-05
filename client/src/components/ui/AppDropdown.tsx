@@ -100,8 +100,9 @@ export function AppDropdown<T extends string | number = string>({
     onChange?.(selectedVal);
   };
 
-  const showEmptyOption = allowEmpty || Boolean(emptyLabel) || Boolean(placeholder);
+  const showEmptyOption = Boolean(allowEmpty);
   const displayEmptyLabel = emptyLabel || placeholder || 'Select an option';
+  const closedPlaceholder = placeholder || emptyLabel || '';
   const cleanLabel = label ? label.replace(/\s*\*+$/, '') : '';
 
   const isStandard = variant === 'standard';
@@ -145,7 +146,18 @@ export function AppDropdown<T extends string | number = string>({
         value={safeValue}
         onChange={handleChange}
         readOnly={readOnly}
-        displayEmpty={isStandard ? showEmptyOption || Boolean(placeholder) : Boolean(placeholder) && !label}
+        displayEmpty={Boolean(closedPlaceholder) || showEmptyOption}
+        renderValue={(selected) => {
+          if (selected === '' || selected === null || selected === undefined) {
+            return (
+              <Typography component="span" sx={{ fontSize: size === 'small' ? 13 : 14, color: '#94A3B8' }}>
+                {closedPlaceholder}
+              </Typography>
+            );
+          }
+          const matched = normalizedOptions.find((opt) => String(opt.value) === String(selected));
+          return matched ? matched.label : String(selected);
+        }}
         MenuProps={{
           PaperProps: {
             sx: {

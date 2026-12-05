@@ -2459,8 +2459,7 @@ export default function VSWorkOrdersTab() {
                     variant="standard"
                     hideLabel
                     value={newComponentId || ''}
-                    emptyLabel="No component selected"
-                    allowEmpty
+                    placeholder="No component selected"
                     options={availableComponents.map((component) => ({ value: component.id, label: `${component.label}${component.serial_number ? ` (SN: ${component.serial_number})` : ''}` }))}
                     onChange={(value) => setNewComponentId(value ? Number(value) : '')}
                   />
@@ -2845,7 +2844,7 @@ export default function VSWorkOrdersTab() {
                                       variant="standard"
                                       hideLabel
                                       value={serviceType}
-                                      emptyLabel="Select Type"
+                                      placeholder="Select Type"
                                       options={[
                                         { value: 'FREE', label: 'Free Service' },
                                         { value: 'GENERAL', label: 'General Service' },
