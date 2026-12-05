@@ -1,5 +1,6 @@
-import type { ReactNode } from 'react';
-import { Box, Grid, Paper, Tab, Tabs, TextField, Typography } from '@mui/material';
+import { useState, type ReactNode } from 'react';
+import { Box, Grid, IconButton, Paper, Tab, Tabs, TextField, Tooltip, Typography } from '@mui/material';
+import { Maximize2, Minimize2 } from 'lucide-react';
 
 import { AppDropdown } from '@/components/ui/AppDropdown';
 
@@ -101,6 +102,7 @@ export function OdooFieldRow({
 export interface WorkOrderFormProps {
   mode: 'create' | 'manage';
   vehicleSection: ReactNode;
+  vehicleSummaryRow?: ReactNode;
   vehicleExtra?: ReactNode;
   assignedTo: number | '';
   onAssignedToChange: (v: number | '') => void;
@@ -143,8 +145,11 @@ export interface WorkOrderFormProps {
 }
 
 export default function WorkOrderForm(props: WorkOrderFormProps) {
+  const [tabsExpanded, setTabsExpanded] = useState(false);
+
   const {
     vehicleSection,
+    vehicleSummaryRow,
     vehicleExtra,
     assignedTo,
     onAssignedToChange,
@@ -246,38 +251,67 @@ export default function WorkOrderForm(props: WorkOrderFormProps) {
         bgcolor: '#FFFFFF',
       }}
     >
-      <Tabs
-        value={tabValue}
-        onChange={(_, value: number) => onTabChange(value)}
-        aria-label="Work order sections"
+      <Box
         sx={{
-          minHeight: 38,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
           bgcolor: '#F8FAF8',
           borderBottom: '1px solid #DCE3DC',
-          px: 1,
-          '& .MuiTabs-indicator': {
-            backgroundColor: '#023020',
-            height: 2.5,
-          },
-          '& .MuiTab-root': {
-            minHeight: 38,
-            py: 0.75,
-            px: 1.75,
-            fontSize: 12.5,
-            textTransform: 'none',
-            fontWeight: 700,
-            color: '#475569',
-            '&.Mui-selected': {
-              color: '#023020',
-              bgcolor: '#FFFFFF',
-            },
-          },
+          pr: 1,
         }}
       >
-        {tabs.map((t) => (
-          <Tab key={t.label} label={t.label} disabled={t.disabled} />
-        ))}
-      </Tabs>
+        <Tabs
+          value={tabValue}
+          onChange={(_, value: number) => onTabChange(value)}
+          aria-label="Work order sections"
+          variant="scrollable"
+          scrollButtons="auto"
+          sx={{
+            minHeight: 38,
+            px: 1,
+            flex: 1,
+            minWidth: 0,
+            '& .MuiTabs-indicator': {
+              backgroundColor: '#023020',
+              height: 2.5,
+            },
+            '& .MuiTab-root': {
+              minHeight: 38,
+              py: 0.75,
+              px: 1.75,
+              fontSize: 12.5,
+              textTransform: 'none',
+              fontWeight: 700,
+              color: '#475569',
+              '&.Mui-selected': {
+                color: '#023020',
+                bgcolor: '#FFFFFF',
+              },
+            },
+          }}
+        >
+          {tabs.map((t) => (
+            <Tab key={t.label} label={t.label} disabled={t.disabled} />
+          ))}
+        </Tabs>
+        <Tooltip title={tabsExpanded ? 'Restore header details' : 'Expand tabs'}>
+          <IconButton
+            size="small"
+            aria-label={tabsExpanded ? 'Restore header details' : 'Expand tabs'}
+            onClick={() => setTabsExpanded((prev) => !prev)}
+            sx={{
+              color: tabsExpanded ? '#023020' : '#475569',
+              bgcolor: tabsExpanded ? '#E8F5E9' : 'transparent',
+              '&:hover': { bgcolor: '#E8F5E9', color: '#023020' },
+              ml: 0.5,
+              flexShrink: 0,
+            }}
+          >
+            {tabsExpanded ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
+          </IconButton>
+        </Tooltip>
+      </Box>
       {tabContent}
     </Paper>
   );
@@ -299,11 +333,11 @@ export default function WorkOrderForm(props: WorkOrderFormProps) {
       {/* Top 2-Column Odoo Sheet Group */}
       <Grid container spacing={3}>
         <Grid item xs={12} md={6}>
-          {vehicleSection}
+          {tabsExpanded ? (vehicleSummaryRow ?? vehicleSection) : vehicleSection}
         </Grid>
         <Grid item xs={12} md={6}>
           <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
-            <OdooSectionHeader title="ASSIGN TECHNICIAN" />
+            {!tabsExpanded && <OdooSectionHeader title="ASSIGN TECHNICIAN" />}
             <OdooFieldRow label="Assigned Technician">
               <AppDropdown
                 variant="standard"
@@ -315,40 +349,45 @@ export default function WorkOrderForm(props: WorkOrderFormProps) {
                 disabled={assignmentDisabled}
               />
             </OdooFieldRow>
-            <OdooFieldRow label="Severity">
-              <AppDropdown
-                variant="standard"
-                hideLabel
-                value={severity}
-                options={[
-                  { value: 'CRITICAL', label: 'Critical' },
-                  { value: 'HIGH', label: 'High' },
-                  { value: 'MEDIUM', label: 'Medium' },
-                  { value: 'LOW', label: 'Low' },
-                ]}
-                onChange={(val) => onSeverityChange(String(val))}
-                disabled={assignmentDisabled}
-              />
-            </OdooFieldRow>
-            <OdooFieldRow label="Job Work Assigned to">
-              <AppDropdown
-                variant="standard"
-                hideLabel
-                value={jobWorkAssignedTo}
-                placeholder="Select User"
-                options={userOptions}
-                onChange={(val) => onJobWorkAssignedToChange(val as number | '')}
-                disabled={assignmentDisabled}
-              />
-            </OdooFieldRow>
-            {timers}
+            {!tabsExpanded && (
+              <>
+                <OdooFieldRow label="Severity">
+                  <AppDropdown
+                    variant="standard"
+                    hideLabel
+                    value={severity}
+                    options={[
+                      { value: 'CRITICAL', label: 'Critical' },
+                      { value: 'HIGH', label: 'High' },
+                      { value: 'MEDIUM', label: 'Medium' },
+                      { value: 'LOW', label: 'Low' },
+                    ]}
+                    onChange={(val) => onSeverityChange(String(val))}
+                    disabled={assignmentDisabled}
+                  />
+                </OdooFieldRow>
+                <OdooFieldRow label="Job Work Assigned to">
+                  <AppDropdown
+                    variant="standard"
+                    hideLabel
+                    value={jobWorkAssignedTo}
+                    placeholder="Select User"
+                    options={userOptions}
+                    onChange={(val) => onJobWorkAssignedToChange(val as number | '')}
+                    disabled={assignmentDisabled}
+                  />
+                </OdooFieldRow>
+                {timers}
+              </>
+            )}
           </Box>
         </Grid>
       </Grid>
 
-      {vehicleExtra}
+      {!tabsExpanded && vehicleExtra}
 
       {/* Reported By 2-Column Odoo Group */}
+      {!tabsExpanded && (
       <Box>
         <OdooSectionHeader title="REPORTED BY" />
         <Grid container spacing={2.5}>
@@ -408,6 +447,7 @@ export default function WorkOrderForm(props: WorkOrderFormProps) {
           </Grid>
         </Grid>
       </Box>
+      )}
 
       {/* Odoo Notebook */}
       {fieldsetDisabled === undefined ? (

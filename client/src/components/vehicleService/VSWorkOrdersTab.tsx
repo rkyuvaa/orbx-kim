@@ -2234,6 +2234,13 @@ export default function VSWorkOrdersTab() {
 
             <WorkOrderForm
               mode="create"
+              vehicleSummaryRow={
+                <OdooFieldRow label="Vehicle / Kit">
+                  <Typography variant="body2" fontWeight={700} color="#0f172a" sx={{ borderBottom: '1px solid #E2E8E1', pb: 0.35 }}>
+                    {selectedKit ? `${selectedKit.vehicle_number || selectedKit.kit_name} (${selectedKit.kit_number})` : (vehicleSearchText || '—')}
+                  </Typography>
+                </OdooFieldRow>
+              }
               vehicleSection={<Box sx={{ height: '100%' }}>
                   <OdooSectionHeader title="VEHICLE & CUSTOMER DETAILS" />
                   {/* Retrofitted Vehicle Search from KIT Master (Min 4 digits required) */}
@@ -2675,6 +2682,13 @@ export default function VSWorkOrdersTab() {
               }}
             >            <WorkOrderForm
               mode="manage"
+              vehicleSummaryRow={
+                <OdooFieldRow label="Vehicle No">
+                  <Typography variant="body2" fontWeight={800} color="#0f172a" sx={{ borderBottom: '1px solid #E2E8E1', pb: 0.35 }}>
+                    {selectedComplaint.vehicle_number}
+                  </Typography>
+                </OdooFieldRow>
+              }
               vehicleSection={<Box sx={{ height: '100%' }}>
                     <OdooSectionHeader title="VEHICLE & CUSTOMER DETAILS" />
                     <OdooFieldRow label="Vehicle No">
