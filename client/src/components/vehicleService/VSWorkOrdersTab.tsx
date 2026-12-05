@@ -2449,7 +2449,7 @@ export default function VSWorkOrdersTab() {
               categoryDisabled={isComplaintCategoriesLoading || isComplaintCategoriesError || !complaintCategories.length}
               description={newDescription}
               onDescriptionChange={setNewDescription}
-              tabs={[{ label: 'Service Workflow' }, { label: 'Issue Matrix', disabled: true }, { label: 'Technician Advice', disabled: true }, { label: 'Components', disabled: true }]}
+              tabs={[{ label: 'Service Workflow' }, { label: 'Issue Matrix', disabled: true }, { label: 'Technician Advice', disabled: true }, { label: 'Spares', disabled: true }, { label: 'Documents', disabled: true }]}
               tabValue={0}
               onTabChange={() => {}}
               componentSection={selectedKit && (<Box sx={{ pt: 0.5 }}>
@@ -2784,7 +2784,7 @@ export default function VSWorkOrdersTab() {
               onDescriptionChange={setManageDescription}
               descriptionDisabled={!selectedComplaint.assigned_to_id}
               saveDetails={<Button size="small" variant="contained" onClick={handleSaveIntakeDetails} disabled={manageDetailsSaving || !selectedComplaint.assigned_to_id} sx={{ textTransform: 'none', fontWeight: 700 }}>{manageDetailsSaving ? 'Saving...' : 'Save Details'}</Button>}
-              tabs={[{ label: 'Service Workflow' }, { label: 'Issue Matrix' }, { label: 'Technician Advice' }, { label: 'Components' }]}
+              tabs={[{ label: 'Service Workflow' }, { label: 'Issue Matrix' }, { label: 'Technician Advice' }, { label: 'Spares' }, { label: 'Documents' }]}
               tabValue={selectedWorkOrderTab}
               onTabChange={setSelectedWorkOrderTab}
               fieldsetDisabled={!selectedComplaint.assigned_to_id}
@@ -2914,383 +2914,6 @@ export default function VSWorkOrdersTab() {
                                 </OdooFieldRow>
                               </Box>
 
-                              {/* Row 4: Document Uploads */}
-                              <Divider sx={{ my: 2, borderColor: '#E4EBE1' }} />
-                              <Typography variant="subtitle2" fontWeight={700} color="#0f172a" gutterBottom>
-                                Documents & Reports
-                              </Typography>
-                
-                              <Grid container spacing={2}>
-                                {/* Initial Checklist */}
-                                <Grid item xs={12} sm={6} md={3}>
-                                  <Paper variant="outlined" sx={{ p: 1.5, borderRadius: 1.5, height: '100%', border: initialChecklistFile || selectedComplaint?.initial_checklist_url ? '1px solid #023020' : '1px solid #E4EBE1' }}>
-                                    <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', mb: 1 }}>
-                                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                                        <FileText color="#023020" fontSize={20} />
-                                        <Typography variant="body2" fontWeight={700} color="#023020">
-                                          Initial Check List
-                                        </Typography>
-                                      </Box>
-                                      {selectedComplaint?.initial_checklist_url && !uploadingInitialChecklist && (
-                                        <Tooltip title="Delete document">
-                                          <IconButton
-                                            size="small"
-                                            onClick={() => handleDeleteDocument('initial_checklist_url')}
-                                            sx={{ color: '#ef4444', '&:hover': { bgcolor: '#fef2f2' } }}
-                                          >
-                                            <TrashIcon fontSize={14} />
-                                          </IconButton>
-                                        </Tooltip>
-                                      )}
-                                    </Box>
-                                    {selectedComplaint?.initial_checklist_url && (
-                                      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, mb: 1 }}>
-                                        <Typography variant="caption" color="text.secondary" display="block">
-                                          Uploaded: {selectedComplaint.initial_checklist_url.split('/').pop()}
-                                        </Typography>
-                                        <Box sx={{ display: 'flex', gap: 0.75, flexWrap: 'wrap' }}>
-                                          <Button
-                                            size="small"
-                                            variant="outlined"
-                                            startIcon={<Eye fontSize={12} />}
-                                            onClick={() => window.open(selectedComplaint!.initial_checklist_url!, '_blank')}
-                                            disabled={uploadingInitialChecklist}
-                                          >
-                                            View
-                                          </Button>
-                                          <Button
-                                            variant="contained"
-                                            color="primary"
-                                            size="small"
-                                            startIcon={uploadingInitialChecklist ? <CircularProgress size={14} color="inherit" /> : <Upload fontSize={14} />}
-                                            onClick={() => document.getElementById('initial-checklist-upload')?.click()}
-                                            disabled={uploadingInitialChecklist}
-                                            sx={{ flex: '1 1 88px', minWidth: 84, px: 1, whiteSpace: 'nowrap' }}
-                                          >
-                                            {uploadingInitialChecklist ? 'Uploading...' : 'Replace'}
-                                          </Button>
-                                        </Box>
-                                      </Box>
-                                    )}
-                                    <input
-                                      type="file"
-                                      accept=".pdf,.png,.jpg,.jpeg"
-                                      onChange={(e) => {
-                                        const file = e.target.files?.[0];
-                                        e.target.value = '';
-                                        if (file) {
-                                          setInitialChecklistFile(file);
-                                          handleInitialChecklistUpload(file);
-                                        }
-                                      }}
-                                      disabled={uploadingInitialChecklist}
-                                      style={{ display: 'none' }}
-                                      id="initial-checklist-upload"
-                                    />
-                                    {!selectedComplaint?.initial_checklist_url && <Button
-                                      variant={initialChecklistFile || selectedComplaint?.initial_checklist_url ? 'contained' : 'outlined'}
-                                      color="primary"
-                                      size="small"
-                                      startIcon={uploadingInitialChecklist ? <CircularProgress size={16} /> : <Upload fontSize={16} />}
-                                      onClick={() => document.getElementById('initial-checklist-upload')?.click()}
-                                      disabled={uploadingInitialChecklist}
-                                      fullWidth
-                                    >
-                                      {uploadingInitialChecklist ? 'Uploading...' : 'Upload'}
-                                    </Button>}
-                                  </Paper>
-                                </Grid>
-
-                                {/* Master Checklist */}
-                                <Grid item xs={12} sm={6} md={3}>
-                                  <Paper variant="outlined" sx={{ p: 1.5, borderRadius: 1.5, height: '100%', border: masterChecklistFile || selectedComplaint?.master_checklist_url ? '1px solid #023020' : '1px solid #E4EBE1' }}>
-                                    <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', mb: 1 }}>
-                                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                                        <FileText color="#023020" fontSize={20} />
-                                        <Typography variant="body2" fontWeight={700} color="#023020">
-                                          Master Check List
-                                        </Typography>
-                                      </Box>
-                                      {selectedComplaint?.master_checklist_url && !uploadingMasterChecklist && (
-                                        <Tooltip title="Delete document">
-                                          <IconButton
-                                            size="small"
-                                            onClick={() => handleDeleteDocument('master_checklist_url')}
-                                            sx={{ color: '#ef4444', '&:hover': { bgcolor: '#fef2f2' } }}
-                                          >
-                                            <TrashIcon fontSize={14} />
-                                          </IconButton>
-                                        </Tooltip>
-                                      )}
-                                    </Box>
-                                    {selectedComplaint?.master_checklist_url && (
-                                      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, mb: 1 }}>
-                                        <Typography variant="caption" color="text.secondary" display="block">
-                                          Uploaded: {selectedComplaint.master_checklist_url.split('/').pop()}
-                                        </Typography>
-                                        <Box sx={{ display: 'flex', gap: 0.75, flexWrap: 'wrap' }}>
-                                          <Button
-                                            size="small"
-                                            variant="outlined"
-                                            startIcon={<Eye fontSize={12} />}
-                                            onClick={() => window.open(selectedComplaint!.master_checklist_url!, '_blank')}
-                                            disabled={uploadingMasterChecklist}
-                                          >
-                                            View
-                                          </Button>
-                                          <Button
-                                            variant="contained"
-                                            color="primary"
-                                            size="small"
-                                            startIcon={uploadingMasterChecklist ? <CircularProgress size={14} color="inherit" /> : <Upload fontSize={14} />}
-                                            onClick={() => document.getElementById('master-checklist-upload')?.click()}
-                                            disabled={uploadingMasterChecklist}
-                                            sx={{ flex: '1 1 88px', minWidth: 84, px: 1, whiteSpace: 'nowrap' }}
-                                          >
-                                            {uploadingMasterChecklist ? 'Uploading...' : 'Replace'}
-                                          </Button>
-                                        </Box>
-                                      </Box>
-                                    )}
-                                    <input
-                                      type="file"
-                                      accept=".pdf,.png,.jpg,.jpeg"
-                                      onChange={(e) => {
-                                        const file = e.target.files?.[0];
-                                        e.target.value = '';
-                                        if (file) {
-                                          setMasterChecklistFile(file);
-                                          handleMasterChecklistUpload(file);
-                                        }
-                                      }}
-                                      disabled={uploadingMasterChecklist}
-                                      style={{ display: 'none' }}
-                                      id="master-checklist-upload"
-                                    />
-                                    {!selectedComplaint?.master_checklist_url && <Button
-                                      variant={masterChecklistFile || selectedComplaint?.master_checklist_url ? 'contained' : 'outlined'}
-                                      color="primary"
-                                      size="small"
-                                      startIcon={uploadingMasterChecklist ? <CircularProgress size={16} /> : <Upload fontSize={16} />}
-                                      onClick={() => document.getElementById('master-checklist-upload')?.click()}
-                                      disabled={uploadingMasterChecklist}
-                                      fullWidth
-                                    >
-                                      {uploadingMasterChecklist ? 'Uploading...' : 'Upload'}
-                                    </Button>}
-                                  </Paper>
-                                </Grid>
-
-                                {/* Complaints 8D Report */}
-                                <Grid item xs={12} sm={6} md={3}>
-                                  <Paper variant="outlined" sx={{ p: 1.5, borderRadius: 1.5, height: '100%', border: complaints8dFile || selectedComplaint?.complaints_8d_url ? '1px solid #023020' : '1px solid #E4EBE1' }}>
-                                    <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', mb: 1 }}>
-                                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                                        <FileQuestion color="#023020" fontSize={20} />
-                                        <Typography variant="body2" fontWeight={700} color="#023020">
-                                          Complaints 8D
-                                        </Typography>
-                                      </Box>
-                                      {selectedComplaint?.complaints_8d_url && !uploadingComplaints8d && (
-                                        <Tooltip title="Delete document">
-                                          <IconButton
-                                            size="small"
-                                            onClick={() => handleDeleteDocument('complaints_8d_url')}
-                                            sx={{ color: '#ef4444', '&:hover': { bgcolor: '#fef2f2' } }}
-                                          >
-                                            <TrashIcon fontSize={14} />
-                                          </IconButton>
-                                        </Tooltip>
-                                      )}
-                                    </Box>
-                                    {selectedComplaint?.complaints_8d_url && (
-                                      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, mb: 1 }}>
-                                        <Typography variant="caption" color="text.secondary" display="block">
-                                          Uploaded: {selectedComplaint.complaints_8d_url.split('/').pop()}
-                                        </Typography>
-                                        <Box sx={{ display: 'flex', gap: 0.75, flexWrap: 'wrap' }}>
-                                          <Button
-                                            size="small"
-                                            variant="outlined"
-                                            startIcon={<Eye fontSize={12} />}
-                                            onClick={() => window.open(selectedComplaint!.complaints_8d_url!, '_blank')}
-                                            disabled={uploadingComplaints8d}
-                                          >
-                                            View
-                                          </Button>
-                                          <Button
-                                            variant="contained"
-                                            color="primary"
-                                            size="small"
-                                            startIcon={uploadingComplaints8d ? <CircularProgress size={14} color="inherit" /> : <Upload fontSize={14} />}
-                                            onClick={() => document.getElementById('complaints-8d-upload')?.click()}
-                                            disabled={uploadingComplaints8d}
-                                            sx={{ flex: '1 1 88px', minWidth: 84, px: 1, whiteSpace: 'nowrap' }}
-                                          >
-                                            {uploadingComplaints8d ? 'Uploading...' : 'Replace'}
-                                          </Button>
-                                        </Box>
-                                      </Box>
-                                    )}
-                                    <input
-                                      type="file"
-                                      accept=".pdf,.png,.jpg,.jpeg"
-                                      onChange={(e) => {
-                                        const file = e.target.files?.[0];
-                                        e.target.value = '';
-                                        if (file) {
-                                          setComplaints8dFile(file);
-                                          handleComplaints8DUpload(file);
-                                        }
-                                      }}
-                                      disabled={uploadingComplaints8d}
-                                      style={{ display: 'none' }}
-                                      id="complaints-8d-upload"
-                                    />
-                                    {!selectedComplaint?.complaints_8d_url && <Button
-                                      variant={complaints8dFile || selectedComplaint?.complaints_8d_url ? 'contained' : 'outlined'}
-                                      color="primary"
-                                      size="small"
-                                      startIcon={uploadingComplaints8d ? <CircularProgress size={16} /> : <Upload fontSize={16} />}
-                                      onClick={() => document.getElementById('complaints-8d-upload')?.click()}
-                                      disabled={uploadingComplaints8d}
-                                      fullWidth
-                                    >
-                                      {uploadingComplaints8d ? 'Uploading...' : 'Upload'}
-                                    </Button>}
-                                  </Paper>
-                                </Grid>
-
-                                {/* Vehicle Images */}
-                                <Grid item xs={12} sm={6} md={3}>
-                                  <Paper variant="outlined" sx={{ p: 1.5, borderRadius: 1.5, height: '100%', border: vehicleImagesFiles.length > 0 || (selectedComplaint?.vehicle_images && JSON.parse(selectedComplaint.vehicle_images).length > 0) ? '1px solid #023020' : '1px solid #E4EBE1' }}>
-                                    <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', mb: 1 }}>
-                                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                                        <FileImage color="#023020" fontSize={20} />
-                                        <Typography variant="body2" fontWeight={700} color="#023020">
-                                          Vehicle Images
-                                        </Typography>
-                                      </Box>
-                                    </Box>
-                      
-                                    {/* Existing Images */}
-                                    {(() => {
-                                      try {
-                                        const images = selectedComplaint?.vehicle_images ? JSON.parse(selectedComplaint.vehicle_images) : [];
-                                        if (images.length > 0) {
-                                          return (
-                                            <Box sx={{ mb: 1 }}>
-                                              <Typography variant="caption" color="text.secondary" display="block" gutterBottom>
-                                                Existing Images ({images.length})
-                                              </Typography>
-                                              <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
-                                                {images.map((imgUrl: string, idx: number) => (
-                                                  <Box key={idx} sx={{ position: 'relative', width: 80, height: 80, borderRadius: 1, overflow: 'hidden', border: '1px solid #E4EBE1' }}>
-                                                    <img
-                                                      src={imgUrl}
-                                                      alt={`Vehicle image ${idx + 1}`}
-                                                      style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                                                      onClick={() => window.open(imgUrl, '_blank')}
-                                                    />
-                                                    <IconButton
-                                                      size="small"
-                                                      onClick={() => handleDeleteVehicleImage(imgUrl)}
-                                                      sx={{
-                                                        position: 'absolute',
-                                                        top: 2,
-                                                        right: 2,
-                                                        bgcolor: 'rgba(239, 68, 68, 0.9)',
-                                                        color: 'white',
-                                                        '&:hover': { bgcolor: 'rgba(220, 38, 38, 1)' },
-                                                      }}
-                                                    >
-                                                      <X fontSize={12} />
-                                                    </IconButton>
-                                                  </Box>
-                                                ))}
-                                              </Box>
-                                            </Box>
-                                          );
-                                        }
-                                        return null;
-                                      } catch {
-                                        return null;
-                                      }
-                                    })()}
-
-                                    {/* New Images Preview */}
-                                    {vehicleImagesFiles.length > 0 && (
-                                      <Box sx={{ mb: 1 }}>
-                                        <Typography variant="caption" color="text.secondary" display="block" gutterBottom>
-                                          New Images ({vehicleImagesFiles.length})
-                                        </Typography>
-                                        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
-                                          {vehicleImagesFiles.map((file, idx) => (
-                                            <Box key={idx} sx={{ position: 'relative', width: 80, height: 80, borderRadius: 1, overflow: 'hidden', border: '1px solid #E4EBE1' }}>
-                                              <img
-                                                src={URL.createObjectURL(file)}
-                                                alt={`New image ${idx + 1}`}
-                                                style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                                              />
-                                              <IconButton
-                                                size="small"
-                                                onClick={() => setVehicleImagesFiles(prev => prev.filter((_, i) => i !== idx))}
-                                                sx={{
-                                                  position: 'absolute',
-                                                  top: 2,
-                                                  right: 2,
-                                                  bgcolor: 'rgba(239, 68, 68, 0.9)',
-                                                  color: 'white',
-                                                  '&:hover': { bgcolor: 'rgba(220, 38, 38, 1)' },
-                                                }}
-                                              >
-                                                <X fontSize={12} />
-                                              </IconButton>
-                                            </Box>
-                                          ))}
-                                        </Box>
-                                      </Box>
-                                    )}
-
-                                    <input
-                                      type="file"
-                                      accept=".jpg,.jpeg,.png"
-                                      multiple
-                                      onChange={(e) => {
-                                        const files = Array.from(e.target.files || []);
-                                        e.target.value = '';
-                                        if (files.length > 0) {
-                                          setVehicleImagesFiles(prev => [...prev, ...files]);
-                                        }
-                                      }}
-                                      disabled={uploadingVehicleImages}
-                                      style={{ display: 'none' }}
-                                      id="vehicle-images-upload"
-                                    />
-                                    <Button
-                                      variant={vehicleImagesFiles.length > 0 ? 'contained' : 'outlined'}
-                                      color="primary"
-                                      size="small"
-                                      startIcon={uploadingVehicleImages ? <CircularProgress size={16} /> : <Upload fontSize={16} />}
-                                      onClick={() => {
-                                        if (vehicleImagesFiles.length > 0) {
-                                          handleVehicleImagesUpload(vehicleImagesFiles);
-                                        } else {
-                                          document.getElementById('vehicle-images-upload')?.click();
-                                        }
-                                      }}
-                                      disabled={uploadingVehicleImages}
-                                      fullWidth
-                                    >
-                                      {uploadingVehicleImages
-                                        ? 'Uploading...'
-                                        : vehicleImagesFiles.length > 0
-                                          ? `Upload ${vehicleImagesFiles.length} Image${vehicleImagesFiles.length === 1 ? '' : 's'}`
-                                          : 'Choose Images'}
-                                    </Button>
-                                  </Paper>
-                                </Grid>
-                              </Grid>
                             </>}
               issueMatrixPanel={<Box role="tabpanel" id="work-order-panel-1" aria-labelledby="work-order-tab-1" sx={{ pt: 2 }}>
                   <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1.5 }}>
@@ -3743,6 +3366,381 @@ export default function VSWorkOrdersTab() {
                   )}
                 </Box>}
               componentsPanel={<ComponentsPanel complaintId={selectedComplaint.id} />}
+              documentsPanel={<Box sx={{ p: 2 }}>
+                <OdooSectionHeader title="DOCUMENTS & REPORTS" />
+                <Grid container spacing={2}>
+                                {/* Initial Checklist */}
+                                <Grid item xs={12} sm={6} md={3}>
+                                  <Paper variant="outlined" sx={{ p: 1.5, borderRadius: 1.5, height: '100%', border: initialChecklistFile || selectedComplaint?.initial_checklist_url ? '1px solid #023020' : '1px solid #E4EBE1' }}>
+                                    <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', mb: 1 }}>
+                                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                                        <FileText color="#023020" fontSize={20} />
+                                        <Typography variant="body2" fontWeight={700} color="#023020">
+                                          Initial Check List
+                                        </Typography>
+                                      </Box>
+                                      {selectedComplaint?.initial_checklist_url && !uploadingInitialChecklist && (
+                                        <Tooltip title="Delete document">
+                                          <IconButton
+                                            size="small"
+                                            onClick={() => handleDeleteDocument('initial_checklist_url')}
+                                            sx={{ color: '#ef4444', '&:hover': { bgcolor: '#fef2f2' } }}
+                                          >
+                                            <TrashIcon fontSize={14} />
+                                          </IconButton>
+                                        </Tooltip>
+                                      )}
+                                    </Box>
+                                    {selectedComplaint?.initial_checklist_url && (
+                                      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, mb: 1 }}>
+                                        <Typography variant="caption" color="text.secondary" display="block">
+                                          Uploaded: {selectedComplaint.initial_checklist_url.split('/').pop()}
+                                        </Typography>
+                                        <Box sx={{ display: 'flex', gap: 0.75, flexWrap: 'wrap' }}>
+                                          <Button
+                                            size="small"
+                                            variant="outlined"
+                                            startIcon={<Eye fontSize={12} />}
+                                            onClick={() => window.open(selectedComplaint!.initial_checklist_url!, '_blank')}
+                                            disabled={uploadingInitialChecklist}
+                                          >
+                                            View
+                                          </Button>
+                                          <Button
+                                            variant="contained"
+                                            color="primary"
+                                            size="small"
+                                            startIcon={uploadingInitialChecklist ? <CircularProgress size={14} color="inherit" /> : <Upload fontSize={14} />}
+                                            onClick={() => document.getElementById('initial-checklist-upload')?.click()}
+                                            disabled={uploadingInitialChecklist}
+                                            sx={{ flex: '1 1 88px', minWidth: 84, px: 1, whiteSpace: 'nowrap' }}
+                                          >
+                                            {uploadingInitialChecklist ? 'Uploading...' : 'Replace'}
+                                          </Button>
+                                        </Box>
+                                      </Box>
+                                    )}
+                                    <input
+                                      type="file"
+                                      accept=".pdf,.png,.jpg,.jpeg"
+                                      onChange={(e) => {
+                                        const file = e.target.files?.[0];
+                                        e.target.value = '';
+                                        if (file) {
+                                          setInitialChecklistFile(file);
+                                          handleInitialChecklistUpload(file);
+                                        }
+                                      }}
+                                      disabled={uploadingInitialChecklist}
+                                      style={{ display: 'none' }}
+                                      id="initial-checklist-upload"
+                                    />
+                                    {!selectedComplaint?.initial_checklist_url && <Button
+                                      variant={initialChecklistFile || selectedComplaint?.initial_checklist_url ? 'contained' : 'outlined'}
+                                      color="primary"
+                                      size="small"
+                                      startIcon={uploadingInitialChecklist ? <CircularProgress size={16} /> : <Upload fontSize={16} />}
+                                      onClick={() => document.getElementById('initial-checklist-upload')?.click()}
+                                      disabled={uploadingInitialChecklist}
+                                      fullWidth
+                                    >
+                                      {uploadingInitialChecklist ? 'Uploading...' : 'Upload'}
+                                    </Button>}
+                                  </Paper>
+                                </Grid>
+
+                                {/* Master Checklist */}
+                                <Grid item xs={12} sm={6} md={3}>
+                                  <Paper variant="outlined" sx={{ p: 1.5, borderRadius: 1.5, height: '100%', border: masterChecklistFile || selectedComplaint?.master_checklist_url ? '1px solid #023020' : '1px solid #E4EBE1' }}>
+                                    <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', mb: 1 }}>
+                                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                                        <FileText color="#023020" fontSize={20} />
+                                        <Typography variant="body2" fontWeight={700} color="#023020">
+                                          Master Check List
+                                        </Typography>
+                                      </Box>
+                                      {selectedComplaint?.master_checklist_url && !uploadingMasterChecklist && (
+                                        <Tooltip title="Delete document">
+                                          <IconButton
+                                            size="small"
+                                            onClick={() => handleDeleteDocument('master_checklist_url')}
+                                            sx={{ color: '#ef4444', '&:hover': { bgcolor: '#fef2f2' } }}
+                                          >
+                                            <TrashIcon fontSize={14} />
+                                          </IconButton>
+                                        </Tooltip>
+                                      )}
+                                    </Box>
+                                    {selectedComplaint?.master_checklist_url && (
+                                      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, mb: 1 }}>
+                                        <Typography variant="caption" color="text.secondary" display="block">
+                                          Uploaded: {selectedComplaint.master_checklist_url.split('/').pop()}
+                                        </Typography>
+                                        <Box sx={{ display: 'flex', gap: 0.75, flexWrap: 'wrap' }}>
+                                          <Button
+                                            size="small"
+                                            variant="outlined"
+                                            startIcon={<Eye fontSize={12} />}
+                                            onClick={() => window.open(selectedComplaint!.master_checklist_url!, '_blank')}
+                                            disabled={uploadingMasterChecklist}
+                                          >
+                                            View
+                                          </Button>
+                                          <Button
+                                            variant="contained"
+                                            color="primary"
+                                            size="small"
+                                            startIcon={uploadingMasterChecklist ? <CircularProgress size={14} color="inherit" /> : <Upload fontSize={14} />}
+                                            onClick={() => document.getElementById('master-checklist-upload')?.click()}
+                                            disabled={uploadingMasterChecklist}
+                                            sx={{ flex: '1 1 88px', minWidth: 84, px: 1, whiteSpace: 'nowrap' }}
+                                          >
+                                            {uploadingMasterChecklist ? 'Uploading...' : 'Replace'}
+                                          </Button>
+                                        </Box>
+                                      </Box>
+                                    )}
+                                    <input
+                                      type="file"
+                                      accept=".pdf,.png,.jpg,.jpeg"
+                                      onChange={(e) => {
+                                        const file = e.target.files?.[0];
+                                        e.target.value = '';
+                                        if (file) {
+                                          setMasterChecklistFile(file);
+                                          handleMasterChecklistUpload(file);
+                                        }
+                                      }}
+                                      disabled={uploadingMasterChecklist}
+                                      style={{ display: 'none' }}
+                                      id="master-checklist-upload"
+                                    />
+                                    {!selectedComplaint?.master_checklist_url && <Button
+                                      variant={masterChecklistFile || selectedComplaint?.master_checklist_url ? 'contained' : 'outlined'}
+                                      color="primary"
+                                      size="small"
+                                      startIcon={uploadingMasterChecklist ? <CircularProgress size={16} /> : <Upload fontSize={16} />}
+                                      onClick={() => document.getElementById('master-checklist-upload')?.click()}
+                                      disabled={uploadingMasterChecklist}
+                                      fullWidth
+                                    >
+                                      {uploadingMasterChecklist ? 'Uploading...' : 'Upload'}
+                                    </Button>}
+                                  </Paper>
+                                </Grid>
+
+                                {/* Complaints 8D Report */}
+                                <Grid item xs={12} sm={6} md={3}>
+                                  <Paper variant="outlined" sx={{ p: 1.5, borderRadius: 1.5, height: '100%', border: complaints8dFile || selectedComplaint?.complaints_8d_url ? '1px solid #023020' : '1px solid #E4EBE1' }}>
+                                    <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', mb: 1 }}>
+                                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                                        <FileQuestion color="#023020" fontSize={20} />
+                                        <Typography variant="body2" fontWeight={700} color="#023020">
+                                          Complaints 8D
+                                        </Typography>
+                                      </Box>
+                                      {selectedComplaint?.complaints_8d_url && !uploadingComplaints8d && (
+                                        <Tooltip title="Delete document">
+                                          <IconButton
+                                            size="small"
+                                            onClick={() => handleDeleteDocument('complaints_8d_url')}
+                                            sx={{ color: '#ef4444', '&:hover': { bgcolor: '#fef2f2' } }}
+                                          >
+                                            <TrashIcon fontSize={14} />
+                                          </IconButton>
+                                        </Tooltip>
+                                      )}
+                                    </Box>
+                                    {selectedComplaint?.complaints_8d_url && (
+                                      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, mb: 1 }}>
+                                        <Typography variant="caption" color="text.secondary" display="block">
+                                          Uploaded: {selectedComplaint.complaints_8d_url.split('/').pop()}
+                                        </Typography>
+                                        <Box sx={{ display: 'flex', gap: 0.75, flexWrap: 'wrap' }}>
+                                          <Button
+                                            size="small"
+                                            variant="outlined"
+                                            startIcon={<Eye fontSize={12} />}
+                                            onClick={() => window.open(selectedComplaint!.complaints_8d_url!, '_blank')}
+                                            disabled={uploadingComplaints8d}
+                                          >
+                                            View
+                                          </Button>
+                                          <Button
+                                            variant="contained"
+                                            color="primary"
+                                            size="small"
+                                            startIcon={uploadingComplaints8d ? <CircularProgress size={14} color="inherit" /> : <Upload fontSize={14} />}
+                                            onClick={() => document.getElementById('complaints-8d-upload')?.click()}
+                                            disabled={uploadingComplaints8d}
+                                            sx={{ flex: '1 1 88px', minWidth: 84, px: 1, whiteSpace: 'nowrap' }}
+                                          >
+                                            {uploadingComplaints8d ? 'Uploading...' : 'Replace'}
+                                          </Button>
+                                        </Box>
+                                      </Box>
+                                    )}
+                                    <input
+                                      type="file"
+                                      accept=".pdf,.png,.jpg,.jpeg"
+                                      onChange={(e) => {
+                                        const file = e.target.files?.[0];
+                                        e.target.value = '';
+                                        if (file) {
+                                          setComplaints8dFile(file);
+                                          handleComplaints8DUpload(file);
+                                        }
+                                      }}
+                                      disabled={uploadingComplaints8d}
+                                      style={{ display: 'none' }}
+                                      id="complaints-8d-upload"
+                                    />
+                                    {!selectedComplaint?.complaints_8d_url && <Button
+                                      variant={complaints8dFile || selectedComplaint?.complaints_8d_url ? 'contained' : 'outlined'}
+                                      color="primary"
+                                      size="small"
+                                      startIcon={uploadingComplaints8d ? <CircularProgress size={16} /> : <Upload fontSize={16} />}
+                                      onClick={() => document.getElementById('complaints-8d-upload')?.click()}
+                                      disabled={uploadingComplaints8d}
+                                      fullWidth
+                                    >
+                                      {uploadingComplaints8d ? 'Uploading...' : 'Upload'}
+                                    </Button>}
+                                  </Paper>
+                                </Grid>
+
+                                {/* Vehicle Images */}
+                                <Grid item xs={12} sm={6} md={3}>
+                                  <Paper variant="outlined" sx={{ p: 1.5, borderRadius: 1.5, height: '100%', border: vehicleImagesFiles.length > 0 || (selectedComplaint?.vehicle_images && JSON.parse(selectedComplaint.vehicle_images).length > 0) ? '1px solid #023020' : '1px solid #E4EBE1' }}>
+                                    <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', mb: 1 }}>
+                                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                                        <FileImage color="#023020" fontSize={20} />
+                                        <Typography variant="body2" fontWeight={700} color="#023020">
+                                          Vehicle Images
+                                        </Typography>
+                                      </Box>
+                                    </Box>
+                      
+                                    {/* Existing Images */}
+                                    {(() => {
+                                      try {
+                                        const images = selectedComplaint?.vehicle_images ? JSON.parse(selectedComplaint.vehicle_images) : [];
+                                        if (images.length > 0) {
+                                          return (
+                                            <Box sx={{ mb: 1 }}>
+                                              <Typography variant="caption" color="text.secondary" display="block" gutterBottom>
+                                                Existing Images ({images.length})
+                                              </Typography>
+                                              <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+                                                {images.map((imgUrl: string, idx: number) => (
+                                                  <Box key={idx} sx={{ position: 'relative', width: 80, height: 80, borderRadius: 1, overflow: 'hidden', border: '1px solid #E4EBE1' }}>
+                                                    <img
+                                                      src={imgUrl}
+                                                      alt={`Vehicle image ${idx + 1}`}
+                                                      style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                                                      onClick={() => window.open(imgUrl, '_blank')}
+                                                    />
+                                                    <IconButton
+                                                      size="small"
+                                                      onClick={() => handleDeleteVehicleImage(imgUrl)}
+                                                      sx={{
+                                                        position: 'absolute',
+                                                        top: 2,
+                                                        right: 2,
+                                                        bgcolor: 'rgba(239, 68, 68, 0.9)',
+                                                        color: 'white',
+                                                        '&:hover': { bgcolor: 'rgba(220, 38, 38, 1)' },
+                                                      }}
+                                                    >
+                                                      <X fontSize={12} />
+                                                    </IconButton>
+                                                  </Box>
+                                                ))}
+                                              </Box>
+                                            </Box>
+                                          );
+                                        }
+                                        return null;
+                                      } catch {
+                                        return null;
+                                      }
+                                    })()}
+
+                                    {/* New Images Preview */}
+                                    {vehicleImagesFiles.length > 0 && (
+                                      <Box sx={{ mb: 1 }}>
+                                        <Typography variant="caption" color="text.secondary" display="block" gutterBottom>
+                                          New Images ({vehicleImagesFiles.length})
+                                        </Typography>
+                                        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+                                          {vehicleImagesFiles.map((file, idx) => (
+                                            <Box key={idx} sx={{ position: 'relative', width: 80, height: 80, borderRadius: 1, overflow: 'hidden', border: '1px solid #E4EBE1' }}>
+                                              <img
+                                                src={URL.createObjectURL(file)}
+                                                alt={`New image ${idx + 1}`}
+                                                style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                                              />
+                                              <IconButton
+                                                size="small"
+                                                onClick={() => setVehicleImagesFiles(prev => prev.filter((_, i) => i !== idx))}
+                                                sx={{
+                                                  position: 'absolute',
+                                                  top: 2,
+                                                  right: 2,
+                                                  bgcolor: 'rgba(239, 68, 68, 0.9)',
+                                                  color: 'white',
+                                                  '&:hover': { bgcolor: 'rgba(220, 38, 38, 1)' },
+                                                }}
+                                              >
+                                                <X fontSize={12} />
+                                              </IconButton>
+                                            </Box>
+                                          ))}
+                                        </Box>
+                                      </Box>
+                                    )}
+
+                                    <input
+                                      type="file"
+                                      accept=".jpg,.jpeg,.png"
+                                      multiple
+                                      onChange={(e) => {
+                                        const files = Array.from(e.target.files || []);
+                                        e.target.value = '';
+                                        if (files.length > 0) {
+                                          setVehicleImagesFiles(prev => [...prev, ...files]);
+                                        }
+                                      }}
+                                      disabled={uploadingVehicleImages}
+                                      style={{ display: 'none' }}
+                                      id="vehicle-images-upload"
+                                    />
+                                    <Button
+                                      variant={vehicleImagesFiles.length > 0 ? 'contained' : 'outlined'}
+                                      color="primary"
+                                      size="small"
+                                      startIcon={uploadingVehicleImages ? <CircularProgress size={16} /> : <Upload fontSize={16} />}
+                                      onClick={() => {
+                                        if (vehicleImagesFiles.length > 0) {
+                                          handleVehicleImagesUpload(vehicleImagesFiles);
+                                        } else {
+                                          document.getElementById('vehicle-images-upload')?.click();
+                                        }
+                                      }}
+                                      disabled={uploadingVehicleImages}
+                                      fullWidth
+                                    >
+                                      {uploadingVehicleImages
+                                        ? 'Uploading...'
+                                        : vehicleImagesFiles.length > 0
+                                          ? `Upload ${vehicleImagesFiles.length} Image${vehicleImagesFiles.length === 1 ? '' : 's'}`
+                                          : 'Choose Images'}
+                                    </Button>
+                                  </Paper>
+                                </Grid>
+                              </Grid>
+
+              </Box>}
             />
               </Box>
 

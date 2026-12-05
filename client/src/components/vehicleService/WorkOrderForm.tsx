@@ -138,6 +138,7 @@ export interface WorkOrderFormProps {
   issueMatrixPanel?: ReactNode;
   technicianAdvicePanel?: ReactNode;
   componentsPanel?: ReactNode;
+  documentsPanel?: ReactNode;
   componentSection?: ReactNode;
 }
 
@@ -181,6 +182,7 @@ export default function WorkOrderForm(props: WorkOrderFormProps) {
     issueMatrixPanel,
     technicianAdvicePanel,
     componentsPanel,
+    documentsPanel,
     componentSection,
   } = props;
 
@@ -191,7 +193,9 @@ export default function WorkOrderForm(props: WorkOrderFormProps) {
         ? technicianAdvicePanel
         : tabValue === 3
           ? componentsPanel
-          : (
+          : tabValue === 4
+            ? documentsPanel
+            : (
               <Box sx={{ p: 2 }}>
                 <OdooSectionHeader title="SERVICE WORKFLOW" />
                 <Grid container spacing={2} sx={{ mb: 1.5 }}>
