@@ -42,6 +42,7 @@ import {
   BatteryCharging,
   Check,
   CheckCircle2,
+  ChevronLeft,
   ChevronRight,
   Clock,
     Cpu,
@@ -615,6 +616,8 @@ export default function VSWorkOrdersTab() {
 
   // Dialog states
   const [isNewDialogOpen, setIsNewDialogOpen] = useState(false);
+  const [showNewChangelog, setShowNewChangelog] = useState(false);
+  const [showManageChangelog, setShowManageChangelog] = useState(false);
   const [selectedComplaint, setSelectedComplaint] = useState<VSComplaint | null>(null);
   const [selectedWorkOrderTab, setSelectedWorkOrderTab] = useState(0);
   const [newAdviceIssue, setNewAdviceIssue] = useState('');
@@ -2192,11 +2195,33 @@ export default function VSWorkOrdersTab() {
             </Typography>
           </Box>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <Button
+              size="small"
+              variant={showNewChangelog ? 'contained' : 'outlined'}
+              startIcon={<History size={14} />}
+              endIcon={showNewChangelog ? <ChevronRight size={14} /> : <ChevronLeft size={14} />}
+              onClick={() => setShowNewChangelog((prev) => !prev)}
+              sx={{
+                textTransform: 'none',
+                fontWeight: 700,
+                fontSize: 12,
+                borderRadius: '7px',
+                borderColor: '#C8E6C9',
+                color: showNewChangelog ? '#FFFFFF' : '#023020',
+                bgcolor: showNewChangelog ? '#023020' : '#F8FAF8',
+                '&:hover': {
+                  bgcolor: showNewChangelog ? '#034530' : '#E8F5E9',
+                  borderColor: '#023020',
+                },
+              }}
+            >
+              Changelog
+            </Button>
             <Chip
               label="NEW"
               sx={{ bgcolor: '#E8F5E9', color: '#1B5E20', fontWeight: 800 }}
             />
-            <IconButton size="small" aria-label="Close" onClick={() => setIsNewDialogOpen(false)}>
+            <IconButton size="small" aria-label="Close" onClick={() => { setShowNewChangelog(false); setIsNewDialogOpen(false); }}>
               <X size={18} />
             </IconButton>
           </Box>
@@ -2217,11 +2242,11 @@ export default function VSWorkOrdersTab() {
           {/* LEFT SIDE: Create form using the Manage Work Order structure */}
           <Box
             sx={{
-              flex: { xs: '1 1 100%', md: '1 1 73%' },
+              flex: showNewChangelog ? { xs: '1 1 100%', md: '1 1 73%' } : '1 1 100%',
               minWidth: 0,
               overflowY: { xs: 'visible', md: 'auto' },
               minHeight: 0,
-              pr: { xs: 0, md: 1 },
+              pr: { xs: 0, md: showNewChangelog ? 1 : 0 },
               display: 'flex',
               flexDirection: 'column',
               gap: 2,
@@ -2476,6 +2501,7 @@ export default function VSWorkOrdersTab() {
           </Box>
 
           {/* RIGHT SIDE: Intake changelog panel matching Manage Work Order */}
+          {showNewChangelog && (
           <Paper
             variant="outlined"
             sx={{
@@ -2501,6 +2527,11 @@ export default function VSWorkOrdersTab() {
                   Initial Changelog
                 </Typography>
               </Box>
+              <Tooltip title="Hide Changelog">
+                <IconButton size="small" onClick={() => setShowNewChangelog(false)} sx={{ color: '#64748B' }}>
+                  <ChevronRight size={16} />
+                </IconButton>
+              </Tooltip>
             </Box>
             <Box sx={{ p: 1.25, border: '1px solid #E4EBE1', borderRadius: 1.5, backgroundColor: '#FFFFFF' }}>
               <TextField
@@ -2541,6 +2572,7 @@ export default function VSWorkOrdersTab() {
                           </Box>
                                     ) : null}
                       </Paper>
+          )}
         </DialogContent>
 
         <DialogActions sx={{ p: 1.5, px: 3, borderTop: '1px solid #EEF2F0', justifyContent: 'flex-end', flexShrink: 0 }}>
@@ -2626,6 +2658,28 @@ export default function VSWorkOrdersTab() {
             </Box>
             <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 0.5 }}>
               <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
+                <Button
+                  size="small"
+                  variant={showManageChangelog ? 'contained' : 'outlined'}
+                  startIcon={<History size={14} />}
+                  endIcon={showManageChangelog ? <ChevronRight size={14} /> : <ChevronLeft size={14} />}
+                  onClick={() => setShowManageChangelog((prev) => !prev)}
+                  sx={{
+                    textTransform: 'none',
+                    fontWeight: 700,
+                    fontSize: 12,
+                    borderRadius: '7px',
+                    borderColor: '#C8E6C9',
+                    color: showManageChangelog ? '#FFFFFF' : '#023020',
+                    bgcolor: showManageChangelog ? '#023020' : '#F8FAF8',
+                    '&:hover': {
+                      bgcolor: showManageChangelog ? '#034530' : '#E8F5E9',
+                      borderColor: '#023020',
+                    },
+                  }}
+                >
+                  Changelog ({selectedComplaint.notes?.length || 0})
+                </Button>
                 <Chip
                   label={selectedComplaint.severity}
                   sx={{
@@ -2643,7 +2697,7 @@ export default function VSWorkOrdersTab() {
                 <IconButton
                   size="small"
                   aria-label="Close"
-                  onClick={() => { void handleCloseSelectedComplaint(); }}
+                  onClick={() => { setShowManageChangelog(false); void handleCloseSelectedComplaint(); }}
                 >
                   <X size={18} />
                 </IconButton>
@@ -2670,12 +2724,12 @@ export default function VSWorkOrdersTab() {
             {/* LEFT SIDE: Work Order Form & Details (~73%) */}
             <Box
               sx={{
-                flex: { xs: '1 1 100%', md: '1 1 73%' },
+                flex: showManageChangelog ? { xs: '1 1 100%', md: '1 1 73%' } : '1 1 100%',
                 minWidth: 0,
                 overflowY: { xs: 'visible', md: 'auto' },
                 overscrollBehavior: 'contain',
                 minHeight: 0,
-                pr: { xs: 0, md: 1 },
+                pr: { xs: 0, md: showManageChangelog ? 1 : 0 },
                 display: 'flex',
                 flexDirection: 'column',
                 gap: 2,
@@ -3759,6 +3813,7 @@ export default function VSWorkOrdersTab() {
               </Box>
 
             {/* RIGHT SIDE: Changelog & Activity Logs (~27%) */}
+            {showManageChangelog && (
             <Paper
               variant="outlined"
               sx={{
@@ -3799,18 +3854,25 @@ export default function VSWorkOrdersTab() {
                       Changelog
                     </Typography>
                   </Box>
-                  <Chip
-                    label={`${selectedComplaint.notes?.length || 0}`}
-                    size="small"
-                    sx={{
-                      fontWeight: 700,
-                      fontSize: 10.5,
-                      backgroundColor: '#E8F5E9',
-                      color: '#1B5E20',
-                      border: '1px solid #C8E6C9',
-                      height: 20,
-                    }}
-                  />
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                    <Chip
+                      label={`${selectedComplaint.notes?.length || 0}`}
+                      size="small"
+                      sx={{
+                        fontWeight: 700,
+                        fontSize: 10.5,
+                        backgroundColor: '#E8F5E9',
+                        color: '#1B5E20',
+                        border: '1px solid #C8E6C9',
+                        height: 20,
+                      }}
+                    />
+                    <Tooltip title="Hide Changelog">
+                      <IconButton size="small" onClick={() => setShowManageChangelog(false)} sx={{ color: '#64748B' }}>
+                        <ChevronRight size={16} />
+                      </IconButton>
+                    </Tooltip>
+                  </Box>
                 </Box>
                 {complaintAddress && (
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mt: 0.5 }}>
@@ -3952,6 +4014,7 @@ export default function VSWorkOrdersTab() {
                 )}
               </Box>
             </Paper>
+            )}
           </DialogContent>
 
                     <DialogActions
