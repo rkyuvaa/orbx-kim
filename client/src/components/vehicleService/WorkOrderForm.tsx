@@ -5,6 +5,99 @@ import { AppDropdown } from '@/components/ui/AppDropdown';
 
 export type WorkOrderTab = { label: string; disabled?: boolean };
 
+export const odooStandardInputSx = {
+  '& .MuiInput-root': {
+    fontSize: 13,
+    fontWeight: 500,
+    color: '#0F172A',
+    '&:before': {
+      borderBottomColor: '#CBD5E1',
+    },
+    '&:hover:not(.Mui-disabled):before': {
+      borderBottomColor: '#023020',
+      borderBottomWidth: '1.5px',
+    },
+    '&:after': {
+      borderBottomColor: '#023020',
+    },
+  },
+  '& .MuiInputBase-input': {
+    py: 0.45,
+    px: 0,
+  },
+} as const;
+
+export function OdooSectionHeader({ title }: { title: string }) {
+  return (
+    <Typography
+      variant="caption"
+      sx={{
+        display: 'block',
+        fontSize: 11,
+        fontWeight: 800,
+        letterSpacing: '0.06em',
+        color: '#023020',
+        textTransform: 'uppercase',
+        borderBottom: '1px solid #DCE3DC',
+        pb: 0.5,
+        mb: 1.25,
+      }}
+    >
+      {title}
+    </Typography>
+  );
+}
+
+export function OdooFieldRow({
+  label,
+  required = false,
+  alignTop = false,
+  labelWidth = 148,
+  children,
+}: {
+  label: string;
+  required?: boolean;
+  alignTop?: boolean;
+  labelWidth?: number;
+  children: ReactNode;
+}) {
+  return (
+    <Box
+      sx={{
+        display: 'flex',
+        flexDirection: { xs: 'column', sm: 'row' },
+        alignItems: { xs: 'stretch', sm: alignTop ? 'flex-start' : 'center' },
+        gap: { xs: 0.25, sm: 1.5 },
+        py: 0.55,
+      }}
+    >
+      <Typography
+        component="label"
+        sx={{
+          width: { xs: '100%', sm: labelWidth },
+          flexShrink: 0,
+          fontSize: 12.5,
+          fontWeight: 700,
+          color: '#334155',
+          lineHeight: 1.4,
+          pt: alignTop ? { sm: 0.5 } : 0,
+        }}
+      >
+        {label}
+        {required && (
+          <Box component="span" sx={{ color: '#DC2626', ml: 0.35 }}>
+            *
+          </Box>
+        )}
+        <Box component="span" sx={{ color: '#64748B', ml: 0.25 }}>
+          :
+        </Box>
+      </Typography>
+      <Box sx={{ flex: 1, minWidth: 0 }}>{children}</Box>
+    </Box>
+  );
+}
+
 export interface WorkOrderFormProps {
   mode: 'create' | 'manage';
   vehicleSection: ReactNode;
@@ -99,167 +192,223 @@ export default function WorkOrderForm(props: WorkOrderFormProps) {
         : tabValue === 3
           ? componentsPanel
           : (
-      <Paper variant="outlined" sx={{ p: 2, borderRadius: 2, border: '1px solid #E4EBE1' }}>
-        <Typography variant="subtitle2" fontWeight={800} color="#023020" sx={{ mb: 1.5, lineHeight: 1.3 }}>
-          SERVICE WORKFLOW
-        </Typography>
-        <Grid container spacing={2} sx={{ mb: 2 }}>
-          <Grid item xs={12} sm={6}>
-            <AppDropdown
-              label="Category"
-              value={category}
-              options={categoryOptions}
-              onChange={(val) => onCategoryChange(String(val))}
-              disabled={categoryDisabled}
-            />
-          </Grid>
-          <Grid item xs={12} sm={6}>
-            <TextField
-              label="Problem Description"
-              size="small"
-              fullWidth
-              multiline
-              rows={2}
-              value={description}
-              onChange={(e) => onDescriptionChange(e.target.value)}
-              disabled={descriptionDisabled}
-            />
-          </Grid>
-        </Grid>
-        {saveDetails && (
-          <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 2 }}>{saveDetails}</Box>
-        )}
-        {workflowChildren}
-      </Paper>
-    );
+              <Box sx={{ p: 2 }}>
+                <OdooSectionHeader title="SERVICE WORKFLOW" />
+                <Grid container spacing={2} sx={{ mb: 1.5 }}>
+                  <Grid item xs={12} md={6}>
+                    <OdooFieldRow label="Category">
+                      <AppDropdown
+                        variant="standard"
+                        hideLabel
+                        value={category}
+                        options={categoryOptions}
+                        onChange={(val) => onCategoryChange(String(val))}
+                        disabled={categoryDisabled}
+                      />
+                    </OdooFieldRow>
+                  </Grid>
+                  <Grid item xs={12} md={6}>
+                    <OdooFieldRow label="Description" alignTop>
+                      <TextField
+                        variant="standard"
+                        size="small"
+                        fullWidth
+                        multiline
+                        minRows={1}
+                        maxRows={3}
+                        placeholder="Describe issue / customer complaint..."
+                        value={description}
+                        onChange={(e) => onDescriptionChange(e.target.value)}
+                        disabled={descriptionDisabled}
+                        sx={odooStandardInputSx}
+                      />
+                    </OdooFieldRow>
+                  </Grid>
+                </Grid>
+                {saveDetails && (
+                  <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 1.5 }}>{saveDetails}</Box>
+                )}
+                {workflowChildren}
+              </Box>
+            );
 
   const tabsArea = (
-    <>
+    <Paper
+      variant="outlined"
+      sx={{
+        borderRadius: '6px',
+        borderColor: '#DCE3DC',
+        overflow: 'hidden',
+        bgcolor: '#FFFFFF',
+      }}
+    >
       <Tabs
         value={tabValue}
         onChange={(_, value: number) => onTabChange(value)}
         aria-label="Work order sections"
         sx={{
-          minHeight: 40,
-          borderBottom: '1px solid #E4EBE1',
-          '& .MuiTab-root': { minHeight: 40, textTransform: 'none', fontWeight: 700 },
+          minHeight: 38,
+          bgcolor: '#F8FAF8',
+          borderBottom: '1px solid #DCE3DC',
+          px: 1,
+          '& .MuiTabs-indicator': {
+            backgroundColor: '#023020',
+            height: 2.5,
+          },
+          '& .MuiTab-root': {
+            minHeight: 38,
+            py: 0.75,
+            px: 1.75,
+            fontSize: 12.5,
+            textTransform: 'none',
+            fontWeight: 700,
+            color: '#475569',
+            '&.Mui-selected': {
+              color: '#023020',
+              bgcolor: '#FFFFFF',
+            },
+          },
         }}
       >
-        {tabs.map((t, i) => (
+        {tabs.map((t) => (
           <Tab key={t.label} label={t.label} disabled={t.disabled} />
         ))}
       </Tabs>
       {tabContent}
-    </>
+    </Paper>
   );
 
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
-      <Grid container spacing={2}>
-        <Grid item xs={12} sm={6}>
+    <Paper
+      variant="outlined"
+      sx={{
+        p: { xs: 1.75, sm: 2.25 },
+        borderRadius: '6px',
+        borderColor: '#DCE3DC',
+        bgcolor: '#FFFFFF',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 2,
+        minWidth: 0,
+      }}
+    >
+      {/* Top 2-Column Odoo Sheet Group */}
+      <Grid container spacing={3}>
+        <Grid item xs={12} md={6}>
           {vehicleSection}
         </Grid>
-        <Grid item xs={12} sm={6}>
-          <Paper sx={{ p: 0, borderRadius: '8px', height: '100%', borderBottom: '1px solid #EEF2F0', pb: 2 }}>
-            <Typography variant="caption" fontWeight={700} color="text.secondary" display="block" gutterBottom>
-              ASSIGN TECHNICIAN
-            </Typography>
-            <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 1.5 }}>
-              <Box sx={{ flex: '1 1 calc(50% - 6px)' }}>
-                <AppDropdown
-                  label="Assigned Technician"
-                  value={assignedTo}
-                  emptyLabel="Leave Unassigned"
-                  allowEmpty
-                  options={userOptions}
-                  onChange={(val) => onAssignedToChange(val as number | '')}
-                  disabled={assignmentDisabled}
-                />
-              </Box>
-              <Box sx={{ flex: '1 1 calc(50% - 6px)' }}>
-                <AppDropdown
-                  label="Severity"
-                  value={severity}
-                  options={[
-                    { value: 'CRITICAL', label: 'Critical' },
-                    { value: 'HIGH', label: 'High' },
-                    { value: 'MEDIUM', label: 'Medium' },
-                    { value: 'LOW', label: 'Low' },
-                  ]}
-                  onChange={(val) => onSeverityChange(String(val))}
-                  disabled={assignmentDisabled}
-                />
-              </Box>
-              <Box sx={{ width: '100%' }}>
-                <AppDropdown
-                  label="Job Work Assigned to"
-                  value={jobWorkAssignedTo}
-                  emptyLabel="Select User"
-                  allowEmpty
-                  options={userOptions}
-                  onChange={(val) => onJobWorkAssignedToChange(val as number | '')}
-                  disabled={assignmentDisabled}
-                />
-              </Box>
-            </Box>
+        <Grid item xs={12} md={6}>
+          <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
+            <OdooSectionHeader title="ASSIGN TECHNICIAN" />
+            <OdooFieldRow label="Assigned Technician">
+              <AppDropdown
+                variant="standard"
+                hideLabel
+                value={assignedTo}
+                emptyLabel="Leave Unassigned"
+                allowEmpty
+                options={userOptions}
+                onChange={(val) => onAssignedToChange(val as number | '')}
+                disabled={assignmentDisabled}
+              />
+            </OdooFieldRow>
+            <OdooFieldRow label="Severity">
+              <AppDropdown
+                variant="standard"
+                hideLabel
+                value={severity}
+                options={[
+                  { value: 'CRITICAL', label: 'Critical' },
+                  { value: 'HIGH', label: 'High' },
+                  { value: 'MEDIUM', label: 'Medium' },
+                  { value: 'LOW', label: 'Low' },
+                ]}
+                onChange={(val) => onSeverityChange(String(val))}
+                disabled={assignmentDisabled}
+              />
+            </OdooFieldRow>
+            <OdooFieldRow label="Job Work Assigned to">
+              <AppDropdown
+                variant="standard"
+                hideLabel
+                value={jobWorkAssignedTo}
+                emptyLabel="Select User"
+                allowEmpty
+                options={userOptions}
+                onChange={(val) => onJobWorkAssignedToChange(val as number | '')}
+                disabled={assignmentDisabled}
+              />
+            </OdooFieldRow>
             {timers}
-          </Paper>
+          </Box>
         </Grid>
       </Grid>
 
       {vehicleExtra}
 
-      <Paper sx={{ p: 0, borderRadius: '8px', borderBottom: '1px solid #EEF2F0', pb: 2 }}>
-        <Typography variant="caption" fontWeight={700} color="text.secondary" display="block" gutterBottom>
-          REPORTED BY
-        </Typography>
-        <Grid container spacing={2}>
-          <Grid item xs={12} sm={4}>
-            <TextField
-              label="Reporter Name"
-              size="small"
-              fullWidth
-              value={reportedBy}
-              onChange={reportedByEditable ? (e) => onReportedByChange?.(e.target.value) : undefined}
-              disabled={!reportedByEditable}
-            />
+      {/* Reported By 2-Column Odoo Group */}
+      <Box>
+        <OdooSectionHeader title="REPORTED BY" />
+        <Grid container spacing={2.5}>
+          <Grid item xs={12} md={6}>
+            <OdooFieldRow label="Reporter Name">
+              <TextField
+                variant="standard"
+                size="small"
+                fullWidth
+                placeholder="Enter reporter name"
+                value={reportedBy}
+                onChange={reportedByEditable ? (e) => onReportedByChange?.(e.target.value) : undefined}
+                disabled={!reportedByEditable}
+                sx={odooStandardInputSx}
+              />
+            </OdooFieldRow>
+            <OdooFieldRow label="Reporter Phone">
+              <TextField
+                variant="standard"
+                size="small"
+                fullWidth
+                placeholder="Enter contact phone"
+                value={reportedPhone}
+                onChange={reportedByEditable ? (e) => onReportedPhoneChange?.(e.target.value) : undefined}
+                disabled={!reportedByEditable}
+                sx={odooStandardInputSx}
+              />
+            </OdooFieldRow>
           </Grid>
-          <Grid item xs={12} sm={4}>
-            <TextField
-              label="Reporter Phone"
-              size="small"
-              fullWidth
-              value={reportedPhone}
-              onChange={reportedByEditable ? (e) => onReportedPhoneChange?.(e.target.value) : undefined}
-              disabled={!reportedByEditable}
-            />
-          </Grid>
-          <Grid item xs={12} sm={4}>
-            <AppDropdown
-              label="Source"
-              value={source}
-              emptyLabel="Select Source"
-              allowEmpty
-              options={sourceOptions}
-              onChange={(val) => onSourceChange(String(val))}
-              disabled={sourceDisabled}
-            />
-          </Grid>
-          <Grid item xs={12}>
-            <TextField
-              label="Address"
-              size="small"
-              fullWidth
-              multiline
-              rows={2}
-              value={reporterAddress}
-              onChange={reportedByEditable ? (e) => onReporterAddressChange?.(e.target.value) : undefined}
-              disabled={!reportedByEditable}
-            />
+          <Grid item xs={12} md={6}>
+            <OdooFieldRow label="Source">
+              <AppDropdown
+                variant="standard"
+                hideLabel
+                value={source}
+                emptyLabel="Select Source"
+                allowEmpty
+                options={sourceOptions}
+                onChange={(val) => onSourceChange(String(val))}
+                disabled={sourceDisabled}
+              />
+            </OdooFieldRow>
+            <OdooFieldRow label="Address" alignTop>
+              <TextField
+                variant="standard"
+                size="small"
+                fullWidth
+                multiline
+                minRows={1}
+                maxRows={3}
+                placeholder="Enter breakdown / pickup address"
+                value={reporterAddress}
+                onChange={reportedByEditable ? (e) => onReporterAddressChange?.(e.target.value) : undefined}
+                disabled={!reportedByEditable}
+                sx={odooStandardInputSx}
+              />
+            </OdooFieldRow>
           </Grid>
         </Grid>
-      </Paper>
+      </Box>
 
+      {/* Odoo Notebook */}
       {fieldsetDisabled === undefined ? (
         tabsArea
       ) : (
@@ -273,6 +422,6 @@ export default function WorkOrderForm(props: WorkOrderFormProps) {
       )}
 
       {componentSection}
-    </Box>
+    </Paper>
   );
 }

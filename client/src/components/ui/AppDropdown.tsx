@@ -38,6 +38,8 @@ export interface AppDropdownProps<T extends string | number = string> {
   helperText?: string;
   fullWidth?: boolean;
   size?: 'small' | 'medium';
+  variant?: 'outlined' | 'standard';
+  hideLabel?: boolean;
   className?: string;
   sx?: SxProps<Theme>;
 }
@@ -69,6 +71,8 @@ export function AppDropdown<T extends string | number = string>({
   helperText,
   fullWidth = true,
   size = 'small',
+  variant = 'outlined',
+  hideLabel = false,
   className,
   sx,
 }: AppDropdownProps<T>) {
@@ -100,10 +104,13 @@ export function AppDropdown<T extends string | number = string>({
   const displayEmptyLabel = emptyLabel || placeholder || 'Select an option';
   const cleanLabel = label ? label.replace(/\s*\*+$/, '') : '';
 
+  const isStandard = variant === 'standard';
+
   return (
     <FormControl
       fullWidth={fullWidth}
       size={size}
+      variant={variant}
       disabled={disabled}
       error={error}
       required={required}
@@ -113,7 +120,7 @@ export function AppDropdown<T extends string | number = string>({
         ...sx,
       }}
     >
-      {cleanLabel && (
+      {cleanLabel && !hideLabel && (
         <InputLabel
           id={labelId}
           sx={{
@@ -132,12 +139,13 @@ export function AppDropdown<T extends string | number = string>({
       <Select
         id={selectId}
         name={name}
-        labelId={cleanLabel ? labelId : undefined}
-        label={cleanLabel}
+        variant={variant}
+        labelId={cleanLabel && !hideLabel ? labelId : undefined}
+        label={cleanLabel && !hideLabel && !isStandard ? cleanLabel : undefined}
         value={safeValue}
         onChange={handleChange}
         readOnly={readOnly}
-        displayEmpty={Boolean(placeholder) && !label}
+        displayEmpty={isStandard ? showEmptyOption || Boolean(placeholder) : Boolean(placeholder) && !label}
         MenuProps={{
           PaperProps: {
             sx: {
@@ -152,31 +160,58 @@ export function AppDropdown<T extends string | number = string>({
             },
           },
         }}
-        sx={{
-          borderRadius: '8px',
-          backgroundColor: '#FFFFFF',
-          fontSize: size === 'small' ? 13 : 14,
-          fontWeight: 500,
-          color: '#16231B',
-          '& .MuiSelect-select': {
-            py: size === 'small' ? 1 : 1.25,
-            display: 'flex',
-            alignItems: 'center',
-            gap: 1,
-            cursor: disabled ? 'not-allowed' : 'pointer',
-          },
-          '& fieldset': {
-            borderColor: '#E2E8E2',
-            transition: 'border-color 0.15s ease',
-          },
-          '&:hover fieldset': {
-            borderColor: '#023020',
-          },
-          '&.Mui-focused fieldset': {
-            borderColor: '#023020',
-            borderWidth: '1.5px',
-          },
-        }}
+        sx={
+          isStandard
+            ? {
+                backgroundColor: 'transparent',
+                fontSize: 13,
+                fontWeight: 500,
+                color: '#0F172A',
+                '&:before': {
+                  borderBottomColor: '#CBD5E1',
+                },
+                '&:hover:not(.Mui-disabled):before': {
+                  borderBottomColor: '#023020',
+                  borderBottomWidth: '1.5px',
+                },
+                '&:after': {
+                  borderBottomColor: '#023020',
+                },
+                '& .MuiSelect-select': {
+                  py: 0.45,
+                  px: 0,
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 1,
+                  cursor: disabled ? 'not-allowed' : 'pointer',
+                },
+              }
+            : {
+                borderRadius: '8px',
+                backgroundColor: '#FFFFFF',
+                fontSize: size === 'small' ? 13 : 14,
+                fontWeight: 500,
+                color: '#16231B',
+                '& .MuiSelect-select': {
+                  py: size === 'small' ? 1 : 1.25,
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 1,
+                  cursor: disabled ? 'not-allowed' : 'pointer',
+                },
+                '& fieldset': {
+                  borderColor: '#E2E8E2',
+                  transition: 'border-color 0.15s ease',
+                },
+                '&:hover fieldset': {
+                  borderColor: '#023020',
+                },
+                '&.Mui-focused fieldset': {
+                  borderColor: '#023020',
+                  borderWidth: '1.5px',
+                },
+              }
+        }
       >
         {showEmptyOption && (
           <MenuItem

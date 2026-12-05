@@ -82,7 +82,7 @@ import { usePermission } from '@/context/AuthPermissionContext';
 import { useToast } from '@/components/ui/ToastHost';
 import { useDropdownOptionsQuery, useUsersQuery } from '@/api/mastersApi';
 import { AppDropdown } from '@/components/ui/AppDropdown';
-import WorkOrderForm from './WorkOrderForm';
+import WorkOrderForm, { OdooFieldRow, OdooSectionHeader, odooStandardInputSx } from './WorkOrderForm';
 import ComponentsPanel from './ComponentsPanel';
 import { LocationDisplay, formatNoteLocation, useResolvedAddress } from '@/utils/geolocation';
 import { formatDate, formatDateTime } from '@/utils/format';
@@ -2234,60 +2234,61 @@ export default function VSWorkOrdersTab() {
 
             <WorkOrderForm
               mode="create"
-              vehicleSection={<Paper sx={{ p: 0, borderRadius: '8px', height: '100%', borderBottom: '1px solid #EEF2F0', pb: 2 }}>
-                  <Typography variant="caption" fontWeight={700} color="text.secondary" display="block" gutterBottom>
-                    VEHICLE & CUSTOMER DETAILS
-                  </Typography>
+              vehicleSection={<Box sx={{ height: '100%' }}>
+                  <OdooSectionHeader title="VEHICLE & CUSTOMER DETAILS" />
                   {/* Retrofitted Vehicle Search from KIT Master (Min 4 digits required) */}
                   <Box sx={{ position: 'relative' }}>
-              <TextField
-                label="Retrofitted Vehicle (from KIT Master)"
-                placeholder="Type at least 4 digits to search (e.g. TN66, KIM1, 7023)..."
-                fullWidth
-                size="small"
-                required
-                value={vehicleSearchText}
-                onChange={(e) => {
-                  setVehicleSearchText(e.target.value);
-                  setIsVehicleMenuOpen(true);
-                  if (selectedKit) {
-                    setSelectedKit(null);
-                    setNewComponentId('');
-                  }
-                }}
-                onFocus={() => {
-                  if (vehicleSearchText.trim().length >= 4) {
-                    setIsVehicleMenuOpen(true);
-                  }
-                }}
-                InputProps={{
-                  startAdornment: (
-                    <InputAdornment position="start">
-                      <Search size={16} color="#64748B" />
-                    </InputAdornment>
-                  ),
-                  endAdornment: vehicleSearchText ? (
-                    <InputAdornment position="end">
-                      <IconButton
+                    <OdooFieldRow label="Retrofitted Vehicle" required alignTop>
+                      <TextField
+                        variant="standard"
+                        placeholder="Type at least 4 digits (e.g. TN66, KIM1, 7023)..."
+                        fullWidth
                         size="small"
-                        onClick={() => {
-                          setVehicleSearchText('');
-                          setSelectedKit(null);
-                          setNewComponentId('');
-                          setIsVehicleMenuOpen(false);
+                        required
+                        value={vehicleSearchText}
+                        onChange={(e) => {
+                          setVehicleSearchText(e.target.value);
+                          setIsVehicleMenuOpen(true);
+                          if (selectedKit) {
+                            setSelectedKit(null);
+                            setNewComponentId('');
+                          }
                         }}
-                      >
-                        <X size={14} />
-                      </IconButton>
-                    </InputAdornment>
-                  ) : null,
-                }}
-                helperText={
-                  hasMinDigits
-                    ? `${matchedKits.length} matching record(s) found in KIT Master.`
-                    : ''
-                }
-              />
+                        onFocus={() => {
+                          if (vehicleSearchText.trim().length >= 4) {
+                            setIsVehicleMenuOpen(true);
+                          }
+                        }}
+                        InputProps={{
+                          startAdornment: (
+                            <InputAdornment position="start">
+                              <Search size={15} color="#64748B" />
+                            </InputAdornment>
+                          ),
+                          endAdornment: vehicleSearchText ? (
+                            <InputAdornment position="end">
+                              <IconButton
+                                size="small"
+                                onClick={() => {
+                                  setVehicleSearchText('');
+                                  setSelectedKit(null);
+                                  setNewComponentId('');
+                                  setIsVehicleMenuOpen(false);
+                                }}
+                              >
+                                <X size={14} />
+                              </IconButton>
+                            </InputAdornment>
+                          ) : null,
+                        }}
+                        helperText={
+                          hasMinDigits
+                            ? `${matchedKits.length} matching record(s) found in KIT Master.`
+                            : ''
+                        }
+                        sx={odooStandardInputSx}
+                      />
+                    </OdooFieldRow>
 
               {/* Matched Results Floating Menu (Only if >= 4 digits entered) */}
               {isVehicleMenuOpen && hasMinDigits && (
@@ -2360,20 +2361,25 @@ export default function VSWorkOrdersTab() {
               )}
                   </Box>
                   {selectedKit && (
-                    <Box sx={{ mt: 1.5, p: 1.5, bgcolor: '#F0FDF4', borderRadius: '8px', border: '1px solid #BBF7D0' }}>
-                      <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#166534' }}>
-                        {selectedKit.vehicle_number || selectedKit.kit_name}
-                      </Typography>
-                      <Typography variant="body2"><strong>Owner:</strong> {selectedKit.customer_name || '—'}</Typography>
-                      <Typography variant="body2"><strong>Contact:</strong> {selectedVehicleObj?.owner_phone || '—'}</Typography>
-                      <Typography variant="body2"><strong>Reported By:</strong> {newReportedBy || selectedKit.customer_name || '—'} ({newReportedPhone || selectedVehicleObj?.owner_phone || '—'})</Typography>
-                      {newReporterAddress.trim() && (
-                        <Typography variant="body2" sx={{ whiteSpace: 'pre-line' }}><strong>Address:</strong> {newReporterAddress}</Typography>
-                      )}
-                      <Typography variant="body2"><strong>Kit:</strong> {selectedKit.kit_number}</Typography>
+                    <Box sx={{ mt: 1 }}>
+                      <OdooFieldRow label="Vehicle / Kit">
+                        <Typography variant="body2" fontWeight={700} color="#0F172A" sx={{ borderBottom: '1px solid #E2E8E1', pb: 0.35 }}>
+                          {selectedKit.vehicle_number || selectedKit.kit_name} ({selectedKit.kit_number})
+                        </Typography>
+                      </OdooFieldRow>
+                      <OdooFieldRow label="Owner">
+                        <Typography variant="body2" sx={{ borderBottom: '1px solid #E2E8E1', pb: 0.35 }}>
+                          {selectedKit.customer_name || '—'}
+                        </Typography>
+                      </OdooFieldRow>
+                      <OdooFieldRow label="Contact">
+                        <Typography variant="body2" sx={{ borderBottom: '1px solid #E2E8E1', pb: 0.35 }}>
+                          {selectedVehicleObj?.owner_phone || '—'}
+                        </Typography>
+                      </OdooFieldRow>
                     </Box>
                   )}
-                </Paper>}
+                </Box>}
               vehicleExtra={selectedKit && (<Box sx={{ p: 1.5, bgcolor: '#F0FDF4', borderRadius: '8px', border: '1px solid #BBF7D0' }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 0.5, flexWrap: 'wrap', gap: 1 }}>
                   <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#166534' }}>
@@ -2446,19 +2452,20 @@ export default function VSWorkOrdersTab() {
               tabs={[{ label: 'Service Workflow' }, { label: 'Issue Matrix', disabled: true }, { label: 'Technician Advice', disabled: true }, { label: 'Components', disabled: true }]}
               tabValue={0}
               onTabChange={() => {}}
-              componentSection={selectedKit && (<Paper sx={{ p: 0, borderRadius: '8px', borderBottom: '1px solid #EEF2F0', pb: 2 }}>
-                <Typography variant="caption" fontWeight={700} color="text.secondary" display="block" gutterBottom>
-                  AFFECTED KIT COMPONENT
-                </Typography>
-                <AppDropdown
-                  label="Component"
-                  value={newComponentId || ''}
-                  emptyLabel="No component selected"
-                  allowEmpty
-                  options={availableComponents.map((component) => ({ value: component.id, label: `${component.label}${component.serial_number ? ` (SN: ${component.serial_number})` : ''}` }))}
-                  onChange={(value) => setNewComponentId(value ? Number(value) : '')}
-                />
-              </Paper>)}
+              componentSection={selectedKit && (<Box sx={{ pt: 0.5 }}>
+                <OdooSectionHeader title="AFFECTED KIT COMPONENT" />
+                <OdooFieldRow label="Component">
+                  <AppDropdown
+                    variant="standard"
+                    hideLabel
+                    value={newComponentId || ''}
+                    emptyLabel="No component selected"
+                    allowEmpty
+                    options={availableComponents.map((component) => ({ value: component.id, label: `${component.label}${component.serial_number ? ` (SN: ${component.serial_number})` : ''}` }))}
+                    onChange={(value) => setNewComponentId(value ? Number(value) : '')}
+                  />
+                </OdooFieldRow>
+              </Box>)}
             />
           </Box>
 
@@ -2669,31 +2676,37 @@ export default function VSWorkOrdersTab() {
               }}
             >            <WorkOrderForm
               mode="manage"
-              vehicleSection={<Paper sx={{ p: 0, borderRadius: '8px', height: '100%', borderBottom: '1px solid #EEF2F0', pb: 2 }}>
-                    <Typography variant="caption" fontWeight={700} color="text.secondary" display="block" gutterBottom>
-                      VEHICLE & CUSTOMER DETAILS
-                    </Typography>
-                    <Typography variant="subtitle1" fontWeight={800} color="#0f172a">
-                      {selectedComplaint.vehicle_number}
-                    </Typography>
-                    <Typography variant="body2" sx={{ mt: 0.5 }}>
-                      <strong>Owner:</strong> {selectedComplaint.owner_name}
-                    </Typography>
-                    <Typography variant="body2">
-                      <strong>Contact:</strong> {selectedComplaint.owner_phone}
-                    </Typography>
+              vehicleSection={<Box sx={{ height: '100%' }}>
+                    <OdooSectionHeader title="VEHICLE & CUSTOMER DETAILS" />
+                    <OdooFieldRow label="Vehicle No">
+                      <Typography variant="body2" fontWeight={800} color="#0f172a" sx={{ borderBottom: '1px solid #E2E8E1', pb: 0.35 }}>
+                        {selectedComplaint.vehicle_number}
+                      </Typography>
+                    </OdooFieldRow>
+                    <OdooFieldRow label="Owner">
+                      <Typography variant="body2" sx={{ borderBottom: '1px solid #E2E8E1', pb: 0.35 }}>
+                        {selectedComplaint.owner_name || '—'}
+                      </Typography>
+                    </OdooFieldRow>
+                    <OdooFieldRow label="Contact">
+                      <Typography variant="body2" sx={{ borderBottom: '1px solid #E2E8E1', pb: 0.35 }}>
+                        {selectedComplaint.owner_phone || '—'}
+                      </Typography>
+                    </OdooFieldRow>
                     {(() => {
                       const veh = vehicles.find((v) => v.id === selectedComplaint.vehicle_id);
                       if (veh?.retrofit_date) {
                         return (
-                          <Typography variant="body2">
-                            <strong>Installation Done On:</strong> {formatDate(veh.retrofit_date)}
-                          </Typography>
+                          <OdooFieldRow label="Installed On">
+                            <Typography variant="body2" sx={{ borderBottom: '1px solid #E2E8E1', pb: 0.35 }}>
+                              {formatDate(veh.retrofit_date)}
+                            </Typography>
+                          </OdooFieldRow>
                         );
                       }
                       return null;
                     })()}
-                    <Box sx={{ mt: 1.5 }}>
+                    <Box sx={{ mt: 1.25 }}>
                       <LocationDisplay
                         lat={selectedComplaint.gps_latitude}
                         lng={selectedComplaint.gps_longitude}
@@ -2702,7 +2715,7 @@ export default function VSWorkOrdersTab() {
                         showMapLink
                       />
                     </Box>
-                  </Paper>}
+                  </Box>}
               userOptions={users.map((u) => ({ value: u.id, label: u.full_name }))}
               assignedTo={selectedComplaint.assigned_to_id ?? -1}
               onAssignedToChange={(v) => { if (v) void handleAssignUser(selectedComplaint.id, Number(v)); }}
@@ -2779,131 +2792,128 @@ export default function VSWorkOrdersTab() {
               workflowChildren={<>
 
                               {/* Row 1: Delivery date, service type, odometer and timer */}
-                              <Grid container spacing={2}>
-                                <Grid item xs={12} sm={6} md={3}>
-                                  <TextField
-                                    label="Estimated Delivery Date"
-                                    type="date"
-                                    size="small"
-                                    fullWidth
-                                    value={estDeliveryDate}
-                                    onChange={(e) => {
-                                      setEstDeliveryDate(e.target.value);
-                                      markWorkflowDirty();
-                                    }}
-                                    InputLabelProps={{ shrink: true }}
-                                    InputProps={{
-                                      startAdornment: (
-                                        <InputAdornment position="start">
-                                          <Calendar color="action" fontSize="small" />
-                                        </InputAdornment>
-                                      ),
-                                    }}
-                                    sx={{ '& .MuiOutlinedInput-root': { fontSize: 12.5 } }}
-                                  />
-                                </Grid>
-                  
-                                <Grid item xs={12} sm={6} md={3}>
-                                  <AppDropdown
-                                    label="Service Type"
-                                    value={serviceType}
-                                    emptyLabel="Select Type"
-                                    options={[
-                                      { value: 'FREE', label: 'Free Service' },
-                                      { value: 'GENERAL', label: 'General Service' },
-                                      { value: 'PAID', label: 'Paid Service' },
-                                    ]}
-                                    onChange={(val) => {
-                                      setServiceType(val as 'FREE' | 'GENERAL' | 'PAID');
-                                      markWorkflowDirty();
-                                    }}
-                                    size="small"
-                                  />
-                                </Grid>
-                  
-                                <Grid item xs={12} sm={6} md={3}>
-                                  <TextField
-                                    label="Odometer Reading (km)"
-                                    type="number"
-                                    size="small"
-                                    fullWidth
-                                    value={odometerReading}
-                                    onChange={(e) => {
-                                      setOdometerReading(e.target.value === '' ? '' : Number(e.target.value));
-                                      markWorkflowDirty();
-                                    }}
-                                    InputLabelProps={{ shrink: true }}
-                                    InputProps={{
-                                      startAdornment: (
-                                        <InputAdornment position="start">
-                                          <Gauge color="action" fontSize="small" />
-                                        </InputAdornment>
-                                      ),
-                                    }}
-                                    sx={{ '& .MuiOutlinedInput-root': { fontSize: 12.5 } }}
-                                  />
-                                </Grid>
-                                <Grid item xs={12} sm={6} md={3}>
-                                  <Box sx={{ display: 'flex', justifyContent: { xs: 'flex-start', md: 'flex-end' }, alignItems: 'center', height: '100%' }}>
-                                    <Button
-                                      variant="contained"
-                                      color={timerRunning ? 'error' : 'success'}
-                                      startIcon={<Timer />}
-                                      onClick={timerRunning ? handleTimerStop : handleTimerStart}
-                                      disabled={
-                                        !selectedComplaint.assigned_to_id ||
-                                        selectedComplaint.status === 'RESOLVED' ||
-                                        selectedComplaint.status === 'CLOSED'
-                                      }
+                              <Grid container spacing={2} alignItems="center">
+                                <Grid item xs={12} md={6}>
+                                  <OdooFieldRow label="Est. Delivery Date">
+                                    <TextField
+                                      variant="standard"
+                                      type="date"
                                       size="small"
-                                      sx={{ textTransform: 'none', fontWeight: 700, minHeight: 40 }}
-                                    >
-                                      {timerRunning ? 'End Service' : 'Start Service'}
-                                    </Button>
-                                  </Box>
+                                      fullWidth
+                                      value={estDeliveryDate}
+                                      onChange={(e) => {
+                                        setEstDeliveryDate(e.target.value);
+                                        markWorkflowDirty();
+                                      }}
+                                      InputProps={{
+                                        startAdornment: (
+                                          <InputAdornment position="start">
+                                            <Calendar color="action" fontSize="small" />
+                                          </InputAdornment>
+                                        ),
+                                      }}
+                                      sx={odooStandardInputSx}
+                                    />
+                                  </OdooFieldRow>
+                                  <OdooFieldRow label="Odometer (km)">
+                                    <TextField
+                                      variant="standard"
+                                      type="number"
+                                      size="small"
+                                      fullWidth
+                                      placeholder="Enter reading"
+                                      value={odometerReading}
+                                      onChange={(e) => {
+                                        setOdometerReading(e.target.value === '' ? '' : Number(e.target.value));
+                                        markWorkflowDirty();
+                                      }}
+                                      InputProps={{
+                                        startAdornment: (
+                                          <InputAdornment position="start">
+                                            <Gauge color="action" fontSize="small" />
+                                          </InputAdornment>
+                                        ),
+                                      }}
+                                      sx={odooStandardInputSx}
+                                    />
+                                  </OdooFieldRow>
                                 </Grid>
-                              </Grid>
 
-                              {/* Row 2: CAN Data Collected */}
-                              <Grid container spacing={2} sx={{ mt: 0.5 }}>
-                                <Grid item xs={12}>
-                                  <FormControl component="fieldset" sx={{ mt: 1 }}>
-                                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                                      <input
-                                        type="checkbox"
-                                        checked={canDataCollected}
-                                        onChange={(e) => {
-                                          setCanDataCollected(e.target.checked);
-                                          markWorkflowDirty();
-                                        }}
-                                        style={{ width: 18, height: 18, accentColor: '#023020' }}
-                                      />
-                                      <Typography variant="body2" fontWeight={600} color="#0f172a">
-                                        CAN Data Collected
-                                      </Typography>
-                                      <Tooltip title="Indicates if CAN bus data was collected during service">
-                                        <CheckSquare color="action" fontSize="small" />
-                                      </Tooltip>
+                                <Grid item xs={12} md={6}>
+                                  <OdooFieldRow label="Service Type">
+                                    <AppDropdown
+                                      variant="standard"
+                                      hideLabel
+                                      value={serviceType}
+                                      emptyLabel="Select Type"
+                                      options={[
+                                        { value: 'FREE', label: 'Free Service' },
+                                        { value: 'GENERAL', label: 'General Service' },
+                                        { value: 'PAID', label: 'Paid Service' },
+                                      ]}
+                                      onChange={(val) => {
+                                        setServiceType(val as 'FREE' | 'GENERAL' | 'PAID');
+                                        markWorkflowDirty();
+                                      }}
+                                      size="small"
+                                    />
+                                  </OdooFieldRow>
+                                  <OdooFieldRow label="CAN Data Collected">
+                                    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
+                                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                                        <input
+                                          type="checkbox"
+                                          checked={canDataCollected}
+                                          onChange={(e) => {
+                                            setCanDataCollected(e.target.checked);
+                                            markWorkflowDirty();
+                                          }}
+                                          style={{ width: 17, height: 17, accentColor: '#023020' }}
+                                        />
+                                        <Tooltip title="Indicates if CAN bus data was collected during service">
+                                          <CheckSquare color="action" fontSize="small" />
+                                        </Tooltip>
+                                      </Box>
+                                      <Button
+                                        variant="contained"
+                                        color={timerRunning ? 'error' : 'success'}
+                                        startIcon={<Timer />}
+                                        onClick={timerRunning ? handleTimerStop : handleTimerStart}
+                                        disabled={
+                                          !selectedComplaint.assigned_to_id ||
+                                          selectedComplaint.status === 'RESOLVED' ||
+                                          selectedComplaint.status === 'CLOSED'
+                                        }
+                                        size="small"
+                                        sx={{ textTransform: 'none', fontWeight: 700, minHeight: 34 }}
+                                      >
+                                        {timerRunning ? 'End Service' : 'Start Service'}
+                                      </Button>
                                     </Box>
-                                  </FormControl>
+                                  </OdooFieldRow>
                                 </Grid>
                               </Grid>
 
                               {/* Row 3: Technician service notes */}
-                              <TextField
-                                label="Technician's Service Notes"
-                                multiline
-                                rows={2}
-                                size="small"
-                                fullWidth
-                                placeholder="Record service observations, work performed, or recommendations..."
-                                value={technicianRemarks}
-                                onChange={(e) => {
-                                  setTechnicianRemarks(e.target.value);
-                                  markWorkflowDirty();
-                                }}
-                                sx={{ mt: 1.5, '& .MuiOutlinedInput-root': { fontSize: 12.5 } }}
-                              />
+                              <Box sx={{ mt: 0.75 }}>
+                                <OdooFieldRow label="Technician's Notes" alignTop>
+                                  <TextField
+                                    variant="standard"
+                                    multiline
+                                    minRows={1}
+                                    maxRows={3}
+                                    size="small"
+                                    fullWidth
+                                    placeholder="Record service observations, work performed, or recommendations..."
+                                    value={technicianRemarks}
+                                    onChange={(e) => {
+                                      setTechnicianRemarks(e.target.value);
+                                      markWorkflowDirty();
+                                    }}
+                                    sx={odooStandardInputSx}
+                                  />
+                                </OdooFieldRow>
+                              </Box>
 
                               {/* Row 4: Document Uploads */}
                               <Divider sx={{ my: 2, borderColor: '#E4EBE1' }} />
