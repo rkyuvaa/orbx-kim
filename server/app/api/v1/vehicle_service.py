@@ -2172,6 +2172,24 @@ def delete_complaint(
     if not complaint:
         raise HTTPException(status_code=404, detail="Work Order / Complaint not found")
 
+    from app.models.inventory import InvIssue, InvReturn
+    from app.models.vehicle_service import VSComponentHistory
+    from app.models.vs_breakdown_workflow import VSBreakdownRequest
+
+    # Detach optional references and remove RESTRICT-linked inventory issues before deleting
+    db.query(VSComponentHistory).filter(VSComponentHistory.complaint_id == complaint_id).update(
+        {VSComponentHistory.complaint_id: None}, synchronize_session=False
+    )
+    db.query(InvReturn).filter(InvReturn.complaint_id == complaint_id).update(
+        {InvReturn.complaint_id: None}, synchronize_session=False
+    )
+    db.query(VSBreakdownRequest).filter(VSBreakdownRequest.complaint_id == complaint_id).update(
+        {VSBreakdownRequest.complaint_id: None}, synchronize_session=False
+    )
+    for inv_issue in db.query(InvIssue).filter(InvIssue.complaint_id == complaint_id).all():
+        db.delete(inv_issue)
+    db.flush()
+
     complaint_no = complaint.complaint_no
     db.delete(complaint)
     db.commit()

@@ -219,6 +219,24 @@ def test_only_admin_can_delete_any_work_order(client, db):
     )
     assert forbidden.status_code == 403
 
+    from datetime import date
+    from app.models.inventory import InvIssue
+    from app.models.vehicle_service import VSCustomerFeedback
+
+    feedback = VSCustomerFeedback(
+        complaint_id=unassigned_complaint.id,
+        rating=5,
+        comment="Great",
+    )
+    inv_issue = InvIssue(
+        issue_number=f"ISS-{uuid.uuid4().hex[:8]}",
+        complaint_id=unassigned_complaint.id,
+        vehicle_id=vehicle.id,
+        issue_date=date.today(),
+    )
+    db.add_all([feedback, inv_issue])
+    db.commit()
+
     admin_headers = auth_headers(login(client, email=admin.email))
     deleted = client.delete(
         f"/api/v1/vehicle-service/complaints/{unassigned_complaint.id}",

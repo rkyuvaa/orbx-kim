@@ -236,7 +236,7 @@ class VSComplaint(Base):
         "VSComplaintNote", back_populates="complaint", cascade="all, delete-orphan", lazy="selectin"
     )
     feedback: Mapped[Optional["VSCustomerFeedback"]] = relationship(
-        "VSCustomerFeedback", back_populates="complaint", uselist=False, lazy="joined"
+        "VSCustomerFeedback", back_populates="complaint", uselist=False, lazy="joined", cascade="all, delete-orphan"
     )
     costs: Mapped[List["VSServiceCost"]] = relationship(
         "VSServiceCost", back_populates="complaint", cascade="all, delete-orphan", lazy="selectin"
