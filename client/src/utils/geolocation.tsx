@@ -194,12 +194,12 @@ export function LocationDisplay({
           onClick={(e) => e.stopPropagation()}
           sx={{
             display: 'inline-flex',
-            alignItems: 'center',
-            gap: 0.6,
+            alignItems: 'flex-start',
+            gap: 0.5,
             textDecoration: 'none',
-            maxWidth: 180,
-            py: 0.2,
-            px: 0.8,
+            maxWidth: 135,
+            py: 0.35,
+            px: 0.75,
             borderRadius: '6px',
             backgroundColor: '#EFF6FF',
             border: '1px solid #DBEAFE',
@@ -208,16 +208,19 @@ export function LocationDisplay({
             },
           }}
         >
-          <MapPin size={12} color="#2563EB" style={{ flexShrink: 0 }} />
+          <MapPin size={12} color="#2563EB" style={{ flexShrink: 0, marginTop: 2 }} />
           <Typography
             variant="caption"
             sx={{
               fontWeight: 600,
               color: '#1D4ED8',
               fontSize: 11,
-              whiteSpace: 'nowrap',
+              lineHeight: 1.25,
+              display: '-webkit-box',
+              WebkitLineClamp: 2,
+              WebkitBoxOrient: 'vertical',
               overflow: 'hidden',
-              textOverflow: 'ellipsis',
+              wordBreak: 'break-word',
             }}
           >
             {displayText}
