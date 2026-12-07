@@ -622,6 +622,7 @@ export default function VSWorkOrdersTab() {
   const [selectedWorkOrderTab, setSelectedWorkOrderTab] = useState(0);
   const [newCustomerVoice, setNewCustomerVoice] = useState('');
   const [newTechnicianVoice, setNewTechnicianVoice] = useState('');
+  const customerVoiceInputRef = useRef<HTMLInputElement | null>(null);
   const [editingAdviceId, setEditingAdviceId] = useState<number | null>(null);
   const [editingCustomerVoice, setEditingCustomerVoice] = useState('');
   const [editingTechnicianVoice, setEditingTechnicianVoice] = useState('');
@@ -1336,6 +1337,9 @@ export default function VSWorkOrdersTab() {
       setNewCustomerVoice('');
       setNewTechnicianVoice('');
       showToast('Line added.', 'success');
+      requestAnimationFrame(() => {
+        customerVoiceInputRef.current?.focus();
+      });
     } catch (err: any) {
       showToast(err?.data?.detail || 'Failed to add line.', 'error');
     }
@@ -3406,9 +3410,10 @@ export default function VSWorkOrdersTab() {
                           placeholder="Enter customer voice..."
                           value={newCustomerVoice}
                           onChange={(event) => setNewCustomerVoice(event.target.value)}
+                          inputRef={customerVoiceInputRef}
                           fullWidth
                           inputProps={{ maxLength: 2000 }}
-                          disabled={isCreatingAdvice}
+                          InputProps={{ readOnly: isCreatingAdvice }}
                           sx={odooStandardInputSx}
                         />
                       </Grid>
@@ -3421,7 +3426,7 @@ export default function VSWorkOrdersTab() {
                           onChange={(event) => setNewTechnicianVoice(event.target.value)}
                           fullWidth
                           inputProps={{ maxLength: 2000 }}
-                          disabled={isCreatingAdvice}
+                          InputProps={{ readOnly: isCreatingAdvice }}
                           sx={odooStandardInputSx}
                         />
                       </Grid>
