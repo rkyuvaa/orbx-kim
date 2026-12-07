@@ -197,7 +197,7 @@ export function LocationDisplay({
             alignItems: 'flex-start',
             gap: 0.5,
             textDecoration: 'none',
-            maxWidth: 135,
+            maxWidth: 165,
             py: 0.35,
             px: 0.75,
             borderRadius: '6px',
@@ -216,11 +216,13 @@ export function LocationDisplay({
               color: '#1D4ED8',
               fontSize: 11,
               lineHeight: 1.25,
+              whiteSpace: 'normal',
+              overflowWrap: 'break-word',
+              minWidth: 0,
               display: '-webkit-box',
               WebkitLineClamp: 2,
               WebkitBoxOrient: 'vertical',
               overflow: 'hidden',
-              wordBreak: 'break-word',
             }}
           >
             {displayText}

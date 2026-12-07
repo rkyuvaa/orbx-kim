@@ -1972,8 +1972,16 @@ export default function VSWorkOrdersTab() {
             </Typography>
           </Box>
         ) : (
-          <TableContainer>
-            <Table>
+          <TableContainer sx={{ overflowX: 'auto' }}>
+            <Table
+              size="small"
+              sx={{
+                '& .MuiTableCell-root': {
+                  px: 1.25,
+                  py: 1,
+                },
+              }}
+            >
               <TableHead>
                 <TableRow sx={{ bgcolor: '#f8fafc' }}>
                   <TableCell sx={{ fontWeight: 700 }}>Complaint ID</TableCell>
