@@ -43,7 +43,7 @@ import type { LucideIcon } from 'lucide-react';
 
 import { useAppSelector } from '@/app/hooks';
 import { useDashboardQuery } from '@/api/dashboardApi';
-import { ROLE_LABELS, initialsOf } from '@/utils/format';
+import { initialsOf } from '@/utils/format';
 import type { NavCounts } from '@/types';
 import { usePermission } from '@/context/AuthPermissionContext';
 import { useToast } from '@/components/ui/ToastHost';
@@ -842,9 +842,6 @@ export default function Sidebar({
               }}
             >
               {user.full_name}
-            </div>
-            <div style={{ fontSize: 11, color: 'rgba(255, 255, 255, 0.50)' }}>
-              {ROLE_LABELS[user.role] ?? user.role}
             </div>
           </div>
         )}
