@@ -191,55 +191,59 @@ export default function WorkOrderForm(props: WorkOrderFormProps) {
     componentSection,
   } = props;
 
+  const serviceWorkflowPanel = (
+    <Box sx={{ p: 2 }}>
+      <OdooSectionHeader title="SERVICE WORKFLOW" />
+      <Grid container spacing={2} sx={{ mb: 1.5 }}>
+        <Grid item xs={12} md={6}>
+          <OdooFieldRow label="Category">
+            <AppDropdown
+              variant="standard"
+              hideLabel
+              value={category}
+              options={categoryOptions}
+              onChange={(val) => onCategoryChange(String(val))}
+              disabled={categoryDisabled}
+            />
+          </OdooFieldRow>
+        </Grid>
+        <Grid item xs={12} md={6}>
+          <OdooFieldRow label="Description" alignTop>
+            <TextField
+              variant="standard"
+              size="small"
+              fullWidth
+              multiline
+              minRows={1}
+              maxRows={3}
+              placeholder="Describe issue / customer complaint..."
+              value={description}
+              onChange={(e) => onDescriptionChange(e.target.value)}
+              disabled={descriptionDisabled}
+              sx={odooStandardInputSx}
+            />
+          </OdooFieldRow>
+        </Grid>
+      </Grid>
+      {saveDetails && (
+        <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 1.5 }}>{saveDetails}</Box>
+      )}
+      {workflowChildren}
+    </Box>
+  );
+
   const tabContent =
-    tabValue === 1
-      ? issueMatrixPanel
-      : tabValue === 2
-        ? technicianAdvicePanel
-        : tabValue === 3
-          ? componentsPanel
-          : tabValue === 4
-            ? documentsPanel
-            : (
-              <Box sx={{ p: 2 }}>
-                <OdooSectionHeader title="SERVICE WORKFLOW" />
-                <Grid container spacing={2} sx={{ mb: 1.5 }}>
-                  <Grid item xs={12} md={6}>
-                    <OdooFieldRow label="Category">
-                      <AppDropdown
-                        variant="standard"
-                        hideLabel
-                        value={category}
-                        options={categoryOptions}
-                        onChange={(val) => onCategoryChange(String(val))}
-                        disabled={categoryDisabled}
-                      />
-                    </OdooFieldRow>
-                  </Grid>
-                  <Grid item xs={12} md={6}>
-                    <OdooFieldRow label="Description" alignTop>
-                      <TextField
-                        variant="standard"
-                        size="small"
-                        fullWidth
-                        multiline
-                        minRows={1}
-                        maxRows={3}
-                        placeholder="Describe issue / customer complaint..."
-                        value={description}
-                        onChange={(e) => onDescriptionChange(e.target.value)}
-                        disabled={descriptionDisabled}
-                        sx={odooStandardInputSx}
-                      />
-                    </OdooFieldRow>
-                  </Grid>
-                </Grid>
-                {saveDetails && (
-                  <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 1.5 }}>{saveDetails}</Box>
-                )}
-                {workflowChildren}
-              </Box>
-            );
+    tabValue === 0
+      ? technicianAdvicePanel
+      : tabValue === 1
+        ? serviceWorkflowPanel
+        : tabValue === 2
+          ? issueMatrixPanel
+          : tabValue === 3
+            ? componentsPanel
+            : tabValue === 4
+              ? documentsPanel
+              : serviceWorkflowPanel;
 
   const tabsArea = (
     <Paper

@@ -2489,8 +2489,8 @@ export default function VSWorkOrdersTab() {
               categoryDisabled={isComplaintCategoriesLoading || isComplaintCategoriesError || !complaintCategories.length}
               description={newDescription}
               onDescriptionChange={setNewDescription}
-              tabs={[{ label: 'Service Workflow' }, { label: 'Issue Matrix', disabled: true }, { label: 'Cus. Voice', disabled: true }, { label: 'Spares', disabled: true }, { label: 'Documents', disabled: true }]}
-              tabValue={0}
+              tabs={[{ label: 'Complaints', disabled: true }, { label: 'Service Workflow' }, { label: 'Issue Matrix', disabled: true }, { label: 'Spares', disabled: true }, { label: 'Documents', disabled: true }]}
+              tabValue={1}
               onTabChange={() => {}}
               componentSection={selectedKit && (<Box sx={{ pt: 0.5 }}>
                 <OdooSectionHeader title="AFFECTED KIT COMPONENT" />
@@ -2860,7 +2860,7 @@ export default function VSWorkOrdersTab() {
               onDescriptionChange={setManageDescription}
               descriptionDisabled={!selectedComplaint.assigned_to_id}
               saveDetails={<Button size="small" variant="contained" onClick={handleSaveIntakeDetails} disabled={manageDetailsSaving || !selectedComplaint.assigned_to_id} sx={{ textTransform: 'none', fontWeight: 700 }}>{manageDetailsSaving ? 'Saving...' : 'Save Details'}</Button>}
-              tabs={[{ label: 'Service Workflow' }, { label: 'Issue Matrix' }, { label: 'Cus. Voice' }, { label: 'Spares' }, { label: 'Documents' }]}
+              tabs={[{ label: 'Complaints' }, { label: 'Service Workflow' }, { label: 'Issue Matrix' }, { label: 'Spares' }, { label: 'Documents' }]}
               tabValue={selectedWorkOrderTab}
               onTabChange={setSelectedWorkOrderTab}
               fieldsetDisabled={!selectedComplaint.assigned_to_id}
@@ -2991,7 +2991,7 @@ export default function VSWorkOrdersTab() {
                               </Box>
 
                             </>}
-              issueMatrixPanel={<Box role="tabpanel" id="work-order-panel-1" aria-labelledby="work-order-tab-1" sx={{ pt: 2 }}>
+              issueMatrixPanel={<Box role="tabpanel" id="work-order-panel-2" aria-labelledby="work-order-tab-2" sx={{ pt: 2 }}>
                   <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1.5 }}>
                     <Typography variant="subtitle2" fontWeight={800} color="#023020">
                       ISSUE MATRIX
@@ -3323,7 +3323,7 @@ export default function VSWorkOrdersTab() {
                     </DialogActions>
                   </Dialog>
                 </Box>}
-              technicianAdvicePanel={<Box role="tabpanel" id="work-order-panel-2" aria-labelledby="work-order-tab-2" sx={{ p: 2 }}>
+              technicianAdvicePanel={<Box role="tabpanel" id="work-order-panel-0" aria-labelledby="work-order-tab-0" sx={{ p: 2 }}>
                   <Box
                     component="form"
                     onSubmit={(event: React.FormEvent) => {
