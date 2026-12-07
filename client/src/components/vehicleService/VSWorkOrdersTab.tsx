@@ -447,6 +447,7 @@ import type {
   VSVehicle,
   VSCustomFieldDefinition,
   VSComplaintCustomFieldValue,
+  VSTechnicianAdvice,
 } from '@/types/vehicleService';
 
 const SEVERITY_COLORS: Record<string, string> = {
@@ -554,7 +555,7 @@ export default function VSWorkOrdersTab() {
     }
   };
 
-  const { isSuperAdmin } = usePermission();
+  const { isSuperAdmin, can } = usePermission();
   const currentUser = useAppSelector((state) => state.auth.user);
   const canDeleteWorkOrder = isSuperAdmin || currentUser?.role === 'ADMIN';
 
