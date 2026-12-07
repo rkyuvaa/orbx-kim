@@ -5,6 +5,7 @@ import {
   FormHelperText,
   InputLabel,
   MenuItem,
+  OutlinedInput,
   Select,
   SelectChangeEvent,
   SxProps,
@@ -104,6 +105,8 @@ export function AppDropdown<T extends string | number = string>({
   const displayEmptyLabel = emptyLabel || placeholder || 'Select an option';
   const closedPlaceholder = placeholder || emptyLabel || '';
   const cleanLabel = label ? label.replace(/\s*\*+$/, '') : '';
+  const hasVisibleLabel = Boolean(cleanLabel && !hideLabel);
+  const shouldShrinkLabel = Boolean(closedPlaceholder) && hasVisibleLabel;
 
   const isStandard = variant === 'standard';
 
@@ -121,9 +124,10 @@ export function AppDropdown<T extends string | number = string>({
         ...sx,
       }}
     >
-      {cleanLabel && !hideLabel && (
+      {hasVisibleLabel && (
         <InputLabel
           id={labelId}
+          shrink={shouldShrinkLabel || undefined}
           sx={{
             fontSize: size === 'small' ? 13 : 14,
             fontWeight: 600,
@@ -141,8 +145,13 @@ export function AppDropdown<T extends string | number = string>({
         id={selectId}
         name={name}
         variant={variant}
-        labelId={cleanLabel && !hideLabel ? labelId : undefined}
-        label={cleanLabel && !hideLabel && !isStandard ? cleanLabel : undefined}
+        labelId={hasVisibleLabel ? labelId : undefined}
+        label={hasVisibleLabel && !isStandard ? cleanLabel : undefined}
+        input={
+          !isStandard && shouldShrinkLabel ? (
+            <OutlinedInput label={cleanLabel} notched />
+          ) : undefined
+        }
         value={safeValue}
         onChange={handleChange}
         readOnly={readOnly}
