@@ -188,3 +188,41 @@ def test_technician_advice_crud_assigns_persistent_serial_numbers(client, db):
 
     detail_after_unmark = client.get(f"/api/v1/vehicle-service/complaints/{complaint.id}", headers=headers)
     assert detail_after_unmark.json()["complaints_completion_pct"] == 0
+
+
+def test_only_admin_can_delete_any_work_order(client, db):
+    admin = make_user("vs-del-admin@kim.com", UserRole.ADMIN)
+    staff = make_user("vs-del-staff@kim.com", UserRole.SALES_EXECUTIVE)
+    vehicle = VSVehicle(
+        vehicle_number="DEL-001",
+        owner_name="Test Owner",
+        owner_phone="1234567890",
+        qr_token=uuid.uuid4().hex,
+    )
+    db.add_all([admin, staff, vehicle])
+    db.flush()
+
+    unassigned_complaint = VSComplaint(
+        complaint_no="VS-DEL-001",
+        vehicle_id=vehicle.id,
+        reported_by="Test Owner",
+        reported_phone="1234567890",
+        description="Unassigned work order",
+    )
+    db.add(unassigned_complaint)
+    db.commit()
+
+    staff_headers = auth_headers(login(client, email=staff.email))
+    forbidden = client.delete(
+        f"/api/v1/vehicle-service/complaints/{unassigned_complaint.id}",
+        headers=staff_headers,
+    )
+    assert forbidden.status_code == 403
+
+    admin_headers = auth_headers(login(client, email=admin.email))
+    deleted = client.delete(
+        f"/api/v1/vehicle-service/complaints/{unassigned_complaint.id}",
+        headers=admin_headers,
+    )
+    assert deleted.status_code == 200, deleted.text
+    assert db.get(VSComplaint, unassigned_complaint.id) is None

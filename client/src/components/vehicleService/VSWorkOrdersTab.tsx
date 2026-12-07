@@ -554,14 +554,9 @@ export default function VSWorkOrdersTab() {
     }
   };
 
-  const { isSuperAdmin, can } = usePermission();
+  const { isSuperAdmin } = usePermission();
   const currentUser = useAppSelector((state) => state.auth.user);
-  const canDeleteWorkOrder =
-    isSuperAdmin ||
-    currentUser?.role === 'ADMIN' ||
-    can('delete', 'vs_work_orders') ||
-    can('delete', 'complaints') ||
-    can('delete', 'vehicle_service');
+  const canDeleteWorkOrder = isSuperAdmin || currentUser?.role === 'ADMIN';
 
   const { showToast } = useToast();
 
