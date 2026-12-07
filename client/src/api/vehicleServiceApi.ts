@@ -87,7 +87,10 @@ export const vehicleServiceApi = baseApi.injectEndpoints({
       query: (complaintId) => ({ url: `/vehicle-service/complaints/${complaintId}/technician-advice` }),
       providesTags: (_result, _error, complaintId) => [{ type: 'VSTechnicianAdvice', id: complaintId }],
     }),
-    createVSTechnicianAdvice: build.mutation<VSTechnicianAdvice, { complaintId: number; issue_to_resolve: string }>({
+    createVSTechnicianAdvice: build.mutation<
+      VSTechnicianAdvice,
+      { complaintId: number; customer_voice?: string; technician_voice?: string; issue_to_resolve?: string }
+    >({
       query: ({ complaintId, ...body }) => ({
         url: `/vehicle-service/complaints/${complaintId}/technician-advice`,
         method: 'POST',
@@ -95,7 +98,10 @@ export const vehicleServiceApi = baseApi.injectEndpoints({
       }),
       invalidatesTags: (_result, _error, { complaintId }) => [{ type: 'VSTechnicianAdvice', id: complaintId }],
     }),
-    updateVSTechnicianAdvice: build.mutation<VSTechnicianAdvice, { complaintId: number; id: number; issue_to_resolve: string }>({
+    updateVSTechnicianAdvice: build.mutation<
+      VSTechnicianAdvice,
+      { complaintId: number; id: number; customer_voice?: string; technician_voice?: string; issue_to_resolve?: string }
+    >({
       query: ({ complaintId, id, ...body }) => ({
         url: `/vehicle-service/complaints/${complaintId}/technician-advice/${id}`,
         method: 'PATCH',

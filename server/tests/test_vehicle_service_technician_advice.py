@@ -91,3 +91,51 @@ def test_technician_advice_crud_assigns_persistent_serial_numbers(client, db):
         headers=headers,
     )
     assert wrong_work_order.status_code == 404
+
+    split_created = client.post(
+        base_url,
+        json={
+            "customer_voice": "Battery drains quickly on hills",
+            "technician_voice": "Replace degraded cell module #3",
+        },
+        headers=headers,
+    )
+    assert split_created.status_code == 201, split_created.text
+    split_data = split_created.json()
+    assert split_data["customer_voice"] == "Battery drains quickly on hills"
+    assert split_data["technician_voice"] == "Replace degraded cell module #3"
+    assert split_data["issue_to_resolve"] == "Battery drains quickly on hills"
+
+    split_updated = client.patch(
+        f"{base_url}/{split_data['id']}",
+        json={
+            "customer_voice": "Battery drains quickly",
+            "technician_voice": "Replaced cell module #3 and balanced pack",
+        },
+        headers=headers,
+    )
+    assert split_updated.status_code == 200, split_updated.text
+    assert split_updated.json()["customer_voice"] == "Battery drains quickly"
+    assert split_updated.json()["technician_voice"] == "Replaced cell module #3 and balanced pack"
+
+    db.expire_all()
+    saved_split = db.get(VSTechnicianAdvice, split_data["id"])
+    assert saved_split is not None
+    assert saved_split.customer_voice == "Battery drains quickly"
+    assert saved_split.technician_voice == "Replaced cell module #3 and balanced pack"
+
+    listed = client.get(base_url, headers=headers)
+    assert listed.status_code == 200
+    assert any(
+        item["id"] == split_data["id"]
+        and item["customer_voice"] == "Battery drains quickly"
+        and item["technician_voice"] == "Replaced cell module #3 and balanced pack"
+        for item in listed.json()
+    )
+
+    blank_rejected = client.post(
+        base_url,
+        json={"customer_voice": "   ", "technician_voice": ""},
+        headers=headers,
+    )
+    assert blank_rejected.status_code == 422

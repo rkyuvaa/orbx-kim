@@ -78,6 +78,8 @@ export interface VSTechnicianAdvice {
   id: number;
   serial_number: string;
   issue_to_resolve: string;
+  customer_voice?: string | null;
+  technician_voice?: string | null;
   created_at: string;
 }
 

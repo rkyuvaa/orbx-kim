@@ -51,6 +51,8 @@ class VSTechnicianAdvice(Base):
     )
     serial_number: Mapped[str] = mapped_column(String(20), unique=True, index=True, nullable=False)
     issue_to_resolve: Mapped[str] = mapped_column(Text, nullable=False)
+    customer_voice: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    technician_voice: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     complaint: Mapped[Optional["VSComplaint"]] = relationship("VSComplaint", back_populates="technician_advice")

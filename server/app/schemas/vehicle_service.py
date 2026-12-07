@@ -81,11 +81,15 @@ class VSKitPdfParsePreview(BaseModel):
 
 
 class VSTechnicianAdviceCreate(BaseModel):
-    issue_to_resolve: str = Field(..., min_length=1, max_length=2000)
+    customer_voice: Optional[str] = Field(default=None, max_length=2000)
+    technician_voice: Optional[str] = Field(default=None, max_length=2000)
+    issue_to_resolve: Optional[str] = Field(default=None, max_length=2000)
 
 
 class VSTechnicianAdviceUpdate(BaseModel):
-    issue_to_resolve: str = Field(..., min_length=1, max_length=2000)
+    customer_voice: Optional[str] = Field(default=None, max_length=2000)
+    technician_voice: Optional[str] = Field(default=None, max_length=2000)
+    issue_to_resolve: Optional[str] = Field(default=None, max_length=2000)
 
 
 class VSTechnicianAdviceOut(BaseModel):
@@ -93,6 +97,8 @@ class VSTechnicianAdviceOut(BaseModel):
     complaint_id: int
     serial_number: str
     issue_to_resolve: str
+    customer_voice: Optional[str] = None
+    technician_voice: Optional[str] = None
     created_at: datetime
 
     model_config = ConfigDict(from_attributes=True)

@@ -620,9 +620,11 @@ export default function VSWorkOrdersTab() {
   const [showManageChangelog, setShowManageChangelog] = useState(false);
   const [selectedComplaint, setSelectedComplaint] = useState<VSComplaint | null>(null);
   const [selectedWorkOrderTab, setSelectedWorkOrderTab] = useState(0);
-  const [newAdviceIssue, setNewAdviceIssue] = useState('');
+  const [newCustomerVoice, setNewCustomerVoice] = useState('');
+  const [newTechnicianVoice, setNewTechnicianVoice] = useState('');
   const [editingAdviceId, setEditingAdviceId] = useState<number | null>(null);
-  const [editingAdviceIssue, setEditingAdviceIssue] = useState('');
+  const [editingCustomerVoice, setEditingCustomerVoice] = useState('');
+  const [editingTechnicianVoice, setEditingTechnicianVoice] = useState('');
   const [isIssueMatrixPickerOpen, setIsIssueMatrixPickerOpen] = useState(false);
   const [issueMatrixSearch, setIssueMatrixSearch] = useState('');
   const [issueMatrixSystemFilter, setIssueMatrixSystemFilter] = useState('');
@@ -1318,45 +1320,51 @@ export default function VSWorkOrdersTab() {
 
   const handleCreateAdvice = async () => {
     if (!selectedComplaint) return;
-    const issue = newAdviceIssue.trim();
-    if (!issue) return;
+    const customerVoice = newCustomerVoice.trim();
+    const technicianVoice = newTechnicianVoice.trim();
+    if (!customerVoice && !technicianVoice) return;
     try {
       await createTechnicianAdvice({
         complaintId: selectedComplaint.id,
-        issue_to_resolve: issue,
+        customer_voice: customerVoice,
+        technician_voice: technicianVoice,
       }).unwrap();
-      setNewAdviceIssue('');
-      showToast('Technician advice added.', 'success');
+      setNewCustomerVoice('');
+      setNewTechnicianVoice('');
+      showToast('Line added.', 'success');
     } catch (err: any) {
-      showToast(err?.data?.detail || 'Failed to add technician advice.', 'error');
+      showToast(err?.data?.detail || 'Failed to add line.', 'error');
     }
   };
 
   const handleUpdateAdvice = async (adviceId: number) => {
     if (!selectedComplaint) return;
-    const issue = editingAdviceIssue.trim();
-    if (!issue) return;
+    const customerVoice = editingCustomerVoice.trim();
+    const technicianVoice = editingTechnicianVoice.trim();
+    if (!customerVoice && !technicianVoice) return;
     try {
       await updateTechnicianAdvice({
         complaintId: selectedComplaint.id,
         id: adviceId,
-        issue_to_resolve: issue,
+        customer_voice: customerVoice,
+        technician_voice: technicianVoice,
       }).unwrap();
       setEditingAdviceId(null);
-      setEditingAdviceIssue('');
-      showToast('Technician advice updated.', 'success');
+      setEditingCustomerVoice('');
+      setEditingTechnicianVoice('');
+      showToast('Line updated.', 'success');
     } catch (err: any) {
-      showToast(err?.data?.detail || 'Failed to update technician advice.', 'error');
+      showToast(err?.data?.detail || 'Failed to update line.', 'error');
     }
   };
 
   const handleDeleteAdvice = async (adviceId: number) => {
-    if (!selectedComplaint || !window.confirm('Delete this technician advice entry?')) return;
+    if (!selectedComplaint || !window.confirm('Delete this line?')) return;
     try {
       await deleteTechnicianAdvice({ complaintId: selectedComplaint.id, id: adviceId }).unwrap();
-      showToast('Technician advice deleted.', 'success');
+      showToast('Line deleted.', 'success');
     } catch (err: any) {
-      showToast(err?.data?.detail || 'Failed to delete technician advice.', 'error');
+      showToast(err?.data?.detail || 'Failed to delete line.', 'error');
     }
   };
 
@@ -2481,7 +2489,7 @@ export default function VSWorkOrdersTab() {
               categoryDisabled={isComplaintCategoriesLoading || isComplaintCategoriesError || !complaintCategories.length}
               description={newDescription}
               onDescriptionChange={setNewDescription}
-              tabs={[{ label: 'Service Workflow' }, { label: 'Issue Matrix', disabled: true }, { label: 'Technician Advice', disabled: true }, { label: 'Spares', disabled: true }, { label: 'Documents', disabled: true }]}
+              tabs={[{ label: 'Service Workflow' }, { label: 'Issue Matrix', disabled: true }, { label: 'Cus. Voice', disabled: true }, { label: 'Spares', disabled: true }, { label: 'Documents', disabled: true }]}
               tabValue={0}
               onTabChange={() => {}}
               componentSection={selectedKit && (<Box sx={{ pt: 0.5 }}>
@@ -2852,7 +2860,7 @@ export default function VSWorkOrdersTab() {
               onDescriptionChange={setManageDescription}
               descriptionDisabled={!selectedComplaint.assigned_to_id}
               saveDetails={<Button size="small" variant="contained" onClick={handleSaveIntakeDetails} disabled={manageDetailsSaving || !selectedComplaint.assigned_to_id} sx={{ textTransform: 'none', fontWeight: 700 }}>{manageDetailsSaving ? 'Saving...' : 'Save Details'}</Button>}
-              tabs={[{ label: 'Service Workflow' }, { label: 'Issue Matrix' }, { label: 'Technician Advice' }, { label: 'Spares' }, { label: 'Documents' }]}
+              tabs={[{ label: 'Service Workflow' }, { label: 'Issue Matrix' }, { label: 'Cus. Voice' }, { label: 'Spares' }, { label: 'Documents' }]}
               tabValue={selectedWorkOrderTab}
               onTabChange={setSelectedWorkOrderTab}
               fieldsetDisabled={!selectedComplaint.assigned_to_id}
@@ -3315,37 +3323,59 @@ export default function VSWorkOrdersTab() {
                     </DialogActions>
                   </Dialog>
                 </Box>}
-              technicianAdvicePanel={<Box role="tabpanel" id="work-order-panel-2" aria-labelledby="work-order-tab-2" sx={{ pt: 2 }}>
+              technicianAdvicePanel={<Box role="tabpanel" id="work-order-panel-2" aria-labelledby="work-order-tab-2" sx={{ p: 2 }}>
                   <Box
                     component="form"
                     onSubmit={(event: React.FormEvent) => {
                       event.preventDefault();
                       void handleCreateAdvice();
                     }}
-                    sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 2 }}
+                    sx={{ mb: 2 }}
                   >
-                    <TextField
-                      variant="standard"
-                      placeholder="Type an issue and press Enter"
-                      value={newAdviceIssue}
-                      onChange={(event) => setNewAdviceIssue(event.target.value)}
-                      fullWidth
-                      inputProps={{ maxLength: 2000 }}
-                      disabled={isCreatingAdvice}
-                    />
-                    <Button
-                      type="submit"
-                      variant="text"
-                      startIcon={isCreatingAdvice ? <CircularProgress size={16} /> : <Plus size={16} />}
-                      disabled={!newAdviceIssue.trim() || isCreatingAdvice}
-                      sx={{ whiteSpace: 'nowrap', textTransform: 'none', fontWeight: 700 }}
-                    >
-                      Add Issue
-                    </Button>
+                    <Grid container spacing={2}>
+                      <Grid item xs={12} md={6}>
+                        <TextField
+                          variant="standard"
+                          label="Customer Voice"
+                          placeholder="Enter customer voice..."
+                          value={newCustomerVoice}
+                          onChange={(event) => setNewCustomerVoice(event.target.value)}
+                          fullWidth
+                          inputProps={{ maxLength: 2000 }}
+                          disabled={isCreatingAdvice}
+                          sx={odooStandardInputSx}
+                        />
+                      </Grid>
+                      <Grid item xs={12} md={6}>
+                        <TextField
+                          variant="standard"
+                          label="Technician Voice"
+                          placeholder="Enter technician voice..."
+                          value={newTechnicianVoice}
+                          onChange={(event) => setNewTechnicianVoice(event.target.value)}
+                          fullWidth
+                          inputProps={{ maxLength: 2000 }}
+                          disabled={isCreatingAdvice}
+                          sx={odooStandardInputSx}
+                        />
+                      </Grid>
+                    </Grid>
+                    <Box sx={{ mt: 1 }}>
+                      <Button
+                        type="submit"
+                        size="small"
+                        variant="text"
+                        startIcon={isCreatingAdvice ? <CircularProgress size={14} /> : <Plus size={14} />}
+                        disabled={(!newCustomerVoice.trim() && !newTechnicianVoice.trim()) || isCreatingAdvice}
+                        sx={{ textTransform: 'none', fontWeight: 700, color: '#023020', px: 0.5 }}
+                      >
+                        Add Line
+                      </Button>
+                    </Box>
                   </Box>
                   {isAdviceError && (
                     <Alert severity="error" sx={{ mb: 2 }}>
-                      Could not load technician advice for this work order.
+                      Could not load customer / technician voice entries for this work order.
                     </Alert>
                   )}
                   {isAdviceLoading ? (
@@ -3354,82 +3384,140 @@ export default function VSWorkOrdersTab() {
                     </Box>
                   ) : technicianAdvice.length === 0 ? (
                     <Box sx={{ py: 2, color: 'text.secondary' }}>
-                      <Typography variant="body2">No technician advice added.</Typography>
+                      <Typography variant="body2">No customer / technician voice entries added.</Typography>
                     </Box>
                   ) : (
                     <Box>
-                      {technicianAdvice.map((advice, index) => (
-                        <React.Fragment key={advice.id}>
-                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, py: 0.75 }}>
-                            <Typography
-                              variant="body2"
-                              sx={{ minWidth: 72, fontWeight: 700, color: 'text.secondary' }}
-                            >
-                              {index + 1}.
+                      <Box
+                        sx={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 1.5,
+                          pb: 0.75,
+                          borderBottom: '1px solid #DCE3DC',
+                          mb: 0.5,
+                        }}
+                      >
+                        <Typography variant="caption" sx={{ width: 32, fontWeight: 800, color: '#475569' }}>
+                          #
+                        </Typography>
+                        <Grid container spacing={2} sx={{ flex: 1, minWidth: 0 }}>
+                          <Grid item xs={12} md={6}>
+                            <Typography variant="caption" sx={{ fontWeight: 800, color: '#023020', textTransform: 'uppercase' }}>
+                              Customer Voice
                             </Typography>
-                            {editingAdviceId === advice.id ? (
-                              <TextField
-                                variant="standard"
-                                value={editingAdviceIssue}
-                                onChange={(event) => setEditingAdviceIssue(event.target.value)}
-                                fullWidth
-                                inputProps={{ maxLength: 2000 }}
-                              />
-                            ) : (
-                              <Typography variant="body2" sx={{ flex: 1, overflowWrap: 'anywhere' }}>
-                                {advice.issue_to_resolve}
+                          </Grid>
+                          <Grid item xs={12} md={6}>
+                            <Typography variant="caption" sx={{ fontWeight: 800, color: '#023020', textTransform: 'uppercase' }}>
+                              Technician Voice
+                            </Typography>
+                          </Grid>
+                        </Grid>
+                        <Box sx={{ width: 72, flexShrink: 0 }} />
+                      </Box>
+                      {technicianAdvice.map((advice, index) => {
+                        const customerText = advice.customer_voice ?? advice.issue_to_resolve ?? '';
+                        const technicianText = advice.technician_voice ?? '';
+                        return (
+                          <React.Fragment key={advice.id}>
+                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, py: 0.9 }}>
+                              <Typography
+                                variant="body2"
+                                sx={{ width: 32, flexShrink: 0, fontWeight: 700, color: 'text.secondary' }}
+                              >
+                                {index + 1}.
                               </Typography>
-                            )}
-                            {editingAdviceId === advice.id ? (
-                              <>
-                                <Button
-                                  size="small"
-                                  onClick={() => handleUpdateAdvice(advice.id)}
-                                  disabled={!editingAdviceIssue.trim() || isUpdatingAdvice}
-                                  sx={{ textTransform: 'none' }}
-                                >
-                                  Save
-                                </Button>
-                                <Button
-                                  size="small"
-                                  onClick={() => {
-                                    setEditingAdviceId(null);
-                                    setEditingAdviceIssue('');
-                                  }}
-                                  sx={{ textTransform: 'none' }}
-                                >
-                                  Cancel
-                                </Button>
-                              </>
-                            ) : (
-                              <>
-                                <Tooltip title="Edit issue">
-                                  <IconButton
-                                    size="small"
-                                    aria-label="Edit issue"
-                                    onClick={() => {
-                                      setEditingAdviceId(advice.id);
-                                      setEditingAdviceIssue(advice.issue_to_resolve);
-                                    }}
-                                  >
-                                    <Edit2 size={16} />
-                                  </IconButton>
-                                </Tooltip>
-                                <Tooltip title="Delete issue">
-                                  <IconButton
-                                    size="small"
-                                    aria-label="Delete issue"
-                                    onClick={() => handleDeleteAdvice(advice.id)}
-                                  >
-                                    <TrashIcon size={16} />
-                                  </IconButton>
-                                </Tooltip>
-                              </>
-                            )}
-                          </Box>
-                          {index < technicianAdvice.length - 1 && <Divider />}
-                        </React.Fragment>
-                      ))}
+                              <Grid container spacing={2} sx={{ flex: 1, minWidth: 0 }}>
+                                <Grid item xs={12} md={6}>
+                                  {editingAdviceId === advice.id ? (
+                                    <TextField
+                                      variant="standard"
+                                      placeholder="Customer Voice"
+                                      value={editingCustomerVoice}
+                                      onChange={(event) => setEditingCustomerVoice(event.target.value)}
+                                      fullWidth
+                                      inputProps={{ maxLength: 2000 }}
+                                      sx={odooStandardInputSx}
+                                    />
+                                  ) : (
+                                    <Typography variant="body2" sx={{ overflowWrap: 'anywhere', color: customerText ? 'text.primary' : 'text.secondary' }}>
+                                      {customerText || '—'}
+                                    </Typography>
+                                  )}
+                                </Grid>
+                                <Grid item xs={12} md={6}>
+                                  {editingAdviceId === advice.id ? (
+                                    <TextField
+                                      variant="standard"
+                                      placeholder="Technician Voice"
+                                      value={editingTechnicianVoice}
+                                      onChange={(event) => setEditingTechnicianVoice(event.target.value)}
+                                      fullWidth
+                                      inputProps={{ maxLength: 2000 }}
+                                      sx={odooStandardInputSx}
+                                    />
+                                  ) : (
+                                    <Typography variant="body2" sx={{ overflowWrap: 'anywhere', color: technicianText ? 'text.primary' : 'text.secondary' }}>
+                                      {technicianText || '—'}
+                                    </Typography>
+                                  )}
+                                </Grid>
+                              </Grid>
+                              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 0.5, width: editingAdviceId === advice.id ? 'auto' : 72, flexShrink: 0 }}>
+                                {editingAdviceId === advice.id ? (
+                                  <>
+                                    <Button
+                                      size="small"
+                                      onClick={() => handleUpdateAdvice(advice.id)}
+                                      disabled={(!editingCustomerVoice.trim() && !editingTechnicianVoice.trim()) || isUpdatingAdvice}
+                                      sx={{ textTransform: 'none' }}
+                                    >
+                                      Save
+                                    </Button>
+                                    <Button
+                                      size="small"
+                                      onClick={() => {
+                                        setEditingAdviceId(null);
+                                        setEditingCustomerVoice('');
+                                        setEditingTechnicianVoice('');
+                                      }}
+                                      sx={{ textTransform: 'none' }}
+                                    >
+                                      Cancel
+                                    </Button>
+                                  </>
+                                ) : (
+                                  <>
+                                    <Tooltip title="Edit line">
+                                      <IconButton
+                                        size="small"
+                                        aria-label="Edit line"
+                                        onClick={() => {
+                                          setEditingAdviceId(advice.id);
+                                          setEditingCustomerVoice(customerText);
+                                          setEditingTechnicianVoice(technicianText);
+                                        }}
+                                      >
+                                        <Edit2 size={16} />
+                                      </IconButton>
+                                    </Tooltip>
+                                    <Tooltip title="Delete line">
+                                      <IconButton
+                                        size="small"
+                                        aria-label="Delete line"
+                                        onClick={() => handleDeleteAdvice(advice.id)}
+                                      >
+                                        <TrashIcon size={16} />
+                                      </IconButton>
+                                    </Tooltip>
+                                  </>
+                                )}
+                              </Box>
+                            </Box>
+                            {index < technicianAdvice.length - 1 && <Divider />}
+                          </React.Fragment>
+                        );
+                      })}
                     </Box>
                   )}
                 </Box>}

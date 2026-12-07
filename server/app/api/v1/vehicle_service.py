@@ -889,14 +889,18 @@ def create_technician_advice(
     if not complaint:
         raise HTTPException(status_code=404, detail="Work order not found")
     _require_assigned_technician(complaint)
-    issue = payload.issue_to_resolve.strip()
+    customer_voice = (payload.customer_voice if payload.customer_voice is not None else payload.issue_to_resolve or "").strip()
+    technician_voice = (payload.technician_voice or "").strip()
+    issue = customer_voice or technician_voice
     if not issue:
-        raise HTTPException(status_code=422, detail="Issue to resolve cannot be blank")
+        raise HTTPException(status_code=422, detail="Customer voice or technician voice cannot be blank")
 
     advice = VSTechnicianAdvice(
         complaint_id=complaint_id,
         serial_number=f"P-{uuid.uuid4().hex[:16]}",
         issue_to_resolve=issue,
+        customer_voice=customer_voice or None,
+        technician_voice=technician_voice or None,
     )
     db.add(advice)
     db.flush()
@@ -932,10 +936,24 @@ def update_technician_advice(
         raise HTTPException(status_code=404, detail="Work order not found")
     _require_assigned_technician(complaint)
 
-    issue = payload.issue_to_resolve.strip()
+    customer_voice = (
+        payload.customer_voice
+        if payload.customer_voice is not None
+        else (payload.issue_to_resolve if payload.issue_to_resolve is not None else advice.customer_voice)
+    )
+    technician_voice = (
+        payload.technician_voice
+        if payload.technician_voice is not None
+        else advice.technician_voice
+    )
+    normalized_customer_voice = (customer_voice or "").strip()
+    normalized_technician_voice = (technician_voice or "").strip()
+    issue = normalized_customer_voice or normalized_technician_voice
     if not issue:
-        raise HTTPException(status_code=422, detail="Issue to resolve cannot be blank")
+        raise HTTPException(status_code=422, detail="Customer voice or technician voice cannot be blank")
 
+    advice.customer_voice = normalized_customer_voice or None
+    advice.technician_voice = normalized_technician_voice or None
     advice.issue_to_resolve = issue
     db.commit()
     db.refresh(advice)
