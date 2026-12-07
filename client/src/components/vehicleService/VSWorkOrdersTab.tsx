@@ -625,6 +625,10 @@ export default function VSWorkOrdersTab() {
   const [editingAdviceId, setEditingAdviceId] = useState<number | null>(null);
   const [editingCustomerVoice, setEditingCustomerVoice] = useState('');
   const [editingTechnicianVoice, setEditingTechnicianVoice] = useState('');
+  const [adviceConfirmAction, setAdviceConfirmAction] = useState<{
+    type: 'done' | 'delete';
+    advice: VSTechnicianAdvice;
+  } | null>(null);
   const [isIssueMatrixPickerOpen, setIsIssueMatrixPickerOpen] = useState(false);
   const [issueMatrixSearch, setIssueMatrixSearch] = useState('');
   const [issueMatrixSystemFilter, setIssueMatrixSystemFilter] = useState('');
@@ -1358,13 +1362,25 @@ export default function VSWorkOrdersTab() {
     }
   };
 
-  const handleDeleteAdvice = async (adviceId: number) => {
-    if (!selectedComplaint || !window.confirm('Delete this line?')) return;
+  const handleConfirmAdviceAction = async () => {
+    if (!selectedComplaint || !adviceConfirmAction) return;
+    const { type, advice } = adviceConfirmAction;
     try {
-      await deleteTechnicianAdvice({ complaintId: selectedComplaint.id, id: adviceId }).unwrap();
-      showToast('Line deleted.', 'success');
+      if (type === 'done') {
+        const nextCompleted = !advice.is_completed;
+        await updateTechnicianAdvice({
+          complaintId: selectedComplaint.id,
+          id: advice.id,
+          is_completed: nextCompleted,
+        }).unwrap();
+        showToast(nextCompleted ? 'Line marked as completed.' : 'Line marked as pending.', 'success');
+      } else {
+        await deleteTechnicianAdvice({ complaintId: selectedComplaint.id, id: advice.id }).unwrap();
+        showToast('Line deleted.', 'success');
+      }
+      setAdviceConfirmAction(null);
     } catch (err: any) {
-      showToast(err?.data?.detail || 'Failed to delete line.', 'error');
+      showToast(err?.data?.detail || `Failed to ${type === 'done' ? 'update' : 'delete'} line.`, 'error');
     }
   };
 
@@ -1958,6 +1974,7 @@ export default function VSWorkOrdersTab() {
                 <TableRow sx={{ bgcolor: '#f8fafc' }}>
                   <TableCell sx={{ fontWeight: 700 }}>Complaint ID</TableCell>
                   <TableCell sx={{ fontWeight: 700 }}>Vehicle & Owner</TableCell>
+                  <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap', width: 1 }}>Completed</TableCell>
                   <TableCell sx={{ fontWeight: 700 }}>Category</TableCell>
                   <TableCell sx={{ fontWeight: 700 }}>Severity</TableCell>
                   <TableCell sx={{ fontWeight: 700 }}>Status</TableCell>
@@ -1986,6 +2003,29 @@ export default function VSWorkOrdersTab() {
                       <Typography variant="caption" color="text.secondary">
                         {c.owner_name} ({c.owner_phone})
                       </Typography>
+                    </TableCell>
+                    <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                      <Chip
+                        label={`${c.complaints_completion_pct ?? 0}%`}
+                        size="small"
+                        sx={{
+                          height: 22,
+                          fontSize: 11,
+                          fontWeight: 700,
+                          bgcolor:
+                            (c.complaints_completion_pct ?? 0) === 100
+                              ? '#DCFCE7'
+                              : (c.complaints_completion_pct ?? 0) > 0
+                                ? '#E0F2FE'
+                                : '#F1F5F9',
+                          color:
+                            (c.complaints_completion_pct ?? 0) === 100
+                              ? '#15803D'
+                              : (c.complaints_completion_pct ?? 0) > 0
+                                ? '#0369A1'
+                                : '#64748B',
+                        }}
+                      />
                     </TableCell>
                     <TableCell>
                       <Chip label={c.category} size="small" variant="outlined" />
@@ -2656,9 +2696,35 @@ export default function VSWorkOrdersTab() {
         >
           <DialogTitle sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', pb: 1.5, px: 3, pt: 2.5, flexShrink: 0 }}>
             <Box>
-              <Typography variant="h6" fontWeight={800} color="#023020">
-                Work Order: {selectedComplaint.complaint_no}
-              </Typography>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+                <Typography variant="h6" fontWeight={800} color="#023020">
+                  Work Order: {selectedComplaint.complaint_no}
+                </Typography>
+                {(() => {
+                  const pct = isAdviceLoading
+                    ? (selectedComplaint.complaints_completion_pct ?? 0)
+                    : technicianAdvice.length > 0
+                      ? Math.round(
+                          (technicianAdvice.filter((item) => item.is_completed).length /
+                            technicianAdvice.length) *
+                            100,
+                        )
+                      : 0;
+                  return (
+                    <Chip
+                      label={`${pct}% Completed`}
+                      size="small"
+                      sx={{
+                        height: 22,
+                        fontSize: 11.5,
+                        fontWeight: 700,
+                        bgcolor: pct === 100 ? '#DCFCE7' : pct > 0 ? '#E0F2FE' : '#F1F5F9',
+                        color: pct === 100 ? '#15803D' : pct > 0 ? '#0369A1' : '#475569',
+                      }}
+                    />
+                  );
+                })()}
+              </Box>
               <Typography variant="caption" color="text.secondary">
                 Registered via {selectedComplaint.registered_via} on{' '}
                 {formatDateTime(selectedComplaint.created_at)}
@@ -3413,17 +3479,27 @@ export default function VSWorkOrdersTab() {
                             </Typography>
                           </Grid>
                         </Grid>
-                        <Box sx={{ width: 72, flexShrink: 0 }} />
+                        <Box sx={{ width: 104, flexShrink: 0 }} />
                       </Box>
                       {technicianAdvice.map((advice, index) => {
                         const customerText = advice.customer_voice ?? advice.issue_to_resolve ?? '';
                         const technicianText = advice.technician_voice ?? '';
                         return (
                           <React.Fragment key={advice.id}>
-                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, py: 0.9 }}>
+                            <Box
+                              sx={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: 1.5,
+                                py: 0.9,
+                                px: 0.5,
+                                borderRadius: 1,
+                                bgcolor: advice.is_completed ? '#F0FDF4' : 'transparent',
+                              }}
+                            >
                               <Typography
                                 variant="body2"
-                                sx={{ width: 32, flexShrink: 0, fontWeight: 700, color: 'text.secondary' }}
+                                sx={{ width: 32, flexShrink: 0, fontWeight: 700, color: advice.is_completed ? '#15803D' : 'text.secondary' }}
                               >
                                 {index + 1}.
                               </Typography>
@@ -3440,7 +3516,13 @@ export default function VSWorkOrdersTab() {
                                       sx={odooStandardInputSx}
                                     />
                                   ) : (
-                                    <Typography variant="body2" sx={{ overflowWrap: 'anywhere', color: customerText ? 'text.primary' : 'text.secondary' }}>
+                                    <Typography
+                                      variant="body2"
+                                      sx={{
+                                        overflowWrap: 'anywhere',
+                                        color: customerText ? (advice.is_completed ? '#166534' : 'text.primary') : 'text.secondary',
+                                      }}
+                                    >
                                       {customerText || '—'}
                                     </Typography>
                                   )}
@@ -3457,13 +3539,19 @@ export default function VSWorkOrdersTab() {
                                       sx={odooStandardInputSx}
                                     />
                                   ) : (
-                                    <Typography variant="body2" sx={{ overflowWrap: 'anywhere', color: technicianText ? 'text.primary' : 'text.secondary' }}>
+                                    <Typography
+                                      variant="body2"
+                                      sx={{
+                                        overflowWrap: 'anywhere',
+                                        color: technicianText ? (advice.is_completed ? '#166534' : 'text.primary') : 'text.secondary',
+                                      }}
+                                    >
                                       {technicianText || '—'}
                                     </Typography>
                                   )}
                                 </Grid>
                               </Grid>
-                              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 0.5, width: editingAdviceId === advice.id ? 'auto' : 72, flexShrink: 0 }}>
+                              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 0.5, width: editingAdviceId === advice.id ? 'auto' : 104, flexShrink: 0 }}>
                                 {editingAdviceId === advice.id ? (
                                   <>
                                     <Button
@@ -3501,11 +3589,28 @@ export default function VSWorkOrdersTab() {
                                         <Edit2 size={16} />
                                       </IconButton>
                                     </Tooltip>
+                                    <Tooltip title={advice.is_completed ? 'Completed (click to reopen)' : 'Mark as done'}>
+                                      <IconButton
+                                        size="small"
+                                        aria-label={advice.is_completed ? 'Completed' : 'Mark as done'}
+                                        onClick={() => setAdviceConfirmAction({ type: 'done', advice })}
+                                        sx={{
+                                          color: advice.is_completed ? '#16A34A' : '#64748B',
+                                          '&:hover': { color: '#15803D', bgcolor: '#DCFCE7' },
+                                        }}
+                                      >
+                                        <CheckCircle2 size={16} />
+                                      </IconButton>
+                                    </Tooltip>
                                     <Tooltip title="Delete line">
                                       <IconButton
                                         size="small"
                                         aria-label="Delete line"
-                                        onClick={() => handleDeleteAdvice(advice.id)}
+                                        onClick={() => setAdviceConfirmAction({ type: 'delete', advice })}
+                                        sx={{
+                                          color: '#64748B',
+                                          '&:hover': { color: '#DC2626', bgcolor: '#FEE2E2' },
+                                        }}
                                       >
                                         <TrashIcon size={16} />
                                       </IconButton>
@@ -3520,6 +3625,53 @@ export default function VSWorkOrdersTab() {
                       })}
                     </Box>
                   )}
+                  <Dialog
+                    open={Boolean(adviceConfirmAction)}
+                    onClose={() => setAdviceConfirmAction(null)}
+                    maxWidth="xs"
+                    fullWidth
+                  >
+                    <DialogTitle sx={{ fontWeight: 700, fontSize: 16 }}>
+                      {adviceConfirmAction?.type === 'done'
+                        ? adviceConfirmAction.advice.is_completed
+                          ? 'Reopen Complaint Line?'
+                          : 'Mark Complaint Line as Done?'
+                        : 'Delete Complaint Line?'}
+                    </DialogTitle>
+                    <DialogContent>
+                      <Typography variant="body2" color="text.secondary">
+                        {adviceConfirmAction?.type === 'done'
+                          ? adviceConfirmAction.advice.is_completed
+                            ? 'This line is currently marked as done. Do you want to mark it as not completed?'
+                            : 'Are you sure you want to mark this complaint line as completed?'
+                          : 'Are you sure you want to delete this complaint line? This action cannot be undone.'}
+                      </Typography>
+                    </DialogContent>
+                    <DialogActions sx={{ px: 3, pb: 2 }}>
+                      <Button
+                        size="small"
+                        onClick={() => setAdviceConfirmAction(null)}
+                        disabled={isUpdatingAdvice}
+                        sx={{ textTransform: 'none' }}
+                      >
+                        Cancel
+                      </Button>
+                      <Button
+                        size="small"
+                        variant="contained"
+                        color={adviceConfirmAction?.type === 'delete' ? 'error' : 'success'}
+                        onClick={() => void handleConfirmAdviceAction()}
+                        disabled={isUpdatingAdvice}
+                        sx={{ textTransform: 'none', fontWeight: 700 }}
+                      >
+                        {adviceConfirmAction?.type === 'done'
+                          ? adviceConfirmAction.advice.is_completed
+                            ? 'Reopen'
+                            : 'Mark Done'
+                          : 'Delete'}
+                      </Button>
+                    </DialogActions>
+                  </Dialog>
                 </Box>}
               componentsPanel={<ComponentsPanel complaintId={selectedComplaint.id} />}
               documentsPanel={<Box sx={{ p: 2 }}>

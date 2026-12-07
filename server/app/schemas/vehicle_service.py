@@ -90,6 +90,7 @@ class VSTechnicianAdviceUpdate(BaseModel):
     customer_voice: Optional[str] = Field(default=None, max_length=2000)
     technician_voice: Optional[str] = Field(default=None, max_length=2000)
     issue_to_resolve: Optional[str] = Field(default=None, max_length=2000)
+    is_completed: Optional[bool] = None
 
 
 class VSTechnicianAdviceOut(BaseModel):
@@ -99,6 +100,8 @@ class VSTechnicianAdviceOut(BaseModel):
     issue_to_resolve: str
     customer_voice: Optional[str] = None
     technician_voice: Optional[str] = None
+    is_completed: bool = False
+    completed_at: Optional[datetime] = None
     created_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
@@ -464,6 +467,9 @@ class VSComplaintOut(BaseModel):
     timer_ended_at: Optional[datetime] = None
     service_hours: Optional[float] = None
     service_type: str = "GENERAL"
+    complaints_total: int = 0
+    complaints_completed: int = 0
+    complaints_completion_pct: int = 0
 
     model_config = ConfigDict(from_attributes=True)
 

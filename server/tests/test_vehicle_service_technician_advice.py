@@ -139,3 +139,52 @@ def test_technician_advice_crud_assigns_persistent_serial_numbers(client, db):
         headers=headers,
     )
     assert blank_rejected.status_code == 422
+
+    # Verify mark as done (is_completed) and completion percentage on complaint
+    assert split_data["is_completed"] is False
+    assert split_data["completed_at"] is None
+
+    marked_done = client.patch(
+        f"{base_url}/{split_data['id']}",
+        json={"is_completed": True},
+        headers=headers,
+    )
+    assert marked_done.status_code == 200, marked_done.text
+    assert marked_done.json()["is_completed"] is True
+    assert marked_done.json()["completed_at"] is not None
+
+    # Currently 2 lines exist (next_entry + split_data), 1 of 2 is completed => 50%
+    detail = client.get(f"/api/v1/vehicle-service/complaints/{complaint.id}", headers=headers)
+    assert detail.status_code == 200, detail.text
+    assert detail.json()["complaints_total"] == 2
+    assert detail.json()["complaints_completed"] == 1
+    assert detail.json()["complaints_completion_pct"] == 50
+
+    # Add 3 more lines => 1 of 5 completed => 20%
+    for idx in range(3):
+        extra = client.post(
+            base_url,
+            json={"customer_voice": f"Extra issue {idx + 1}"},
+            headers=headers,
+        )
+        assert extra.status_code == 201, extra.text
+
+    complaints_list = client.get("/api/v1/vehicle-service/complaints", headers=headers)
+    assert complaints_list.status_code == 200, complaints_list.text
+    row = next(item for item in complaints_list.json() if item["id"] == complaint.id)
+    assert row["complaints_total"] == 5
+    assert row["complaints_completed"] == 1
+    assert row["complaints_completion_pct"] == 20
+
+    # Unmark done => 0 of 5 => 0%
+    unmarked = client.patch(
+        f"{base_url}/{split_data['id']}",
+        json={"is_completed": False},
+        headers=headers,
+    )
+    assert unmarked.status_code == 200
+    assert unmarked.json()["is_completed"] is False
+    assert unmarked.json()["completed_at"] is None
+
+    detail_after_unmark = client.get(f"/api/v1/vehicle-service/complaints/{complaint.id}", headers=headers)
+    assert detail_after_unmark.json()["complaints_completion_pct"] == 0

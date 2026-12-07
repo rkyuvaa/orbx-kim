@@ -80,6 +80,8 @@ export interface VSTechnicianAdvice {
   issue_to_resolve: string;
   customer_voice?: string | null;
   technician_voice?: string | null;
+  is_completed: boolean;
+  completed_at?: string | null;
   created_at: string;
 }
 
@@ -613,6 +615,9 @@ export interface VSComplaint {
   timer_ended_at: string | null;
   service_hours: number | null;
   service_type: ServiceType;
+  complaints_total?: number;
+  complaints_completed?: number;
+  complaints_completion_pct?: number;
   
   created_at: string;
   updated_at: string;

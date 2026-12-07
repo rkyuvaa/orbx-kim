@@ -96,25 +96,44 @@ export const vehicleServiceApi = baseApi.injectEndpoints({
         method: 'POST',
         body,
       }),
-      invalidatesTags: (_result, _error, { complaintId }) => [{ type: 'VSTechnicianAdvice', id: complaintId }],
+      invalidatesTags: (_result, _error, { complaintId }) => [
+        { type: 'VSTechnicianAdvice', id: complaintId },
+        'VSComplaints',
+        { type: 'VSComplaints', id: complaintId },
+      ],
     }),
     updateVSTechnicianAdvice: build.mutation<
       VSTechnicianAdvice,
-      { complaintId: number; id: number; customer_voice?: string; technician_voice?: string; issue_to_resolve?: string }
+      {
+        complaintId: number;
+        id: number;
+        customer_voice?: string;
+        technician_voice?: string;
+        issue_to_resolve?: string;
+        is_completed?: boolean;
+      }
     >({
       query: ({ complaintId, id, ...body }) => ({
         url: `/vehicle-service/complaints/${complaintId}/technician-advice/${id}`,
         method: 'PATCH',
         body,
       }),
-      invalidatesTags: (_result, _error, { complaintId }) => [{ type: 'VSTechnicianAdvice', id: complaintId }],
+      invalidatesTags: (_result, _error, { complaintId }) => [
+        { type: 'VSTechnicianAdvice', id: complaintId },
+        'VSComplaints',
+        { type: 'VSComplaints', id: complaintId },
+      ],
     }),
     deleteVSTechnicianAdvice: build.mutation<{ success: boolean; message: string }, { complaintId: number; id: number }>({
       query: ({ complaintId, id }) => ({
         url: `/vehicle-service/complaints/${complaintId}/technician-advice/${id}`,
         method: 'DELETE',
       }),
-      invalidatesTags: (_result, _error, { complaintId }) => [{ type: 'VSTechnicianAdvice', id: complaintId }],
+      invalidatesTags: (_result, _error, { complaintId }) => [
+        { type: 'VSTechnicianAdvice', id: complaintId },
+        'VSComplaints',
+        { type: 'VSComplaints', id: complaintId },
+      ],
     }),
 
     // Kits

@@ -266,6 +266,11 @@ def _trigger_customer_sms(
 
 
 def _format_complaint_out(c: VSComplaint) -> VSComplaintOut:
+    advice_items = c.technician_advice or []
+    complaints_total = len(advice_items)
+    complaints_completed = sum(1 for item in advice_items if getattr(item, "is_completed", False))
+    complaints_completion_pct = round((complaints_completed / complaints_total) * 100) if complaints_total > 0 else 0
+
     return VSComplaintOut(
         id=c.id,
         complaint_no=c.complaint_no,
@@ -322,6 +327,9 @@ def _format_complaint_out(c: VSComplaint) -> VSComplaintOut:
         timer_ended_at=c.timer_ended_at,
         service_hours=c.service_hours,
         service_type=getattr(c.service_type, "value", c.service_type) or "GENERAL",
+        complaints_total=complaints_total,
+        complaints_completed=complaints_completed,
+        complaints_completion_pct=complaints_completion_pct,
     )
 
 
@@ -955,6 +963,9 @@ def update_technician_advice(
     advice.customer_voice = normalized_customer_voice or None
     advice.technician_voice = normalized_technician_voice or None
     advice.issue_to_resolve = issue
+    if payload.is_completed is not None:
+        advice.is_completed = payload.is_completed
+        advice.completed_at = datetime.now(UTC) if payload.is_completed else None
     db.commit()
     db.refresh(advice)
     return advice

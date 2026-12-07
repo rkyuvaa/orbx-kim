@@ -53,6 +53,8 @@ class VSTechnicianAdvice(Base):
     issue_to_resolve: Mapped[str] = mapped_column(Text, nullable=False)
     customer_voice: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     technician_voice: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    is_completed: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="0")
+    completed_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     complaint: Mapped[Optional["VSComplaint"]] = relationship("VSComplaint", back_populates="technician_advice")
