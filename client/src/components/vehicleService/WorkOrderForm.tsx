@@ -292,7 +292,16 @@ export default function WorkOrderForm(props: WorkOrderFormProps) {
           }}
         >
           {tabs.map((t) => (
-            <Tab key={t.label} label={t.label} disabled={t.disabled} />
+            <Tab
+              key={t.label}
+              label={t.label}
+              disabled={t.disabled}
+              onClick={() => {
+                if (!t.disabled) {
+                  setTabsExpanded(true);
+                }
+              }}
+            />
           ))}
         </Tabs>
         <Tooltip title={tabsExpanded ? 'Restore header details' : 'Expand tabs'}>
