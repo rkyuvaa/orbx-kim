@@ -102,7 +102,14 @@ export default function LeadsPage() {
 
   useEffect(() => {
     setSearchInput(searchQ);
+    setPage(0);
   }, [searchQ]);
+
+  useEffect(() => {
+    setPage(0);
+    setSelectedStageKey(undefined);
+    setSelectedIds(new Set());
+  }, [location.pathname]);
 
   const isSmallMobile = useMediaQuery('(max-width:640px)');
   const [selectedStageKey, setSelectedStageKey] = useState<string | undefined>(undefined);
@@ -151,6 +158,7 @@ export default function LeadsPage() {
     page_size: rowsPerPage,
     q: searchQ || undefined,
     module: currentModule,
+    stage_key: selectedStageKey || undefined,
     ...customFilterParams,
   };
 
@@ -415,6 +423,13 @@ export default function LeadsPage() {
   };
 
   const totalMatchingCount = data?.total ?? rows.length;
+  const totalPages = Math.max(1, Math.ceil(totalMatchingCount / rowsPerPage));
+
+  useEffect(() => {
+    if (data && page >= totalPages) {
+      setPage(totalPages - 1);
+    }
+  }, [data, page, totalPages]);
 
   const handleSelectAll = () => {
     if (selectedIds.size === rows.length) {
@@ -530,6 +545,8 @@ export default function LeadsPage() {
           selectedStageKey={selectedStageKey}
           onStageClick={(stage) => {
             setSelectedStageKey((prev) => (prev === stage.key ? undefined : stage.key));
+            setPage(0);
+            setSelectedIds(new Set());
           }}
         />
       </div>
@@ -544,6 +561,7 @@ export default function LeadsPage() {
             onChange={(e) => {
               const val = e.target.value;
               setSearchInput(val);
+              setPage(0);
               const params = new URLSearchParams(searchParams);
               if (val.trim()) {
                 params.set('q', val);
@@ -564,6 +582,7 @@ export default function LeadsPage() {
                     size="small"
                     onClick={() => {
                       setSearchInput('');
+                      setPage(0);
                       const params = new URLSearchParams(searchParams);
                       params.delete('q');
                       navigate(`${location.pathname}?${params.toString()}`, { replace: true });
@@ -615,7 +634,11 @@ export default function LeadsPage() {
             <Chip
               label={`Filtered by: ${pipelineStages.find((s) => s.key === selectedStageKey)?.label ?? selectedStageKey}`}
               size="small"
-              onDelete={() => setSelectedStageKey(undefined)}
+              onDelete={() => {
+                setSelectedStageKey(undefined);
+                setPage(0);
+                setSelectedIds(new Set());
+              }}
               color="primary"
               variant="outlined"
               sx={{ fontSize: 11, fontWeight: 600, borderRadius: '6px' }}
@@ -1019,7 +1042,7 @@ export default function LeadsPage() {
         <Paper sx={{ border: '1px solid', borderColor: 'divider', borderRadius: '14px', overflow: 'hidden' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 16px', borderBottom: '1px solid var(--border)' }}>
             <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--text)' }}>
-              {isOpportunityRoute ? 'All Opportunities' : location.pathname === '/activities' ? 'All Activities' : 'All Leads'} ({rows.length})
+              {isOpportunityRoute ? 'All Opportunities' : location.pathname === '/activities' ? 'All Activities' : 'All Leads'} ({totalMatchingCount})
             </span>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <IconButton
@@ -1032,14 +1055,14 @@ export default function LeadsPage() {
                 <ChevronLeft size={18} />
               </IconButton>
               <span style={{ fontSize: 12, color: 'var(--text-muted)', minWidth: 60, textAlign: 'center' }}>
-                Page {page + 1} of {Math.ceil((data?.total ?? 0) / rowsPerPage) || 1}
+                Page {page + 1} of {totalPages}
               </span>
               <IconButton
                 size="small"
                 aria-label="Next page"
-                onClick={() => handleChangePage(null, Math.min(Math.ceil((data?.total ?? 0) / rowsPerPage) - 1, page + 1))}
-                disabled={page >= Math.ceil((data?.total ?? 0) / rowsPerPage) - 1}
-                sx={{ color: page >= Math.ceil((data?.total ?? 0) / rowsPerPage) - 1 ? 'var(--text-muted)' : 'text.primary' }}
+                onClick={() => handleChangePage(null, Math.min(totalPages - 1, page + 1))}
+                disabled={page >= totalPages - 1}
+                sx={{ color: page >= totalPages - 1 ? 'var(--text-muted)' : 'text.primary' }}
               >
                 <ChevronRight size={18} />
               </IconButton>

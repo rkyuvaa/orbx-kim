@@ -619,3 +619,59 @@ def test_lead_stage_change_keeps_lead_status(seeded_client, db):
     assert resp.json()["stage_key"] == "ready_to_convert"
     assert resp.json()["status"] == "LEAD"
 
+
+def test_lead_stage_filter_aliases_with_search(seeded_client, db):
+    """Filtering LEAD records by new/leads or hyphen/underscore stage aliases works alongside search."""
+    sales = db.query(User).filter_by(email="sales@kim.com").first()
+    lead_new = Application(
+        app_no="APP-811",
+        customer_name="Ram Kumar",
+        customer_phone="9888888811",
+        vehicle="Konwert EV Auto",
+        amount=0,
+        status=ApplicationStatus.LEAD,
+        stage_key="new",
+        assigned_to=sales.id,
+    )
+    lead_none = Application(
+        app_no="APP-812",
+        customer_name="Ramesh Nair",
+        customer_phone="9888888812",
+        vehicle="Konwert EV Auto",
+        amount=0,
+        status=ApplicationStatus.LEAD,
+        stage_key=None,
+        assigned_to=sales.id,
+    )
+    lead_ni = Application(
+        app_no="APP-813",
+        customer_name="Ramya S",
+        customer_phone="9888888813",
+        vehicle="Konwert EV Auto",
+        amount=0,
+        status=ApplicationStatus.LEAD,
+        stage_key="not_interested",
+        assigned_to=sales.id,
+    )
+    db.add_all([lead_new, lead_none, lead_ni])
+    db.commit()
+
+    headers = auth_headers(login(seeded_client, "sales@kim.com"))
+
+    for stage_param in ("new", "leads"):
+        resp = seeded_client.get(
+            f"/api/v1/applications?module=LEAD&stage_key={stage_param}&q=ram&page=1&page_size=20",
+            headers=headers,
+        )
+        assert resp.status_code == 200
+        ids = {item["id"] for item in resp.json()["items"]}
+        assert ids == {lead_new.id, lead_none.id}
+
+    ni_resp = seeded_client.get(
+        "/api/v1/applications?module=LEAD&stage_key=not-interested&q=ram&page=1&page_size=20",
+        headers=headers,
+    )
+    assert ni_resp.status_code == 200
+    assert [item["id"] for item in ni_resp.json()["items"]] == [lead_ni.id]
+
+

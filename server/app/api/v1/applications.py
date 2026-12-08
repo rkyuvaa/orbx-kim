@@ -291,9 +291,18 @@ def _filtered_query(
         if module and module.upper() == "CUSTOMER" and sk_lower in ("won", "lost", "archived"):
             query = query.filter(_customer_bucket_cond(sk_lower))
         elif sk_lower in LEAD_STAGE_KEYS:
-            if sk_lower == "new":
+            if sk_lower in ("new", "lead", "leads"):
                 query = query.filter(
-                    (func.lower(Application.stage_key) == "new") | (Application.stage_key.is_(None))
+                    func.lower(Application.stage_key).in_(("new", "lead", "leads"))
+                    | (Application.stage_key.is_(None))
+                )
+            elif sk_lower in ("not_interested", "not-interested"):
+                query = query.filter(
+                    func.lower(Application.stage_key).in_(("not_interested", "not-interested"))
+                )
+            elif sk_lower in ("ready_to_convert", "ready-to-convert"):
+                query = query.filter(
+                    func.lower(Application.stage_key).in_(("ready_to_convert", "ready-to-convert"))
                 )
             else:
                 query = query.filter(func.lower(Application.stage_key) == sk_lower)

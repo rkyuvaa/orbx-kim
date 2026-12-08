@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Button,
@@ -131,7 +131,14 @@ export default function CustomersPage() {
 
   const rows = data?.items ?? [];
   const totalMatchingCount = data?.total ?? rows.length;
+  const totalPages = Math.max(1, Math.ceil(totalMatchingCount / rowsPerPage));
   const counts = data?.stage_counts ?? {};
+
+  useEffect(() => {
+    if (data && page >= totalPages) {
+      setPage(totalPages - 1);
+    }
+  }, [data, page, totalPages]);
 
   const resolveDropdownLabel = (val: string | null | undefined, options: { value: string; label: string }[]) => {
     if (!val) return '';
@@ -567,12 +574,12 @@ export default function CustomersPage() {
               <ChevronLeft size={18} />
             </IconButton>
             <span style={{ fontSize: 12, color: 'var(--text-muted)', minWidth: 60, textAlign: 'center' }}>
-              Page {page + 1} of {Math.ceil(totalMatchingCount / rowsPerPage) || 1}
+              Page {page + 1} of {totalPages}
             </span>
             <IconButton
               size="small"
-              onClick={() => setPage(Math.min(Math.ceil(totalMatchingCount / rowsPerPage) - 1, page + 1))}
-              disabled={page >= Math.ceil(totalMatchingCount / rowsPerPage) - 1}
+              onClick={() => setPage(Math.min(totalPages - 1, page + 1))}
+              disabled={page >= totalPages - 1}
             >
               <ChevronRight size={18} />
             </IconButton>
