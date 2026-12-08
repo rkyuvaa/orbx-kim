@@ -244,3 +244,72 @@ def test_only_admin_can_delete_any_work_order(client, db):
     )
     assert deleted.status_code == 200, deleted.text
     assert db.get(VSComplaint, unassigned_complaint.id) is None
+
+
+def test_unknown_vehicle_number_resolves_and_syncs_from_kit(client, db):
+    from app.models.crm_dropdown_option import CrmDropdownOption
+    from app.models.vehicle_service import VSKit
+
+    admin = make_user("vs-veh-sync@kim.com", UserRole.ADMIN)
+    kit = VSKit(
+        kit_number="PENDING TO UPDATE",
+        kit_name="X JET 180",
+        customer_name="Syed Aswaq",
+        vehicle_number="KA03AB2576",
+        is_active=True,
+    )
+    source_opt = CrmDropdownOption(
+        category="source",
+        label="Direct",
+        value="STAFF",
+        order_index=1,
+        is_active=True,
+    )
+    db.add_all([admin, kit, source_opt])
+    db.flush()
+
+    stale_vehicle = VSVehicle(
+        vehicle_number="UNKNOWN",
+        kit_id=kit.id,
+        owner_name="Syed Aswaq",
+        owner_phone="0000000000",
+        qr_token=uuid.uuid4().hex,
+    )
+    db.add(stale_vehicle)
+    db.flush()
+
+    existing_complaint = VSComplaint(
+        complaint_no="JC-BLR-0001",
+        vehicle_id=stale_vehicle.id,
+        reported_by="Syed Aswaq",
+        reported_phone="0000000000",
+        description="Test",
+    )
+    db.add(existing_complaint)
+    db.commit()
+
+    headers = auth_headers(login(client, email=admin.email))
+    detail = client.get(f"/api/v1/vehicle-service/complaints/{existing_complaint.id}", headers=headers)
+    assert detail.status_code == 200, detail.text
+    assert detail.json()["vehicle_number"] == "KA03AB2576"
+
+    # Creating a new complaint for the kit also syncs the stale VSVehicle.vehicle_number
+    created = client.post(
+        "/api/v1/vehicle-service/complaints",
+        json={
+            "kit_id": kit.id,
+            "vehicle_id": stale_vehicle.id,
+            "vehicle_number": "KA03AB2576",
+            "reported_by": "Syed Aswaq",
+            "reported_phone": "0000000000",
+            "source": "STAFF",
+            "category": "OTHER",
+            "severity": "MEDIUM",
+            "description": "Follow-up",
+        },
+        headers=headers,
+    )
+    assert created.status_code == 201, created.text
+    assert created.json()["vehicle_number"] == "KA03AB2576"
+    db.expire_all()
+    assert db.get(VSVehicle, stale_vehicle.id).vehicle_number == "KA03AB2576"

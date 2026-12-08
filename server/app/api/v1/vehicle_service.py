@@ -265,6 +265,20 @@ def _trigger_customer_sms(
         return False, str(e)
 
 
+_PLACEHOLDER_VEHICLE_NOS = {"", "UNKNOWN", "UNKNOWN_KIT", "PENDING TO UPDATE", "NONE", "N/A"}
+
+
+def _resolve_vehicle_number(v: Optional[VSVehicle]) -> Optional[str]:
+    if not v:
+        return None
+    v_no = (v.vehicle_number or "").strip()
+    if v_no.upper() not in _PLACEHOLDER_VEHICLE_NOS:
+        return v_no
+    if v.kit and v.kit.vehicle_number and v.kit.vehicle_number.strip().upper() not in _PLACEHOLDER_VEHICLE_NOS:
+        return v.kit.vehicle_number.strip().upper()
+    return v_no or None
+
+
 def _format_complaint_out(c: VSComplaint) -> VSComplaintOut:
     advice_items = c.technician_advice or []
     complaints_total = len(advice_items)
@@ -275,7 +289,7 @@ def _format_complaint_out(c: VSComplaint) -> VSComplaintOut:
         id=c.id,
         complaint_no=c.complaint_no,
         vehicle_id=c.vehicle_id,
-        vehicle_number=c.vehicle.vehicle_number if c.vehicle else None,
+        vehicle_number=_resolve_vehicle_number(c.vehicle),
         owner_name=c.vehicle.owner_name if c.vehicle else None,
         owner_phone=c.vehicle.owner_phone if c.vehicle else None,
         affected_component_id=c.affected_component_id,
@@ -345,7 +359,7 @@ def _format_vehicle_out(v: VSVehicle, db: Session) -> VSVehicleOut:
     )
     return VSVehicleOut(
         id=v.id,
-        vehicle_number=v.vehicle_number,
+        vehicle_number=_resolve_vehicle_number(v) or v.vehicle_number,
         chassis_number=v.chassis_number,
         kit_id=v.kit_id,
         kit_number=v.kit.kit_number if v.kit else None,
@@ -1177,7 +1191,18 @@ def update_kit(
     if payload.customer_phone is not None:
         kit.customer_phone = payload.customer_phone.strip() if payload.customer_phone else None
     if payload.vehicle_number is not None:
-        kit.vehicle_number = payload.vehicle_number.strip().upper() if payload.vehicle_number else None
+        clean_v_no = payload.vehicle_number.strip().upper() if payload.vehicle_number else None
+        kit.vehicle_number = clean_v_no
+        if clean_v_no and clean_v_no not in _PLACEHOLDER_VEHICLE_NOS:
+            linked_vehicles = db.query(VSVehicle).filter(VSVehicle.kit_id == kit.id).all()
+            conflict = (
+                db.query(VSVehicle)
+                .filter(VSVehicle.vehicle_number == clean_v_no, VSVehicle.kit_id != kit.id)
+                .first()
+            )
+            if not conflict:
+                for lv in linked_vehicles:
+                    lv.vehicle_number = clean_v_no
     if payload.installed_on is not None:
         kit.installed_on = payload.installed_on
     if payload.description is not None:
@@ -1534,6 +1559,28 @@ def create_complaint(
 
     if not vehicle:
         raise HTTPException(status_code=404, detail="Vehicle not found. Please select a valid Kit Master record.")
+
+    # Sync placeholder vehicle_number (e.g. UNKNOWN) from Kit Master or payload if available
+    if (vehicle.vehicle_number or "").strip().upper() in _PLACEHOLDER_VEHICLE_NOS:
+        kit_for_veh = (
+            db.query(VSKit).filter(VSKit.id == (payload.kit_id or vehicle.kit_id)).first()
+            if (payload.kit_id or vehicle.kit_id)
+            else None
+        )
+        desired_v_no = (
+            (kit_for_veh.vehicle_number if kit_for_veh else None)
+            or payload.vehicle_number
+            or ""
+        ).strip().upper()
+        if desired_v_no and desired_v_no not in _PLACEHOLDER_VEHICLE_NOS:
+            conflict = (
+                db.query(VSVehicle)
+                .filter(VSVehicle.vehicle_number == desired_v_no, VSVehicle.id != vehicle.id)
+                .first()
+            )
+            if not conflict:
+                vehicle.vehicle_number = desired_v_no
+                db.flush()
 
     assigned_user = None
     if payload.assigned_to_id is not None:
