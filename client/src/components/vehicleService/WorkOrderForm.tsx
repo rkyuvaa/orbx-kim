@@ -359,7 +359,6 @@ export default function WorkOrderForm(props: WorkOrderFormProps) {
                 placeholder="Leave Unassigned"
                 options={userOptions}
                 onChange={(val) => onAssignedToChange(val as number | '')}
-                disabled={assignmentDisabled}
               />
             </OdooFieldRow>
             {!tabsExpanded && (

@@ -2866,7 +2866,7 @@ export default function VSWorkOrdersTab() {
                     </Box>
                   </Box>}
               userOptions={users.map((u) => ({ value: u.id, label: u.full_name }))}
-              assignedTo={selectedComplaint.assigned_to_id ?? -1}
+              assignedTo={selectedComplaint.assigned_to_id ?? ''}
               onAssignedToChange={(v) => { if (v) void handleAssignUser(selectedComplaint.id, Number(v)); }}
               severity={manageSeverity}
               onSeverityChange={setManageSeverity}
