@@ -704,6 +704,11 @@ export default function VSWorkOrdersTab() {
   const [newAssignedTo, setNewAssignedTo] = useState<number | ''>('');
   const [newJobWorkAssignedTo, setNewJobWorkAssignedTo] = useState<number | ''>('');
   const [newInitialNote, setNewInitialNote] = useState('');
+  const [newWorkOrderTab, setNewWorkOrderTab] = useState(0);
+  const [newDraftComplaints, setNewDraftComplaints] = useState<{ customer_voice: string; technician_voice: string }[]>([]);
+  const [draftCustomerVoice, setDraftCustomerVoice] = useState('');
+  const [draftTechnicianVoice, setDraftTechnicianVoice] = useState('');
+  const draftCustomerVoiceRef = useRef<HTMLInputElement | null>(null);
   const [createError, setCreateError] = useState<string | null>(null);
 
   // Timeline note state
@@ -839,8 +844,24 @@ export default function VSWorkOrdersTab() {
     setNewAssignedTo('');
     setNewJobWorkAssignedTo('');
     setNewInitialNote('');
+    setNewWorkOrderTab(0);
+    setNewDraftComplaints([]);
+    setDraftCustomerVoice('');
+    setDraftTechnicianVoice('');
     setCreateError(null);
     setIsNewDialogOpen(true);
+  };
+
+  const handleAddDraftComplaintLine = () => {
+    const cv = draftCustomerVoice.trim();
+    const tv = draftTechnicianVoice.trim();
+    if (!cv && !tv) return;
+    setNewDraftComplaints((prev) => [...prev, { customer_voice: cv, technician_voice: tv }]);
+    setDraftCustomerVoice('');
+    setDraftTechnicianVoice('');
+    requestAnimationFrame(() => {
+      draftCustomerVoiceRef.current?.focus();
+    });
   };
 
   const handleSelectKitInForm = (k: VSKit) => {
@@ -885,8 +906,8 @@ export default function VSWorkOrdersTab() {
       const hasInitialCustomFieldValues = Object.values(newCustomFieldValues).some(
         (value) => value !== undefined && value !== null && String(value).trim() !== '',
       );
-      if (!newAssignedTo && (newInitialNote.trim() || hasInitialCustomFieldValues)) {
-        setCreateError('Assign a technician before saving intake notes or custom field values.');
+      if (!newAssignedTo && (newInitialNote.trim() || hasInitialCustomFieldValues || newDraftComplaints.length > 0)) {
+        setCreateError('Assign a technician before saving intake notes, custom fields, or complaint lines.');
         return;
       }
 
@@ -930,6 +951,20 @@ export default function VSWorkOrdersTab() {
           }
         }
       
+        if (newDraftComplaints.length > 0) {
+          for (const line of newDraftComplaints) {
+            try {
+              await createTechnicianAdvice({
+                complaintId: created.id,
+                customer_voice: line.customer_voice,
+                technician_voice: line.technician_voice,
+              }).unwrap();
+            } catch {
+              // Non-blocking line save
+            }
+          }
+        }
+
         // Save custom field values for new complaint
         if (Object.keys(newCustomFieldValues).length > 0) {
           try {
@@ -2537,9 +2572,107 @@ export default function VSWorkOrdersTab() {
               categoryDisabled={isComplaintCategoriesLoading || isComplaintCategoriesError || !complaintCategories.length}
               description={newDescription}
               onDescriptionChange={setNewDescription}
-              tabs={[{ label: 'Complaints', disabled: true }, { label: 'Service Workflow' }, { label: 'Issue Matrix', disabled: true }, { label: 'Spares', disabled: true }, { label: 'Documents', disabled: true }]}
-              tabValue={1}
-              onTabChange={() => {}}
+              tabs={[{ label: 'Complaints' }, { label: 'Service Workflow' }, { label: 'Issue Matrix', disabled: true }, { label: 'Spares', disabled: true }, { label: 'Documents', disabled: true }]}
+              tabValue={newWorkOrderTab}
+              onTabChange={setNewWorkOrderTab}
+              technicianAdvicePanel={
+                <Box role="tabpanel" id="create-work-order-panel-0" sx={{ p: 2 }}>
+                  <Box sx={{ mb: 2 }}>
+                    <Grid container spacing={2}>
+                      <Grid item xs={12} md={6}>
+                        <TextField
+                          variant="standard"
+                          label="Customer Voice"
+                          placeholder="Enter customer voice..."
+                          value={draftCustomerVoice}
+                          onChange={(e) => setDraftCustomerVoice(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              e.preventDefault();
+                              handleAddDraftComplaintLine();
+                            }
+                          }}
+                          inputRef={draftCustomerVoiceRef}
+                          fullWidth
+                          inputProps={{ maxLength: 2000 }}
+                          sx={odooStandardInputSx}
+                        />
+                      </Grid>
+                      <Grid item xs={12} md={6}>
+                        <TextField
+                          variant="standard"
+                          label="Technician Voice"
+                          placeholder="Enter technician voice..."
+                          value={draftTechnicianVoice}
+                          onChange={(e) => setDraftTechnicianVoice(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              e.preventDefault();
+                              handleAddDraftComplaintLine();
+                            }
+                          }}
+                          fullWidth
+                          inputProps={{ maxLength: 2000 }}
+                          sx={odooStandardInputSx}
+                        />
+                      </Grid>
+                    </Grid>
+                    <Box sx={{ mt: 1 }}>
+                      <Button
+                        type="button"
+                        size="small"
+                        variant="text"
+                        startIcon={<Plus size={14} />}
+                        onClick={handleAddDraftComplaintLine}
+                        disabled={!draftCustomerVoice.trim() && !draftTechnicianVoice.trim()}
+                        sx={{ textTransform: 'none', fontWeight: 700, color: '#023020', px: 0.5 }}
+                      >
+                        Add Line
+                      </Button>
+                    </Box>
+                  </Box>
+                  {newDraftComplaints.length === 0 ? (
+                    <Box sx={{ py: 1.5, color: 'text.secondary' }}>
+                      <Typography variant="body2">No customer / technician voice entries added.</Typography>
+                    </Box>
+                  ) : (
+                    <Box>
+                      {newDraftComplaints.map((line, idx) => (
+                        <React.Fragment key={idx}>
+                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, py: 0.75 }}>
+                            <Typography variant="body2" sx={{ width: 32, flexShrink: 0, fontWeight: 700, color: 'text.secondary' }}>
+                              {idx + 1}.
+                            </Typography>
+                            <Grid container spacing={2} sx={{ flex: 1, minWidth: 0 }}>
+                              <Grid item xs={12} md={6}>
+                                <Typography variant="body2" sx={{ overflowWrap: 'anywhere' }}>
+                                  {line.customer_voice || '—'}
+                                </Typography>
+                              </Grid>
+                              <Grid item xs={12} md={6}>
+                                <Typography variant="body2" sx={{ overflowWrap: 'anywhere' }}>
+                                  {line.technician_voice || '—'}
+                                </Typography>
+                              </Grid>
+                            </Grid>
+                            <Tooltip title="Remove line">
+                              <IconButton
+                                size="small"
+                                aria-label="Remove line"
+                                onClick={() => setNewDraftComplaints((prev) => prev.filter((_, i) => i !== idx))}
+                                sx={{ color: '#64748B', '&:hover': { color: '#DC2626', bgcolor: '#FEE2E2' } }}
+                              >
+                                <TrashIcon size={16} />
+                              </IconButton>
+                            </Tooltip>
+                          </Box>
+                          {idx < newDraftComplaints.length - 1 && <Divider />}
+                        </React.Fragment>
+                      ))}
+                    </Box>
+                  )}
+                </Box>
+              }
             />
           </Box>
 
