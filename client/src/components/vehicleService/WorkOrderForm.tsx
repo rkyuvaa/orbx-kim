@@ -141,7 +141,7 @@ export interface WorkOrderFormProps {
   technicianAdvicePanel?: ReactNode;
   componentsPanel?: ReactNode;
   documentsPanel?: ReactNode;
-  componentSection?: ReactNode;
+  serviceDetailsSection?: ReactNode;
 }
 
 export default function WorkOrderForm(props: WorkOrderFormProps) {
@@ -188,13 +188,13 @@ export default function WorkOrderForm(props: WorkOrderFormProps) {
     technicianAdvicePanel,
     componentsPanel,
     documentsPanel,
-    componentSection,
+    serviceDetailsSection,
   } = props;
 
   const serviceWorkflowPanel = (
     <Box sx={{ p: 2 }}>
       <OdooSectionHeader title="SERVICE WORKFLOW" />
-      <Grid container spacing={2} sx={{ mb: 1.5 }}>
+      <Grid container spacing={2} sx={{ mb: 1.5 }} alignItems="center">
         <Grid item xs={12} md={6}>
           <OdooFieldRow label="Category">
             <AppDropdown
@@ -208,27 +208,12 @@ export default function WorkOrderForm(props: WorkOrderFormProps) {
           </OdooFieldRow>
         </Grid>
         <Grid item xs={12} md={6}>
-          <OdooFieldRow label="Description" alignTop>
-            <TextField
-              variant="standard"
-              size="small"
-              fullWidth
-              multiline
-              minRows={1}
-              maxRows={3}
-              placeholder="Describe issue / customer complaint..."
-              value={description}
-              onChange={(e) => onDescriptionChange(e.target.value)}
-              disabled={descriptionDisabled}
-              sx={odooStandardInputSx}
-            />
-          </OdooFieldRow>
+          {workflowChildren}
         </Grid>
       </Grid>
       {saveDetails && (
-        <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 1.5 }}>{saveDetails}</Box>
+        <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 1 }}>{saveDetails}</Box>
       )}
-      {workflowChildren}
     </Box>
   );
 
@@ -398,6 +383,28 @@ export default function WorkOrderForm(props: WorkOrderFormProps) {
 
       {!tabsExpanded && vehicleExtra}
 
+      {/* Main Service Details below Contact (Odometer, Est. Delivery Date, Service Type, Description, Technician Notes) */}
+      {!tabsExpanded && (
+        <Box>
+          {serviceDetailsSection}
+          <OdooFieldRow label="Description" alignTop>
+            <TextField
+              variant="standard"
+              size="small"
+              fullWidth
+              multiline
+              minRows={1}
+              maxRows={3}
+              placeholder="Describe issue / customer complaint..."
+              value={description}
+              onChange={(e) => onDescriptionChange(e.target.value)}
+              disabled={descriptionDisabled}
+              sx={odooStandardInputSx}
+            />
+          </OdooFieldRow>
+        </Box>
+      )}
+
       {/* Reported By 2-Column Odoo Group */}
       {!tabsExpanded && (
       <Box>
@@ -473,8 +480,6 @@ export default function WorkOrderForm(props: WorkOrderFormProps) {
           {tabsArea}
         </Box>
       )}
-
-      {componentSection}
     </Paper>
   );
 }

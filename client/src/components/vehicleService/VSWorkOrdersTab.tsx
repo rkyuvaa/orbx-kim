@@ -2540,19 +2540,6 @@ export default function VSWorkOrdersTab() {
               tabs={[{ label: 'Complaints', disabled: true }, { label: 'Service Workflow' }, { label: 'Issue Matrix', disabled: true }, { label: 'Spares', disabled: true }, { label: 'Documents', disabled: true }]}
               tabValue={1}
               onTabChange={() => {}}
-              componentSection={selectedKit && (<Box sx={{ pt: 0.5 }}>
-                <OdooSectionHeader title="AFFECTED KIT COMPONENT" />
-                <OdooFieldRow label="Component">
-                  <AppDropdown
-                    variant="standard"
-                    hideLabel
-                    value={newComponentId || ''}
-                    placeholder="No component selected"
-                    options={availableComponents.map((component) => ({ value: component.id, label: `${component.label}${component.serial_number ? ` (SN: ${component.serial_number})` : ''}` }))}
-                    onChange={(value) => setNewComponentId(value ? Number(value) : '')}
-                  />
-                </OdooFieldRow>
-              </Box>)}
             />
           </Box>
 
@@ -2879,46 +2866,165 @@ export default function VSWorkOrdersTab() {
                         p: 1.25,
                         border: '1px solid #E4EBE1',
                         borderRadius: 1.5,
-                        display: 'grid',
-                        gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
-                        gap: 1,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: 1.5,
+                        flexWrap: 'wrap',
                       }}
                     >
-                      {[
-                        {
-                          label: 'Start Time',
-                          value: selectedComplaint.timer_started_at
-                            ? formatDateTime(selectedComplaint.timer_started_at)
-                            : 'Not started',
-                        },
-                        {
-                          label: 'End Time',
-                          value: selectedComplaint.timer_ended_at
-                            ? formatDateTime(selectedComplaint.timer_ended_at)
-                            : selectedComplaint.timer_started_at
-                              ? 'In progress'
-                              : '—',
-                        },
-                        {
-                          label: 'Total Time',
-                          value: formatServiceElapsed(
-                            selectedComplaint.timer_started_at ?? null,
-                            selectedComplaint.timer_ended_at ?? null,
-                            selectedComplaint.service_hours ?? null,
-                            timerNow,
-                          ),
-                        },
-                      ].map((item) => (
-                        <Box key={item.label} sx={{ minWidth: 0 }}>
-                          <Typography variant="caption" color="text.secondary" display="block">
-                            {item.label}
-                          </Typography>
-                          <Typography variant="body2" fontWeight={700} sx={{ overflowWrap: 'anywhere' }}>
-                            {item.value}
-                          </Typography>
-                        </Box>
-                      ))}
+                      <Box
+                        sx={{
+                          flex: 1,
+                          minWidth: 0,
+                          display: 'grid',
+                          gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+                          gap: 1,
+                        }}
+                      >
+                        {[
+                          {
+                            label: 'Start Time',
+                            value: selectedComplaint.timer_started_at
+                              ? formatDateTime(selectedComplaint.timer_started_at)
+                              : 'Not started',
+                          },
+                          {
+                            label: 'End Time',
+                            value: selectedComplaint.timer_ended_at
+                              ? formatDateTime(selectedComplaint.timer_ended_at)
+                              : selectedComplaint.timer_started_at
+                                ? 'In progress'
+                                : '—',
+                          },
+                          {
+                            label: 'Total Time',
+                            value: formatServiceElapsed(
+                              selectedComplaint.timer_started_at ?? null,
+                              selectedComplaint.timer_ended_at ?? null,
+                              selectedComplaint.service_hours ?? null,
+                              timerNow,
+                            ),
+                          },
+                        ].map((item) => (
+                          <Box key={item.label} sx={{ minWidth: 0 }}>
+                            <Typography variant="caption" color="text.secondary" display="block">
+                              {item.label}
+                            </Typography>
+                            <Typography variant="body2" fontWeight={700} sx={{ overflowWrap: 'anywhere' }}>
+                              {item.value}
+                            </Typography>
+                          </Box>
+                        ))}
+                      </Box>
+                      <Button
+                        variant="contained"
+                        color={timerRunning ? 'error' : 'success'}
+                        startIcon={<Timer />}
+                        onClick={timerRunning ? handleTimerStop : handleTimerStart}
+                        disabled={
+                          !selectedComplaint.assigned_to_id ||
+                          selectedComplaint.status === 'RESOLVED' ||
+                          selectedComplaint.status === 'CLOSED'
+                        }
+                        size="small"
+                        sx={{ textTransform: 'none', fontWeight: 700, minHeight: 34, flexShrink: 0 }}
+                      >
+                        {timerRunning ? 'End Service' : 'Start Service'}
+                      </Button>
                     </Box>}
+              serviceDetailsSection={
+                <Box
+                  component="fieldset"
+                  disabled={!selectedComplaint.assigned_to_id}
+                  sx={{ minWidth: 0, m: 0, p: 0, border: 0, opacity: !selectedComplaint.assigned_to_id ? 0.6 : 1 }}
+                >
+                  <Grid container spacing={2.5}>
+                    <Grid item xs={12} md={6}>
+                      <OdooFieldRow label="Odometer (km)">
+                        <TextField
+                          variant="standard"
+                          type="number"
+                          size="small"
+                          fullWidth
+                          placeholder="Enter reading"
+                          value={odometerReading}
+                          onChange={(e) => {
+                            setOdometerReading(e.target.value === '' ? '' : Number(e.target.value));
+                            markWorkflowDirty();
+                          }}
+                          InputProps={{
+                            startAdornment: (
+                              <InputAdornment position="start">
+                                <Gauge color="action" fontSize="small" />
+                              </InputAdornment>
+                            ),
+                          }}
+                          sx={odooStandardInputSx}
+                        />
+                      </OdooFieldRow>
+                      <OdooFieldRow label="Est. Delivery Date">
+                        <TextField
+                          variant="standard"
+                          type="date"
+                          size="small"
+                          fullWidth
+                          value={estDeliveryDate}
+                          onChange={(e) => {
+                            setEstDeliveryDate(e.target.value);
+                            markWorkflowDirty();
+                          }}
+                          InputProps={{
+                            startAdornment: (
+                              <InputAdornment position="start">
+                                <Calendar color="action" fontSize="small" />
+                              </InputAdornment>
+                            ),
+                          }}
+                          sx={odooStandardInputSx}
+                        />
+                      </OdooFieldRow>
+                    </Grid>
+                    <Grid item xs={12} md={6}>
+                      <OdooFieldRow label="Service Type">
+                        <AppDropdown
+                          variant="standard"
+                          hideLabel
+                          value={serviceType}
+                          placeholder="Select Type"
+                          options={[
+                            { value: 'FREE', label: 'Free Service' },
+                            { value: 'GENERAL', label: 'General Service' },
+                            { value: 'PAID', label: 'Paid Service' },
+                          ]}
+                          onChange={(val) => {
+                            setServiceType(val as 'FREE' | 'GENERAL' | 'PAID');
+                            markWorkflowDirty();
+                          }}
+                          size="small"
+                        />
+                      </OdooFieldRow>
+                      <OdooFieldRow label="Technician's Notes" alignTop>
+                        <TextField
+                          variant="standard"
+                          multiline
+                          minRows={1}
+                          maxRows={3}
+                          size="small"
+                          fullWidth
+                          placeholder="Record service observations, work performed, or recommendations..."
+                          value={technicianRemarks}
+                          onChange={(e) => {
+                            setTechnicianRemarks(e.target.value);
+                            markWorkflowDirty();
+                          }}
+                          sx={odooStandardInputSx}
+                        />
+                      </OdooFieldRow>
+                    </Grid>
+                  </Grid>
+                </Box>
+              }
               reportedBy={selectedComplaint.reported_by || ''}
               reportedPhone={selectedComplaint.reported_phone || ''}
               reporterAddress={selectedComplaint.reporter_address || ''}
@@ -2938,133 +3044,24 @@ export default function VSWorkOrdersTab() {
               tabValue={selectedWorkOrderTab}
               onTabChange={setSelectedWorkOrderTab}
               fieldsetDisabled={!selectedComplaint.assigned_to_id}
-              workflowChildren={<>
-
-                              {/* Row 1: Delivery date, service type, odometer and timer */}
-                              <Grid container spacing={2} alignItems="center">
-                                <Grid item xs={12} md={6}>
-                                  <OdooFieldRow label="Est. Delivery Date">
-                                    <TextField
-                                      variant="standard"
-                                      type="date"
-                                      size="small"
-                                      fullWidth
-                                      value={estDeliveryDate}
-                                      onChange={(e) => {
-                                        setEstDeliveryDate(e.target.value);
-                                        markWorkflowDirty();
-                                      }}
-                                      InputProps={{
-                                        startAdornment: (
-                                          <InputAdornment position="start">
-                                            <Calendar color="action" fontSize="small" />
-                                          </InputAdornment>
-                                        ),
-                                      }}
-                                      sx={odooStandardInputSx}
-                                    />
-                                  </OdooFieldRow>
-                                  <OdooFieldRow label="Odometer (km)">
-                                    <TextField
-                                      variant="standard"
-                                      type="number"
-                                      size="small"
-                                      fullWidth
-                                      placeholder="Enter reading"
-                                      value={odometerReading}
-                                      onChange={(e) => {
-                                        setOdometerReading(e.target.value === '' ? '' : Number(e.target.value));
-                                        markWorkflowDirty();
-                                      }}
-                                      InputProps={{
-                                        startAdornment: (
-                                          <InputAdornment position="start">
-                                            <Gauge color="action" fontSize="small" />
-                                          </InputAdornment>
-                                        ),
-                                      }}
-                                      sx={odooStandardInputSx}
-                                    />
-                                  </OdooFieldRow>
-                                </Grid>
-
-                                <Grid item xs={12} md={6}>
-                                  <OdooFieldRow label="Service Type">
-                                    <AppDropdown
-                                      variant="standard"
-                                      hideLabel
-                                      value={serviceType}
-                                      placeholder="Select Type"
-                                      options={[
-                                        { value: 'FREE', label: 'Free Service' },
-                                        { value: 'GENERAL', label: 'General Service' },
-                                        { value: 'PAID', label: 'Paid Service' },
-                                      ]}
-                                      onChange={(val) => {
-                                        setServiceType(val as 'FREE' | 'GENERAL' | 'PAID');
-                                        markWorkflowDirty();
-                                      }}
-                                      size="small"
-                                    />
-                                  </OdooFieldRow>
-                                  <OdooFieldRow label="CAN Data Collected">
-                                    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
-                                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                                        <input
-                                          type="checkbox"
-                                          checked={canDataCollected}
-                                          onChange={(e) => {
-                                            setCanDataCollected(e.target.checked);
-                                            markWorkflowDirty();
-                                          }}
-                                          style={{ width: 17, height: 17, accentColor: '#023020' }}
-                                        />
-                                        <Tooltip title="Indicates if CAN bus data was collected during service">
-                                          <CheckSquare color="action" fontSize="small" />
-                                        </Tooltip>
-                                      </Box>
-                                      <Button
-                                        variant="contained"
-                                        color={timerRunning ? 'error' : 'success'}
-                                        startIcon={<Timer />}
-                                        onClick={timerRunning ? handleTimerStop : handleTimerStart}
-                                        disabled={
-                                          !selectedComplaint.assigned_to_id ||
-                                          selectedComplaint.status === 'RESOLVED' ||
-                                          selectedComplaint.status === 'CLOSED'
-                                        }
-                                        size="small"
-                                        sx={{ textTransform: 'none', fontWeight: 700, minHeight: 34 }}
-                                      >
-                                        {timerRunning ? 'End Service' : 'Start Service'}
-                                      </Button>
-                                    </Box>
-                                  </OdooFieldRow>
-                                </Grid>
-                              </Grid>
-
-                              {/* Row 3: Technician service notes */}
-                              <Box sx={{ mt: 0.75 }}>
-                                <OdooFieldRow label="Technician's Notes" alignTop>
-                                  <TextField
-                                    variant="standard"
-                                    multiline
-                                    minRows={1}
-                                    maxRows={3}
-                                    size="small"
-                                    fullWidth
-                                    placeholder="Record service observations, work performed, or recommendations..."
-                                    value={technicianRemarks}
-                                    onChange={(e) => {
-                                      setTechnicianRemarks(e.target.value);
-                                      markWorkflowDirty();
-                                    }}
-                                    sx={odooStandardInputSx}
-                                  />
-                                </OdooFieldRow>
-                              </Box>
-
-                            </>}
+              workflowChildren={
+                <OdooFieldRow label="CAN Data Collected">
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <input
+                      type="checkbox"
+                      checked={canDataCollected}
+                      onChange={(e) => {
+                        setCanDataCollected(e.target.checked);
+                        markWorkflowDirty();
+                      }}
+                      style={{ width: 17, height: 17, accentColor: '#023020' }}
+                    />
+                    <Tooltip title="Indicates if CAN bus data was collected during service">
+                      <CheckSquare color="action" fontSize="small" />
+                    </Tooltip>
+                  </Box>
+                </OdooFieldRow>
+              }
               issueMatrixPanel={<Box role="tabpanel" id="work-order-panel-2" aria-labelledby="work-order-tab-2" sx={{ pt: 2 }}>
                   <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1.5 }}>
                     <Typography variant="subtitle2" fontWeight={800} color="#023020">
