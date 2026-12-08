@@ -43,6 +43,7 @@ class InvLocationCreate(BaseModel):
     store_id: int
     name: str = Field(..., max_length=120)
     code: str = Field(..., max_length=40)
+    is_default: bool = False
     is_active: bool = True
 
 
@@ -50,6 +51,7 @@ class InvLocationUpdate(BaseModel):
     store_id: Optional[int] = None
     name: Optional[str] = Field(None, max_length=120)
     code: Optional[str] = Field(None, max_length=40)
+    is_default: Optional[bool] = None
     is_active: Optional[bool] = None
 
 
@@ -58,6 +60,7 @@ class InvLocationOut(ORMModel):
     store_id: int
     name: str
     code: str
+    is_default: bool = False
     is_active: bool
     created_at: datetime
     updated_at: datetime

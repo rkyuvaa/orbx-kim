@@ -143,7 +143,10 @@ def update_store(
     obj = db.get(InvStore, store_id)
     if not obj:
         raise HTTPException(status_code=404, detail="Store not found")
-    for k, v in payload.model_dump(exclude_unset=True).items():
+    data = payload.model_dump(exclude_unset=True)
+    if data.get("is_default") is True:
+        db.query(InvLocation).filter(InvLocation.id != location_id).update({InvLocation.is_default: False})
+    for k, v in data.items():
         setattr(obj, k, v)
     db.commit()
     db.refresh(obj)
@@ -183,6 +186,8 @@ def create_location(
 ):
     if not db.get(InvStore, payload.store_id):
         raise HTTPException(status_code=404, detail="Store not found")
+    if payload.is_default:
+        db.query(InvLocation).update({InvLocation.is_default: False})
     obj = InvLocation(**payload.model_dump())
     db.add(obj)
     db.commit()
@@ -200,7 +205,10 @@ def update_location(
     obj = db.get(InvLocation, location_id)
     if not obj:
         raise HTTPException(status_code=404, detail="Location not found")
-    for k, v in payload.model_dump(exclude_unset=True).items():
+    data = payload.model_dump(exclude_unset=True)
+    if data.get("is_default") is True:
+        db.query(InvLocation).filter(InvLocation.id != location_id).update({InvLocation.is_default: False})
+    for k, v in data.items():
         setattr(obj, k, v)
     db.commit()
     db.refresh(obj)
@@ -257,7 +265,10 @@ def update_bin(
     obj = db.get(InvBin, bin_id)
     if not obj:
         raise HTTPException(status_code=404, detail="Bin not found")
-    for k, v in payload.model_dump(exclude_unset=True).items():
+    data = payload.model_dump(exclude_unset=True)
+    if data.get("is_default") is True:
+        db.query(InvLocation).filter(InvLocation.id != location_id).update({InvLocation.is_default: False})
+    for k, v in data.items():
         setattr(obj, k, v)
     db.commit()
     db.refresh(obj)
@@ -310,7 +321,10 @@ def update_category(
     obj = db.get(InvCategory, category_id)
     if not obj:
         raise HTTPException(status_code=404, detail="Category not found")
-    for k, v in payload.model_dump(exclude_unset=True).items():
+    data = payload.model_dump(exclude_unset=True)
+    if data.get("is_default") is True:
+        db.query(InvLocation).filter(InvLocation.id != location_id).update({InvLocation.is_default: False})
+    for k, v in data.items():
         setattr(obj, k, v)
     db.commit()
     db.refresh(obj)
@@ -363,7 +377,10 @@ def update_unit(
     obj = db.get(InvUnit, unit_id)
     if not obj:
         raise HTTPException(status_code=404, detail="Unit not found")
-    for k, v in payload.model_dump(exclude_unset=True).items():
+    data = payload.model_dump(exclude_unset=True)
+    if data.get("is_default") is True:
+        db.query(InvLocation).filter(InvLocation.id != location_id).update({InvLocation.is_default: False})
+    for k, v in data.items():
         setattr(obj, k, v)
     db.commit()
     db.refresh(obj)
@@ -414,7 +431,10 @@ def update_brand(
     obj = db.get(InvBrand, brand_id)
     if not obj:
         raise HTTPException(status_code=404, detail="Brand not found")
-    for k, v in payload.model_dump(exclude_unset=True).items():
+    data = payload.model_dump(exclude_unset=True)
+    if data.get("is_default") is True:
+        db.query(InvLocation).filter(InvLocation.id != location_id).update({InvLocation.is_default: False})
+    for k, v in data.items():
         setattr(obj, k, v)
     db.commit()
     db.refresh(obj)
@@ -472,7 +492,10 @@ def update_supplier(
     obj = db.get(InvSupplier, supplier_id)
     if not obj:
         raise HTTPException(status_code=404, detail="Supplier not found")
-    for k, v in payload.model_dump(exclude_unset=True).items():
+    data = payload.model_dump(exclude_unset=True)
+    if data.get("is_default") is True:
+        db.query(InvLocation).filter(InvLocation.id != location_id).update({InvLocation.is_default: False})
+    for k, v in data.items():
         setattr(obj, k, v)
     db.commit()
     db.refresh(obj)
@@ -523,7 +546,10 @@ def update_tax_rate(
     obj = db.get(InvTaxRate, tax_id)
     if not obj:
         raise HTTPException(status_code=404, detail="Tax rate not found")
-    for k, v in payload.model_dump(exclude_unset=True).items():
+    data = payload.model_dump(exclude_unset=True)
+    if data.get("is_default") is True:
+        db.query(InvLocation).filter(InvLocation.id != location_id).update({InvLocation.is_default: False})
+    for k, v in data.items():
         setattr(obj, k, v)
     db.commit()
     db.refresh(obj)
@@ -883,6 +909,7 @@ def update_pr(
     for k, v in data.items():
         setattr(obj, k, v)
     if lines is not None:
+        _assert_default_receiving_location(db, lines)
         obj.lines.clear()
         db.flush()
         for ln in lines:
@@ -994,6 +1021,7 @@ def update_po(
     for k, v in data.items():
         setattr(obj, k, v)
     if lines is not None:
+        _assert_default_receiving_location(db, lines)
         obj.lines.clear()
         db.flush()
         for ln in lines:
@@ -1061,6 +1089,23 @@ def list_grs(
     return q.order_by(InvGoodsReceipt.id.desc()).all()
 
 
+def _assert_default_receiving_location(db: Session, lines) -> None:
+    default_loc = db.query(InvLocation).filter(InvLocation.is_default.is_(True)).first()
+    if not default_loc:
+        raise HTTPException(
+            status_code=400,
+            detail="No default receiving location is configured. Please mark a location as Default in Inventory Configuration.",
+        )
+    for ln in lines:
+        loc_id = ln.location_id if hasattr(ln, "location_id") else ln.get("location_id")
+        store_id = ln.store_id if hasattr(ln, "store_id") else ln.get("store_id")
+        if loc_id != default_loc.id or store_id != default_loc.store_id:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Stock can only be received into the default receiving location ({default_loc.name}).",
+            )
+
+
 @router.post("/goods-receipts", response_model=InvGoodsReceiptOut, status_code=201)
 def create_gr(
     payload: InvGoodsReceiptCreate,
@@ -1068,6 +1113,8 @@ def create_gr(
     user: User = Depends(require_permission("create", "inv_transactions")),
 ):
     from app.models.inventory import InvGoodsReceiptLine
+
+    _assert_default_receiving_location(db, payload.lines)
 
     number = generate_next_document_number(
         db, "goods_receipt", default_prefix="GR-", default_padding=4
@@ -1106,6 +1153,7 @@ def update_gr(
     for k, v in data.items():
         setattr(obj, k, v)
     if lines is not None:
+        _assert_default_receiving_location(db, lines)
         obj.lines.clear()
         db.flush()
         for ln in lines:
@@ -1139,6 +1187,7 @@ def approve_gr(
         raise HTTPException(status_code=400, detail="Document already approved")
     if obj.status == InvDocStatus.CANCELLED:
         raise HTTPException(status_code=400, detail="Cancelled document cannot be approved")
+    _assert_default_receiving_location(db, obj.lines)
     try:
         inventory_service.post_goods_receipt(db, obj, user.id)
     except ValueError as exc:
@@ -1232,6 +1281,7 @@ def update_issue(
     for k, v in data.items():
         setattr(obj, k, v)
     if lines is not None:
+        _assert_default_receiving_location(db, lines)
         obj.lines.clear()
         db.flush()
         for ln in lines:
@@ -1265,6 +1315,7 @@ def approve_issue(
         raise HTTPException(status_code=400, detail="Document already approved")
     if obj.status == InvDocStatus.CANCELLED:
         raise HTTPException(status_code=400, detail="Cancelled document cannot be approved")
+    _assert_default_receiving_location(db, obj.lines)
     try:
         inventory_service.post_issue(db, obj, user.id)
     except ValueError as exc:
@@ -1383,6 +1434,7 @@ def update_return(
     for k, v in data.items():
         setattr(obj, k, v)
     if lines is not None:
+        _assert_default_receiving_location(db, lines)
         obj.lines.clear()
         db.flush()
         for ln in lines:
@@ -1416,6 +1468,7 @@ def approve_return(
         raise HTTPException(status_code=400, detail="Document already approved")
     if obj.status == InvDocStatus.CANCELLED:
         raise HTTPException(status_code=400, detail="Cancelled document cannot be approved")
+    _assert_default_receiving_location(db, obj.lines)
     try:
         inventory_service.post_return(db, obj, user.id)
     except ValueError as exc:
@@ -1503,6 +1556,7 @@ def update_transfer(
     for k, v in data.items():
         setattr(obj, k, v)
     if lines is not None:
+        _assert_default_receiving_location(db, lines)
         obj.lines.clear()
         db.flush()
         for ln in lines:
@@ -1536,6 +1590,7 @@ def approve_transfer(
         raise HTTPException(status_code=400, detail="Document already approved")
     if obj.status == InvDocStatus.CANCELLED:
         raise HTTPException(status_code=400, detail="Cancelled document cannot be approved")
+    _assert_default_receiving_location(db, obj.lines)
     try:
         inventory_service.post_transfer(db, obj, user.id)
     except ValueError as exc:
@@ -1620,6 +1675,7 @@ def update_adjustment(
     for k, v in data.items():
         setattr(obj, k, v)
     if lines is not None:
+        _assert_default_receiving_location(db, lines)
         obj.lines.clear()
         db.flush()
         for ln in lines:
@@ -1653,6 +1709,7 @@ def approve_adjustment(
         raise HTTPException(status_code=400, detail="Document already approved")
     if obj.status == InvDocStatus.CANCELLED:
         raise HTTPException(status_code=400, detail="Cancelled document cannot be approved")
+    _assert_default_receiving_location(db, obj.lines)
     try:
         inventory_service.post_adjustment(db, obj, user.id)
     except ValueError as exc:

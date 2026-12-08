@@ -15,6 +15,7 @@ export interface InvStore {
   id: number;
   name: string;
   code: string;
+  is_default?: boolean;
   is_active: boolean;
   created_at: string;
   updated_at: string;
@@ -24,6 +25,7 @@ export interface InvLocation {
   store_id: number;
   name: string;
   code: string;
+  is_default?: boolean;
   is_active: boolean;
   created_at: string;
   updated_at: string;
@@ -33,6 +35,7 @@ export interface InvBin {
   location_id: number;
   name: string;
   code: string;
+  is_default?: boolean;
   is_active: boolean;
   created_at: string;
   updated_at: string;
@@ -50,6 +53,7 @@ export interface InvUnit {
   id: number;
   name: string;
   code: string;
+  is_default?: boolean;
   is_active: boolean;
   created_at: string;
   updated_at: string;
@@ -58,6 +62,7 @@ export interface InvBrand {
   id: number;
   name: string;
   code: string;
+  is_default?: boolean;
   is_active: boolean;
   created_at: string;
   updated_at: string;

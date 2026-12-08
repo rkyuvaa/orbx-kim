@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Paper, Tab, Tabs, TextField, Typography } from '@mui/material';
+import { Box, Button, Checkbox, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, MenuItem, Paper, Tab, Tabs, TextField, Typography } from '@mui/material';
 
 import EmptyState from '@/components/ui/EmptyState';
 import { ErrorState, PageLoader } from '@/components/ui/PageState';
@@ -69,12 +69,14 @@ export default function InventoryConfigurationPage() {
             },
             { key: 'name', label: 'Name' },
             { key: 'code', label: 'Code' },
+            { key: 'is_default', label: 'Default Receiving Location', type: 'checkbox' },
           ]}
-          columns={['Store', 'Name', 'Code']}
+          columns={['Store', 'Name', 'Code', 'Default']}
           row={(l: any) => [
             (stores.data ?? []).find((s: any) => s.id === l.store_id)?.name || l.store_id,
             l.name,
             l.code,
+            l.is_default ? 'Default' : '-',
           ]}
         />
       )}
@@ -185,7 +187,18 @@ function GenericPanel({
         <DialogContent dividers>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: 1 }}>
             {fields.map((f) =>
-              f.options ? (
+              f.type === 'checkbox' ? (
+                <FormControlLabel
+                  key={f.key}
+                  control={
+                    <Checkbox
+                      checked={Boolean(form[f.key])}
+                      onChange={(e) => setForm({ ...form, [f.key]: e.target.checked })}
+                    />
+                  }
+                  label={f.label}
+                />
+              ) : f.options ? (
                 <TextField
                   key={f.key}
                   select

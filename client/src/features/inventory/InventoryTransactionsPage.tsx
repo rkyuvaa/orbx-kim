@@ -212,10 +212,24 @@ function CreateDocDialog({ tab, onClose }: { tab: TabKey; onClose: () => void })
 
   const today = new Date().toISOString().slice(0, 10);
   const [header, setHeader] = useState<any>({ date: today, supplier_id: '', complaint_id: '', from_store_id: '', to_store_id: '', return_type: 'FROM_JOB', adjustment_type: 'DAMAGE', reason: '' });
+  const defaultLoc = locations.find((loc) => loc.is_default);
   const [lines, setLines] = useState<any[]>([emptyLine()]);
 
   function emptyLine() {
-    return { item_id: '', qty: 1, batch_no: '', serial_no: '', unit_cost: 0, store_id: '', location_id: '', bin_id: '', from_location_id: '', from_bin_id: '', to_location_id: '', to_bin_id: '' };
+    return {
+      item_id: '',
+      qty: 1,
+      batch_no: '',
+      serial_no: '',
+      unit_cost: 0,
+      store_id: tab === 'gr' && defaultLoc ? defaultLoc.store_id : '',
+      location_id: tab === 'gr' && defaultLoc ? defaultLoc.id : '',
+      bin_id: '',
+      from_location_id: '',
+      from_bin_id: '',
+      to_location_id: '',
+      to_bin_id: '',
+    };
   }
 
   const setLine = (idx: number, patch: any) => setLines((prev) => prev.map((l, i) => (i === idx ? { ...l, ...patch } : l)));
@@ -305,7 +319,7 @@ function CreateDocDialog({ tab, onClose }: { tab: TabKey; onClose: () => void })
             <TextField size="small" label="Qty" type="number" value={l.qty} onChange={(e) => setLine(idx, { qty: e.target.value })} />
             {showCost && <TextField size="small" label="Unit Cost" type="number" value={l.unit_cost} onChange={(e) => setLine(idx, { unit_cost: e.target.value })} />}
             {storeLocBin && (
-              <TextField select size="small" label="Store" value={l.store_id} onChange={(e) => setLine(idx, { store_id: e.target.value })}>
+              <TextField select size="small" label="Store" disabled={tab === 'gr'} value={tab === 'gr' && defaultLoc ? defaultLoc.store_id : l.store_id} onChange={(e) => setLine(idx, { store_id: e.target.value })}>
                 {stores.map((s) => <MenuItem key={s.id} value={s.id}>{s.name}</MenuItem>)}
               </TextField>
             )}
@@ -321,7 +335,7 @@ function CreateDocDialog({ tab, onClose }: { tab: TabKey; onClose: () => void })
             )}
             {storeLocBin && (
               <>
-                <TextField select size="small" label="Location" value={l.location_id} onChange={(e) => setLine(idx, { location_id: e.target.value })}>
+                <TextField select size="small" label="Location" disabled={tab === 'gr'} value={tab === 'gr' && defaultLoc ? defaultLoc.id : l.location_id} onChange={(e) => setLine(idx, { location_id: e.target.value })}>
                   {locations.map((loc) => <MenuItem key={loc.id} value={loc.id}>{loc.name}</MenuItem>)}
                 </TextField>
                 <TextField select size="small" label="Bin" value={l.bin_id} onChange={(e) => setLine(idx, { bin_id: e.target.value })}>
