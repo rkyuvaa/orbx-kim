@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Paper, Tab, Tabs, TextField, Typography } from '@mui/material';
+import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Paper, Tab, Tabs, TextField, Typography } from '@mui/material';
 
 import EmptyState from '@/components/ui/EmptyState';
 import { ErrorState, PageLoader } from '@/components/ui/PageState';
@@ -23,7 +23,7 @@ import {
   useListUnitsQuery,
 } from '@/api/inventoryApi';
 
-type Field = { key: string; label: string; type?: string };
+type Field = { key: string; label: string; type?: string; options?: { value: number | string; label: string }[] };
 
 export default function InventoryConfigurationPage() {
   const [tab, setTab] = useState(0);
@@ -56,8 +56,50 @@ export default function InventoryConfigurationPage() {
       </Tabs>
 
       {tab === 0 && <GenericPanel title="Stores" query={stores} create={createStore} fields={[{ key: 'name', label: 'Name' }, { key: 'code', label: 'Code' }]} columns={['Name', 'Code']} row={(s: any) => [s.name, s.code]} />}
-      {tab === 1 && <GenericPanel title="Locations" query={locations} create={createLocation} fields={[{ key: 'store_id', label: 'Store ID' }, { key: 'name', label: 'Name' }, { key: 'code', label: 'Code' }]} columns={['Store', 'Name', 'Code']} row={(l: any) => [l.store_id, l.name, l.code]} />}
-      {tab === 2 && <GenericPanel title="Bins" query={bins} create={createBin} fields={[{ key: 'location_id', label: 'Location ID' }, { key: 'name', label: 'Name' }, { key: 'code', label: 'Code' }]} columns={['Location', 'Name', 'Code']} row={(b: any) => [b.location_id, b.name, b.code]} />}
+      {tab === 1 && (
+        <GenericPanel
+          title="Locations"
+          query={locations}
+          create={createLocation}
+          fields={[
+            {
+              key: 'store_id',
+              label: 'Store',
+              options: (stores.data ?? []).map((s: any) => ({ value: s.id, label: `${s.name} (${s.code})` })),
+            },
+            { key: 'name', label: 'Name' },
+            { key: 'code', label: 'Code' },
+          ]}
+          columns={['Store', 'Name', 'Code']}
+          row={(l: any) => [
+            (stores.data ?? []).find((s: any) => s.id === l.store_id)?.name || l.store_id,
+            l.name,
+            l.code,
+          ]}
+        />
+      )}
+      {tab === 2 && (
+        <GenericPanel
+          title="Bins"
+          query={bins}
+          create={createBin}
+          fields={[
+            {
+              key: 'location_id',
+              label: 'Location',
+              options: (locations.data ?? []).map((l: any) => ({ value: l.id, label: `${l.name} (${l.code})` })),
+            },
+            { key: 'name', label: 'Name' },
+            { key: 'code', label: 'Code' },
+          ]}
+          columns={['Location', 'Name', 'Code']}
+          row={(b: any) => [
+            (locations.data ?? []).find((l: any) => l.id === b.location_id)?.name || b.location_id,
+            b.name,
+            b.code,
+          ]}
+        />
+      )}
       {tab === 3 && <GenericPanel title="Categories" query={categories} create={createCategory} fields={[{ key: 'name', label: 'Name' }, { key: 'code', label: 'Code' }]} columns={['Name', 'Code']} row={(c: any) => [c.name, c.code]} />}
       {tab === 4 && <GenericPanel title="Units" query={units} create={createUnit} fields={[{ key: 'name', label: 'Name' }, { key: 'code', label: 'Code' }]} columns={['Name', 'Code']} row={(u: any) => [u.name, u.code]} />}
       {tab === 5 && <GenericPanel title="Brands" query={brands} create={createBrand} fields={[{ key: 'name', label: 'Name' }, { key: 'code', label: 'Code' }]} columns={['Name', 'Code']} row={(b: any) => [b.name, b.code]} />}
@@ -92,6 +134,8 @@ function GenericPanel({
     try {
       const body: any = { ...form };
       if ('rate' in body) body.rate = Number(body.rate);
+      if ('store_id' in body) body.store_id = Number(body.store_id);
+      if ('location_id' in body) body.location_id = Number(body.location_id);
       if ('code' in body && !String(body.code || '').trim()) {
         const base = String(body.name || title || 'ITEM')
           .toUpperCase()
@@ -140,9 +184,29 @@ function GenericPanel({
         <DialogTitle>Add {title.replace(/s$/, '')}</DialogTitle>
         <DialogContent dividers>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: 1 }}>
-            {fields.map((f) => (
-              <TextField key={f.key} label={f.label} type={f.type || 'text'} value={form[f.key] ?? ''} onChange={(e) => setForm({ ...form, [f.key]: e.target.value })} />
-            ))}
+            {fields.map((f) =>
+              f.options ? (
+                <TextField
+                  key={f.key}
+                  select
+                  label={f.label}
+                  value={form[f.key] ?? ''}
+                  onChange={(e) => setForm({ ...form, [f.key]: e.target.value })}
+                >
+                  {f.options.map((opt) => (
+                    <MenuItem key={opt.value} value={opt.value}>{opt.label}</MenuItem>
+                  ))}
+                </TextField>
+              ) : (
+                <TextField
+                  key={f.key}
+                  label={f.label}
+                  type={f.type || 'text'}
+                  value={form[f.key] ?? ''}
+                  onChange={(e) => setForm({ ...form, [f.key]: e.target.value })}
+                />
+              )
+            )}
           </Box>
         </DialogContent>
         <DialogActions>

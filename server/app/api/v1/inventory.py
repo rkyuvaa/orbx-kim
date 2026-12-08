@@ -181,6 +181,8 @@ def create_location(
     db: Session = Depends(get_db),
     user: User = Depends(require_permission("create", "inv_configuration")),
 ):
+    if not db.get(InvStore, payload.store_id):
+        raise HTTPException(status_code=404, detail="Store not found")
     obj = InvLocation(**payload.model_dump())
     db.add(obj)
     db.commit()
@@ -236,6 +238,8 @@ def create_bin(
     db: Session = Depends(get_db),
     user: User = Depends(require_permission("create", "inv_configuration")),
 ):
+    if not db.get(InvLocation, payload.location_id):
+        raise HTTPException(status_code=404, detail="Location not found")
     obj = InvBin(**payload.model_dump())
     db.add(obj)
     db.commit()
