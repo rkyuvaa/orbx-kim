@@ -141,7 +141,8 @@ export interface WorkOrderFormProps {
   technicianAdvicePanel?: ReactNode;
   componentsPanel?: ReactNode;
   documentsPanel?: ReactNode;
-  serviceDetailsSection?: ReactNode;
+  leftServiceFields?: ReactNode;
+  rightServiceFields?: (sourceControl: ReactNode) => ReactNode;
 }
 
 export default function WorkOrderForm(props: WorkOrderFormProps) {
@@ -188,8 +189,21 @@ export default function WorkOrderForm(props: WorkOrderFormProps) {
     technicianAdvicePanel,
     componentsPanel,
     documentsPanel,
-    serviceDetailsSection,
+    leftServiceFields,
+    rightServiceFields,
   } = props;
+
+  const sourceControl = (
+    <AppDropdown
+      variant="standard"
+      hideLabel
+      value={source}
+      placeholder="Select Source"
+      options={sourceOptions}
+      onChange={(val) => onSourceChange(String(val))}
+      disabled={sourceDisabled}
+    />
+  );
 
   const serviceWorkflowPanel = (
     <Box sx={{ p: 2 }}>
@@ -331,7 +345,53 @@ export default function WorkOrderForm(props: WorkOrderFormProps) {
       {/* Top 2-Column Odoo Sheet Group */}
       <Grid container spacing={3}>
         <Grid item xs={12} md={6}>
-          {tabsExpanded ? (vehicleSummaryRow ?? vehicleSection) : vehicleSection}
+          {tabsExpanded ? (
+            vehicleSummaryRow ?? vehicleSection
+          ) : (
+            <Box>
+              {vehicleSection}
+              <OdooFieldRow label="Reporter Name">
+                <TextField
+                  variant="standard"
+                  size="small"
+                  fullWidth
+                  placeholder="Enter reporter name"
+                  value={reportedBy}
+                  onChange={reportedByEditable ? (e) => onReportedByChange?.(e.target.value) : undefined}
+                  disabled={!reportedByEditable}
+                  sx={odooStandardInputSx}
+                />
+              </OdooFieldRow>
+              <OdooFieldRow label="Reporter Phone">
+                <TextField
+                  variant="standard"
+                  size="small"
+                  fullWidth
+                  placeholder="Enter contact phone"
+                  value={reportedPhone}
+                  onChange={reportedByEditable ? (e) => onReportedPhoneChange?.(e.target.value) : undefined}
+                  disabled={!reportedByEditable}
+                  sx={odooStandardInputSx}
+                />
+              </OdooFieldRow>
+              <OdooFieldRow label="Address" alignTop>
+                <TextField
+                  variant="standard"
+                  size="small"
+                  fullWidth
+                  multiline
+                  minRows={1}
+                  maxRows={3}
+                  placeholder="Enter breakdown / pickup address"
+                  value={reporterAddress}
+                  onChange={reportedByEditable ? (e) => onReporterAddressChange?.(e.target.value) : undefined}
+                  disabled={!reportedByEditable}
+                  sx={odooStandardInputSx}
+                />
+              </OdooFieldRow>
+              {leftServiceFields}
+            </Box>
+          )}
         </Grid>
         <Grid item xs={12} md={6}>
           <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
@@ -375,6 +435,13 @@ export default function WorkOrderForm(props: WorkOrderFormProps) {
                   />
                 </OdooFieldRow>
                 {timers}
+                {rightServiceFields ? (
+                  rightServiceFields(sourceControl)
+                ) : (
+                  <Box sx={{ mt: 0.75 }}>
+                    <OdooFieldRow label="Source">{sourceControl}</OdooFieldRow>
+                  </Box>
+                )}
               </>
             )}
           </Box>
@@ -382,91 +449,6 @@ export default function WorkOrderForm(props: WorkOrderFormProps) {
       </Grid>
 
       {!tabsExpanded && vehicleExtra}
-
-      {/* Main Service Details below Contact (Odometer, Est. Delivery Date, Service Type, Description, Technician Notes) */}
-      {!tabsExpanded && (
-        <Box>
-          {serviceDetailsSection}
-          <OdooFieldRow label="Description" alignTop>
-            <TextField
-              variant="standard"
-              size="small"
-              fullWidth
-              multiline
-              minRows={1}
-              maxRows={3}
-              placeholder="Describe issue / customer complaint..."
-              value={description}
-              onChange={(e) => onDescriptionChange(e.target.value)}
-              disabled={descriptionDisabled}
-              sx={odooStandardInputSx}
-            />
-          </OdooFieldRow>
-        </Box>
-      )}
-
-      {/* Reported By 2-Column Odoo Group */}
-      {!tabsExpanded && (
-      <Box>
-        <OdooSectionHeader title="REPORTED BY" />
-        <Grid container spacing={2.5}>
-          <Grid item xs={12} md={6}>
-            <OdooFieldRow label="Reporter Name">
-              <TextField
-                variant="standard"
-                size="small"
-                fullWidth
-                placeholder="Enter reporter name"
-                value={reportedBy}
-                onChange={reportedByEditable ? (e) => onReportedByChange?.(e.target.value) : undefined}
-                disabled={!reportedByEditable}
-                sx={odooStandardInputSx}
-              />
-            </OdooFieldRow>
-            <OdooFieldRow label="Reporter Phone">
-              <TextField
-                variant="standard"
-                size="small"
-                fullWidth
-                placeholder="Enter contact phone"
-                value={reportedPhone}
-                onChange={reportedByEditable ? (e) => onReportedPhoneChange?.(e.target.value) : undefined}
-                disabled={!reportedByEditable}
-                sx={odooStandardInputSx}
-              />
-            </OdooFieldRow>
-          </Grid>
-          <Grid item xs={12} md={6}>
-            <OdooFieldRow label="Source">
-              <AppDropdown
-                variant="standard"
-                hideLabel
-                value={source}
-                placeholder="Select Source"
-                options={sourceOptions}
-                onChange={(val) => onSourceChange(String(val))}
-                disabled={sourceDisabled}
-              />
-            </OdooFieldRow>
-            <OdooFieldRow label="Address" alignTop>
-              <TextField
-                variant="standard"
-                size="small"
-                fullWidth
-                multiline
-                minRows={1}
-                maxRows={3}
-                placeholder="Enter breakdown / pickup address"
-                value={reporterAddress}
-                onChange={reportedByEditable ? (e) => onReporterAddressChange?.(e.target.value) : undefined}
-                disabled={!reportedByEditable}
-                sx={odooStandardInputSx}
-              />
-            </OdooFieldRow>
-          </Grid>
-        </Grid>
-      </Box>
-      )}
 
       {/* Odoo Notebook */}
       {fieldsetDisabled === undefined ? (

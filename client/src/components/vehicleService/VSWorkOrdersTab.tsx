@@ -2842,15 +2842,17 @@ export default function VSWorkOrdersTab() {
                       }
                       return null;
                     })()}
-                    <Box sx={{ mt: 1.25 }}>
-                      <LocationDisplay
-                        lat={selectedComplaint.gps_latitude}
-                        lng={selectedComplaint.gps_longitude}
-                        address={selectedComplaint.gps_address}
-                        variant="card"
-                        showMapLink
-                      />
-                    </Box>
+                    {selectedComplaint.gps_latitude != null && selectedComplaint.gps_longitude != null && (
+                      <Box sx={{ mt: 1 }}>
+                        <LocationDisplay
+                          lat={selectedComplaint.gps_latitude}
+                          lng={selectedComplaint.gps_longitude}
+                          address={selectedComplaint.gps_address}
+                          variant="card"
+                          showMapLink
+                        />
+                      </Box>
+                    )}
                   </Box>}
               userOptions={users.map((u) => ({ value: u.id, label: u.full_name }))}
               assignedTo={selectedComplaint.assigned_to_id ?? ''}
@@ -2933,15 +2935,15 @@ export default function VSWorkOrdersTab() {
                         {timerRunning ? 'End Service' : 'Start Service'}
                       </Button>
                     </Box>}
-              serviceDetailsSection={
+              leftServiceFields={
                 <Box
                   component="fieldset"
                   disabled={!selectedComplaint.assigned_to_id}
-                  sx={{ minWidth: 0, m: 0, p: 0, border: 0, opacity: !selectedComplaint.assigned_to_id ? 0.6 : 1 }}
+                  sx={{ minWidth: 0, m: 0, mt: 0.75, p: 0, border: 0, opacity: !selectedComplaint.assigned_to_id ? 0.6 : 1 }}
                 >
-                  <Grid container spacing={2.5}>
-                    <Grid item xs={12} md={6}>
-                      <OdooFieldRow label="Odometer (km)">
+                  <Grid container spacing={2}>
+                    <Grid item xs={12} sm={6}>
+                      <OdooFieldRow label="Odometer (km)" labelWidth={102}>
                         <TextField
                           variant="standard"
                           type="number"
@@ -2963,7 +2965,9 @@ export default function VSWorkOrdersTab() {
                           sx={odooStandardInputSx}
                         />
                       </OdooFieldRow>
-                      <OdooFieldRow label="Est. Delivery Date">
+                    </Grid>
+                    <Grid item xs={12} sm={6}>
+                      <OdooFieldRow label="Est. Delivery Date" labelWidth={112}>
                         <TextField
                           variant="standard"
                           type="date"
@@ -2985,8 +2989,18 @@ export default function VSWorkOrdersTab() {
                         />
                       </OdooFieldRow>
                     </Grid>
-                    <Grid item xs={12} md={6}>
-                      <OdooFieldRow label="Service Type">
+                  </Grid>
+                </Box>
+              }
+              rightServiceFields={(sourceControl) => (
+                <Box
+                  component="fieldset"
+                  disabled={!selectedComplaint.assigned_to_id}
+                  sx={{ minWidth: 0, m: 0, mt: 0.75, p: 0, border: 0, opacity: !selectedComplaint.assigned_to_id ? 0.6 : 1 }}
+                >
+                  <Grid container spacing={2}>
+                    <Grid item xs={12} sm={6}>
+                      <OdooFieldRow label="Service Type" labelWidth={92}>
                         <AppDropdown
                           variant="standard"
                           hideLabel
@@ -3004,27 +3018,32 @@ export default function VSWorkOrdersTab() {
                           size="small"
                         />
                       </OdooFieldRow>
-                      <OdooFieldRow label="Technician's Notes" alignTop>
-                        <TextField
-                          variant="standard"
-                          multiline
-                          minRows={1}
-                          maxRows={3}
-                          size="small"
-                          fullWidth
-                          placeholder="Record service observations, work performed, or recommendations..."
-                          value={technicianRemarks}
-                          onChange={(e) => {
-                            setTechnicianRemarks(e.target.value);
-                            markWorkflowDirty();
-                          }}
-                          sx={odooStandardInputSx}
-                        />
+                    </Grid>
+                    <Grid item xs={12} sm={6}>
+                      <OdooFieldRow label="Source" labelWidth={62}>
+                        {sourceControl}
                       </OdooFieldRow>
                     </Grid>
                   </Grid>
+                  <OdooFieldRow label="Technician's Notes" alignTop>
+                    <TextField
+                      variant="standard"
+                      multiline
+                      minRows={1}
+                      maxRows={3}
+                      size="small"
+                      fullWidth
+                      placeholder="Record service observations, work performed, or recommendations..."
+                      value={technicianRemarks}
+                      onChange={(e) => {
+                        setTechnicianRemarks(e.target.value);
+                        markWorkflowDirty();
+                      }}
+                      sx={odooStandardInputSx}
+                    />
+                  </OdooFieldRow>
                 </Box>
-              }
+              )}
               reportedBy={selectedComplaint.reported_by || ''}
               reportedPhone={selectedComplaint.reported_phone || ''}
               reporterAddress={selectedComplaint.reporter_address || ''}
