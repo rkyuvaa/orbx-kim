@@ -23,6 +23,7 @@ import { useToast } from '@/components/ui/ToastHost';
 import UniversalImportModal, { type ERPFieldOption } from '@/components/ui/UniversalImportModal';
 import {
   useCreateItemMutation,
+  useListUnitsQuery,
   useDeleteItemMutation,
   useImportItemsMutation,
   useListBalancesQuery,
@@ -71,6 +72,7 @@ function CatalogueTab() {
   const { showToast } = useToast();
   const { data: items = [], isLoading, isError, refetch } = useListItemsQuery({ is_active: true });
   const { data: categories = [] } = useListCategoriesQuery();
+  const { data: units = [] } = useListUnitsQuery();
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<InvItem | null>(null);
   const [createItem, { isLoading: saving }] = useCreateItemMutation();
@@ -88,6 +90,7 @@ function CatalogueTab() {
   const emptyForm = {
     name: '',
     category_id: null as number | null,
+    unit_id: null as number | null,
     item_type: 'GOODS',
     tracking_mode: 'BY_QUANTITY',
     sales_price: 0,
@@ -114,6 +117,7 @@ function CatalogueTab() {
     setForm({
       name: it.name,
       category_id: it.category_id,
+      unit_id: it.unit_id ?? null,
       item_type: it.item_type || 'GOODS',
       tracking_mode: it.tracking_mode || 'BY_QUANTITY',
       sales_price: it.sales_price ?? 0,
@@ -249,6 +253,10 @@ function CatalogueTab() {
             <TextField select label="Category" value={form.category_id ?? ''} onChange={(e) => setForm({ ...form, category_id: e.target.value ? Number(e.target.value) : null })}>
               <MenuItem value="">None</MenuItem>
               {categories.map((c) => <MenuItem key={c.id} value={c.id}>{c.name}</MenuItem>)}
+            </TextField>
+            <TextField select label="Unit" value={form.unit_id ?? ''} onChange={(e) => setForm({ ...form, unit_id: e.target.value ? Number(e.target.value) : null })}>
+              <MenuItem value="">None</MenuItem>
+              {units.map((u) => <MenuItem key={u.id} value={u.id}>{u.name} ({u.code})</MenuItem>)}
             </TextField>
             <TextField select label="Type" value={form.item_type} onChange={(e) => setForm({ ...form, item_type: e.target.value })}>
               <MenuItem value="GOODS">Goods</MenuItem>
