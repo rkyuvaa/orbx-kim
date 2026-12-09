@@ -80,6 +80,14 @@ export const applicationsApi = baseApi.injectEndpoints({
       query: (id) => ({ url: `/applications/${id}/activity` }),
       providesTags: (_result, _err, id) => [{ type: 'Applications', id }],
     }),
+    createApplicationActivity: build.mutation<ActivityLogEntry, { appId: number; message: string }>({
+      query: ({ appId, message }) => ({
+        url: `/applications/${appId}/activity`,
+        method: 'POST',
+        body: { message },
+      }),
+      invalidatesTags: (_result, _err, { appId }) => [{ type: 'Applications', id: appId }],
+    }),
     plannedActivities: build.query<PlannedActivityItem[], number>({
       query: (appId) => ({ url: `/applications/${appId}/planned-activities` }),
       providesTags: (_res, _err, appId) => [{ type: 'PlannedActivities', id: appId }],
@@ -215,6 +223,7 @@ export const {
   useUpdateApplicationMutation,
   useDeleteApplicationMutation,
   useApplicationActivityQuery,
+  useCreateApplicationActivityMutation,
   usePlannedActivitiesQuery,
   useCreatePlannedActivityMutation,
   useUpdatePlannedActivityMutation,

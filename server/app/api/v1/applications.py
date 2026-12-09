@@ -49,7 +49,7 @@ from app.schemas.master import (
     ToggleVerificationInput,
     VerificationDocumentOut,
 )
-from app.schemas.notifications import ActivityLogOut
+from app.schemas.notifications import ActivityLogCreate, ActivityLogOut
 from app.services.aging import aging_tone, duration_between, format_aging
 from app.services.auth import next_app_no, touch_application
 from app.services.automove_service import evaluate_automove_rules
@@ -459,6 +459,25 @@ def get_application(
     return _to_out(app)
 
 
+def _activity_log_to_out(log: ActivityLog) -> ActivityLogOut:
+    actor_name = None
+    if getattr(log, "actor", None):
+        actor_name = getattr(log.actor, "full_name", None) or getattr(log.actor, "email", None)
+    created_at = log.created_at
+    if created_at is not None and created_at.tzinfo is None:
+        created_at = created_at.replace(tzinfo=timezone.utc)
+    return ActivityLogOut(
+        id=log.id,
+        application_id=log.application_id,
+        actor_id=log.actor_id,
+        actor_name=actor_name,
+        field_name=log.field_name,
+        old_value=log.old_value,
+        new_value=log.new_value,
+        created_at=created_at,
+    )
+
+
 @router.get("/{app_id}/activity", response_model=list[ActivityLogOut])
 def get_application_activity(
     app: Application = Depends(require_application_access),
@@ -471,27 +490,32 @@ def get_application_activity(
             .order_by(ActivityLog.created_at.desc())
             .all()
         )
-        res = []
-        for log in logs:
-            actor_name = None
-            if getattr(log, "actor", None):
-                actor_name = getattr(log.actor, "full_name", None) or getattr(log.actor, "email", None)
-            res.append(
-                ActivityLogOut(
-                    id=log.id,
-                    application_id=log.application_id,
-                    actor_id=log.actor_id,
-                    actor_name=actor_name,
-                    field_name=log.field_name,
-                    old_value=log.old_value,
-                    new_value=log.new_value,
-                    created_at=log.created_at,
-                )
-            )
-        return res
+        return [_activity_log_to_out(log) for log in logs]
     except Exception as e:
         logger.error(f"Error fetching application activity: {e}")
         return []
+
+
+@router.post("/{app_id}/activity", response_model=ActivityLogOut, status_code=status.HTTP_201_CREATED)
+def create_application_activity(
+    payload: ActivityLogCreate,
+    app: Application = Depends(require_application_access),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Record a manual user log entry in the application's Change Log."""
+    log = ActivityLog(
+        application_id=app.id,
+        actor_id=user.id,
+        field_name="User Log",
+        old_value=None,
+        new_value=payload.message,
+    )
+    db.add(log)
+    touch_application(db, app)
+    db.commit()
+    db.refresh(log)
+    return _activity_log_to_out(log)
 
 
 @router.post("", response_model=ApplicationOut, status_code=status.HTTP_201_CREATED)

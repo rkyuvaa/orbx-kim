@@ -747,4 +747,56 @@ def test_move_lead_to_lost_with_remarks_and_archive(seeded_client, db):
     assert lead_for_archive.id in {item["id"] for item in archived_customers}
 
 
+def test_create_manual_activity_log_and_utc_timestamp(seeded_client, db):
+    """POST /applications/{id}/activity records a User Log with actor and UTC-aware created_at."""
+    sales = db.query(User).filter_by(email="sales@kim.com").first()
+    lead = Application(
+        app_no="APP-830",
+        customer_name="Log Entry Lead",
+        customer_phone="9888888830",
+        vehicle="Konwert EV Auto",
+        amount=0,
+        status=ApplicationStatus.LEAD,
+        stage_key="new",
+        assigned_to=sales.id,
+    )
+    db.add(lead)
+    db.commit()
+
+    headers = auth_headers(login(seeded_client, "sales@kim.com"))
+
+    # Blank message is rejected
+    bad_resp = seeded_client.post(
+        f"/api/v1/applications/{lead.id}/activity",
+        headers=headers,
+        json={"message": "   "},
+    )
+    assert bad_resp.status_code == 422
+
+    # Valid manual log is persisted with actor and UTC offset
+    ok_resp = seeded_client.post(
+        f"/api/v1/applications/{lead.id}/activity",
+        headers=headers,
+        json={"message": "  Called customer, requested callback at 4 PM  "},
+    )
+    assert ok_resp.status_code == 201
+    created = ok_resp.json()
+    assert created["field_name"] == "User Log"
+    assert created["old_value"] is None
+    assert created["new_value"] == "Called customer, requested callback at 4 PM"
+    assert created["actor_id"] == sales.id
+    assert created["actor_name"] == sales.full_name
+    assert created["created_at"].endswith("Z") or "+" in created["created_at"]
+
+    # Appears in GET /{id}/activity
+    list_resp = seeded_client.get(f"/api/v1/applications/{lead.id}/activity", headers=headers)
+    assert list_resp.status_code == 200
+    items = list_resp.json()
+    assert len(items) == 1
+    assert items[0]["id"] == created["id"]
+    assert items[0]["new_value"] == "Called customer, requested callback at 4 PM"
+    assert items[0]["created_at"].endswith("Z") or "+" in items[0]["created_at"]
+
+
+
 

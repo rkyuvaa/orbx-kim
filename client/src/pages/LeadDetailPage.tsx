@@ -27,6 +27,7 @@ import {
   useGetApplicationQuery,
   useUpdateApplicationMutation,
   useApplicationActivityQuery,
+  useCreateApplicationActivityMutation,
   usePlannedActivitiesQuery,
   useCreatePlannedActivityMutation,
   useUpdatePlannedActivityMutation,
@@ -98,6 +99,7 @@ export default function LeadDetailPage() {
   const [updateApplication, { isLoading: isUpdating }] = useUpdateApplicationMutation();
   const [createPlannedActivity, { isLoading: creatingPlanned }] = useCreatePlannedActivityMutation();
   const [updatePlannedActivity] = useUpdatePlannedActivityMutation();
+  const [createApplicationActivity, { isLoading: creatingLog }] = useCreateApplicationActivityMutation();
 
   const { data: models = [], isFetching: loadingModels } = useVehicleModelsQuery();
   const { data: companies = [] } = useFinanceCompaniesQuery();
@@ -143,6 +145,7 @@ export default function LeadDetailPage() {
   const [planDialogOpen, setPlanDialogOpen] = useState(false);
   const [moveMenuAnchor, setMoveMenuAnchor] = useState<null | HTMLElement>(null);
   const [lostDialogOpen, setLostDialogOpen] = useState(false);
+  const [manualLogText, setManualLogText] = useState('');
 
   useEffect(() => {
     setActiveLeadTabCode('general');
@@ -290,6 +293,23 @@ export default function LeadDetailPage() {
     } catch (err) {
       const detail = (err as { data?: { detail?: string } })?.data?.detail;
       showToast(detail ?? 'Could not plan activity', 'error');
+    }
+  };
+
+  const handleAddManualLog = async () => {
+    if (!lead) return;
+    const trimmed = manualLogText.trim();
+    if (!trimmed) {
+      showToast('Please enter a log message', 'error');
+      return;
+    }
+    try {
+      await createApplicationActivity({ appId: lead.id, message: trimmed }).unwrap();
+      setManualLogText('');
+      showToast('Log recorded', 'success');
+    } catch (err) {
+      const detail = (err as { data?: { detail?: string } })?.data?.detail;
+      showToast(detail ?? 'Could not record log', 'error');
     }
   };
 
@@ -996,6 +1016,31 @@ export default function LeadDetailPage() {
 
           {sideTab === 1 && (
             <div>
+              <div style={{ marginBottom: 14, display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <TextField
+                  fullWidth
+                  size="small"
+                  multiline
+                  minRows={2}
+                  placeholder="Record a log entry..."
+                  value={manualLogText}
+                  onChange={(e) => setManualLogText(e.target.value)}
+                  inputProps={{ maxLength: 2000 }}
+                />
+                <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                  <Button
+                    size="small"
+                    variant="contained"
+                    startIcon={<Plus size={14} />}
+                    disabled={creatingLog || !manualLogText.trim()}
+                    onClick={handleAddManualLog}
+                    sx={{ textTransform: 'none', borderRadius: '8px' }}
+                  >
+                    {creatingLog ? 'Saving...' : 'Add Log'}
+                  </Button>
+                </div>
+              </div>
+
               {activityLogs.length === 0 ? (
                 <div style={{ padding: '16px 0', textAlign: 'center', color: '#7A8B80', fontSize: 13 }}>
                   No changes recorded yet.
@@ -1017,7 +1062,7 @@ export default function LeadDetailPage() {
                           {log.field_name}
                         </div>
                         <div style={{ fontSize: 10, color: '#9BA99F' }}>
-                          {formatDate(log.created_at)}
+                          {formatDateTime(log.created_at)}
                         </div>
                       </div>
                       <div style={{ fontSize: 12, color: '#44584C' }}>
@@ -1028,7 +1073,15 @@ export default function LeadDetailPage() {
                         )}
                         {log.old_value && log.new_value && <span style={{ margin: '0 6px' }}>&rarr;</span>}
                         {log.new_value && (
-                          <span style={{ color: '#16C47F', fontWeight: 600 }}>{log.new_value}</span>
+                          <span
+                            style={{
+                              color: log.field_name === 'User Log' && !log.old_value ? '#16231B' : '#16C47F',
+                              fontWeight: log.field_name === 'User Log' && !log.old_value ? 500 : 600,
+                              whiteSpace: 'pre-wrap',
+                            }}
+                          >
+                            {log.new_value}
+                          </span>
                         )}
                       </div>
                       {log.actor_name && (
