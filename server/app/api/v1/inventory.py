@@ -720,6 +720,7 @@ def import_items(
             {
                 "name": name,
                 "category": (row.category or "").strip(),
+                "unit": (row.unit or "").strip(),
                 "item_type": item_type,
                 "tracking_mode": tracking_mode,
                 "sales_price": sales_price,
@@ -743,6 +744,13 @@ def import_items(
         if c.code:
             cat_by_key.setdefault(c.code.strip().lower(), c.id)
 
+    unit_by_key: dict[str, int] = {}
+    for u in db.query(InvUnit).all():
+        if u.name:
+            unit_by_key[u.name.strip().lower()] = u.id
+        if u.code:
+            unit_by_key.setdefault(u.code.strip().lower(), u.id)
+
     existing_barcodes = {
         b for (b,) in db.query(InvItem.barcode).filter(InvItem.barcode.isnot(None)).all()
     }
@@ -755,12 +763,14 @@ def import_items(
                 skipped += 1
                 continue
             category_id = cat_by_key.get(p["category"].lower()) if p["category"] else None
+            unit_id = unit_by_key.get(p["unit"].lower()) if p["unit"] else None
             obj = InvItem(
                 sku=generate_next_document_number(
                     db, "inventory_item", default_prefix="ITEM-", default_padding=4
                 ),
                 name=p["name"],
                 category_id=category_id,
+                unit_id=unit_id,
                 item_type=p["item_type"],
                 tracking_mode=p["tracking_mode"],
                 sales_price=p["sales_price"],

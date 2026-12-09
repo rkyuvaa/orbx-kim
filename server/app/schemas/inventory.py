@@ -779,6 +779,7 @@ class InvNonMovingRow(BaseModel):
 class InvItemImportRow(BaseModel):
     name: str = Field(..., max_length=200)
     category: Optional[str] = Field(None, max_length=120)
+    unit: Optional[str] = Field(None, max_length=60)
     item_type: Optional[str] = Field(None, max_length=20)
     tracking_mode: Optional[str] = Field(None, max_length=20)
     sales_price: Optional[str] = Field(None, max_length=40)

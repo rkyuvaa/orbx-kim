@@ -40,6 +40,7 @@ const money = (v: number) => `₹${v.toLocaleString('en-IN', { maximumFractionDi
 const ITEM_IMPORT_FIELDS: ERPFieldOption[] = [
   { key: 'name', label: 'Product Name', required: true },
   { key: 'category', label: 'Category' },
+  { key: 'unit', label: 'Unit' },
   { key: 'item_type', label: 'Type (Goods/Service)' },
   { key: 'tracking_mode', label: 'Inventory Tracking (By Quantity/By Serial Number)' },
   { key: 'sales_price', label: 'Sales Price' },
