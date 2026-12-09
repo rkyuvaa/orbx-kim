@@ -687,7 +687,7 @@ def import_items(
     def parse_num(value) -> float:
         if value is None or str(value).strip() == "":
             return 0.0
-        return float(str(value).strip())
+        return float(str(value).replace(",", "").strip())
 
     for idx, row in enumerate(payload.rows, start=1):
         name = (row.name or "").strip()
