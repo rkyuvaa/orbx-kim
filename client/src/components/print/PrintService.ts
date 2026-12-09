@@ -3,7 +3,13 @@ import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import MaterialRequisitionPrint from './MaterialRequisitionPrint';
 import ITRequirementPrint from './ITRequirementPrint';
+import WorkOrderPrint from './WorkOrderPrint';
 import { RequirementItem } from '@/types/requirements';
+import type {
+  VSComplaint,
+  VSComplaintIssueMatrixItem,
+  VSTechnicianAdvice,
+} from '@/types/vehicleService';
 
 // Render the print component into a hidden container in the main document so
 // Emotion generates its CSS, render it to static HTML, then collect both the
@@ -313,4 +319,82 @@ export async function printRequirement(item: RequirementItem, onPrintComplete?: 
   } else {
     await printITRequirement({ item, companyConfig, onPrintComplete });
   }
+}
+
+export async function printWorkOrder({
+  complaint,
+  adviceItems = [],
+  issueMatrixItems = [],
+  onPrintComplete,
+}: {
+  complaint: VSComplaint;
+  adviceItems?: VSTechnicianAdvice[];
+  issueMatrixItems?: VSComplaintIssueMatrixItem[];
+  onPrintComplete?: () => void;
+}) {
+  const companyConfig = await fetchCompanyConfig();
+  const renderElement = () =>
+    React.createElement(WorkOrderPrint, {
+      complaint,
+      adviceItems,
+      issueMatrixItems,
+      companyConfig,
+    });
+
+  const printWindow = window.open('', '_blank', 'width=1200,height=900,scrollbars=yes');
+  if (!printWindow) {
+    printDirectly(renderElement);
+    onPrintComplete?.();
+    return;
+  }
+
+  const { html, styles } = renderPrintHtml(renderElement());
+  printWindow.document.write(`
+    <!DOCTYPE html>
+    <html lang="en">
+    <head>
+      <meta charset="UTF-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <base href="${window.location.origin}/">
+      <title>Work Order - ${complaint.complaint_no}</title>
+      ${styles}
+      <style>
+        @media print {
+          @page {
+            margin: 0;
+            size: A4;
+          }
+          body { margin: 0; padding: 0; }
+          .no-print { display: none !important; }
+        }
+        body {
+          font-family: "Inter", "Roboto", "Helvetica", "Arial", sans-serif;
+          background-color: #fff;
+          color: #000;
+          min-height: 100vh;
+        }
+      </style>
+    </head>
+    <body>
+      ${html}
+    </body>
+    </html>
+  `);
+  printWindow.document.close();
+
+  waitForImages(printWindow).then(() => {
+    printWindow.focus();
+    printWindow.print();
+  });
+
+  printWindow.onafterprint = () => {
+    printWindow.close();
+    onPrintComplete?.();
+  };
+
+  setTimeout(() => {
+    if (!printWindow.closed) {
+      printWindow.close();
+    }
+  }, 30000);
 }

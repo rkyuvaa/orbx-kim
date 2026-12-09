@@ -56,6 +56,7 @@ import {
     MessageSquare,
     MoreVertical,
     Plus,
+    Printer,
   RefreshCw,
   Search,
   Send,
@@ -78,9 +79,10 @@ import {
   Trash2 as TrashIcon,
 } from 'lucide-react';
 
-import { useAppSelector } from '@/app/hooks';
+import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { usePermission } from '@/context/AuthPermissionContext';
 import { useToast } from '@/components/ui/ToastHost';
+import { printWorkOrder } from '@/components/print';
 import { useDropdownOptionsQuery, useUsersQuery } from '@/api/mastersApi';
 import { AppDropdown } from '@/components/ui/AppDropdown';
 import WorkOrderForm, { OdooFieldRow, OdooSectionHeader, odooStandardInputSx } from './WorkOrderForm';
@@ -407,6 +409,7 @@ function CustomFieldRenderer({ field, value, onChange, users, uploadFile, disabl
 }
 
 import {
+  vehicleServiceApi,
   useAddVSComplaintNoteMutation,
   useCloseVSComplaintMutation,
   useAddVSComplaintIssueMatrixItemsMutation,
@@ -556,6 +559,7 @@ export default function VSWorkOrdersTab() {
   };
 
   const { isSuperAdmin, can } = usePermission();
+  const dispatch = useAppDispatch();
   const currentUser = useAppSelector((state) => state.auth.user);
   const canDeleteWorkOrder = isSuperAdmin || currentUser?.role === 'ADMIN';
 
@@ -593,6 +597,26 @@ export default function VSWorkOrdersTab() {
   const handleCloseActionMenu = () => {
     setActionMenuAnchor(null);
     setActionTargetComplaint(null);
+  };
+
+  const handlePrintWorkOrder = async (complaint: VSComplaint) => {
+    try {
+      const [adviceRes, matrixRes] = await Promise.all([
+        dispatch(
+          vehicleServiceApi.endpoints.getVSTechnicianAdvice.initiate(complaint.id, { forceRefetch: true }),
+        ),
+        dispatch(
+          vehicleServiceApi.endpoints.getVSComplaintIssueMatrixItems.initiate(complaint.id, { forceRefetch: true }),
+        ),
+      ]);
+      await printWorkOrder({
+        complaint,
+        adviceItems: adviceRes.data ?? [],
+        issueMatrixItems: matrixRes.data ?? [],
+      });
+    } catch {
+      showToast('Failed to prepare print view.', 'error');
+    }
   };
 
   // Delete Work Order state
@@ -2178,6 +2202,19 @@ export default function VSWorkOrdersTab() {
         >
           <Wrench size={15} color="#023020" />
           Manage Work Order
+        </MenuItem>
+
+        <MenuItem
+          onClick={() => {
+            if (actionTargetComplaint) {
+              void handlePrintWorkOrder(actionTargetComplaint);
+            }
+            handleCloseActionMenu();
+          }}
+          sx={{ display: 'flex', alignItems: 'center', gap: 1.2, py: 1, fontSize: 13, fontWeight: 600, color: '#0F172A' }}
+        >
+          <Printer size={15} color="#023020" />
+          Print Work Order
         </MenuItem>
 
         {canDeleteWorkOrder && (
