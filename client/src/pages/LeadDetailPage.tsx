@@ -778,35 +778,6 @@ export default function LeadDetailPage() {
                     )}
                   </div>
                 )}
-
-                {/* Lead Score */}
-                <div
-                  style={{
-                    padding: '8px 12px',
-                    background: '#F0F4EE',
-                    borderRadius: '8px',
-                    border: '1px solid #E4EBE1',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                  }}
-                >
-                  <span style={{ fontSize: 13, color: '#7A8B80', fontWeight: 600 }}>Lead Score</span>
-                  <span
-                    style={{
-                      fontSize: 16,
-                      fontWeight: 800,
-                      color: '#16C47F',
-                      background: '#FFFFFF',
-                      padding: '4px 12px',
-                      borderRadius: '6px',
-                      minWidth: '50px',
-                      textAlign: 'center',
-                    }}
-                  >
-                    {lead.lead_score ?? 0}/100
-                  </span>
-                </div>
               </div>
 
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, marginTop: 16, flexWrap: 'wrap' }}>
