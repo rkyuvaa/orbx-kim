@@ -9,6 +9,7 @@ import {
   DialogContent,
   DialogTitle,
   InputAdornment,
+  Menu,
   MenuItem,
   Paper,
   Select,
@@ -17,7 +18,7 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import { ArrowLeft, CheckCircle2, Clock, Plus, Save, Sparkles } from 'lucide-react';
+import { Archive, ArrowLeft, CheckCircle2, ChevronDown, Clock, Plus, Save, Sparkles, XCircle } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -57,7 +58,6 @@ const editSchema = z.object({
   lead_source: z.string().optional(),
   coupon_code: z.string().optional(),
   assigned_to: z.string().optional(),
-  lost_reason: z.string().optional(),
   notes: z.string().optional(),
   vehicle_price: z.coerce.number().optional().default(0),
   down_payment: z.coerce.number().optional().default(0),
@@ -76,6 +76,13 @@ const planSchema = z.object({
 });
 
 type PlanForm = z.infer<typeof planSchema>;
+
+const lostSchema = z.object({
+  lost_reason: z.string().trim().min(1, 'Please select a lost reason'),
+  lost_remarks: z.string().trim().min(1, 'Please enter lost remarks'),
+});
+
+type LostForm = z.infer<typeof lostSchema>;
 
 export default function LeadDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -134,6 +141,8 @@ export default function LeadDetailPage() {
   const [activeLeadTabCode, setActiveLeadTabCode] = useState<string>('general');
   const [sideTab, setSideTab] = useState(0);
   const [planDialogOpen, setPlanDialogOpen] = useState(false);
+  const [moveMenuAnchor, setMoveMenuAnchor] = useState<null | HTMLElement>(null);
+  const [lostDialogOpen, setLostDialogOpen] = useState(false);
 
   useEffect(() => {
     setActiveLeadTabCode('general');
@@ -159,7 +168,6 @@ export default function LeadDetailPage() {
       lead_source: '',
       coupon_code: '',
       assigned_to: '',
-      lost_reason: '',
       notes: '',
       vehicle_price: 0,
       down_payment: 0,
@@ -180,12 +188,23 @@ export default function LeadDetailPage() {
     defaultValues: { activity_type_name: '', subject: '', due_date: '', notes: '', assigned_to: '' },
   });
 
+  const {
+    control: lostControl,
+    handleSubmit: handleSubmitLost,
+    reset: resetLost,
+    setValue: setLostValue,
+    watch: watchLost,
+    formState: { errors: lostErrors },
+  } = useForm<LostForm>({
+    resolver: zodResolver(lostSchema),
+    defaultValues: { lost_reason: '', lost_remarks: '' },
+  });
+
   const modelId = watch('vehicle_model_id');
   const selectedFuelType = watch('fuel_type');
   const selectedCustomerStatus = watch('customer_status');
   const selectedSource = watch('lead_source');
   const selectedAssignedTo = watch('assigned_to');
-  const selectedLostReason = watch('lost_reason');
 
   useEffect(() => {
     if (lead) {
@@ -200,7 +219,6 @@ export default function LeadDetailPage() {
         lead_source: lead.lead_source || '',
         coupon_code: lead.coupon_code || '',
         assigned_to: lead.assigned_to ? String(lead.assigned_to) : '',
-        lost_reason: lead.lost_reason || '',
         notes: lead.notes || '',
         vehicle_price: lead.vehicle_price ?? 0,
         down_payment: lead.down_payment ?? 0,
@@ -230,7 +248,6 @@ export default function LeadDetailPage() {
           lead_source: values.lead_source || null,
           coupon_code: values.coupon_code?.trim() || null,
           assigned_to: values.assigned_to ? Number(values.assigned_to) : null,
-          lost_reason: values.lost_reason || null,
           notes: values.notes?.trim() || null,
           amount: lead.amount ?? 0,
           status: lead.status,
@@ -304,6 +321,41 @@ export default function LeadDetailPage() {
       navigate('/opportunities');
     } catch {
       showToast('Could not convert to opportunity', 'error');
+    }
+  };
+
+  const handleArchiveRecord = async () => {
+    if (!lead) return;
+    try {
+      await updateApplication({
+        id: lead.id,
+        body: { is_archived: true },
+      }).unwrap();
+      showToast(`${lead.app_no} moved to Archive`, 'success');
+      navigate(backTarget);
+    } catch {
+      showToast(`Could not archive ${entityLabel.toLowerCase()}`, 'error');
+    }
+  };
+
+  const onLostSubmit = async (values: LostForm) => {
+    if (!lead) return;
+    try {
+      await updateApplication({
+        id: lead.id,
+        body: {
+          status: 'REJECTED',
+          stage_key: 'lost',
+          lost_reason: values.lost_reason,
+          lost_remarks: values.lost_remarks.trim(),
+        },
+      }).unwrap();
+      showToast(`${lead.app_no} marked as Lost`, 'success');
+      resetLost();
+      setLostDialogOpen(false);
+      navigate(backTarget);
+    } catch {
+      showToast(`Could not mark ${entityLabel.toLowerCase()} as lost`, 'error');
     }
   };
 
@@ -670,28 +722,6 @@ export default function LeadDetailPage() {
                   />
                 </div>
 
-                {/* Lost Reason */}
-                <TextField
-                  select
-                  fullWidth
-                  size="small"
-                  label="Lost Reason"
-                  value={selectedLostReason || ''}
-                  onChange={(e) => setValue('lost_reason', String(e.target.value))}
-                >
-                  <MenuItem value="">
-                    <span style={{ color: '#7A8B80' }}>Select lost reason (if applicable)</span>
-                  </MenuItem>
-                  {lostReasons.length === 0 && (
-                    <MenuItem disabled>No lost reasons configured — add in Configuration</MenuItem>
-                  )}
-                  {lostReasons.map((r) => (
-                    <MenuItem key={r.id} value={r.value}>
-                      {r.label}
-                    </MenuItem>
-                  ))}
-                </TextField>
-
                 {/* Notes (2-line box) */}
                 <ControlledTextField
                   name="notes"
@@ -702,6 +732,32 @@ export default function LeadDetailPage() {
                   multiline
                   rows={2}
                 />
+
+                {(lead.status === 'REJECTED' || lead.stage_key === 'lost' || Boolean(lead.lost_reason)) && (
+                  <div
+                    style={{
+                      padding: '10px 12px',
+                      background: '#FEF2F2',
+                      borderRadius: '8px',
+                      border: '1px solid #FECACA',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: 4,
+                    }}
+                  >
+                    <div style={{ fontSize: 12, fontWeight: 700, color: '#B91C1C' }}>
+                      Lost Reason:{' '}
+                      <span style={{ fontWeight: 600 }}>
+                        {lostReasons.find((r) => r.value === lead.lost_reason)?.label || lead.lost_reason || '—'}
+                      </span>
+                    </div>
+                    {lead.lost_remarks && (
+                      <div style={{ fontSize: 12, color: '#7F1D1D' }}>
+                        Lost Remarks: {lead.lost_remarks}
+                      </div>
+                    )}
+                  </div>
+                )}
 
                 {/* Lead Score */}
                 <div
@@ -733,32 +789,85 @@ export default function LeadDetailPage() {
                 </div>
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 16 }}>
-                {lead.status === 'LEAD' && (
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, marginTop: 16, flexWrap: 'wrap' }}>
+                <div>
+                  {!lead.is_archived && (
+                    <>
+                      <Button
+                        variant="outlined"
+                        color="inherit"
+                        endIcon={<ChevronDown size={16} />}
+                        disabled={isUpdating}
+                        onClick={(e) => setMoveMenuAnchor(e.currentTarget)}
+                        sx={{
+                          borderColor: '#CBD5CB',
+                          color: '#334155',
+                          textTransform: 'none',
+                          fontWeight: 600,
+                          '&:hover': { background: '#F8FAF8', borderColor: '#94A3B8' },
+                        }}
+                      >
+                        Move
+                      </Button>
+                      <Menu
+                        anchorEl={moveMenuAnchor}
+                        open={Boolean(moveMenuAnchor)}
+                        onClose={() => setMoveMenuAnchor(null)}
+                      >
+                        <MenuItem
+                          onClick={() => {
+                            setMoveMenuAnchor(null);
+                            resetLost({
+                              lost_reason: lead.lost_reason || '',
+                              lost_remarks: lead.lost_remarks || '',
+                            });
+                            setLostDialogOpen(true);
+                          }}
+                          sx={{ color: '#DC2626', fontWeight: 600 }}
+                        >
+                          <XCircle size={15} style={{ marginRight: 8 }} /> Lost
+                        </MenuItem>
+                        <MenuItem
+                          onClick={() => {
+                            setMoveMenuAnchor(null);
+                            handleArchiveRecord();
+                          }}
+                          sx={{ color: '#475569', fontWeight: 600 }}
+                        >
+                          <Archive size={15} style={{ marginRight: 8 }} /> Archive
+                        </MenuItem>
+                      </Menu>
+                    </>
+                  )}
+                </div>
+
+                <div style={{ display: 'flex', gap: 10, marginLeft: 'auto' }}>
+                  {lead.status === 'LEAD' && (
+                    <Button
+                      variant="outlined"
+                      startIcon={<Sparkles size={16} />}
+                      disabled={isUpdating}
+                      onClick={convertToOpportunity}
+                      sx={{
+                        borderColor: '#2563EB',
+                        color: '#2563EB',
+                        textTransform: 'none',
+                        fontWeight: 600,
+                        '&:hover': { background: '#EFF6FF', borderColor: '#1D4ED8' },
+                      }}
+                    >
+                      Move to Opportunity
+                    </Button>
+                  )}
                   <Button
-                    variant="outlined"
-                    startIcon={<Sparkles size={16} />}
+                    type="submit"
+                    variant="contained"
+                    startIcon={<Save size={16} />}
                     disabled={isUpdating}
-                    onClick={convertToOpportunity}
-                    sx={{
-                      borderColor: '#2563EB',
-                      color: '#2563EB',
-                      textTransform: 'none',
-                      fontWeight: 600,
-                      '&:hover': { background: '#EFF6FF', borderColor: '#1D4ED8' },
-                    }}
                   >
-                    Move to Opportunity
+                    Save Changes
                   </Button>
-                )}
-                <Button
-                  type="submit"
-                  variant="contained"
-                  startIcon={<Save size={16} />}
-                  disabled={isUpdating}
-                >
-                  Save Changes
-                </Button>
+                </div>
               </div>
             </form>
           ) : activeLeadTabCode === 'final_submission' || crmTabs.find((t) => t.code === activeLeadTabCode)?.name.toLowerCase().includes('final submission') ? (
@@ -1018,6 +1127,57 @@ export default function LeadDetailPage() {
             <Button onClick={() => setPlanDialogOpen(false)}>Cancel</Button>
             <Button type="submit" variant="contained" disabled={creatingPlanned}>
               Plan Activity
+            </Button>
+          </DialogActions>
+        </form>
+      </Dialog>
+
+      <Dialog open={lostDialogOpen} onClose={() => setLostDialogOpen(false)} maxWidth="xs" fullWidth>
+        <DialogTitle sx={{ fontWeight: 700 }}>Mark {entityLabel} as Lost</DialogTitle>
+        <form onSubmit={handleSubmitLost(onLostSubmit)}>
+          <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: 1 }}>
+            <TextField
+              select
+              fullWidth
+              size="small"
+              label="Lost Reason *"
+              value={watchLost('lost_reason') || ''}
+              error={Boolean(lostErrors.lost_reason)}
+              helperText={lostErrors.lost_reason?.message}
+              onChange={(e) => setLostValue('lost_reason', String(e.target.value), { shouldValidate: true })}
+            >
+              <MenuItem value="">
+                <span style={{ color: '#7A8B80' }}>Select lost reason</span>
+              </MenuItem>
+              {lostReasons.length === 0 && (
+                <MenuItem disabled>No lost reasons configured — add in Configuration</MenuItem>
+              )}
+              {lostReasons.map((r) => (
+                <MenuItem key={r.id} value={r.value}>
+                  {r.label}
+                </MenuItem>
+              ))}
+            </TextField>
+
+            <ControlledTextField
+              name="lost_remarks"
+              control={lostControl}
+              fullWidth
+              size="small"
+              label="Lost Remarks *"
+              placeholder="Enter reason details..."
+              multiline
+              rows={3}
+              error={Boolean(lostErrors.lost_remarks)}
+              helperText={lostErrors.lost_remarks?.message}
+            />
+          </DialogContent>
+          <DialogActions sx={{ px: 3, pb: 2 }}>
+            <Button onClick={() => setLostDialogOpen(false)} disabled={isUpdating}>
+              Cancel
+            </Button>
+            <Button type="submit" variant="contained" color="error" disabled={isUpdating}>
+              Mark as Lost
             </Button>
           </DialogActions>
         </form>

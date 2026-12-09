@@ -675,3 +675,76 @@ def test_lead_stage_filter_aliases_with_search(seeded_client, db):
     assert [item["id"] for item in ni_resp.json()["items"]] == [lead_ni.id]
 
 
+def test_move_lead_to_lost_with_remarks_and_archive(seeded_client, db):
+    """Moving a lead to Lost persists lost_reason and lost_remarks, and Archive moves it to Customers -> Archived."""
+    sales = db.query(User).filter_by(email="sales@kim.com").first()
+    lead_for_lost = Application(
+        app_no="APP-821",
+        customer_name="Lost Candidate",
+        customer_phone="9888888821",
+        vehicle="Konwert EV Auto",
+        amount=0,
+        status=ApplicationStatus.LEAD,
+        stage_key="new",
+        assigned_to=sales.id,
+    )
+    lead_for_archive = Application(
+        app_no="APP-822",
+        customer_name="Archive Candidate",
+        customer_phone="9888888822",
+        vehicle="Konwert EV Auto",
+        amount=0,
+        status=ApplicationStatus.LEAD,
+        stage_key="new",
+        assigned_to=sales.id,
+    )
+    db.add_all([lead_for_lost, lead_for_archive])
+    db.commit()
+
+    headers = auth_headers(login(seeded_client, "sales@kim.com"))
+
+    # Mark lead_for_lost as Lost with lost_reason + lost_remarks
+    lost_resp = seeded_client.patch(
+        f"/api/v1/applications/{lead_for_lost.id}",
+        headers=headers,
+        json={
+            "status": "REJECTED",
+            "stage_key": "lost",
+            "lost_reason": "price_too_high",
+            "lost_remarks": "Customer found a lower quote from competitor.",
+        },
+    )
+    assert lost_resp.status_code == 200
+    lost_body = lost_resp.json()
+    assert lost_body["status"] == "REJECTED"
+    assert lost_body["stage_key"] == "lost"
+    assert lost_body["lost_reason"] == "price_too_high"
+    assert lost_body["lost_remarks"] == "Customer found a lower quote from competitor."
+
+    # Verify DB persistence via GET
+    get_lost = seeded_client.get(f"/api/v1/applications/{lead_for_lost.id}", headers=headers)
+    assert get_lost.status_code == 200
+    assert get_lost.json()["lost_remarks"] == "Customer found a lower quote from competitor."
+
+    # Verify excluded from active LEAD list and present in CUSTOMER -> lost bucket
+    active_leads = seeded_client.get("/api/v1/applications?module=LEAD", headers=headers).json()["items"]
+    assert lead_for_lost.id not in {item["id"] for item in active_leads}
+    lost_customers = seeded_client.get("/api/v1/applications?module=CUSTOMER&stage_key=lost", headers=headers).json()["items"]
+    assert lead_for_lost.id in {item["id"] for item in lost_customers}
+
+    # Archive lead_for_archive
+    arch_resp = seeded_client.patch(
+        f"/api/v1/applications/{lead_for_archive.id}",
+        headers=headers,
+        json={"is_archived": True},
+    )
+    assert arch_resp.status_code == 200
+    assert arch_resp.json()["is_archived"] is True
+
+    active_leads_after = seeded_client.get("/api/v1/applications?module=LEAD", headers=headers).json()["items"]
+    assert lead_for_archive.id not in {item["id"] for item in active_leads_after}
+    archived_customers = seeded_client.get("/api/v1/applications?module=CUSTOMER&stage_key=archived", headers=headers).json()["items"]
+    assert lead_for_archive.id in {item["id"] for item in archived_customers}
+
+
+

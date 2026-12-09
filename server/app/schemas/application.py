@@ -15,6 +15,7 @@ class ApplicationBase(BaseModel):
     customer_status: str | None = None
     coupon_code: str | None = None
     lost_reason: str | None = None
+    lost_remarks: str | None = None
     notes: str | None = None
     amount: float = Field(default=0.0, ge=0)
     status: ApplicationStatus = ApplicationStatus.LEAD
@@ -42,6 +43,7 @@ class ApplicationUpdate(BaseModel):
     customer_status: str | None = None
     coupon_code: str | None = None
     lost_reason: str | None = None
+    lost_remarks: str | None = None
     notes: str | None = None
     amount: float | None = Field(default=None, ge=0)
     status: ApplicationStatus | None = None
@@ -67,6 +69,7 @@ class ApplicationOut(BaseModel):
     customer_status: str | None = None
     coupon_code: str | None = None
     lost_reason: str | None = None
+    lost_remarks: str | None = None
     notes: str | None = None
     amount: float = 0.0
     status: ApplicationStatus

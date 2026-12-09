@@ -35,7 +35,6 @@ export const editSchema = z.object({
   lead_source: z.string().optional(),
   coupon_code: z.string().optional(),
   assigned_to: z.string().optional(),
-  lost_reason: z.string().optional(),
 });
 
 export type EditForm = z.infer<typeof editSchema>;
@@ -53,7 +52,6 @@ export default function EditLeadDialog({ open, onClose, lead }: EditLeadDialogPr
   const { data: fuelTypes = [] } = useDropdownOptionsQuery('fuel_type');
   const { data: customerStatuses = [] } = useDropdownOptionsQuery('customer_status');
   const { data: sources = [] } = useDropdownOptionsQuery('lead_source');
-  const { data: lostReasons = [] } = useDropdownOptionsQuery('lost_reason');
   const { data: users = [] } = useUsersQuery();
 
   const { showToast } = useToast();
@@ -77,7 +75,6 @@ export default function EditLeadDialog({ open, onClose, lead }: EditLeadDialogPr
       lead_source: '',
       coupon_code: '',
       assigned_to: '',
-      lost_reason: '',
     },
   });
 
@@ -86,7 +83,6 @@ export default function EditLeadDialog({ open, onClose, lead }: EditLeadDialogPr
   const selectedCustomerStatus = watch('customer_status');
   const selectedSource = watch('lead_source');
   const selectedAssignedTo = watch('assigned_to');
-  const selectedLostReason = watch('lost_reason');
 
   useEffect(() => {
     if (!lead || !open) {
@@ -105,7 +101,6 @@ export default function EditLeadDialog({ open, onClose, lead }: EditLeadDialogPr
       lead_source: lead.lead_source || '',
       coupon_code: lead.coupon_code || '',
       assigned_to: lead.assigned_to ? String(lead.assigned_to) : '',
-      lost_reason: lead.lost_reason || '',
     });
   }, [lead, open, reset]);
 
@@ -129,7 +124,6 @@ export default function EditLeadDialog({ open, onClose, lead }: EditLeadDialogPr
           lead_source: values.lead_source || null,
           coupon_code: values.coupon_code?.trim() || null,
           assigned_to: values.assigned_to ? Number(values.assigned_to) : null,
-          lost_reason: values.lost_reason || null,
         },
       }).unwrap();
       showToast(`Lead ${lead.app_no} updated successfully`, 'success');
@@ -340,27 +334,6 @@ export default function EditLeadDialog({ open, onClose, lead }: EditLeadDialogPr
               />
             </div>
 
-            {/* Lost Reason */}
-            <TextField
-              select
-              fullWidth
-              size="small"
-              label="Lost Reason"
-              value={selectedLostReason || ''}
-              onChange={(e) => setValue('lost_reason', String(e.target.value))}
-            >
-              <MenuItem value="">
-                <span style={{ color: '#7A8B80' }}>Select lost reason (if applicable)</span>
-              </MenuItem>
-              {lostReasons.length === 0 && (
-                <MenuItem disabled>No lost reasons configured — add in Configuration</MenuItem>
-              )}
-              {lostReasons.map((r) => (
-                <MenuItem key={r.id} value={r.value}>
-                  {r.label}
-                </MenuItem>
-              ))}
-            </TextField>
           </div>
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2.5, pt: 1 }}>

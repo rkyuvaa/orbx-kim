@@ -35,7 +35,6 @@ export const createSchema = z.object({
   lead_source: z.string().optional(),
   coupon_code: z.string().optional(),
   assigned_to: z.string().optional(),
-  lost_reason: z.string().optional(),
   notes: z.string().optional(),
 });
 
@@ -63,7 +62,6 @@ export default function NewApplicationDialog({
   const { data: fuelTypes = [] } = useDropdownOptionsQuery('fuel_type');
   const { data: customerStatuses = [] } = useDropdownOptionsQuery('customer_status');
   const { data: sources = [] } = useDropdownOptionsQuery('lead_source');
-  const { data: lostReasons = [] } = useDropdownOptionsQuery('lost_reason');
   const { data: users = [] } = useUsersQuery();
 
   const { showToast } = useToast();
@@ -87,7 +85,6 @@ export default function NewApplicationDialog({
       lead_source: '',
       coupon_code: '',
       assigned_to: '',
-      lost_reason: '',
       notes: '',
     },
   });
@@ -97,7 +94,6 @@ export default function NewApplicationDialog({
   const selectedCustomerStatus = watch('customer_status');
   const selectedSource = watch('lead_source');
   const selectedAssignedTo = watch('assigned_to');
-  const selectedLostReason = watch('lost_reason');
 
   useEffect(() => {
     if (open) {
@@ -112,7 +108,6 @@ export default function NewApplicationDialog({
         lead_source: '',
         coupon_code: '',
         assigned_to: currentUser?.id ? String(currentUser.id) : '',
-        lost_reason: '',
         notes: '',
       });
     }
@@ -133,7 +128,6 @@ export default function NewApplicationDialog({
         lead_source: values.lead_source || null,
         coupon_code: values.coupon_code?.trim() || null,
         assigned_to: values.assigned_to ? Number(values.assigned_to) : (currentUser?.id ?? null),
-        lost_reason: values.lost_reason || null,
         notes: values.notes?.trim() || null,
         status: initialStatus,
         amount: 0,
@@ -355,28 +349,6 @@ export default function NewApplicationDialog({
                 }}
               />
             </div>
-
-            {/* Lost Reason */}
-            <TextField
-              select
-              fullWidth
-              size="small"
-              label="Lost Reason"
-              value={selectedLostReason || ''}
-              onChange={(e) => setValue('lost_reason', String(e.target.value))}
-            >
-              <MenuItem value="">
-                <span style={{ color: '#7A8B80' }}>Select lost reason (if applicable)</span>
-              </MenuItem>
-              {lostReasons.length === 0 && (
-                <MenuItem disabled>No lost reasons configured — add in Configuration</MenuItem>
-              )}
-              {lostReasons.map((r) => (
-                <MenuItem key={r.id} value={r.value}>
-                  {r.label}
-                </MenuItem>
-              ))}
-            </TextField>
 
             {/* Notes (2-line box) */}
             <ControlledTextField

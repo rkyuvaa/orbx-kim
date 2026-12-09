@@ -35,6 +35,7 @@ class Application(Base):
     customer_status: Mapped[str | None] = mapped_column(String(50), nullable=True)
     coupon_code: Mapped[str | None] = mapped_column(String(50), nullable=True)
     lost_reason: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    lost_remarks: Mapped[str | None] = mapped_column(Text, nullable=True)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     is_archived: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false(), nullable=False, index=True)
     amount: Mapped[float | None] = mapped_column(Numeric(14, 2), nullable=True, default=0.0)
