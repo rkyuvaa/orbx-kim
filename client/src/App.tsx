@@ -140,6 +140,7 @@ export default function App() {
                 <Route path="/vehicle-service" element={<VehicleServicePage />} />
                 <Route path="/vehicle-service/control-tower" element={<VehicleServicePage />} />
                 <Route path="/vehicle-service/work-orders" element={<VehicleServicePage />} />
+                <Route path="/vehicle-service/service-invoice" element={<VehicleServicePage />} />
                 <Route path="/vehicle-service/quality-actions" element={<VehicleServicePage />} />
                 <Route path="/vehicle-service/service-history" element={<VehicleServicePage />} />
                 <Route path="/vehicle-service/reports" element={<VehicleServicePage />} />
