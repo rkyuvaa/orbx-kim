@@ -9,18 +9,27 @@ interface PrintHeaderProps {
 }
 
 // Brand green used for the header bottom rule and accents.
-const BRAND_GREEN = '#1B4332';
+const BRAND_GREEN = '#1e4d36';
 
 const empty = (v?: string | null) => v == null || String(v).trim() === '';
 
-const addressParts = (c: CompanyConfig): string[] => [
-  c.address_line1,
-  c.address_line2,
-  c.city,
-  c.state,
-  c.pincode,
-  c.country,
-].filter(Boolean);
+const cleanPart = (v?: string | null) =>
+  (v ?? '').trim().replace(/^,+|,+$/g, '').trim();
+
+const formatAddress = (c: CompanyConfig): string => {
+  const statePin = [cleanPart(c.state), cleanPart(c.pincode)]
+    .filter(Boolean)
+    .join(' - ');
+  return [
+    cleanPart(c.address_line1),
+    cleanPart(c.address_line2),
+    cleanPart(c.city),
+    statePin,
+    cleanPart(c.country),
+  ]
+    .filter(Boolean)
+    .join(', ');
+};
 
 export function PrintHeader({
   companyConfig = {},
@@ -32,120 +41,79 @@ export function PrintHeader({
       ? `data:${companyConfig.logo_mime_type};base64,${companyConfig.logo_base64}`
       : undefined;
 
-  const shortName = companyConfig.company_short_name || undefined;
-  const footerText = shortName ? `Generated from ${shortName}` : undefined;
-
-  const address = addressParts(companyConfig).join(', ');
+  const address = formatAddress(companyConfig);
+  const contactLine = [
+    !empty(companyConfig.gstin) ? `GSTIN: ${cleanPart(companyConfig.gstin)}` : null,
+    !empty(companyConfig.phone) ? `Phone: ${cleanPart(companyConfig.phone)}` : null,
+    !empty(companyConfig.email) ? `Email: ${cleanPart(companyConfig.email)}` : null,
+  ]
+    .filter(Boolean)
+    .join(' | ');
 
   return (
-    <div
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 8,
-        marginBottom: 16,
-      }}
-    >
+    <div style={{ marginBottom: 16 }}>
+      <style>{`@media print { .doc-header { break-inside: avoid; } }`}</style>
       <div
+        className="doc-header"
         style={{
-          display: 'flex',
-          flexDirection: 'row',
-          alignItems: 'flex-start',
-          gap: 16,
-          borderBottom: `3px solid ${BRAND_GREEN}`,
+          display: 'grid',
+          gridTemplateColumns: logoSrc ? '130px 1fr' : '1fr',
+          columnGap: 16,
+          alignItems: 'center',
+          borderBottom: `2px solid ${BRAND_GREEN}`,
           paddingBottom: 8,
         }}
       >
         {/* Left: Logo */}
         {logoSrc ? (
-          <div
+          <img
+            src={logoSrc}
+            alt={companyConfig.company_name || 'Company Logo'}
+            loading="eager"
             style={{
-              flexShrink: 0,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'flex-start',
+              width: 130,
+              maxHeight: 60,
+              objectFit: 'contain',
+              display: 'block',
             }}
-          >
-            <img
-              src={logoSrc}
-              alt={companyConfig.company_name || 'Company Logo'}
-              loading="eager"
-              style={{
-                maxHeight: 64,
-                maxWidth: 220,
-                width: 'auto',
-                height: 'auto',
-                objectFit: 'contain',
-                display: 'block',
-              }}
-            />
-          </div>
+          />
         ) : null}
 
-        {/* Centre: Company name + details */}
-        <div
-          style={{
-            flex: 1,
-            minWidth: 0,
-            textAlign: 'center',
-          }}
-        >
+        {/* Right: Company name + details */}
+        <div style={{ minWidth: 0, textAlign: 'left' }}>
           {!empty(companyConfig.company_name) && (
             <div
               style={{
-                fontSize: 20,
-                fontWeight: 800,
+                fontSize: 18,
+                fontWeight: 700,
                 color: '#000',
                 lineHeight: 1.2,
-                marginBottom: 2,
+                letterSpacing: '0.2px',
               }}
             >
               {companyConfig.company_name}
-            </div>
-          )}
-          {!empty(companyConfig.tagline) && (
-            <div
-              style={{
-                fontSize: 11,
-                fontWeight: 600,
-                color: BRAND_GREEN,
-                textTransform: 'uppercase',
-                letterSpacing: 0.5,
-                marginBottom: 6,
-              }}
-            >
-              {companyConfig.tagline}
             </div>
           )}
           {!empty(address) && (
             <div
               style={{
                 fontSize: 11,
-                color: '#000',
-                lineHeight: 1.6,
+                color: '#333',
+                lineHeight: 1.5,
               }}
             >
               {address}
             </div>
           )}
-          {!empty(companyConfig.gstin) && (
-            <div style={{ fontSize: 11, color: '#000', marginTop: 2 }}>
-              GSTIN: {companyConfig.gstin}
-            </div>
-          )}
-          {!empty(companyConfig.cin) && (
-            <div style={{ fontSize: 11, color: '#000', marginTop: 2 }}>
-              CIN: {companyConfig.cin}
-            </div>
-          )}
-          {(!empty(companyConfig.phone) || !empty(companyConfig.email)) && (
-            <div style={{ fontSize: 11, color: '#000', marginTop: 2 }}>
-              {[
-                !empty(companyConfig.phone) ? `Phone: ${companyConfig.phone}` : null,
-                !empty(companyConfig.email) ? `Email: ${companyConfig.email}` : null,
-              ]
-                .filter(Boolean)
-                .join(' | ')}
+          {!empty(contactLine) && (
+            <div
+              style={{
+                fontSize: 11,
+                color: '#333',
+                lineHeight: 1.5,
+              }}
+            >
+              {contactLine}
             </div>
           )}
         </div>
@@ -160,6 +128,7 @@ export function PrintHeader({
             gap: 16,
             fontSize: 11,
             color: '#000',
+            marginTop: 8,
           }}
         >
           {!empty(requestNo) && (
