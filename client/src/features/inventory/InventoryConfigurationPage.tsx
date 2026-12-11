@@ -21,6 +21,14 @@ import {
   useListSuppliersQuery,
   useListTaxRatesQuery,
   useListUnitsQuery,
+  useUpdateBinMutation,
+  useUpdateBrandMutation,
+  useUpdateCategoryMutation,
+  useUpdateLocationMutation,
+  useUpdateStoreMutation,
+  useUpdateSupplierMutation,
+  useUpdateTaxRateMutation,
+  useUpdateUnitMutation,
 } from '@/api/inventoryApi';
 
 type Field = { key: string; label: string; type?: string; options?: { value: number | string; label: string }[] };
@@ -45,6 +53,14 @@ export default function InventoryConfigurationPage() {
   const createBrand = useCreateBrandMutation();
   const createSupplier = useCreateSupplierMutation();
   const createTax = useCreateTaxRateMutation();
+  const updateStore = useUpdateStoreMutation();
+  const updateLocation = useUpdateLocationMutation();
+  const updateBin = useUpdateBinMutation();
+  const updateCategory = useUpdateCategoryMutation();
+  const updateUnit = useUpdateUnitMutation();
+  const updateBrand = useUpdateBrandMutation();
+  const updateSupplier = useUpdateSupplierMutation();
+  const updateTax = useUpdateTaxRateMutation();
 
   const tabs = ['Stores', 'Locations', 'Bins', 'Categories', 'Units', 'Brands', 'Suppliers', 'Tax Rates'];
 
@@ -55,12 +71,13 @@ export default function InventoryConfigurationPage() {
         {tabs.map((t) => <Tab key={t} label={t} />)}
       </Tabs>
 
-      {tab === 0 && <GenericPanel title="Stores" query={stores} create={createStore} fields={[{ key: 'name', label: 'Name' }, { key: 'code', label: 'Code' }]} columns={['Name', 'Code']} row={(s: any) => [s.name, s.code]} />}
+      {tab === 0 && <GenericPanel title="Stores" query={stores} create={createStore} update={updateStore} fields={[{ key: 'name', label: 'Name' }, { key: 'code', label: 'Code' }]} columns={['Name', 'Code']} row={(s: any) => [s.name, s.code]} />}
       {tab === 1 && (
         <GenericPanel
           title="Locations"
           query={locations}
           create={createLocation}
+          update={updateLocation}
           fields={[
             {
               key: 'store_id',
@@ -85,6 +102,7 @@ export default function InventoryConfigurationPage() {
           title="Bins"
           query={bins}
           create={createBin}
+          update={updateBin}
           fields={[
             {
               key: 'location_id',
@@ -102,11 +120,11 @@ export default function InventoryConfigurationPage() {
           ]}
         />
       )}
-      {tab === 3 && <GenericPanel title="Categories" query={categories} create={createCategory} fields={[{ key: 'name', label: 'Name' }, { key: 'code', label: 'Code' }]} columns={['Name', 'Code']} row={(c: any) => [c.name, c.code]} />}
-      {tab === 4 && <GenericPanel title="Units" query={units} create={createUnit} fields={[{ key: 'name', label: 'Name' }, { key: 'code', label: 'Code' }]} columns={['Name', 'Code']} row={(u: any) => [u.name, u.code]} />}
-      {tab === 5 && <GenericPanel title="Brands" query={brands} create={createBrand} fields={[{ key: 'name', label: 'Name' }, { key: 'code', label: 'Code' }]} columns={['Name', 'Code']} row={(b: any) => [b.name, b.code]} />}
-      {tab === 6 && <GenericPanel title="Suppliers" query={suppliers} create={createSupplier} fields={[{ key: 'name', label: 'Name' }, { key: 'code', label: 'Code' }, { key: 'contact_name', label: 'Contact' }, { key: 'phone', label: 'Phone' }, { key: 'email', label: 'Email' }, { key: 'gstin', label: 'GSTIN' }]} columns={['Name', 'Code', 'Contact', 'Phone']} row={(s: any) => [s.name, s.code, s.contact_name || '-', s.phone || '-']} />}
-      {tab === 7 && <GenericPanel title="Tax Rates" query={taxes} create={createTax} fields={[{ key: 'name', label: 'Name' }, { key: 'rate', label: 'Rate %', type: 'number' }]} columns={['Name', 'Rate %']} row={(t: any) => [t.name, t.rate]} />}
+      {tab === 3 && <GenericPanel title="Categories" query={categories} create={createCategory} update={updateCategory} fields={[{ key: 'name', label: 'Name' }, { key: 'code', label: 'Code' }]} columns={['Name', 'Code']} row={(c: any) => [c.name, c.code]} />}
+      {tab === 4 && <GenericPanel title="Units" query={units} create={createUnit} update={updateUnit} fields={[{ key: 'name', label: 'Name' }, { key: 'code', label: 'Code' }]} columns={['Name', 'Code']} row={(u: any) => [u.name, u.code]} />}
+      {tab === 5 && <GenericPanel title="Brands" query={brands} create={createBrand} update={updateBrand} fields={[{ key: 'name', label: 'Name' }, { key: 'code', label: 'Code' }]} columns={['Name', 'Code']} row={(b: any) => [b.name, b.code]} />}
+      {tab === 6 && <GenericPanel title="Suppliers" query={suppliers} create={createSupplier} update={updateSupplier} fields={[{ key: 'name', label: 'Name' }, { key: 'code', label: 'Code' }, { key: 'contact_name', label: 'Contact' }, { key: 'phone', label: 'Phone' }, { key: 'email', label: 'Email' }, { key: 'gstin', label: 'GSTIN' }]} columns={['Name', 'Code', 'Contact', 'Phone']} row={(s: any) => [s.name, s.code, s.contact_name || '-', s.phone || '-']} />}
+      {tab === 7 && <GenericPanel title="Tax Rates" query={taxes} create={createTax} update={updateTax} fields={[{ key: 'name', label: 'Name' }, { key: 'rate', label: 'Rate %', type: 'number' }]} columns={['Name', 'Rate %']} row={(t: any) => [t.name, t.rate]} />}
     </Box>
   );
 }
@@ -115,6 +133,7 @@ function GenericPanel({
   title,
   query,
   create,
+  update,
   fields,
   columns,
   row,
@@ -122,12 +141,14 @@ function GenericPanel({
   title: string;
   query: any;
   create: any;
+  update: any;
   fields: Field[];
   columns: string[];
   row: (item: any) => (string | number)[];
 }) {
   const { showToast } = useToast();
   const [open, setOpen] = useState(false);
+  const [editing, setEditing] = useState<any>(null);
   const [form, setForm] = useState<any>({});
 
   const data: any[] = query.data ?? [];
@@ -146,20 +167,51 @@ function GenericPanel({
           .slice(0, 30) || 'ITEM';
         body.code = `${base}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
       }
-      await create[0](body).unwrap();
-      showToast(`${title} saved.`, 'success');
+      if (editing) {
+        await update[0]({ id: editing.id, body }).unwrap();
+        showToast(`${title} updated.`, 'success');
+      } else {
+        await create[0](body).unwrap();
+        showToast(`${title} saved.`, 'success');
+      }
       setOpen(false);
+      setEditing(null);
       setForm({});
     } catch (e: any) {
       showToast(errorMessage(e), 'error');
     }
   };
 
+  const toggleActive = async (d: any) => {
+    try {
+      await update[0]({ id: d.id, body: { is_active: !d.is_active } }).unwrap();
+      showToast(`${d.name || title} ${d.is_active ? 'deactivated' : 'activated'}.`, 'success');
+    } catch (e: any) {
+      showToast(errorMessage(e), 'error');
+    }
+  };
+
+  const openAdd = () => {
+    setEditing(null);
+    setForm({});
+    setOpen(true);
+  };
+
+  const openEdit = (d: any) => {
+    setEditing(d);
+    const initial: any = {};
+    fields.forEach((f) => {
+      initial[f.key] = d[f.key] ?? (f.type === 'checkbox' ? false : '');
+    });
+    setForm(initial);
+    setOpen(true);
+  };
+
   return (
     <Paper variant="outlined" sx={{ borderColor: '#E4EBE1', borderRadius: 2 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 16px', borderBottom: '1px solid #E4EBE1' }}>
         <span style={{ fontSize: 12, fontWeight: 700, color: '#7A8B80', textTransform: 'uppercase', letterSpacing: 0.6 }}>{title}</span>
-        <Button size="small" variant="contained" onClick={() => setOpen(true)}>Add</Button>
+        <Button size="small" variant="contained" onClick={openAdd}>Add</Button>
       </div>
       {query.isLoading ? <PageLoader /> : query.isError ? <ErrorState onRetry={query.refetch} /> : data.length === 0 ? (
         <EmptyState title={`No ${title.toLowerCase()} yet`} hint={`Add your first ${title.toLowerCase().replace(/s$/, '')}.`} />
@@ -169,12 +221,25 @@ function GenericPanel({
             <thead>
               <tr style={{ background: '#F7FAF6' }}>
                 {columns.map((c) => <th key={c} style={{ textAlign: 'left', padding: '10px 16px', fontSize: 11, color: '#7A8B80', textTransform: 'uppercase' }}>{c}</th>)}
+                <th style={{ textAlign: 'left', padding: '10px 16px', fontSize: 11, color: '#7A8B80', textTransform: 'uppercase' }}>Status</th>
+                <th style={{ textAlign: 'right', padding: '10px 16px', fontSize: 11, color: '#7A8B80', textTransform: 'uppercase' }}>Actions</th>
               </tr>
             </thead>
             <tbody>
               {data.map((d) => (
-                <tr key={d.id} style={{ borderTop: '1px solid #F0F4EE' }}>
+                <tr key={d.id} style={{ borderTop: '1px solid #F0F4EE', opacity: d.is_active === false ? 0.55 : 1 }}>
                   {row(d).map((c, i) => <td key={i} style={{ padding: '10px 16px', fontSize: 13 }}>{c}</td>)}
+                  <td style={{ padding: '10px 16px', fontSize: 12 }}>
+                    <span style={{ padding: '2px 8px', borderRadius: 10, fontWeight: 700, background: d.is_active === false ? '#FDECEC' : '#E7F7EF', color: d.is_active === false ? '#B42318' : '#067647' }}>
+                      {d.is_active === false ? 'Inactive' : 'Active'}
+                    </span>
+                  </td>
+                  <td style={{ padding: '10px 16px', textAlign: 'right', whiteSpace: 'nowrap' }}>
+                    <Button size="small" onClick={() => openEdit(d)}>Edit</Button>
+                    <Button size="small" color={d.is_active === false ? 'success' : 'warning'} onClick={() => toggleActive(d)}>
+                      {d.is_active === false ? 'Activate' : 'Deactivate'}
+                    </Button>
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -182,8 +247,8 @@ function GenericPanel({
         </Box>
       )}
 
-      <Dialog open={open} onClose={() => setOpen(false)} fullWidth maxWidth="xs">
-        <DialogTitle>Add {title.replace(/s$/, '')}</DialogTitle>
+      <Dialog open={open} onClose={() => { setOpen(false); setEditing(null); }} fullWidth maxWidth="xs">
+        <DialogTitle>{editing ? 'Edit' : 'Add'} {title.replace(/s$/, '')}</DialogTitle>
         <DialogContent dividers>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: 1 }}>
             {fields.map((f) =>
@@ -224,7 +289,7 @@ function GenericPanel({
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setOpen(false)}>Cancel</Button>
-          <Button variant="contained" disabled={create[1].isLoading} onClick={save}>Save</Button>
+          <Button variant="contained" disabled={create[1].isLoading || update[1].isLoading} onClick={save}>Save</Button>
         </DialogActions>
       </Dialog>
     </Paper>
