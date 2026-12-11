@@ -57,31 +57,30 @@ export function PrintHeader({
         }}
       >
         {/* Left: Logo */}
-        <div
-          style={{
-            flexShrink: 0,
-            width: 90,
-            height: 48,
-            overflow: 'hidden',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          {logoSrc ? (
+        {logoSrc ? (
+          <div
+            style={{
+              flexShrink: 0,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'flex-start',
+            }}
+          >
             <img
               src={logoSrc}
               alt={companyConfig.company_name || 'Company Logo'}
               loading="eager"
               style={{
-                maxHeight: '100%',
-                maxWidth: '100%',
+                maxHeight: 64,
+                maxWidth: 220,
+                width: 'auto',
+                height: 'auto',
                 objectFit: 'contain',
                 display: 'block',
               }}
             />
-          ) : null}
-        </div>
+          </div>
+        ) : null}
 
         {/* Centre: Company name + details */}
         <div
@@ -139,50 +138,42 @@ export function PrintHeader({
               CIN: {companyConfig.cin}
             </div>
           )}
-          {!empty(companyConfig.phone) && (
+          {(!empty(companyConfig.phone) || !empty(companyConfig.email)) && (
             <div style={{ fontSize: 11, color: '#000', marginTop: 2 }}>
-              Phone: {companyConfig.phone}
-            </div>
-          )}
-          {!empty(companyConfig.email) && (
-            <div style={{ fontSize: 11, color: '#000', marginTop: 2 }}>
-              Email: {companyConfig.email}
-            </div>
-          )}
-          {!empty(companyConfig.website) && (
-            <div style={{ fontSize: 11, color: '#000', marginTop: 2 }}>
-              Website: {companyConfig.website}
-            </div>
-          )}
-        </div>
-
-        {/* Right: Request No. + date */}
-        <div
-          style={{
-            flexShrink: 0,
-            textAlign: 'right',
-            minWidth: 140,
-          }}
-        >
-          {!empty(requestNo) && (
-            <div
-              style={{
-                fontSize: 11,
-                fontWeight: 700,
-                color: '#000',
-                marginBottom: 2,
-              }}
-            >
-              Request No.: {requestNo}
-            </div>
-          )}
-          {!empty(requestDate) && (
-            <div style={{ fontSize: 11, color: '#000', marginBottom: 2 }}>
-              Date: {requestDate}
+              {[
+                !empty(companyConfig.phone) ? `Phone: ${companyConfig.phone}` : null,
+                !empty(companyConfig.email) ? `Email: ${companyConfig.email}` : null,
+              ]
+                .filter(Boolean)
+                .join(' | ')}
             </div>
           )}
         </div>
       </div>
+
+      {/* Below header: Request No. + Date */}
+      {(!empty(requestNo) || !empty(requestDate)) && (
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'flex-end',
+            gap: 16,
+            fontSize: 11,
+            color: '#000',
+          }}
+        >
+          {!empty(requestNo) && (
+            <span style={{ fontWeight: 700 }}>
+              Request No.: {requestNo}
+            </span>
+          )}
+          {!empty(requestDate) && (
+            <span>
+              Date: {requestDate}
+            </span>
+          )}
+        </div>
+      )}
     </div>
   );
 }
