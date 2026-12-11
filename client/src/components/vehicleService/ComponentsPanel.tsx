@@ -30,6 +30,9 @@ import type { VSServiceCost } from '@/types/vehicleService';
 
 const money = (v: number) => `₹${v.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
 
+const formatSpareLabel = (item: { name: string; internal_reference?: string | null }) =>
+  item.internal_reference?.trim() ? `${item.internal_reference.trim()} - ${item.name}` : item.name;
+
 type DraftLine = { item_id: number | ''; qty: number; search?: string; open?: boolean };
 type DraftServiceLine = { service_id: number | ''; service_name: string; qty: number; rate: number; tax_pct: number };
 
@@ -224,10 +227,10 @@ export default function ComponentsPanel({
                   size="small"
                   options={items}
                   value={selectedItem}
-                  inputValue={d.search ?? (selectedItem ? `${selectedItem.name} (${selectedItem.sku})` : '')}
+                  inputValue={d.search ?? (selectedItem ? formatSpareLabel(selectedItem) : '')}
                   open={Boolean(d.open && (d.search || '').trim().length > 0)}
                   openOnFocus={false}
-                  getOptionLabel={(opt) => `${opt.name} (${opt.sku})`}
+                  getOptionLabel={(opt) => formatSpareLabel(opt)}
                   isOptionEqualToValue={(opt, val) => opt.id === val.id}
                   filterOptions={(opts, { inputValue }) => {
                     const q = inputValue.trim().toLowerCase();
@@ -235,7 +238,7 @@ export default function ComponentsPanel({
                     return opts.filter(
                       (o) =>
                         o.name.toLowerCase().includes(q) ||
-                        (o.sku || '').toLowerCase().includes(q),
+                        (o.internal_reference || '').toLowerCase().includes(q),
                     );
                   }}
                   onInputChange={(_, newInput, reason) => {
@@ -252,7 +255,7 @@ export default function ComponentsPanel({
                   onChange={(_, selected) => {
                     updateDraft(idx, {
                       item_id: selected ? selected.id : '',
-                      search: selected ? `${selected.name} (${selected.sku})` : '',
+                      search: selected ? formatSpareLabel(selected) : '',
                       open: false,
                     });
                   }}
@@ -409,7 +412,7 @@ function IssueBlock({
   itemMap,
 }: {
   issue: InvIssue;
-  itemMap: Record<number, { name: string; sku: string }>;
+  itemMap: Record<number, { name: string; internal_reference?: string | null }>;
 }) {
   const total = issue.lines.reduce((s, l) => s + Number(l.unit_cost) * Number(l.qty), 0);
   return (
@@ -436,7 +439,7 @@ function IssueBlock({
         {issue.lines.map((l) => (
           <Box key={l.id} sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <Typography variant="body2" sx={{ fontSize: 12.5 }}>
-              {itemMap[l.item_id]?.name ?? l.item_id}
+              {itemMap[l.item_id] ? formatSpareLabel(itemMap[l.item_id]) : l.item_id}
               <Typography component="span" variant="caption" color="text.secondary" sx={{ ml: 1 }}>
                 × {l.qty}
               </Typography>
