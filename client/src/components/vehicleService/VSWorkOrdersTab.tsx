@@ -901,8 +901,11 @@ export default function VSWorkOrdersTab() {
       setNewReportedBy(k.customer_name);
     }
 
-    // Check if vehicle exists for kit to sync phone/id
-    const matchedVeh = vehicles.find((v) => v.kit_id === k.id || (k.vehicle_number && v.vehicle_number.toUpperCase() === k.vehicle_number.toUpperCase()));
+    // Check if vehicle exists for kit to sync phone/id (prefer exact vehicle_number match over kit_id)
+    const matchedVeh =
+      (k.vehicle_number
+        ? vehicles.find((v) => v.vehicle_number.toUpperCase() === k.vehicle_number!.toUpperCase())
+        : undefined) || vehicles.find((v) => v.kit_id === k.id);
     if (matchedVeh) {
       setNewVehicleId(matchedVeh.id);
       if (matchedVeh.owner_phone && !newReportedPhone) {

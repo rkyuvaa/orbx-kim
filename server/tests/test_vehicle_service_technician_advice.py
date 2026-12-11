@@ -378,3 +378,57 @@ def test_vs_services_catalog_and_service_costs_with_tax(client, db):
     assert del_res.status_code == 204
     db.expire_all()
     assert db.get(VSServiceCatalog, svc["id"]) is None
+
+
+def test_kit_vehicle_number_overrides_stale_test_vehicle_number(client, db):
+    from app.models.crm_dropdown_option import CrmDropdownOption
+    from app.models.vehicle_service import VSKit
+
+    admin = make_user("vs-kit-override@kim.com", UserRole.ADMIN)
+    kit = VSKit(
+        kit_number="KIM101020726A100006",
+        kit_name="X JET 180",
+        customer_name="D PUTTASWAMY",
+        vehicle_number="KA05AH8444",
+        is_active=True,
+    )
+    source_opt = CrmDropdownOption(
+        category="source",
+        label="Direct",
+        value="STAFF",
+        order_index=1,
+        is_active=True,
+    )
+    db.add_all([admin, kit, source_opt])
+    db.flush()
+
+    old_test_vehicle = VSVehicle(
+        vehicle_number="TN66P7024",
+        kit_id=kit.id,
+        owner_name="D PUTTASWAMY",
+        owner_phone="0000000000",
+        qr_token=uuid.uuid4().hex,
+    )
+    db.add(old_test_vehicle)
+    db.commit()
+
+    headers = auth_headers(login(client, email=admin.email))
+    created = client.post(
+        "/api/v1/vehicle-service/complaints",
+        json={
+            "kit_id": kit.id,
+            "vehicle_id": old_test_vehicle.id,
+            "vehicle_number": "KA05AH8444",
+            "reported_by": "D PUTTASWAMY",
+            "reported_phone": "0000000000",
+            "source": "STAFF",
+            "category": "BREAKDOWN",
+            "severity": "MEDIUM",
+            "description": "Test",
+        },
+        headers=headers,
+    )
+    assert created.status_code == 201, created.text
+    assert created.json()["vehicle_number"] == "KA05AH8444"
+    db.expire_all()
+    assert db.get(VSVehicle, old_test_vehicle.id).vehicle_number == "KA05AH8444"

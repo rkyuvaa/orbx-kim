@@ -286,11 +286,9 @@ _PLACEHOLDER_VEHICLE_NOS = {"", "UNKNOWN", "UNKNOWN_KIT", "PENDING TO UPDATE", "
 def _resolve_vehicle_number(v: Optional[VSVehicle]) -> Optional[str]:
     if not v:
         return None
-    v_no = (v.vehicle_number or "").strip()
-    if v_no.upper() not in _PLACEHOLDER_VEHICLE_NOS:
-        return v_no
     if v.kit and v.kit.vehicle_number and v.kit.vehicle_number.strip().upper() not in _PLACEHOLDER_VEHICLE_NOS:
         return v.kit.vehicle_number.strip().upper()
+    v_no = (v.vehicle_number or "").strip()
     return v_no or None
 
 
@@ -1576,27 +1574,34 @@ def create_complaint(
     if not vehicle:
         raise HTTPException(status_code=404, detail="Vehicle not found. Please select a valid Kit Master record.")
 
-    # Sync placeholder vehicle_number (e.g. UNKNOWN) from Kit Master or payload if available
-    if (vehicle.vehicle_number or "").strip().upper() in _PLACEHOLDER_VEHICLE_NOS:
-        kit_for_veh = (
-            db.query(VSKit).filter(VSKit.id == (payload.kit_id or vehicle.kit_id)).first()
-            if (payload.kit_id or vehicle.kit_id)
-            else None
+    # Sync vehicle_number from Kit Master (source of truth) or payload if stale/placeholder
+    kit_for_veh = (
+        db.query(VSKit).filter(VSKit.id == (payload.kit_id or vehicle.kit_id)).first()
+        if (payload.kit_id or vehicle.kit_id)
+        else None
+    )
+    kit_v_no = (kit_for_veh.vehicle_number or "").strip().upper() if kit_for_veh else ""
+    current_v_no = (vehicle.vehicle_number or "").strip().upper()
+    desired_v_no = (
+        kit_v_no
+        if kit_v_no and kit_v_no not in _PLACEHOLDER_VEHICLE_NOS
+        else (
+            (payload.vehicle_number or "").strip().upper()
+            if current_v_no in _PLACEHOLDER_VEHICLE_NOS
+            else ""
         )
-        desired_v_no = (
-            (kit_for_veh.vehicle_number if kit_for_veh else None)
-            or payload.vehicle_number
-            or ""
-        ).strip().upper()
-        if desired_v_no and desired_v_no not in _PLACEHOLDER_VEHICLE_NOS:
-            conflict = (
-                db.query(VSVehicle)
-                .filter(VSVehicle.vehicle_number == desired_v_no, VSVehicle.id != vehicle.id)
-                .first()
-            )
-            if not conflict:
-                vehicle.vehicle_number = desired_v_no
-                db.flush()
+    )
+    if desired_v_no and desired_v_no not in _PLACEHOLDER_VEHICLE_NOS and desired_v_no != current_v_no:
+        conflict = (
+            db.query(VSVehicle)
+            .filter(VSVehicle.vehicle_number == desired_v_no, VSVehicle.id != vehicle.id)
+            .first()
+        )
+        if conflict:
+            vehicle = conflict
+        else:
+            vehicle.vehicle_number = desired_v_no
+            db.flush()
 
     assigned_user = None
     if payload.assigned_to_id is not None:
