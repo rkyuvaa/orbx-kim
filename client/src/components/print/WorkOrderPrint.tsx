@@ -80,7 +80,7 @@ export default function WorkOrderPrint({
 
   return (
     <PrintLayout
-      title="WORK ORDER / JOB CARD"
+      title="JOB CARD"
       requestNo={complaint.complaint_no}
       documentNoLabel="Jobcard No."
       requestDate={complaint.created_at ? formatDate(complaint.created_at) : undefined}
