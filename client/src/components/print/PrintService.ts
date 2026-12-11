@@ -117,11 +117,8 @@ interface PrintServiceOptions {
 // reflect on the next print without a reload.
 let companyConfigCache: CompanyConfig | null = null;
 
-// Fetch company configuration from the API
-export async function fetchCompanyConfig(forceRefresh = false): Promise<CompanyConfig> {
-  if (companyConfigCache && !forceRefresh) {
-    return companyConfigCache;
-  }
+// Fetch company configuration from the API (always fresh so edits in Company Configuration reflect immediately)
+export async function fetchCompanyConfig(): Promise<CompanyConfig> {
   try {
     const token = localStorage.getItem('access_token') || sessionStorage.getItem('access_token');
     const response = await fetch(`${window.location.origin}/api/v1/app-data/company_configuration`, {
