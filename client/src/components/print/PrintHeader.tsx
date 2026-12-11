@@ -4,8 +4,6 @@ import type { CompanyConfig } from './PrintLayout';
 
 interface PrintHeaderProps {
   companyConfig: CompanyConfig;
-  requestNo?: string;
-  requestDate?: string;
 }
 
 // Brand green used for the header bottom rule and accents.
@@ -33,8 +31,6 @@ const formatAddress = (c: CompanyConfig): string => {
 
 export function PrintHeader({
   companyConfig = {},
-  requestNo,
-  requestDate,
 }: PrintHeaderProps) {
   const logoSrc =
     companyConfig.logo_base64 && companyConfig.logo_mime_type
@@ -51,8 +47,8 @@ export function PrintHeader({
     .join(' | ');
 
   return (
-    <div style={{ marginBottom: 16 }}>
-      <style>{`@media print { .doc-header { break-inside: avoid; } }`}</style>
+    <div>
+      <style>{`@media print { .doc-header, .doc-title-row { break-inside: avoid; } }`}</style>
       <div
         className="doc-header"
         style={{
@@ -118,31 +114,86 @@ export function PrintHeader({
           )}
         </div>
       </div>
+    </div>
+  );
+}
 
-      {/* Below header: Request No. + Date */}
-      {(!empty(requestNo) || !empty(requestDate)) && (
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'flex-end',
-            gap: 16,
-            fontSize: 11,
-            color: '#000',
-            marginTop: 8,
-          }}
-        >
-          {!empty(requestNo) && (
-            <span style={{ fontWeight: 700 }}>
-              Request No.: {requestNo}
-            </span>
-          )}
-          {!empty(requestDate) && (
-            <span>
-              Date: {requestDate}
-            </span>
-          )}
-        </div>
-      )}
+const formatDDMMYYYY = (value?: string): string | undefined => {
+  if (empty(value)) return undefined;
+  const raw = String(value).trim();
+  // Already DD-MM-YYYY
+  if (/^\d{2}-\d{2}-\d{4}$/.test(raw)) return raw;
+  // ISO YYYY-MM-DD or YYYY-MM-DDTHH:mm:ss...
+  const isoMatch = raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (isoMatch) {
+    return `${isoMatch[3]}-${isoMatch[2]}-${isoMatch[1]}`;
+  }
+  const parsed = new Date(raw);
+  if (!Number.isNaN(parsed.getTime())) {
+    const dd = String(parsed.getDate()).padStart(2, '0');
+    const mm = String(parsed.getMonth() + 1).padStart(2, '0');
+    const yyyy = parsed.getFullYear();
+    return `${dd}-${mm}-${yyyy}`;
+  }
+  return raw;
+};
+
+export interface PrintTitleRowProps {
+  title: string;
+  documentNo?: string;
+  documentNoLabel?: string;
+  date?: string;
+}
+
+export function PrintTitleRow({
+  title,
+  documentNo,
+  documentNoLabel = 'Document No.',
+  date,
+}: PrintTitleRowProps) {
+  const formattedDate = formatDDMMYYYY(date);
+
+  return (
+    <div
+      className="doc-title-row"
+      style={{
+        display: 'grid',
+        gridTemplateColumns: '1fr auto 1fr',
+        alignItems: 'center',
+        marginTop: 12,
+        marginBottom: 18,
+      }}
+    >
+      <div />
+      <div
+        style={{
+          fontSize: 20,
+          fontWeight: 700,
+          color: '#1a1a1a',
+          textTransform: 'uppercase',
+          letterSpacing: '1px',
+          textAlign: 'center',
+        }}
+      >
+        {title}
+      </div>
+      <div
+        style={{
+          textAlign: 'right',
+          fontSize: 11,
+          lineHeight: 1.6,
+          color: '#000',
+        }}
+      >
+        {!empty(documentNo) && (
+          <div style={{ fontWeight: 700 }}>
+            {documentNoLabel}: {documentNo}
+          </div>
+        )}
+        {!empty(formattedDate) && (
+          <div>Date: {formattedDate}</div>
+        )}
+      </div>
     </div>
   );
 }

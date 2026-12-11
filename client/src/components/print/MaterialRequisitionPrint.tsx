@@ -140,9 +140,9 @@ export default function MaterialRequisitionPrint({ item, companyConfig }: Materi
   return (
     <PrintLayout
       title="Material / Service Request"
-      subtitle={item.title}
       companyConfig={companyConfig}
       requestNo={item.request_no || item.id}
+      documentNoLabel="Material Request No."
       requestDate={item.request_date ? formatDate(item.request_date) : undefined}
     >
       {renderHeaderInfo()}

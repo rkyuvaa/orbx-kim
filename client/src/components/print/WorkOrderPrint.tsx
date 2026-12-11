@@ -81,8 +81,8 @@ export default function WorkOrderPrint({
   return (
     <PrintLayout
       title="WORK ORDER / JOB CARD"
-      subtitle={`Status: ${complaint.status} • Severity: ${complaint.severity} • Completion: ${completionPct}%`}
       requestNo={complaint.complaint_no}
+      documentNoLabel="Jobcard No."
       requestDate={complaint.created_at ? formatDate(complaint.created_at) : undefined}
       companyConfig={companyConfig}
     >

@@ -479,9 +479,9 @@ export default function ITRequirementPrint({ item, companyConfig }: ITRequiremen
   return (
     <PrintLayout
       title="IT Requirement"
-      subtitle={item.title}
       companyConfig={companyConfig}
       requestNo={item.request_no || item.id}
+      documentNoLabel="IT Request No."
       requestDate={item.date_of_request || item.request_date ? formatDate(item.date_of_request || item.request_date) : undefined}
     >
       {renderHeaderInfo()}

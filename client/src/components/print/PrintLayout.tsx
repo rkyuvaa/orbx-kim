@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { PrintFooter, PrintHeader } from './PrintHeader';
+import { PrintFooter, PrintHeader, PrintTitleRow } from './PrintHeader';
 
 export interface CompanyConfig {
   company_name?: string;
@@ -33,6 +33,7 @@ interface PrintLayoutProps {
   children: React.ReactNode;
   companyConfig?: CompanyConfig;
   requestNo?: string;
+  documentNoLabel?: string;
   requestDate?: string;
 }
 
@@ -112,55 +113,22 @@ const printStyles = `
 
 export default function PrintLayout({
   title,
-  subtitle,
   children,
   companyConfig = {},
   requestNo,
+  documentNoLabel,
   requestDate,
 }: PrintLayoutProps) {
   return (
     <div className="print-page-container">
       <style dangerouslySetInnerHTML={{ __html: printStyles }} />
-      <PrintHeader companyConfig={companyConfig} requestNo={requestNo} requestDate={requestDate} />
-      <div
-        style={{
-          textAlign: 'center',
-          marginBottom: 24,
-        }}
-      >
-        <div
-          style={{
-            fontSize: 20,
-            fontWeight: 800,
-            color: '#1a1a1a',
-            textTransform: 'uppercase',
-            letterSpacing: 1,
-            marginBottom: 8,
-          }}
-        >
-          {title}
-        </div>
-        {subtitle && (
-          <div
-            style={{
-              fontSize: 14,
-              color: '#555',
-              fontWeight: 500,
-              marginBottom: 12,
-            }}
-          >
-            {subtitle}
-          </div>
-        )}
-        <hr
-          style={{
-            margin: '0 auto',
-            width: '60%',
-            border: 'none',
-            borderTop: '1px solid #999',
-          }}
-        />
-      </div>
+      <PrintHeader companyConfig={companyConfig} />
+      <PrintTitleRow
+        title={title}
+        documentNo={requestNo}
+        documentNoLabel={documentNoLabel}
+        date={requestDate}
+      />
       <div>{children}</div>
       <PrintFooter
         footerText={

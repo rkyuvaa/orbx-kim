@@ -20,7 +20,7 @@ import {
 } from 'recharts';
 
 import { useGetVSComplaintsQuery, useGetVSDashboardQuery } from '@/api/vehicleServiceApi';
-import { PrintHeader } from '@/components/print/PrintHeader';
+import { PrintHeader, PrintTitleRow } from '@/components/print/PrintHeader';
 import type { CompanyConfig } from '@/components/print/PrintLayout';
 import { fetchCompanyConfig } from '@/components/print/PrintService';
 
@@ -85,6 +85,10 @@ export default function VSReportsTab() {
       `}</style>
       <div className="print-only-header">
         <PrintHeader companyConfig={companyConfig} />
+        <PrintTitleRow
+          title="SERVICE REPORT"
+          date={new Date().toISOString()}
+        />
       </div>
       {/* Header matching CRM */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: 16, flexWrap: 'wrap', gap: 14 }}>
