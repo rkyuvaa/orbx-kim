@@ -365,123 +365,115 @@ function PartsIssuesPanel({ data }: { data: InvIssue[] }) {
   const [markDone] = useMarkDoneIssueMutation();
 
   const itemMap = useMemo(() => Object.fromEntries(items.map((i) => [i.id, i])), [items]);
-  const [storeId, setStoreId] = useState('');
-  const [locId, setLocId] = useState('');
-  const [binId, setBinId] = useState('');
-  const [selected, setSelected] = useState<Record<number, number[]>>({});
-  const [busy, setBusy] = useState<number | null>(null);
+  const [search, setSearch] = useState('');
+  const [busyLine, setBusyLine] = useState<number | null>(null);
 
   if (data.length === 0) {
     return <EmptyState title="No parts issues yet" hint="Component indents from work orders appear here." />;
   }
 
-  const toggle = (issueId: number, lineId: number) =>
-    setSelected((prev) => {
-      const cur = prev[issueId] || [];
-      return {
-        ...prev,
-        [issueId]: cur.includes(lineId) ? cur.filter((x) => x !== lineId) : [...cur, lineId],
-      };
-    });
+  const defaultLoc = locations.find((l) => l.is_default) || locations[0];
 
-  const mark = async (issue: InvIssue, lineIds?: number[]) => {
+  const markLineDone = async (issue: InvIssue, line: any) => {
+    const storeId = line.store_id || defaultLoc?.store_id || stores[0]?.id;
+    const locId = line.location_id || defaultLoc?.id;
+    const binId = line.bin_id || bins[0]?.id;
     if (!storeId || !locId || !binId) {
-      showToast('Select store, location and bin first.', 'error');
+      showToast('Configure at least one Store, Location, and Bin first.', 'error');
       return;
     }
-    setBusy(issue.id);
+    setBusyLine(line.id);
     try {
       await markDone({
         id: issue.id,
         body: {
-          line_ids: lineIds,
+          line_ids: [line.id],
           store_id: Number(storeId),
           location_id: Number(locId),
           bin_id: Number(binId),
         },
       }).unwrap();
       showToast('Marked done.', 'success');
-      setSelected((prev) => ({ ...prev, [issue.id]: [] }));
     } catch (e: any) {
       showToast(e?.data?.detail || 'Failed to mark done.', 'error');
     } finally {
-      setBusy(null);
+      setBusyLine(null);
     }
   };
 
+  const q = search.trim().toLowerCase();
+  const rows = data.flatMap((issue) =>
+    issue.lines.map((l) => ({
+      issue,
+      line: l,
+      itemName: itemMap[l.item_id]?.name ?? String(l.item_id),
+    }))
+  ).filter(({ issue, itemName }) => {
+    if (!q) return true;
+    return (
+      issue.issue_number.toLowerCase().includes(q) ||
+      `job #${issue.complaint_id}`.toLowerCase().includes(q) ||
+      String(issue.complaint_id).includes(q) ||
+      itemName.toLowerCase().includes(q)
+    );
+  });
+
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-      <Paper variant="outlined" sx={{ p: 2, borderRadius: 2, borderColor: '#E4EBE1' }}>
-        <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 2 }}>
-          <TextField select label="Store" size="small" value={storeId} onChange={(e) => setStoreId(e.target.value)}>
-            {stores.map((s) => <MenuItem key={s.id} value={s.id}>{s.name}</MenuItem>)}
-          </TextField>
-          <TextField select label="Location" size="small" value={locId} onChange={(e) => setLocId(e.target.value)}>
-            {locations.map((l) => <MenuItem key={l.id} value={l.id}>{l.name}</MenuItem>)}
-          </TextField>
-          <TextField select label="Bin" size="small" value={binId} onChange={(e) => setBinId(e.target.value)}>
-            {bins.map((b) => <MenuItem key={b.id} value={b.id}>{b.name}</MenuItem>)}
-          </TextField>
-        </Box>
-      </Paper>
+      <TextField
+        size="small"
+        placeholder="Search by Issue #, Job #, or Item..."
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+        sx={{ maxWidth: 360, background: '#fff' }}
+      />
 
-      {data.map((issue) => {
-        const pending = issue.lines.filter((l) => !l.is_done);
-        const sel = selected[issue.id] || [];
-        return (
-          <Paper key={issue.id} variant="outlined" sx={{ p: 2, borderRadius: 2, borderColor: '#E4EBE1' }}>
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
-              <Typography variant="subtitle2" fontWeight={700}>
-                {issue.issue_number} · Job #{issue.complaint_id}
-              </Typography>
-              <StatusChip status={issue.status} />
-            </Box>
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
-              {issue.lines.map((l) => (
-                <Box key={l.id} sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                  <Checkbox
-                    size="small"
-                    checked={l.is_done || sel.includes(l.id)}
-                    disabled={l.is_done}
-                    onChange={() => toggle(issue.id, l.id)}
-                  />
-                  <Typography variant="body2" sx={{ flex: 1, fontSize: 12.5 }}>
-                    {itemMap[l.item_id]?.name ?? l.item_id}
-                    <Typography component="span" variant="caption" color="text.secondary" sx={{ ml: 1 }}>
-                      × {l.qty}
-                    </Typography>
-                  </Typography>
-                  <Typography variant="body2" sx={{ fontSize: 12.5, fontWeight: 600 }}>
-                    {money(Number(l.unit_cost) * Number(l.qty))}
-                  </Typography>
-                  {l.is_done && <StatusChip status="APPROVED" />}
-                </Box>
+      <Paper variant="outlined" sx={{ borderColor: '#E4EBE1', borderRadius: 2, overflowX: 'auto' }}>
+        <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+          <thead>
+            <tr style={{ background: '#F7FAF6' }}>
+              {['Issue #', 'Job #', 'Date', 'Item', 'Qty', 'Amount', 'Status', 'Actions'].map((h) => (
+                <th key={h} style={{ textAlign: h === 'Actions' ? 'right' : 'left', padding: '10px 16px', fontSize: 11, color: '#7A8B80', textTransform: 'uppercase' }}>{h}</th>
               ))}
-            </Box>
-            {pending.length > 0 && (
-              <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1, mt: 1.5 }}>
-                <Button
-                  size="small"
-                  variant="outlined"
-                  disabled={busy === issue.id || sel.length === 0}
-                  onClick={() => mark(issue, sel)}
-                >
-                  Mark Done (selected)
-                </Button>
-                <Button
-                  size="small"
-                  variant="contained"
-                  disabled={busy === issue.id}
-                  onClick={() => mark(issue)}
-                  sx={{ textTransform: 'none', fontWeight: 700, bgcolor: '#023020' }}
-                >
-                  Mark Done (all)
-                </Button>
-              </Box>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.length === 0 ? (
+              <tr>
+                <td colSpan={8} style={{ padding: '24px 16px', textAlign: 'center', fontSize: 13, color: '#7A8B80' }}>
+                  No matching parts issues found.
+                </td>
+              </tr>
+            ) : (
+              rows.map(({ issue, line, itemName }) => (
+                <tr key={line.id} style={{ borderTop: '1px solid #F0F4EE' }}>
+                  <td style={{ padding: '10px 16px', fontSize: 13, fontWeight: 700, color: '#023020' }}>{issue.issue_number}</td>
+                  <td style={{ padding: '10px 16px', fontSize: 13 }}>Job #{issue.complaint_id}</td>
+                  <td style={{ padding: '10px 16px', fontSize: 13 }}>{issue.issue_date}</td>
+                  <td style={{ padding: '10px 16px', fontSize: 13 }}>{itemName}</td>
+                  <td style={{ padding: '10px 16px', fontSize: 13 }}>{line.qty}</td>
+                  <td style={{ padding: '10px 16px', fontSize: 13 }}>{money(Number(line.unit_cost) * Number(line.qty))}</td>
+                  <td style={{ padding: '10px 16px', fontSize: 13 }}>
+                    <StatusChip status={line.is_done ? 'APPROVED' : issue.status} />
+                  </td>
+                  <td style={{ padding: '10px 16px', textAlign: 'right' }}>
+                    {!line.is_done && (
+                      <Button
+                        size="small"
+                        variant="contained"
+                        disabled={busyLine === line.id}
+                        onClick={() => markLineDone(issue, line)}
+                      >
+                        Mark Done
+                      </Button>
+                    )}
+                  </td>
+                </tr>
+              ))
             )}
-          </Paper>
-        );
-      })}
+          </tbody>
+        </table>
+      </Paper>
     </Box>
   );
 }
