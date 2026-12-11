@@ -118,7 +118,7 @@ interface PrintServiceOptions {
 let companyConfigCache: CompanyConfig | null = null;
 
 // Fetch company configuration from the API
-async function fetchCompanyConfig(forceRefresh = false): Promise<CompanyConfig> {
+export async function fetchCompanyConfig(forceRefresh = false): Promise<CompanyConfig> {
   if (companyConfigCache && !forceRefresh) {
     return companyConfigCache;
   }

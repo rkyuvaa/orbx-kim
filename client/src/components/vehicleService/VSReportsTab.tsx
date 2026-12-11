@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Box,
   Button,
@@ -20,6 +20,9 @@ import {
 } from 'recharts';
 
 import { useGetVSComplaintsQuery, useGetVSDashboardQuery } from '@/api/vehicleServiceApi';
+import { PrintHeader } from '@/components/print/PrintHeader';
+import type { CompanyConfig } from '@/components/print/PrintLayout';
+import { fetchCompanyConfig } from '@/components/print/PrintService';
 
 const CATEGORY_COLORS = ['#3b82f6', '#f59e0b', '#10b981', '#8b5cf6', '#ec4899', '#6366f1', '#14b8a6', '#6b7280'];
 const SEVERITY_COLORS: Record<string, string> = {
@@ -32,6 +35,17 @@ const SEVERITY_COLORS: Record<string, string> = {
 export default function VSReportsTab() {
   const { data: dashboard, isLoading: isDashboardLoading } = useGetVSDashboardQuery();
   const { data: complaints = [], isLoading: isComplaintsLoading } = useGetVSComplaintsQuery();
+  const [companyConfig, setCompanyConfig] = useState<CompanyConfig>({});
+
+  useEffect(() => {
+    let active = true;
+    fetchCompanyConfig().then((cfg) => {
+      if (active) setCompanyConfig(cfg);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   if (isDashboardLoading || isComplaintsLoading) {
     return (
@@ -62,6 +76,16 @@ export default function VSReportsTab() {
 
   return (
     <div>
+      <style>{`
+        .print-only-header { display: none; }
+        @media print {
+          .print-only-header { display: block !important; }
+          .no-print { display: none !important; }
+        }
+      `}</style>
+      <div className="print-only-header">
+        <PrintHeader companyConfig={companyConfig} />
+      </div>
       {/* Header matching CRM */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: 16, flexWrap: 'wrap', gap: 14 }}>
         <div>
@@ -71,6 +95,7 @@ export default function VSReportsTab() {
         </div>
 
         <Button
+          className="no-print"
           variant="outlined"
           startIcon={<Printer size={16} />}
           onClick={handlePrint}
