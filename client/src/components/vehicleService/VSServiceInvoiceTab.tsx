@@ -20,8 +20,9 @@ import {
 import { Printer, Receipt, RefreshCw, Search } from 'lucide-react';
 
 import { useAppDispatch } from '@/app/hooks';
+import { inventoryApi } from '@/api/inventoryApi';
 import { useGetVSComplaintsQuery, vehicleServiceApi } from '@/api/vehicleServiceApi';
-import { printWorkOrder } from '@/components/print';
+import { printTaxInvoice } from '@/components/print';
 import { useToast } from '@/components/ui/ToastHost';
 import type { VSComplaint } from '@/types/vehicleService';
 import { formatDateTime } from '@/utils/format';
@@ -45,21 +46,25 @@ export default function VSServiceInvoiceTab() {
 
   const handlePrint = async (complaint: VSComplaint) => {
     try {
-      const [adviceRes, matrixRes] = await Promise.all([
+      const [invoiceComplaintRes, issuesRes, itemsRes] = await Promise.all([
+        complaint.invoice_no
+          ? Promise.resolve({ data: complaint })
+          : dispatch(vehicleServiceApi.endpoints.generateVSInvoiceNumber.initiate(complaint.id)),
         dispatch(
-          vehicleServiceApi.endpoints.getVSTechnicianAdvice.initiate(complaint.id, { forceRefetch: true }),
+          inventoryApi.endpoints.listIssues.initiate({ complaint_id: complaint.id }, { forceRefetch: true }),
         ),
-        dispatch(
-          vehicleServiceApi.endpoints.getVSComplaintIssueMatrixItems.initiate(complaint.id, { forceRefetch: true }),
-        ),
+        dispatch(inventoryApi.endpoints.listItems.initiate({ is_active: true })),
       ]);
-      await printWorkOrder({
-        complaint,
-        adviceItems: adviceRes.data ?? [],
-        issueMatrixItems: matrixRes.data ?? [],
+      const resolvedComplaint = ('data' in invoiceComplaintRes && invoiceComplaintRes.data)
+        ? invoiceComplaintRes.data
+        : complaint;
+      await printTaxInvoice({
+        complaint: resolvedComplaint,
+        issues: issuesRes.data ?? [],
+        items: itemsRes.data ?? [],
       });
     } catch {
-      showToast('Failed to prepare print view.', 'error');
+      showToast('Failed to prepare tax invoice print view.', 'error');
     }
   };
 
@@ -224,7 +229,7 @@ export default function VSServiceInvoiceTab() {
                         </Typography>
                       </TableCell>
                       <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
-                        <Tooltip title="Print Work Order / Invoice">
+                        <Tooltip title="Print Tax Invoice">
                           <IconButton
                             size="small"
                             onClick={() => void handlePrint(c)}

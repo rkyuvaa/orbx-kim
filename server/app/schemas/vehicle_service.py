@@ -447,6 +447,7 @@ class VSComplaintCustomFieldValueOut(BaseModel):
 class VSComplaintOut(BaseModel):
     id: int
     complaint_no: str
+    invoice_no: Optional[str] = None
     vehicle_id: int
     vehicle_number: Optional[str] = None
     owner_name: Optional[str] = None

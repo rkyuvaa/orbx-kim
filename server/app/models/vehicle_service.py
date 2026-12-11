@@ -183,6 +183,7 @@ class VSComplaint(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     complaint_no: Mapped[str] = mapped_column(String(64), unique=True, index=True, nullable=False)
+    invoice_no: Mapped[Optional[str]] = mapped_column(String(64), unique=True, index=True, nullable=True)
     vehicle_id: Mapped[int] = mapped_column(ForeignKey("vs_vehicles.id", ondelete="CASCADE"), index=True, nullable=False)
     affected_component_id: Mapped[Optional[int]] = mapped_column(
         ForeignKey("vs_vehicle_components.id", ondelete="SET NULL"), nullable=True

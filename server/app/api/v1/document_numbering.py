@@ -78,6 +78,15 @@ def list_document_sequences(
     _: User = Depends(_verify_settings_access),
 ):
     """List all configured document numbering sequences with live sample previews."""
+    get_or_create_sequence(
+        db,
+        document_type="service_invoice",
+        default_prefix="SER-BLR-",
+        default_padding=4,
+        default_name="Service Tax Invoice",
+        default_description="Tax Invoice numbering for vehicle service job cards",
+    )
+    db.commit()
     sequences = db.query(DocumentSequence).order_by(DocumentSequence.name.asc()).all()
     return [_to_out_schema(s) for s in sequences]
 

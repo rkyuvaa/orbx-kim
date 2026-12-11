@@ -191,6 +191,17 @@ def _generate_complaint_no(db: Session) -> str:
     )
 
 
+def _generate_service_invoice_no(db: Session) -> str:
+    return generate_next_document_number(
+        db,
+        document_type="service_invoice",
+        default_prefix="SER-BLR-",
+        default_padding=4,
+        default_name="Service Tax Invoice",
+        default_description="Tax Invoice numbering for vehicle service job cards",
+    )
+
+
 def _reverse_geocode_area_and_city(lat: Optional[float], lng: Optional[float]) -> Optional[str]:
     """Reverse geocode latitude and longitude into 'Area, City' using OpenStreetMap Nominatim."""
     if lat is None or lng is None:
@@ -292,6 +303,7 @@ def _format_complaint_out(c: VSComplaint) -> VSComplaintOut:
     return VSComplaintOut(
         id=c.id,
         complaint_no=c.complaint_no,
+        invoice_no=c.invoice_no,
         vehicle_id=c.vehicle_id,
         vehicle_number=_resolve_vehicle_number(c.vehicle),
         owner_name=c.vehicle.owner_name if c.vehicle else None,
@@ -1827,8 +1839,11 @@ def update_complaint(
         now = datetime.now(UTC)
         if next_status == ComplaintStatus.ACKNOWLEDGED and not complaint.acknowledged_at:
             complaint.acknowledged_at = now
-        elif next_status == ComplaintStatus.RESOLVED and not complaint.resolved_at:
-            complaint.resolved_at = now
+        elif next_status == ComplaintStatus.RESOLVED:
+            if not complaint.resolved_at:
+                complaint.resolved_at = now
+            if not complaint.invoice_no:
+                complaint.invoice_no = _generate_service_invoice_no(db)
 
         db.add(
             VSComplaintNote(
@@ -1951,6 +1966,24 @@ def close_complaint(
 
     db.commit()
     db.refresh(complaint)
+    return _format_complaint_out(complaint)
+
+
+@router.post("/complaints/{complaint_id}/generate-invoice", response_model=VSComplaintOut)
+def generate_complaint_invoice(
+    complaint_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Ensure a resolved/closed complaint has a persisted Service Tax Invoice number."""
+    _verify_vs_access(db, current_user)
+    complaint = db.query(VSComplaint).filter(VSComplaint.id == complaint_id).first()
+    if not complaint:
+        raise HTTPException(status_code=404, detail="Complaint not found")
+    if not complaint.invoice_no:
+        complaint.invoice_no = _generate_service_invoice_no(db)
+        db.commit()
+        db.refresh(complaint)
     return _format_complaint_out(complaint)
 
 

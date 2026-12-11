@@ -304,6 +304,13 @@ export const vehicleServiceApi = baseApi.injectEndpoints({
       }),
       invalidatesTags: ['VSComplaints', 'VSDashboard'],
     }),
+    generateVSInvoiceNumber: build.mutation<VSComplaint, number>({
+      query: (complaintId) => ({
+        url: `/vehicle-service/complaints/${complaintId}/generate-invoice`,
+        method: 'POST',
+      }),
+      invalidatesTags: ['VSComplaints'],
+    }),
 
     // Configurable Service Catalog
     getVSServices: build.query<VSServiceCatalogItem[], { is_active?: boolean } | void>({
@@ -560,6 +567,7 @@ export const {
   useDeleteVSComplaintMutation,
   useAddVSComplaintNoteMutation,
   useCloseVSComplaintMutation,
+  useGenerateVSInvoiceNumberMutation,
   useAddVSServiceCostMutation,
   useDeleteVSServiceCostMutation,
   useGetVSMaintenanceQuery,

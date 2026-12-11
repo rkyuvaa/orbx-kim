@@ -244,6 +244,7 @@ export interface VSCustomerFeedback {
 export interface VSComplaint {
   id: number;
   complaint_no: string;
+  invoice_no?: string | null;
   vehicle_id: number;
   vehicle_number: string | null;
   owner_name: string | null;
@@ -601,6 +602,7 @@ export type ServiceType = 'FREE' | 'GENERAL' | 'PAID';
 export interface VSComplaint {
   id: number;
   complaint_no: string;
+  invoice_no?: string | null;
   vehicle_id: number;
   vehicle_number: string | null;
   owner_name: string | null;
