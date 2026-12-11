@@ -23,6 +23,7 @@ import TasksPage from '@/pages/TasksPage';
 import MyTasksPage from '@/pages/MyTasksPage';
 import RenewalTrackerPage from '@/pages/RenewalTrackerPage';
 import VehicleServicePage from '@/pages/VehicleServicePage';
+import { KitInstallationPage } from '@/pages/KitInstallationPage';
 import RequirementsPage from '@/pages/RequirementsPage';
 import RequirementsConfigurationPage from '@/pages/RequirementsConfigurationPage';
 import PolicyCompliancePage from '@/pages/PolicyCompliancePage';
@@ -133,6 +134,9 @@ export default function App() {
                 <Route path="/renewal" element={<Navigate to="/renewal/tracker" replace />} />
                 
                 {/* Vehicle Service */}
+                <Route path="/kit-installation" element={<KitInstallationPage />} />
+                <Route path="/kit-installation/reports" element={<KitInstallationPage />} />
+                <Route path="/kit-installation/configuration" element={<KitInstallationPage />} />
                 <Route path="/vehicle-service" element={<VehicleServicePage />} />
                 <Route path="/vehicle-service/control-tower" element={<VehicleServicePage />} />
                 <Route path="/vehicle-service/work-orders" element={<VehicleServicePage />} />

@@ -90,6 +90,22 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
     ],
   },
   {
+    label: 'KIT Installation',
+    items: [
+      {
+        key: 'kit_installation',
+        label: 'KIT Installation',
+        icon: Cpu,
+        badge: null,
+        children: [
+          { key: 'kit_installation_main', label: 'Installation', path: '/kit-installation', icon: ClipboardCheck, badge: null },
+          { key: 'kit_installation_reports', label: 'Reports', path: '/kit-installation/reports', icon: BarChart3, badge: null },
+          { key: 'kit_installation_configuration', label: 'Configuration', path: '/kit-installation/configuration', icon: Settings2, badge: null },
+        ],
+      },
+    ],
+  },
+  {
     label: 'Vehicle Service',
     items: [
       {

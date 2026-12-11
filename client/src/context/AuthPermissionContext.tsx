@@ -134,6 +134,12 @@ export const AuthPermissionProvider: React.FC<{ children: React.ReactNode }> = (
     if (path.startsWith('/my-tasks')) return can('view', 'my_tasks') || can('view', 'tasks');
     if (path.startsWith('/tasks')) return can('view', 'tasks');
 
+    if (path.startsWith('/kit-installation')) {
+      if (path === '/kit-installation/reports') return can('view', 'kit_installation_reports') || can('view', 'kit_installation');
+      if (path === '/kit-installation/configuration') return can('view', 'kit_installation_configuration') || can('view', 'kit_installation');
+      return can('view', 'kit_installation_main') || can('view', 'kit_installation');
+    }
+
     if (path.startsWith('/vehicle-service')) {
       if (path === '/vehicle-service') return can('view', 'vs_dashboard') || can('view', 'vs_work_orders') || can('view', 'vehicle_service');
       if (path === '/vehicle-service/control-tower') return can('view', 'vs_control_tower') || can('view', 'vs_work_orders') || can('view', 'vs_dashboard') || can('view', 'vehicle_service');
