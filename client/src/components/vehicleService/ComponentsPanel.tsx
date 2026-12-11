@@ -30,7 +30,7 @@ import type { VSServiceCost } from '@/types/vehicleService';
 const money = (v: number) => `₹${v.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
 
 type DraftLine = { item_id: number | ''; qty: number };
-type DraftServiceLine = { service_id: number | ''; service_name: string; rate: number; tax_pct: number };
+type DraftServiceLine = { service_id: number | ''; service_name: string; qty: number; rate: number; tax_pct: number };
 
 export default function ComponentsPanel({
   complaintId,
@@ -63,7 +63,7 @@ export default function ComponentsPanel({
   const [saving, setSaving] = useState(false);
 
   const [serviceDrafts, setServiceDrafts] = useState<DraftServiceLine[]>([
-    { service_id: '', service_name: '', rate: 0, tax_pct: 0 },
+    { service_id: '', service_name: '', qty: 1, rate: 0, tax_pct: 0 },
   ]);
   const [savingServices, setSavingServices] = useState(false);
 
@@ -111,7 +111,7 @@ export default function ComponentsPanel({
   };
 
   const addServiceDraft = () =>
-    setServiceDrafts((prev) => [...prev, { service_id: '', service_name: '', rate: 0, tax_pct: 0 }]);
+    setServiceDrafts((prev) => [...prev, { service_id: '', service_name: '', qty: 1, rate: 0, tax_pct: 0 }]);
 
   const updateServiceDraft = (idx: number, patch: Partial<DraftServiceLine>) =>
     setServiceDrafts((prev) => prev.map((d, i) => (i === idx ? { ...d, ...patch } : d)));
@@ -121,7 +121,7 @@ export default function ComponentsPanel({
 
   const handleSelectService = (idx: number, rawId: string) => {
     if (rawId === '') {
-      updateServiceDraft(idx, { service_id: '', service_name: '', rate: 0, tax_pct: 0 });
+      updateServiceDraft(idx, { service_id: '', service_name: '', qty: 1, rate: 0, tax_pct: 0 });
       return;
     }
     const id = Number(rawId);
@@ -135,16 +135,16 @@ export default function ComponentsPanel({
   };
 
   const serviceDraftTotal = serviceDrafts.reduce((sum, d) => {
-    const lineTotal = Number(d.rate || 0) * (1 + Number(d.tax_pct || 0) / 100);
+    const lineTotal = Number(d.qty || 0) * Number(d.rate || 0) * (1 + Number(d.tax_pct || 0) / 100);
     return sum + (d.service_name ? lineTotal : 0);
   }, 0);
 
   const savedServicesTotal = costs.reduce((sum, c) => sum + Number(c.total_price || 0), 0);
 
   const handleSaveServices = async () => {
-    const valid = serviceDrafts.filter((d) => d.service_name.trim() !== '');
+    const valid = serviceDrafts.filter((d) => d.service_name.trim() !== '' && Number(d.qty) > 0);
     if (valid.length === 0) {
-      showToast('Select at least one service.', 'error');
+      showToast('Select at least one service with valid quantity.', 'error');
       return;
     }
     setSavingServices(true);
@@ -155,7 +155,7 @@ export default function ComponentsPanel({
           complaintId,
           body: {
             item_name: d.service_name.trim(),
-            quantity: 1,
+            quantity: Number(d.qty),
             unit_price: Number(d.rate || 0),
             tax_pct: Number(d.tax_pct || 0),
           },
@@ -163,7 +163,7 @@ export default function ComponentsPanel({
         createdList.push(res);
       }
       onCostsUpdated?.([...costs, ...createdList]);
-      setServiceDrafts([{ service_id: '', service_name: '', rate: 0, tax_pct: 0 }]);
+      setServiceDrafts([{ service_id: '', service_name: '', qty: 1, rate: 0, tax_pct: 0 }]);
       showToast('Services saved.', 'success');
     } catch (e: any) {
       showToast(e?.data?.detail || 'Failed to save services.', 'error');
@@ -283,6 +283,9 @@ export default function ComponentsPanel({
               <Box key={c.id} sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1 }}>
                 <Typography variant="body2" sx={{ fontSize: 12.5, fontWeight: 600 }}>
                   {c.item_name}
+                  <Typography component="span" variant="caption" color="text.secondary" sx={{ ml: 1 }}>
+                    × {c.quantity}
+                  </Typography>
                 </Typography>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
                   <Typography variant="caption" color="text.secondary">
@@ -307,9 +310,9 @@ export default function ComponentsPanel({
             ADD SERVICES
           </Typography>
           {serviceDrafts.map((d, idx) => {
-            const lineTotal = Number(d.rate || 0) * (1 + Number(d.tax_pct || 0) / 100);
+            const lineTotal = Number(d.qty || 0) * Number(d.rate || 0) * (1 + Number(d.tax_pct || 0) / 100);
             return (
-              <Box key={idx} sx={{ display: 'grid', gridTemplateColumns: '3fr 1.2fr 1fr 1.2fr auto', gap: 1.5, alignItems: 'center', mb: 1.5 }}>
+              <Box key={idx} sx={{ display: 'grid', gridTemplateColumns: '2.6fr 0.8fr 1fr 0.9fr 1.1fr auto', gap: 1.5, alignItems: 'center', mb: 1.5 }}>
                 <TextField
                   select
                   size="small"
@@ -326,12 +329,13 @@ export default function ComponentsPanel({
                 </TextField>
                 <TextField
                   size="small"
-                  label="Rate"
+                  label="Qty"
                   type="number"
-                  value={d.rate}
-                  onChange={(e) => updateServiceDraft(idx, { rate: Number(e.target.value) })}
-                  inputProps={{ min: 0, step: 'any' }}
+                  value={d.qty}
+                  onChange={(e) => updateServiceDraft(idx, { qty: Number(e.target.value) })}
+                  inputProps={{ min: 1 }}
                 />
+                <TextField size="small" label="Rate" value={money(Number(d.rate || 0))} disabled />
                 <TextField
                   size="small"
                   label="Tax (%)"
