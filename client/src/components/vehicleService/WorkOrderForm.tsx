@@ -205,44 +205,27 @@ export default function WorkOrderForm(props: WorkOrderFormProps) {
     />
   );
 
-  const serviceWorkflowPanel = (
-    <Box sx={{ p: 2 }}>
-      <OdooSectionHeader title="SERVICE WORKFLOW" />
-      <Grid container spacing={2} sx={{ mb: 1.5 }} alignItems="center">
-        <Grid item xs={12} md={6}>
-          <OdooFieldRow label="Category">
-            <AppDropdown
-              variant="standard"
-              hideLabel
-              value={category}
-              options={categoryOptions}
-              onChange={(val) => onCategoryChange(String(val))}
-              disabled={categoryDisabled}
-            />
-          </OdooFieldRow>
-        </Grid>
-        <Grid item xs={12} md={6}>
-          {workflowChildren}
-        </Grid>
-      </Grid>
-      {saveDetails && (
-        <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 1 }}>{saveDetails}</Box>
-      )}
-    </Box>
+  const categoryControl = (
+    <AppDropdown
+      variant="standard"
+      hideLabel
+      value={category}
+      options={categoryOptions}
+      onChange={(val) => onCategoryChange(String(val))}
+      disabled={categoryDisabled}
+    />
   );
 
   const tabContent =
     tabValue === 0
       ? technicianAdvicePanel
       : tabValue === 1
-        ? serviceWorkflowPanel
+        ? issueMatrixPanel
         : tabValue === 2
-          ? issueMatrixPanel
+          ? componentsPanel
           : tabValue === 3
-            ? componentsPanel
-            : tabValue === 4
-              ? documentsPanel
-              : serviceWorkflowPanel;
+            ? documentsPanel
+            : technicianAdvicePanel;
 
   const tabsArea = (
     <Paper
@@ -436,10 +419,18 @@ export default function WorkOrderForm(props: WorkOrderFormProps) {
                 </OdooFieldRow>
                 {timers}
                 {rightServiceFields ? (
-                  rightServiceFields(sourceControl)
+                  <>
+                    {rightServiceFields(sourceControl)}
+                    <OdooFieldRow label="Category">{categoryControl}</OdooFieldRow>
+                    {workflowChildren}
+                    {saveDetails && (
+                      <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 0.75 }}>{saveDetails}</Box>
+                    )}
+                  </>
                 ) : (
                   <Box sx={{ mt: 0.75 }}>
                     <OdooFieldRow label="Source">{sourceControl}</OdooFieldRow>
+                    <OdooFieldRow label="Category">{categoryControl}</OdooFieldRow>
                   </Box>
                 )}
               </>
