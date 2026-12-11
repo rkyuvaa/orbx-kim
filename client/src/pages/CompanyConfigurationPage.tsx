@@ -195,12 +195,14 @@ export default function CompanyConfigurationPage() {
       return;
     }
 
-    setLogoFile(file);
     const reader = new FileReader();
     reader.onload = (e) => {
       const result = e.target?.result as string;
-      setCropperImage(result);
-      setCropperDialogOpen(true);
+      const mimeType = result.split(';')[0].split(':')[1] || file.type || 'image/png';
+      const base64 = result.split(',')[1] || '';
+      setValue('logo_base64', base64);
+      setValue('logo_mime_type', mimeType);
+      setLogoPreview(result);
     };
     reader.readAsDataURL(file);
   };
@@ -259,17 +261,48 @@ export default function CompanyConfigurationPage() {
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 3, flexWrap: 'wrap' }}>
             <Box sx={{ position: 'relative' }}>
               {logoPreview ? (
-                <Avatar
-                  src={logoPreview}
-                  alt="Company Logo"
-                  sx={{ width: 80, height: 80, border: '2px solid #E4EBE1', backgroundColor: '#FFFFFF' }}
-                />
-              ) : (
-                <Avatar
-                  sx={{ width: 80, height: 80, border: '2px dashed #D6E4D9', backgroundColor: '#F8FAF7', color: '#7A8B80' }}
+                <Box
+                  sx={{
+                    p: 1,
+                    border: '2px solid #E4EBE1',
+                    borderRadius: '8px',
+                    backgroundColor: '#FFFFFF',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    minWidth: 80,
+                    minHeight: 64,
+                  }}
                 >
-                  <Image size={32} />
-                </Avatar>
+                  <img
+                    src={logoPreview}
+                    alt="Company Logo"
+                    style={{
+                      maxHeight: 64,
+                      maxWidth: 220,
+                      width: 'auto',
+                      height: 'auto',
+                      objectFit: 'contain',
+                      display: 'block',
+                    }}
+                  />
+                </Box>
+              ) : (
+                <Box
+                  sx={{
+                    width: 80,
+                    height: 64,
+                    border: '2px dashed #D6E4D9',
+                    borderRadius: '8px',
+                    backgroundColor: '#F8FAF7',
+                    color: '#7A8B80',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <Image size={28} />
+                </Box>
               )}
               {logoPreview && (
                 <IconButton
@@ -310,11 +343,15 @@ export default function CompanyConfigurationPage() {
                   type="file"
                   accept="image/jpeg,image/png,image/webp,image/svg+xml"
                   hidden
-                  onChange={(e) => e.target.files?.[0] && handleLogoUpload(e.target.files[0])}
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) handleLogoUpload(file);
+                    e.target.value = '';
+                  }}
                 />
               </Button>
               <Typography variant="caption" sx={{ display: 'block', mt: 1, color: '#7A8B80' }}>
-                Recommended: 200x200px, max 2MB (JPEG, PNG, WebP, SVG)
+                Max 2MB (JPEG, PNG, WebP, SVG) — displayed at full aspect ratio without cropping
               </Typography>
             </Box>
           </Box>
