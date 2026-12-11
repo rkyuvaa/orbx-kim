@@ -3,14 +3,15 @@ import {
   Box,
   Button,
   Chip,
+  IconButton,
   MenuItem,
   Paper,
   TextField,
+  Tooltip,
   Typography,
 } from '@mui/material';
-import { Package, Plus, Trash2 } from 'lucide-react';
+import { Package, Plus, Trash2, Wrench } from 'lucide-react';
 
-import EmptyState from '@/components/ui/EmptyState';
 import { useToast } from '@/components/ui/ToastHost';
 import {
   useCreateIssueMutation,
@@ -18,26 +19,53 @@ import {
   useListIssuesQuery,
   useSubmitIssueMutation,
 } from '@/api/inventoryApi';
+import {
+  useAddVSServiceCostMutation,
+  useDeleteVSServiceCostMutation,
+  useGetVSServicesQuery,
+} from '@/api/vehicleServiceApi';
 import type { InvIssue } from '@/types/inventory';
+import type { VSServiceCost } from '@/types/vehicleService';
 
 const money = (v: number) => `₹${v.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
 
 type DraftLine = { item_id: number | ''; qty: number };
+type DraftServiceLine = { service_id: number | ''; service_name: string; rate: number; tax_pct: number };
 
-export default function ComponentsPanel({ complaintId }: { complaintId: number }) {
+export default function ComponentsPanel({
+  complaintId,
+  costs = [],
+  onCostsUpdated,
+}: {
+  complaintId: number;
+  costs?: VSServiceCost[];
+  onCostsUpdated?: (nextCosts: VSServiceCost[]) => void;
+}) {
   const { showToast } = useToast();
   const { data: issues = [], isLoading } = useListIssuesQuery({ complaint_id: complaintId });
   const { data: items = [] } = useListItemsQuery({ is_active: true });
+  const { data: catalogServices = [] } = useGetVSServicesQuery({ is_active: true });
   const [createIssue] = useCreateIssueMutation();
   const [submitIssue] = useSubmitIssueMutation();
+  const [addServiceCost] = useAddVSServiceCostMutation();
+  const [deleteServiceCost] = useDeleteVSServiceCostMutation();
 
   const itemMap = useMemo(
     () => Object.fromEntries(items.map((i) => [i.id, i])),
     [items],
   );
+  const serviceMap = useMemo(
+    () => Object.fromEntries(catalogServices.map((s) => [s.id, s])),
+    [catalogServices],
+  );
 
   const [drafts, setDrafts] = useState<DraftLine[]>([{ item_id: '', qty: 1 }]);
   const [saving, setSaving] = useState(false);
+
+  const [serviceDrafts, setServiceDrafts] = useState<DraftServiceLine[]>([
+    { service_id: '', service_name: '', rate: 0, tax_pct: 0 },
+  ]);
+  const [savingServices, setSavingServices] = useState(false);
 
   const draftTotal = drafts.reduce((sum, d) => {
     const price = d.item_id ? Number(itemMap[d.item_id as number]?.purchase_price ?? 0) : 0;
@@ -53,7 +81,7 @@ export default function ComponentsPanel({ complaintId }: { complaintId: number }
   const indent = async () => {
     const valid = drafts.filter((d) => d.item_id !== '' && Number(d.qty) > 0);
     if (valid.length === 0) {
-      showToast('Add at least one component.', 'error');
+      showToast('Add at least one spare.', 'error');
       return;
     }
     setSaving(true);
@@ -73,12 +101,84 @@ export default function ComponentsPanel({ complaintId }: { complaintId: number }
         }),
       }).unwrap();
       await submitIssue(created.id).unwrap();
-      showToast('Indent sent to inventory.', 'success');
+      showToast('Spares indent sent to inventory.', 'success');
       setDrafts([{ item_id: '', qty: 1 }]);
     } catch (e: any) {
-      showToast(e?.data?.detail || 'Failed to indent components.', 'error');
+      showToast(e?.data?.detail || 'Failed to indent spares.', 'error');
     } finally {
       setSaving(false);
+    }
+  };
+
+  const addServiceDraft = () =>
+    setServiceDrafts((prev) => [...prev, { service_id: '', service_name: '', rate: 0, tax_pct: 0 }]);
+
+  const updateServiceDraft = (idx: number, patch: Partial<DraftServiceLine>) =>
+    setServiceDrafts((prev) => prev.map((d, i) => (i === idx ? { ...d, ...patch } : d)));
+
+  const removeServiceDraft = (idx: number) =>
+    setServiceDrafts((prev) => (prev.length === 1 ? prev : prev.filter((_, i) => i !== idx)));
+
+  const handleSelectService = (idx: number, rawId: string) => {
+    if (rawId === '') {
+      updateServiceDraft(idx, { service_id: '', service_name: '', rate: 0, tax_pct: 0 });
+      return;
+    }
+    const id = Number(rawId);
+    const svc = serviceMap[id];
+    updateServiceDraft(idx, {
+      service_id: id,
+      service_name: svc?.name ?? '',
+      rate: Number(svc?.rate ?? 0),
+      tax_pct: Number(svc?.tax_pct ?? 0),
+    });
+  };
+
+  const serviceDraftTotal = serviceDrafts.reduce((sum, d) => {
+    const lineTotal = Number(d.rate || 0) * (1 + Number(d.tax_pct || 0) / 100);
+    return sum + (d.service_name ? lineTotal : 0);
+  }, 0);
+
+  const savedServicesTotal = costs.reduce((sum, c) => sum + Number(c.total_price || 0), 0);
+
+  const handleSaveServices = async () => {
+    const valid = serviceDrafts.filter((d) => d.service_name.trim() !== '');
+    if (valid.length === 0) {
+      showToast('Select at least one service.', 'error');
+      return;
+    }
+    setSavingServices(true);
+    try {
+      const createdList: VSServiceCost[] = [];
+      for (const d of valid) {
+        const res = await addServiceCost({
+          complaintId,
+          body: {
+            item_name: d.service_name.trim(),
+            quantity: 1,
+            unit_price: Number(d.rate || 0),
+            tax_pct: Number(d.tax_pct || 0),
+          },
+        }).unwrap();
+        createdList.push(res);
+      }
+      onCostsUpdated?.([...costs, ...createdList]);
+      setServiceDrafts([{ service_id: '', service_name: '', rate: 0, tax_pct: 0 }]);
+      showToast('Services saved.', 'success');
+    } catch (e: any) {
+      showToast(e?.data?.detail || 'Failed to save services.', 'error');
+    } finally {
+      setSavingServices(false);
+    }
+  };
+
+  const handleDeleteSavedService = async (costId: number) => {
+    try {
+      await deleteServiceCost({ complaintId, costId }).unwrap();
+      onCostsUpdated?.(costs.filter((c) => c.id !== costId));
+      showToast('Service removed.', 'success');
+    } catch (e: any) {
+      showToast(e?.data?.detail || 'Failed to remove service.', 'error');
     }
   };
 
@@ -87,84 +187,182 @@ export default function ComponentsPanel({ complaintId }: { complaintId: number }
   const activeIssues = issues.filter((i) => i.status !== 'CANCELLED');
 
   return (
-    <Paper variant="outlined" sx={{ p: 2, borderRadius: 2, border: '1px solid #E4EBE1' }}>
-      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 2 }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-          <Package size={16} color="#023020" />
-          <Typography variant="subtitle2" fontWeight={800} color="#023020">
-            COMPONENTS
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+      {/* SPARES SECTION */}
+      <Paper variant="outlined" sx={{ p: 2, borderRadius: 2, border: '1px solid #E4EBE1' }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: activeIssues.length > 0 ? 1.5 : 1 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <Package size={16} color="#023020" />
+            <Typography variant="subtitle2" fontWeight={800} color="#023020">
+              SPARES
+            </Typography>
+          </Box>
+          <Typography variant="caption" color="text.secondary">
+            Indent total: {money(draftTotal)}
           </Typography>
         </Box>
-        <Typography variant="caption" color="text.secondary">
-          Indent total: {money(draftTotal)}
-        </Typography>
-      </Box>
 
-      {activeIssues.length === 0 ? (
-        <EmptyState
-          title="No component requests yet"
-          hint="Add components below and indent them to inventory."
-        />
-      ) : (
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, mb: 2 }}>
-          {activeIssues.map((issue) => (
-            <IssueBlock key={issue.id} issue={issue} itemMap={itemMap} />
-          ))}
-        </Box>
-      )}
+        {activeIssues.length > 0 && (
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, mb: 2 }}>
+            {activeIssues.map((issue) => (
+              <IssueBlock key={issue.id} issue={issue} itemMap={itemMap} />
+            ))}
+          </Box>
+        )}
 
-      <Box sx={{ borderTop: '1px solid #EEF2F0', pt: 2 }}>
-        <Typography variant="caption" fontWeight={700} color="text.secondary" display="block" gutterBottom>
-          ADD COMPONENTS
-        </Typography>
-        {drafts.map((d, idx) => {
-          const price = d.item_id ? Number(itemMap[d.item_id as number]?.purchase_price ?? 0) : 0;
-          return (
-            <Box key={idx} sx={{ display: 'grid', gridTemplateColumns: '3fr 1fr 1.2fr 1.2fr auto', gap: 1.5, alignItems: 'center', mb: 1.5 }}>
-              <TextField
-                select
-                size="small"
-                label="Component"
-                value={d.item_id}
-                onChange={(e) => updateDraft(idx, { item_id: e.target.value === '' ? '' : Number(e.target.value) })}
-              >
-                <MenuItem value="">Select component</MenuItem>
-                {items.map((i) => (
-                  <MenuItem key={i.id} value={i.id}>
-                    {i.name} ({i.sku})
-                  </MenuItem>
-                ))}
-              </TextField>
-              <TextField
-                size="small"
-                label="Qty"
-                type="number"
-                value={d.qty}
-                onChange={(e) => updateDraft(idx, { qty: Number(e.target.value) })}
-              />
-              <TextField size="small" label="Unit Cost" value={money(price)} disabled />
-              <TextField size="small" label="Line Total" value={money(price * Number(d.qty || 0))} disabled />
-              <Button size="small" color="error" onClick={() => removeDraft(idx)}>
-                <Trash2 size={15} />
-              </Button>
-            </Box>
-          );
-        })}
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mt: 1 }}>
-          <Button size="small" startIcon={<Plus size={14} />} onClick={addDraft}>
-            Add Line
-          </Button>
-          <Button
-            variant="contained"
-            disabled={saving}
-            onClick={indent}
-            sx={{ textTransform: 'none', fontWeight: 700, bgcolor: '#023020' }}
-          >
-            {saving ? 'Sending...' : 'Indent to Inventory'}
-          </Button>
+        <Box sx={{ borderTop: activeIssues.length > 0 ? '1px solid #EEF2F0' : 'none', pt: activeIssues.length > 0 ? 2 : 0.5 }}>
+          <Typography variant="caption" fontWeight={700} color="text.secondary" display="block" gutterBottom>
+            ADD SPARES
+          </Typography>
+          {drafts.map((d, idx) => {
+            const price = d.item_id ? Number(itemMap[d.item_id as number]?.purchase_price ?? 0) : 0;
+            return (
+              <Box key={idx} sx={{ display: 'grid', gridTemplateColumns: '3fr 1fr 1.2fr 1.2fr auto', gap: 1.5, alignItems: 'center', mb: 1.5 }}>
+                <TextField
+                  select
+                  size="small"
+                  label="Spare"
+                  value={d.item_id}
+                  onChange={(e) => updateDraft(idx, { item_id: e.target.value === '' ? '' : Number(e.target.value) })}
+                >
+                  <MenuItem value="">Select spare</MenuItem>
+                  {items.map((i) => (
+                    <MenuItem key={i.id} value={i.id}>
+                      {i.name} ({i.sku})
+                    </MenuItem>
+                  ))}
+                </TextField>
+                <TextField
+                  size="small"
+                  label="Qty"
+                  type="number"
+                  value={d.qty}
+                  onChange={(e) => updateDraft(idx, { qty: Number(e.target.value) })}
+                />
+                <TextField size="small" label="Unit Cost" value={money(price)} disabled />
+                <TextField size="small" label="Line Total" value={money(price * Number(d.qty || 0))} disabled />
+                <Button size="small" color="error" onClick={() => removeDraft(idx)}>
+                  <Trash2 size={15} />
+                </Button>
+              </Box>
+            );
+          })}
+          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mt: 1 }}>
+            <Button size="small" startIcon={<Plus size={14} />} onClick={addDraft}>
+              Add Line
+            </Button>
+            <Button
+              variant="contained"
+              disabled={saving}
+              onClick={indent}
+              sx={{ textTransform: 'none', fontWeight: 700, bgcolor: '#023020' }}
+            >
+              {saving ? 'Sending...' : 'Indent to Inventory'}
+            </Button>
+          </Box>
         </Box>
-      </Box>
-    </Paper>
+      </Paper>
+
+      {/* SERVICES SECTION */}
+      <Paper variant="outlined" sx={{ p: 2, borderRadius: 2, border: '1px solid #E4EBE1' }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: costs.length > 0 ? 1.5 : 1 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <Wrench size={16} color="#023020" />
+            <Typography variant="subtitle2" fontWeight={800} color="#023020">
+              SERVICES
+            </Typography>
+          </Box>
+          <Typography variant="caption" color="text.secondary">
+            Services total: {money(savedServicesTotal + serviceDraftTotal)}
+          </Typography>
+        </Box>
+
+        {costs.length > 0 && (
+          <Box sx={{ border: '1px solid #EEF2F0', borderRadius: 2, p: 1.5, mb: 2, display: 'flex', flexDirection: 'column', gap: 0.75 }}>
+            {costs.map((c) => (
+              <Box key={c.id} sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1 }}>
+                <Typography variant="body2" sx={{ fontSize: 12.5, fontWeight: 600 }}>
+                  {c.item_name}
+                </Typography>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                  <Typography variant="caption" color="text.secondary">
+                    Rate: {money(Number(c.unit_price || 0))} • Tax: {Number(c.tax_pct ?? 0)}%
+                  </Typography>
+                  <Typography variant="body2" sx={{ fontSize: 12.5, fontWeight: 700 }}>
+                    {money(Number(c.total_price || 0))}
+                  </Typography>
+                  <Tooltip title="Remove service">
+                    <IconButton size="small" color="error" onClick={() => void handleDeleteSavedService(c.id)}>
+                      <Trash2 size={14} />
+                    </IconButton>
+                  </Tooltip>
+                </Box>
+              </Box>
+            ))}
+          </Box>
+        )}
+
+        <Box sx={{ borderTop: costs.length > 0 ? '1px solid #EEF2F0' : 'none', pt: costs.length > 0 ? 2 : 0.5 }}>
+          <Typography variant="caption" fontWeight={700} color="text.secondary" display="block" gutterBottom>
+            ADD SERVICES
+          </Typography>
+          {serviceDrafts.map((d, idx) => {
+            const lineTotal = Number(d.rate || 0) * (1 + Number(d.tax_pct || 0) / 100);
+            return (
+              <Box key={idx} sx={{ display: 'grid', gridTemplateColumns: '3fr 1.2fr 1fr 1.2fr auto', gap: 1.5, alignItems: 'center', mb: 1.5 }}>
+                <TextField
+                  select
+                  size="small"
+                  label="Service"
+                  value={d.service_id}
+                  onChange={(e) => handleSelectService(idx, e.target.value)}
+                >
+                  <MenuItem value="">Select service</MenuItem>
+                  {catalogServices.map((s) => (
+                    <MenuItem key={s.id} value={s.id}>
+                      {s.name}
+                    </MenuItem>
+                  ))}
+                </TextField>
+                <TextField
+                  size="small"
+                  label="Rate"
+                  type="number"
+                  value={d.rate}
+                  onChange={(e) => updateServiceDraft(idx, { rate: Number(e.target.value) })}
+                  inputProps={{ min: 0, step: 'any' }}
+                />
+                <TextField
+                  size="small"
+                  label="Tax (%)"
+                  type="number"
+                  value={d.tax_pct}
+                  onChange={(e) => updateServiceDraft(idx, { tax_pct: Number(e.target.value) })}
+                  inputProps={{ min: 0, max: 100, step: 'any' }}
+                />
+                <TextField size="small" label="Line Total" value={money(lineTotal)} disabled />
+                <Button size="small" color="error" onClick={() => removeServiceDraft(idx)}>
+                  <Trash2 size={15} />
+                </Button>
+              </Box>
+            );
+          })}
+          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mt: 1 }}>
+            <Button size="small" startIcon={<Plus size={14} />} onClick={addServiceDraft}>
+              Add Line
+            </Button>
+            <Button
+              variant="contained"
+              disabled={savingServices}
+              onClick={() => void handleSaveServices()}
+              sx={{ textTransform: 'none', fontWeight: 700, bgcolor: '#023020' }}
+            >
+              {savingServices ? 'Saving...' : 'Save Services'}
+            </Button>
+          </Box>
+        </Box>
+      </Paper>
+    </Box>
   );
 }
 

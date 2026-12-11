@@ -18,6 +18,9 @@ import type {
   VSMaintenanceUpdate,
   VSPublicComplaintCreate,
   VSPublicVehicleInfo,
+  VSServiceCatalogItem,
+  VSServiceCatalogCreate,
+  VSServiceCatalogUpdate,
   VSServiceCost,
   VSUniversalComplaintCreate,
   VSVehicle,
@@ -275,7 +278,7 @@ export const vehicleServiceApi = baseApi.injectEndpoints({
         }),
         addVSServiceCost: build.mutation<
       VSServiceCost,
-      { complaintId: number; body: { item_name: string; quantity: number; unit_price: number } }
+      { complaintId: number; body: { item_name: string; quantity: number; unit_price: number; tax_pct?: number } }
     >({
       query: ({ complaintId, body }) => ({
         url: `/vehicle-service/complaints/${complaintId}/costs`,
@@ -302,7 +305,40 @@ export const vehicleServiceApi = baseApi.injectEndpoints({
       invalidatesTags: ['VSComplaints', 'VSDashboard'],
     }),
 
-        // Service Workflow File Uploads
+    // Configurable Service Catalog
+    getVSServices: build.query<VSServiceCatalogItem[], { is_active?: boolean } | void>({
+      query: (params) => {
+        const p = params || {};
+        const qs = p.is_active !== undefined ? `?is_active=${p.is_active}` : '';
+        return { url: `/vehicle-service/services${qs}` };
+      },
+      providesTags: ['VSServices'],
+    }),
+    createVSService: build.mutation<VSServiceCatalogItem, VSServiceCatalogCreate>({
+      query: (body) => ({
+        url: '/vehicle-service/services',
+        method: 'POST',
+        body,
+      }),
+      invalidatesTags: ['VSServices'],
+    }),
+    updateVSService: build.mutation<VSServiceCatalogItem, { id: number; body: VSServiceCatalogUpdate }>({
+      query: ({ id, body }) => ({
+        url: `/vehicle-service/services/${id}`,
+        method: 'PATCH',
+        body,
+      }),
+      invalidatesTags: ['VSServices'],
+    }),
+    deleteVSService: build.mutation<void, number>({
+      query: (id) => ({
+        url: `/vehicle-service/services/${id}`,
+        method: 'DELETE',
+      }),
+      invalidatesTags: ['VSServices'],
+    }),
+
+    // Service Workflow File Uploads
         uploadInitialChecklist: build.mutation<{ url: string }, { complaintId: number; file: File }>({
           query: ({ complaintId, file }) => {
             const formData = new FormData();
@@ -557,4 +593,8 @@ export const {
   useUploadMasterChecklistMutation,
   useUploadComplaints8DMutation,
   useUploadVehicleImagesMutation,
+  useGetVSServicesQuery,
+  useCreateVSServiceMutation,
+  useUpdateVSServiceMutation,
+  useDeleteVSServiceMutation,
 } = vehicleServiceApi;

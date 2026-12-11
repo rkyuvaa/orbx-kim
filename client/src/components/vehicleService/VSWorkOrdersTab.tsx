@@ -3902,7 +3902,15 @@ export default function VSWorkOrdersTab() {
                     </DialogActions>
                   </Dialog>
                 </Box>}
-              componentsPanel={<ComponentsPanel complaintId={selectedComplaint.id} />}
+              componentsPanel={
+                <ComponentsPanel
+                  complaintId={selectedComplaint.id}
+                  costs={selectedComplaint.costs || []}
+                  onCostsUpdated={(nextCosts) =>
+                    setSelectedComplaint((prev) => (prev ? { ...prev, costs: nextCosts } : prev))
+                  }
+                />
+              }
               documentsPanel={<Box sx={{ p: 2 }}>
                 <OdooSectionHeader title="DOCUMENTS & REPORTS" />
                 <Grid container spacing={2}>

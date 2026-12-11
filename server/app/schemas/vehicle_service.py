@@ -264,6 +264,7 @@ class VSServiceCostCreate(BaseModel):
     item_name: str = Field(..., max_length=120)
     quantity: float = 1.0
     unit_price: float
+    tax_pct: float = 0.0
 
 
 class VSServiceCostOut(BaseModel):
@@ -273,8 +274,35 @@ class VSServiceCostOut(BaseModel):
     item_name: str
     quantity: float
     unit_price: float
+    tax_pct: float = 0.0
     total_price: float
     created_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class VSServiceCatalogCreate(BaseModel):
+    name: str = Field(..., min_length=1, max_length=120)
+    rate: float = Field(default=0.0, ge=0)
+    tax_pct: float = Field(default=0.0, ge=0, le=100)
+    is_active: bool = True
+
+
+class VSServiceCatalogUpdate(BaseModel):
+    name: Optional[str] = Field(default=None, min_length=1, max_length=120)
+    rate: Optional[float] = Field(default=None, ge=0)
+    tax_pct: Optional[float] = Field(default=None, ge=0, le=100)
+    is_active: Optional[bool] = None
+
+
+class VSServiceCatalogOut(BaseModel):
+    id: int
+    name: str
+    rate: float
+    tax_pct: float
+    is_active: bool
+    created_at: datetime
+    updated_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
 

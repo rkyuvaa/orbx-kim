@@ -204,8 +204,33 @@ export interface VSServiceCost {
   item_name: string;
   quantity: number;
   unit_price: number;
+  tax_pct?: number;
   total_price: number;
   created_at: string;
+}
+
+export interface VSServiceCatalogItem {
+  id: number;
+  name: string;
+  rate: number;
+  tax_pct: number;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface VSServiceCatalogCreate {
+  name: string;
+  rate: number;
+  tax_pct: number;
+  is_active?: boolean;
+}
+
+export interface VSServiceCatalogUpdate {
+  name?: string;
+  rate?: number;
+  tax_pct?: number;
+  is_active?: boolean;
 }
 
 export interface VSCustomerFeedback {

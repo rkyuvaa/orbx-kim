@@ -319,8 +319,23 @@ class VSServiceCost(Base):
     item_name: Mapped[str] = mapped_column(String(120), nullable=False)
     quantity: Mapped[float] = mapped_column(Float, default=1.0, server_default="1.0", nullable=False)
     unit_price: Mapped[float] = mapped_column(Float, nullable=False)
+    tax_pct: Mapped[float] = mapped_column(Float, default=0.0, server_default="0.0", nullable=False)
     total_price: Mapped[float] = mapped_column(Float, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     complaint: Mapped[Optional["VSComplaint"]] = relationship("VSComplaint", back_populates="costs")
     maintenance: Mapped[Optional["VSMaintenanceSchedule"]] = relationship("VSMaintenanceSchedule", back_populates="costs")
+
+
+class VSServiceCatalog(Base):
+    __tablename__ = "vs_services"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(120), unique=True, index=True, nullable=False)
+    rate: Mapped[float] = mapped_column(Float, default=0.0, server_default="0.0", nullable=False)
+    tax_pct: Mapped[float] = mapped_column(Float, default=0.0, server_default="0.0", nullable=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default="1", nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )

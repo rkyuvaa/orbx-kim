@@ -37,6 +37,7 @@ from app.models.vehicle_service import (
     VSKit,
     VSKitComponentType,
     VSMaintenanceSchedule,
+    VSServiceCatalog,
     VSServiceCost,
     VSVehicle,
     VSVehicleComponent,
@@ -75,6 +76,9 @@ from app.schemas.vehicle_service import (
     VSMaintenanceUpdate,
     VSPublicComplaintCreate,
     VSPublicVehicleInfo,
+    VSServiceCatalogCreate,
+    VSServiceCatalogOut,
+    VSServiceCatalogUpdate,
     VSServiceCostCreate,
     VSServiceCostOut,
     VSTechnicianAdviceCreate,
@@ -2186,12 +2190,13 @@ def add_service_cost(
         raise HTTPException(status_code=404, detail="Complaint not found")
     _require_assigned_technician(complaint)
 
-    total = round(payload.quantity * payload.unit_price, 2)
+    total = round(payload.quantity * payload.unit_price * (1.0 + (payload.tax_pct or 0.0) / 100.0), 2)
     cost = VSServiceCost(
         complaint_id=complaint.id,
         item_name=payload.item_name,
         quantity=payload.quantity,
         unit_price=payload.unit_price,
+        tax_pct=payload.tax_pct,
         total_price=total,
     )
     db.add(cost)
@@ -2218,6 +2223,93 @@ def delete_service_cost(
         raise HTTPException(status_code=404, detail="Complaint not found")
     _require_assigned_technician(complaint)
     db.delete(cost)
+    db.commit()
+    return None
+
+
+# ============================================================================
+# Configurable Service Catalog (used in Configuration & Work Order Services)
+# ============================================================================
+
+@router.get("/services", response_model=List[VSServiceCatalogOut])
+def list_vs_services(
+    is_active: Optional[bool] = None,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    q = db.query(VSServiceCatalog)
+    if is_active is not None:
+        q = q.filter(VSServiceCatalog.is_active == is_active)
+    return q.order_by(VSServiceCatalog.name.asc()).all()
+
+
+@router.post("/services", response_model=VSServiceCatalogOut, status_code=status.HTTP_201_CREATED)
+def create_vs_service(
+    payload: VSServiceCatalogCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    clean_name = payload.name.strip()
+    if not clean_name:
+        raise HTTPException(status_code=422, detail="Service name cannot be blank")
+    existing = db.query(VSServiceCatalog).filter(func.lower(VSServiceCatalog.name) == clean_name.lower()).first()
+    if existing:
+        raise HTTPException(status_code=400, detail=f"Service '{clean_name}' already exists")
+    svc = VSServiceCatalog(
+        name=clean_name,
+        rate=payload.rate,
+        tax_pct=payload.tax_pct,
+        is_active=payload.is_active,
+    )
+    db.add(svc)
+    db.commit()
+    db.refresh(svc)
+    return svc
+
+
+@router.patch("/services/{service_id}", response_model=VSServiceCatalogOut)
+def update_vs_service(
+    service_id: int,
+    payload: VSServiceCatalogUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    svc = db.query(VSServiceCatalog).filter(VSServiceCatalog.id == service_id).first()
+    if not svc:
+        raise HTTPException(status_code=404, detail="Service not found")
+    if payload.name is not None:
+        clean_name = payload.name.strip()
+        if not clean_name:
+            raise HTTPException(status_code=422, detail="Service name cannot be blank")
+        dup = (
+            db.query(VSServiceCatalog)
+            .filter(func.lower(VSServiceCatalog.name) == clean_name.lower(), VSServiceCatalog.id != service_id)
+            .first()
+        )
+        if dup:
+            raise HTTPException(status_code=400, detail=f"Service '{clean_name}' already exists")
+        svc.name = clean_name
+    if payload.rate is not None:
+        svc.rate = payload.rate
+    if payload.tax_pct is not None:
+        svc.tax_pct = payload.tax_pct
+    if payload.is_active is not None:
+        svc.is_active = payload.is_active
+    db.commit()
+    db.refresh(svc)
+    return svc
+
+
+@router.delete("/services/{service_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_vs_service(
+    service_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    svc = db.query(VSServiceCatalog).filter(VSServiceCatalog.id == service_id).first()
+    if not svc:
+        raise HTTPException(status_code=404, detail="Service not found")
+    db.delete(svc)
     db.commit()
     return None
 

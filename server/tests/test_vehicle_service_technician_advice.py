@@ -313,3 +313,68 @@ def test_unknown_vehicle_number_resolves_and_syncs_from_kit(client, db):
     assert created.json()["vehicle_number"] == "KA03AB2576"
     db.expire_all()
     assert db.get(VSVehicle, stale_vehicle.id).vehicle_number == "KA03AB2576"
+
+
+def test_vs_services_catalog_and_service_costs_with_tax(client, db):
+    from app.models.vehicle_service import VSServiceCatalog
+
+    admin = make_user("vs-svc-admin@kim.com", UserRole.ADMIN)
+    vehicle = VSVehicle(
+        vehicle_number="SVC-001",
+        owner_name="Test Owner",
+        owner_phone="1234567890",
+        qr_token=uuid.uuid4().hex,
+    )
+    db.add_all([admin, vehicle])
+    db.flush()
+    complaint = VSComplaint(
+        complaint_no="VS-SVC-001",
+        vehicle_id=vehicle.id,
+        assigned_to_id=admin.id,
+        reported_by="Test Owner",
+        reported_phone="1234567890",
+        description="Service catalog test",
+    )
+    db.add(complaint)
+    db.commit()
+
+    headers = auth_headers(login(client, email=admin.email))
+
+    # Create service in catalog
+    svc_res = client.post(
+        "/api/v1/vehicle-service/services",
+        json={"name": "General Inspection", "rate": 500, "tax_pct": 18},
+        headers=headers,
+    )
+    assert svc_res.status_code == 201, svc_res.text
+    svc = svc_res.json()
+    assert svc["name"] == "General Inspection"
+    assert svc["rate"] == 500.0
+    assert svc["tax_pct"] == 18.0
+
+    # Update service
+    upd_res = client.patch(
+        f"/api/v1/vehicle-service/services/{svc['id']}",
+        json={"rate": 600, "tax_pct": 12},
+        headers=headers,
+    )
+    assert upd_res.status_code == 200, upd_res.text
+    assert upd_res.json()["rate"] == 600.0
+    assert upd_res.json()["tax_pct"] == 12.0
+
+    # Add service cost line to complaint with tax
+    cost_res = client.post(
+        f"/api/v1/vehicle-service/complaints/{complaint.id}/costs",
+        json={"item_name": "General Inspection", "quantity": 1, "unit_price": 600, "tax_pct": 12},
+        headers=headers,
+    )
+    assert cost_res.status_code == 201, cost_res.text
+    cost = cost_res.json()
+    assert cost["tax_pct"] == 12.0
+    assert cost["total_price"] == 672.0
+
+    # Delete service from catalog
+    del_res = client.delete(f"/api/v1/vehicle-service/services/{svc['id']}", headers=headers)
+    assert del_res.status_code == 204
+    db.expire_all()
+    assert db.get(VSServiceCatalog, svc["id"]) is None

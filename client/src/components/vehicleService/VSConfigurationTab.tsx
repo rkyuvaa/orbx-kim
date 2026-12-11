@@ -64,6 +64,7 @@ import { AppDropdown } from '@/components/ui/AppDropdown';
 import { useToast } from '@/components/ui/ToastHost';
 import { formatDate, formatDateTime } from '@/utils/format';
 import DropdownOptionsPanel from '@/features/configuration/DropdownOptionsPanel';
+import VSServicesConfigPanel from './VSServicesConfigPanel';
 import SmsGatewayConfigCard from '@/components/settings/SmsGatewayConfigCard';
 import WorkflowAdminSettingsSection from './workflow/WorkflowAdminSettingsSection';
 import {
@@ -819,6 +820,7 @@ export default function VSConfigurationTab() {
           <Tab value={6} label="5. SMS Gateway" />
           <Tab value={7} label="6. Source" />
           <Tab value={8} label="7. Breakdown SLAs & SOPs" />
+          <Tab value={9} label="8. Services" />
         </Tabs>
       </Box>
 
@@ -1501,6 +1503,15 @@ export default function VSConfigurationTab() {
           {activeTab === 8 && (
             <Box sx={{ mt: 1 }}>
               <WorkflowAdminSettingsSection />
+            </Box>
+          )}
+
+          {/* =================================================================
+              SUB-TAB 9: SERVICES
+          ================================================================== */}
+          {activeTab === 9 && (
+            <Box sx={{ mt: 1 }}>
+              <VSServicesConfigPanel />
             </Box>
           )}
 
