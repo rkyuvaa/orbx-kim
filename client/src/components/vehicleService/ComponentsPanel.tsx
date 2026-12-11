@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import {
+  Autocomplete,
   Box,
   Button,
   Chip,
@@ -29,7 +30,7 @@ import type { VSServiceCost } from '@/types/vehicleService';
 
 const money = (v: number) => `₹${v.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
 
-type DraftLine = { item_id: number | ''; qty: number };
+type DraftLine = { item_id: number | ''; qty: number; search?: string; open?: boolean };
 type DraftServiceLine = { service_id: number | ''; service_name: string; qty: number; rate: number; tax_pct: number };
 
 export default function ComponentsPanel({
@@ -59,7 +60,7 @@ export default function ComponentsPanel({
     [catalogServices],
   );
 
-  const [drafts, setDrafts] = useState<DraftLine[]>([{ item_id: '', qty: 1 }]);
+  const [drafts, setDrafts] = useState<DraftLine[]>([{ item_id: '', qty: 1, search: '', open: false }]);
   const [saving, setSaving] = useState(false);
 
   const [serviceDrafts, setServiceDrafts] = useState<DraftServiceLine[]>([
@@ -72,7 +73,7 @@ export default function ComponentsPanel({
     return sum + price * Number(d.qty || 0);
   }, 0);
 
-  const addDraft = () => setDrafts((prev) => [...prev, { item_id: '', qty: 1 }]);
+  const addDraft = () => setDrafts((prev) => [...prev, { item_id: '', qty: 1, search: '', open: false }]);
   const updateDraft = (idx: number, patch: Partial<DraftLine>) =>
     setDrafts((prev) => prev.map((d, i) => (i === idx ? { ...d, ...patch } : d)));
   const removeDraft = (idx: number) =>
@@ -102,7 +103,7 @@ export default function ComponentsPanel({
       }).unwrap();
       await submitIssue(created.id).unwrap();
       showToast('Spares indent sent to inventory.', 'success');
-      setDrafts([{ item_id: '', qty: 1 }]);
+      setDrafts([{ item_id: '', qty: 1, search: '', open: false }]);
     } catch (e: any) {
       showToast(e?.data?.detail || 'Failed to indent spares.', 'error');
     } finally {
@@ -216,22 +217,55 @@ export default function ComponentsPanel({
           </Typography>
           {drafts.map((d, idx) => {
             const price = d.item_id ? Number(itemMap[d.item_id as number]?.purchase_price ?? 0) : 0;
+            const selectedItem = d.item_id ? (itemMap[d.item_id as number] ?? null) : null;
             return (
               <Box key={idx} sx={{ display: 'grid', gridTemplateColumns: '3fr 1fr 1.2fr 1.2fr auto', gap: 1.5, alignItems: 'center', mb: 1.5 }}>
-                <TextField
-                  select
+                <Autocomplete
                   size="small"
-                  label="Spare"
-                  value={d.item_id}
-                  onChange={(e) => updateDraft(idx, { item_id: e.target.value === '' ? '' : Number(e.target.value) })}
-                >
-                  <MenuItem value="">Select spare</MenuItem>
-                  {items.map((i) => (
-                    <MenuItem key={i.id} value={i.id}>
-                      {i.name} ({i.sku})
-                    </MenuItem>
-                  ))}
-                </TextField>
+                  options={items}
+                  value={selectedItem}
+                  inputValue={d.search ?? (selectedItem ? `${selectedItem.name} (${selectedItem.sku})` : '')}
+                  open={Boolean(d.open && (d.search || '').trim().length > 0)}
+                  openOnFocus={false}
+                  getOptionLabel={(opt) => `${opt.name} (${opt.sku})`}
+                  isOptionEqualToValue={(opt, val) => opt.id === val.id}
+                  filterOptions={(opts, { inputValue }) => {
+                    const q = inputValue.trim().toLowerCase();
+                    if (!q) return [];
+                    return opts.filter(
+                      (o) =>
+                        o.name.toLowerCase().includes(q) ||
+                        (o.sku || '').toLowerCase().includes(q),
+                    );
+                  }}
+                  onInputChange={(_, newInput, reason) => {
+                    if (reason === 'input') {
+                      updateDraft(idx, {
+                        search: newInput,
+                        item_id: '',
+                        open: newInput.trim().length > 0,
+                      });
+                    } else if (reason === 'clear') {
+                      updateDraft(idx, { search: '', item_id: '', open: false });
+                    }
+                  }}
+                  onChange={(_, selected) => {
+                    updateDraft(idx, {
+                      item_id: selected ? selected.id : '',
+                      search: selected ? `${selected.name} (${selected.sku})` : '',
+                      open: false,
+                    });
+                  }}
+                  onClose={() => updateDraft(idx, { open: false })}
+                  noOptionsText="No matching spares"
+                  renderInput={(params) => (
+                    <TextField
+                      {...params}
+                      label="Spare"
+                      placeholder="Type to search spare..."
+                    />
+                  )}
+                />
                 <TextField
                   size="small"
                   label="Qty"
