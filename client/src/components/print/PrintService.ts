@@ -123,7 +123,10 @@ export async function fetchCompanyConfig(forceRefresh = false): Promise<CompanyC
     return companyConfigCache;
   }
   try {
-    const response = await fetch(`${window.location.origin}/api/v1/app-data/company_configuration`);
+    const token = localStorage.getItem('access_token') || sessionStorage.getItem('access_token');
+    const response = await fetch(`${window.location.origin}/api/v1/app-data/company_configuration`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
     if (!response.ok) {
       console.warn('Failed to fetch company configuration:', response.status);
       return {};
