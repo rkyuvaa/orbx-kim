@@ -127,10 +127,17 @@ export default function CompanyConfigurationPage() {
   // Load data from API
   useEffect(() => {
     if (appData?.value && !isLoading) {
-      const config = appData.value as CompanyConfigFormValues;
+      const raw = appData.value as Record<string, unknown>;
+      const normalized: Record<string, unknown> = { ...DEFAULT_COMPANY_CONFIG };
+      Object.keys(raw).forEach((k) => {
+        normalized[k] = raw[k] ?? '';
+      });
+      const config = normalized as CompanyConfigFormValues;
       reset(config);
       if (config.logo_base64) {
         setLogoPreview(`data:${config.logo_mime_type || 'image/png'};base64,${config.logo_base64}`);
+      } else {
+        setLogoPreview(null);
       }
     }
   }, [appData, isLoading, reset]);
