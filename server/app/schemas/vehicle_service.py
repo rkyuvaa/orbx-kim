@@ -375,6 +375,8 @@ class VSComplaintCloseRequest(BaseModel):
     resolution_summary: Optional[str] = None
     rating: Optional[int] = Field(None, ge=1, le=5)
     feedback_comment: Optional[str] = None
+    bypass_otp: bool = False
+    bypass_reason: Optional[str] = Field(None, max_length=500)
 
 
 class VSCustomFieldDefinitionOut(BaseModel):

@@ -332,6 +332,8 @@ export interface VSComplaintCloseRequest {
   resolution_summary?: string;
   rating?: number;
   feedback_comment?: string;
+  bypass_otp?: boolean;
+  bypass_reason?: string;
 }
 
 export interface VSMaintenanceSchedule {

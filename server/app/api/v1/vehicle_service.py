@@ -1881,8 +1881,24 @@ def close_complaint(
     if complaint.status != ComplaintStatus.RESOLVED:
         raise HTTPException(status_code=409, detail="Resolve the work order before closing it")
 
-    # Check OTP verification before closing
-    if not complaint.otp_verified:
+    # Check OTP verification before closing (allow Admin / Super Admin bypass)
+    bypass_used = False
+    if payload.bypass_otp:
+        is_admin = current_user.role == UserRole.ADMIN
+        if not is_admin:
+            from app.services.rbac_service import get_user_active_roles
+            active_roles = get_user_active_roles(db, current_user)
+            role_codes = {r.code.lower() for r in active_roles if r and r.code}
+            is_admin = "super_admin" in role_codes or "admin" in role_codes
+        if not is_admin:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Only administrators can bypass OTP verification",
+            )
+        bypass_used = True
+        complaint.otp_code = None
+        complaint.otp_expires_at = None
+    elif not complaint.otp_verified:
         raise HTTPException(
             status_code=400,
             detail="OTP verification required before closing work order",
@@ -1898,16 +1914,25 @@ def close_complaint(
     if complaint.vehicle:
         complaint.vehicle.last_service_date = date.today()
 
+    close_note = (
+        f"Work Order Closed: {resolution_summary}"
+        if resolution_summary
+        else "Work Order Closed"
+    )
+    if bypass_used:
+        bypass_reason = (payload.bypass_reason or "").strip()
+        bypass_tag = f" [OTP bypassed by Admin: {current_user.full_name}"
+        if bypass_reason:
+            bypass_tag += f" — {bypass_reason}"
+        bypass_tag += "]"
+        close_note += bypass_tag
+
     db.add(
         VSComplaintNote(
             complaint_id=complaint.id,
             author_id=current_user.id,
             author_name=current_user.full_name,
-            note=(
-                f"Work Order Closed: {resolution_summary}"
-                if resolution_summary
-                else "Work Order Closed"
-            ),
+            note=close_note,
             is_status_change=True,
         )
     )

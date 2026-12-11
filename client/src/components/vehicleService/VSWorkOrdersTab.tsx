@@ -561,7 +561,8 @@ export default function VSWorkOrdersTab() {
   const { isSuperAdmin, can } = usePermission();
   const dispatch = useAppDispatch();
   const currentUser = useAppSelector((state) => state.auth.user);
-  const canDeleteWorkOrder = isSuperAdmin || currentUser?.role === 'ADMIN';
+  const isAdminUser = isSuperAdmin || currentUser?.role === 'ADMIN';
+  const canDeleteWorkOrder = isAdminUser;
 
   const { showToast } = useToast();
 
@@ -749,6 +750,7 @@ export default function VSWorkOrdersTab() {
     const [otpCode, setOtpCode] = useState('');
     const [otpSending, setOtpSending] = useState(false);
     const [otpVerifying, setOtpVerifying] = useState(false);
+  const [otpBypassReason, setOtpBypassReason] = useState('');
     const [otpExpiresAt, setOtpExpiresAt] = useState<string | null>(null);
     const [otpError, setOtpError] = useState<string | null>(null);
 
@@ -1317,6 +1319,38 @@ export default function VSWorkOrdersTab() {
     } catch (err: any) {
       setOtpError(err?.data?.detail || 'Invalid OTP. Please try again.');
       showToast(err?.data?.detail || 'Invalid OTP.', 'error');
+    } finally {
+      setOtpVerifying(false);
+    }
+  };
+
+  const handleAdminBypassOTPClose = async () => {
+    if (!isAdminUser || !selectedComplaint) return;
+    if (timerRunning || (selectedComplaint.timer_started_at && !selectedComplaint.timer_ended_at)) {
+      setOtpError('Stop the service timer before closing this work order.');
+      return;
+    }
+    setOtpVerifying(true);
+    setOtpError(null);
+    try {
+      const payload: VSComplaintCloseRequest = {
+        resolution_summary: closeResolutionSummary.trim() || undefined,
+        rating: closeRating || undefined,
+        feedback_comment: closeFeedbackComment.trim() || undefined,
+        bypass_otp: true,
+        bypass_reason: otpBypassReason.trim() || undefined,
+      };
+      const res = await closeComplaint({ id: selectedComplaint.id, body: payload }).unwrap();
+      setSelectedComplaint(res);
+      setIsOTPDialogOpen(false);
+      setOtpCode('');
+      setOtpExpiresAt(null);
+      setOtpBypassReason('');
+      showToast('Work order closed (OTP bypassed by Admin).', 'success');
+      refetch();
+    } catch (err: any) {
+      setOtpError(err?.data?.detail || 'Failed to bypass OTP and close work order.');
+      showToast(err?.data?.detail || 'Failed to bypass OTP.', 'error');
     } finally {
       setOtpVerifying(false);
     }
@@ -4578,7 +4612,7 @@ export default function VSWorkOrdersTab() {
       {/* =====================================================================
                   OTP VERIFICATION MODAL
       ====================================================================== */}
-              <Dialog open={isOTPDialogOpen} onClose={() => { setIsOTPDialogOpen(false); setOtpCode(''); setOtpError(null); setOtpExpiresAt(null); }} maxWidth="xs" fullWidth>
+              <Dialog open={isOTPDialogOpen} onClose={() => { setIsOTPDialogOpen(false); setOtpCode(''); setOtpError(null); setOtpExpiresAt(null); setOtpBypassReason(''); }} maxWidth="xs" fullWidth>
                 <DialogTitle sx={{ fontWeight: 800, display: 'flex', alignItems: 'center', gap: 1 }}>
                   <ShieldAlert size={20} color="#023020" />
                   Verify OTP to Close Work Order
@@ -4670,6 +4704,30 @@ export default function VSWorkOrdersTab() {
                     >
                       {otpSending ? 'Sending...' : 'Resend OTP'}
                     </Button>
+                    {isAdminUser && (
+                      <>
+                        <Divider sx={{ width: '100%', my: 1 }} />
+                        <TextField
+                          label="Admin Bypass Reason (Optional)"
+                          size="small"
+                          fullWidth
+                          placeholder="e.g. Customer phone unreachable"
+                          value={otpBypassReason}
+                          onChange={(e) => setOtpBypassReason(e.target.value)}
+                          disabled={otpVerifying}
+                        />
+                        <Button
+                          variant="outlined"
+                          color="warning"
+                          fullWidth
+                          onClick={handleAdminBypassOTPClose}
+                          disabled={otpVerifying}
+                          sx={{ textTransform: 'none', fontWeight: 700 }}
+                        >
+                          {otpVerifying ? 'Closing...' : 'Bypass OTP & Close (Admin)'}
+                        </Button>
+                      </>
+                    )}
                   </Box>
                 </DialogContent>
               </Dialog>
