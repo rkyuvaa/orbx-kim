@@ -2,13 +2,16 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   Box,
   Button,
+  Chip,
   Dialog,
   DialogActions,
   DialogContent,
   DialogTitle,
   Divider,
+  Grid,
   IconButton,
   MenuItem,
+  Paper,
   Table,
   TableBody,
   TableCell,
@@ -17,7 +20,7 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import { Plus, Trash2 } from 'lucide-react';
+import { CheckCircle2, FileCheck2, Plus, Printer, Trash2, X } from 'lucide-react';
 
 import { useFinanceCompaniesQuery } from '@/api/mastersApi';
 import { useListItemsQuery, useListTaxRatesQuery, useListUnitsQuery } from '@/api/inventoryApi';
@@ -25,9 +28,12 @@ import {
   useCreateSalesQuotationMutation,
   useListSalesTemplatesQuery,
   useUpdateSalesQuotationMutation,
+  useUpdateSalesQuotationStatusMutation,
 } from '@/api/salesApi';
+import { printSalesQuotation } from '@/components/print';
+import { OdooFieldRow, OdooSectionHeader, odooStandardInputSx } from '@/components/vehicleService/WorkOrderForm';
 import { useToast } from '@/components/ui/ToastHost';
-import type { SalesQuotation, SalesQuotationLine } from '@/types/sales';
+import type { SalesQuotation, SalesQuotationLine, SalesQuoteStatus } from '@/types/sales';
 
 interface Props {
   open: boolean;
@@ -55,6 +61,14 @@ const emptyLine = (): SalesQuotationLine => ({
   tax_pct: 0,
 });
 
+const STATUS_CHIP: Record<SalesQuoteStatus, { label: string; color: 'default' | 'info' | 'success' | 'primary' | 'error' }> = {
+  DRAFT: { label: 'DRAFT', color: 'default' },
+  SENT: { label: 'SENT', color: 'info' },
+  CONFIRMED: { label: 'SALES ORDER', color: 'success' },
+  INVOICED: { label: 'INVOICED', color: 'primary' },
+  CANCELLED: { label: 'CANCELLED', color: 'error' },
+};
+
 export default function SalesQuotationDialog({ open, onClose, editing }: Props) {
   const toast = useToast();
   const { data: templates = [] } = useListSalesTemplatesQuery({ active_only: true });
@@ -65,6 +79,9 @@ export default function SalesQuotationDialog({ open, onClose, editing }: Props) 
 
   const [createQuotation, { isLoading: isCreating }] = useCreateSalesQuotationMutation();
   const [updateQuotation, { isLoading: isUpdating }] = useUpdateSalesQuotationMutation();
+  const [updateStatus, { isLoading: isUpdatingStatus }] = useUpdateSalesQuotationStatusMutation();
+
+  const [currentDoc, setCurrentDoc] = useState<SalesQuotation | null>(null);
 
   const [customerName, setCustomerName] = useState('');
   const [customerAddress, setCustomerAddress] = useState('');
@@ -88,6 +105,7 @@ export default function SalesQuotationDialog({ open, onClose, editing }: Props) 
 
   useEffect(() => {
     if (!open) return;
+    setCurrentDoc(editing);
     if (editing) {
       setCustomerName(editing.customer_name);
       setCustomerAddress(editing.customer_address || '');
@@ -127,6 +145,9 @@ export default function SalesQuotationDialog({ open, onClose, editing }: Props) 
       setLines([emptyLine()]);
     }
   }, [open, editing]);
+
+  const docStatus: SalesQuoteStatus = currentDoc?.status || 'DRAFT';
+  const isReadOnly = Boolean(currentDoc && (docStatus === 'CONFIRMED' || docStatus === 'INVOICED' || docStatus === 'CANCELLED'));
 
   const totals = useMemo(() => {
     let subtotal = 0;
@@ -202,22 +223,9 @@ export default function SalesQuotationDialog({ open, onClose, editing }: Props) 
     setBalanceOverride(null);
   };
 
-  const handleSave = async () => {
-    if (!customerName.trim()) {
-      toast.showError('Customer Name is required');
-      return;
-    }
-    if (expiryDate < quoteDate) {
-      toast.showError('Expiry date cannot be earlier than Quote date');
-      return;
-    }
+  const buildPayload = () => {
     const validLines = lines.filter((l) => l.product_name.trim());
-    if (validLines.length === 0) {
-      toast.showError('Add at least one product line');
-      return;
-    }
-
-    const payload = {
+    return {
       customer_name: customerName.trim(),
       customer_address: customerAddress.trim() || null,
       city: city.trim() || null,
@@ -244,352 +252,628 @@ export default function SalesQuotationDialog({ open, onClose, editing }: Props) 
         tax_pct: Number(l.tax_pct) || 0,
       })),
     };
+  };
 
+  const persistDraft = async (): Promise<SalesQuotation | null> => {
+    if (!customerName.trim()) {
+      toast.showError('Customer Name is required');
+      return null;
+    }
+    if (expiryDate < quoteDate) {
+      toast.showError('Expiry date cannot be earlier than Quote date');
+      return null;
+    }
+    const validLines = lines.filter((l) => l.product_name.trim());
+    if (validLines.length === 0) {
+      toast.showError('Add at least one product line');
+      return null;
+    }
+
+    const payload = buildPayload();
     try {
-      if (editing) {
-        await updateQuotation({ id: editing.id, body: payload }).unwrap();
-        toast.showSuccess('Quotation updated');
-      } else {
-        await createQuotation(payload).unwrap();
-        toast.showSuccess('Quotation created');
-      }
-      onClose();
+      const saved = currentDoc
+        ? await updateQuotation({ id: currentDoc.id, body: payload }).unwrap()
+        : await createQuotation(payload).unwrap();
+      setCurrentDoc(saved);
+      return saved;
     } catch (err: any) {
       toast.showError(err?.data?.detail || 'Failed to save quotation');
+      return null;
     }
   };
 
+  const handleSave = async () => {
+    const saved = await persistDraft();
+    if (saved) {
+      toast.showSuccess(currentDoc ? 'Quotation updated' : 'Quotation created');
+      onClose();
+    }
+  };
+
+  const handleWorkflowAction = async () => {
+    if (docStatus === 'DRAFT' || docStatus === 'SENT') {
+      const saved = await persistDraft();
+      if (!saved) return;
+      try {
+        const updated = await updateStatus({ id: saved.id, status: 'CONFIRMED' }).unwrap();
+        setCurrentDoc(updated);
+        toast.showSuccess(`Sales Order ${updated.quote_no} confirmed & stock deducted`);
+      } catch (err: any) {
+        toast.showError(err?.data?.detail || 'Failed to confirm Sales Order');
+      }
+    } else if (docStatus === 'CONFIRMED' && currentDoc) {
+      try {
+        const updated = await updateStatus({ id: currentDoc.id, status: 'INVOICED' }).unwrap();
+        setCurrentDoc(updated);
+        toast.showSuccess(`Invoice ${updated.quote_no} confirmed`);
+      } catch (err: any) {
+        toast.showError(err?.data?.detail || 'Failed to confirm Invoice');
+      }
+    }
+  };
+
+  const handlePrint = async () => {
+    const docToPrint: SalesQuotation = currentDoc || {
+      id: 0,
+      quote_no: 'DRAFT',
+      status: docStatus,
+      customer_name: customerName || '-',
+      customer_address: customerAddress || null,
+      city: city || null,
+      pin_code: pinCode || null,
+      customer_phone: customerPhone || null,
+      template_id: templateId ? Number(templateId) : null,
+      template_name: templates.find((t) => String(t.id) === templateId)?.name || null,
+      quote_date: quoteDate,
+      expiry_date: expiryDate,
+      finance_company_id: financeCompanyId ? Number(financeCompanyId) : null,
+      finance_company_name: financeCompanies.find((f) => String(f.id) === financeCompanyId)?.name || null,
+      vehicle_number: vehicleNumber || null,
+      chassis_number: chassisNumber || null,
+      do_number: doNumber || null,
+      down_payment: Number(downPayment) || 0,
+      balance_by_finance: totals.balanceByFinance,
+      subtotal: totals.subtotal,
+      tax_total: totals.taxTotal,
+      grand_total: totals.grandTotal,
+      notes: notes || null,
+      stock_deducted: false,
+      lines: lines.map((l) => {
+        const sub = (Number(l.qty) || 0) * (Number(l.unit_price) || 0);
+        const tAmt = sub * ((Number(l.tax_pct) || 0) / 100);
+        return { ...l, tax_amount: tAmt, line_total: sub + tAmt };
+      }),
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    };
+    await printSalesQuotation(docToPrint);
+  };
+
   return (
-    <Dialog open={open} onClose={onClose} maxWidth="lg" fullWidth>
-      <DialogTitle sx={{ fontWeight: 700 }}>
-        {editing ? `Edit Quotation (${editing.quote_no})` : 'New Sales Quotation'}
-      </DialogTitle>
-      <DialogContent dividers>
-        {/* Customer Details */}
-        <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1.5, color: '#023020' }}>
-          Customer Information
-        </Typography>
-        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr', md: 'repeat(3, 1fr)' }, gap: 2, mb: 2.5 }}>
-          <TextField
-            label="Customer Name"
-            size="small"
-            required
-            value={customerName}
-            onChange={(e) => setCustomerName(e.target.value)}
-          />
-          <TextField
-            label="Customer Phone Number"
-            size="small"
-            value={customerPhone}
-            onChange={(e) => setCustomerPhone(e.target.value)}
-          />
-          <TextField
-            label="City"
-            size="small"
-            value={city}
-            onChange={(e) => setCity(e.target.value)}
-          />
-          <TextField
-            label="Customer Address"
-            size="small"
-            sx={{ gridColumn: { md: 'span 2' } }}
-            value={customerAddress}
-            onChange={(e) => setCustomerAddress(e.target.value)}
-          />
-          <TextField
-            label="Pin Code"
-            size="small"
-            value={pinCode}
-            onChange={(e) => setPinCode(e.target.value)}
-          />
-        </Box>
-
-        <Divider sx={{ my: 2 }} />
-
-        {/* Quote & Finance Details */}
-        <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1.5, color: '#023020' }}>
-          Quotation, Vehicle & Finance Details
-        </Typography>
-        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr', md: 'repeat(4, 1fr)' }, gap: 2, mb: 2.5 }}>
-          <TextField
-            select
-            label="Template"
-            size="small"
-            value={templateId}
-            onChange={(e) => handleTemplateChange(e.target.value)}
-          >
-            <MenuItem value="">None (Custom)</MenuItem>
-            {templates.map((t) => (
-              <MenuItem key={t.id} value={String(t.id)}>
-                {t.name}
-              </MenuItem>
-            ))}
-          </TextField>
-
-          <TextField
-            label="Date"
-            type="date"
-            size="small"
-            InputLabelProps={{ shrink: true }}
-            value={quoteDate}
-            onChange={(e) => handleQuoteDateChange(e.target.value)}
-          />
-
-          <TextField
-            label="Expiry (Default +5 days)"
-            type="date"
-            size="small"
-            InputLabelProps={{ shrink: true }}
-            value={expiryDate}
-            onChange={(e) => {
-              setExpiryTouched(true);
-              setExpiryDate(e.target.value);
-            }}
-          />
-
-          <TextField
-            select
-            label="Quote to Finance"
-            size="small"
-            value={financeCompanyId}
-            onChange={(e) => setFinanceCompanyId(e.target.value)}
-          >
-            <MenuItem value="">Select Finance Company...</MenuItem>
-            {financeCompanies.map((fc) => (
-              <MenuItem key={fc.id} value={String(fc.id)}>
-                {fc.name}
-              </MenuItem>
-            ))}
-          </TextField>
-
-          <TextField
-            label="Vehicle Number"
-            size="small"
-            value={vehicleNumber}
-            onChange={(e) => setVehicleNumber(e.target.value)}
-          />
-          <TextField
-            label="Chassis Number"
-            size="small"
-            value={chassisNumber}
-            onChange={(e) => setChassisNumber(e.target.value)}
-          />
-          <TextField
-            label="DO Number"
-            size="small"
-            value={doNumber}
-            onChange={(e) => setDoNumber(e.target.value)}
-          />
-          <TextField
-            label="Down Payment (₹)"
-            type="number"
-            size="small"
-            value={downPayment}
-            onChange={(e) => {
-              setDownPayment(Number(e.target.value));
-              setBalanceOverride(null);
-            }}
-          />
-          <TextField
-            label="Balance by Finance (₹)"
-            type="number"
-            size="small"
-            value={totals.balanceByFinance}
-            onChange={(e) => setBalanceOverride(Number(e.target.value))}
-          />
-        </Box>
-
-        <Divider sx={{ my: 2 }} />
-
-        {/* Product Line Items */}
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
-          <Typography variant="subtitle2" sx={{ fontWeight: 700, color: '#023020' }}>
-            Products & Pricing
+    <Dialog
+      open={open}
+      onClose={onClose}
+      fullWidth
+      maxWidth={false}
+      sx={{
+        '& .MuiDialog-container': {
+          p: '12px',
+          pl: { xs: '12px', md: 'calc(var(--current-sidebar-width, 244px) + 12px)' },
+          justifyContent: 'center',
+          alignItems: 'center',
+        },
+      }}
+      PaperProps={{
+        sx: {
+          width: '100%',
+          maxWidth: 'none',
+          height: '100%',
+          maxHeight: 'none',
+          borderRadius: '10px',
+          display: 'flex',
+          flexDirection: 'column',
+          bgcolor: '#FFFFFF',
+          m: 0,
+        },
+      }}
+    >
+      {/* Compact Header with Right-Side Confirm as SO / Confirm as Invoice & Print */}
+      <DialogTitle
+        sx={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 1.5,
+          py: 1.25,
+          px: 2.25,
+          borderBottom: '1px solid #DCE3DC',
+          flexShrink: 0,
+        }}
+      >
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, minWidth: 0 }}>
+          <Typography variant="subtitle1" fontWeight={800} color="#023020" noWrap>
+            {currentDoc ? `${currentDoc.quote_no} — ${currentDoc.customer_name}` : 'New Sales Quotation'}
           </Typography>
+          <Chip
+            size="small"
+            label={STATUS_CHIP[docStatus].label}
+            color={STATUS_CHIP[docStatus].color}
+            sx={{ height: 22, fontSize: 11, fontWeight: 700 }}
+          />
+        </Box>
+
+        {/* Right Side Action Buttons: Confirm as SO -> Confirm as Invoice, then Print, then Close */}
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexShrink: 0 }}>
+          {(docStatus === 'DRAFT' || docStatus === 'SENT') && (
+            <Button
+              size="small"
+              variant="contained"
+              color="success"
+              startIcon={<CheckCircle2 size={14} />}
+              disabled={isUpdatingStatus || isCreating || isUpdating}
+              onClick={handleWorkflowAction}
+              sx={{ textTransform: 'none', fontWeight: 700, fontSize: 12, borderRadius: '7px' }}
+            >
+              Confirm as SO
+            </Button>
+          )}
+          {docStatus === 'CONFIRMED' && (
+            <Button
+              size="small"
+              variant="contained"
+              color="primary"
+              startIcon={<FileCheck2 size={14} />}
+              disabled={isUpdatingStatus}
+              onClick={handleWorkflowAction}
+              sx={{ textTransform: 'none', fontWeight: 700, fontSize: 12, borderRadius: '7px' }}
+            >
+              Confirm as Invoice
+            </Button>
+          )}
+
           <Button
             size="small"
-            startIcon={<Plus size={14} />}
-            onClick={() => setLines((p) => [...p, emptyLine()])}
-            sx={{ textTransform: 'none' }}
+            variant="outlined"
+            startIcon={<Printer size={14} />}
+            onClick={handlePrint}
+            sx={{
+              textTransform: 'none',
+              fontWeight: 700,
+              fontSize: 12,
+              borderRadius: '7px',
+              borderColor: '#C8D3C8',
+              color: '#023020',
+            }}
           >
-            Add Line
+            Print
           </Button>
+
+          <IconButton size="small" aria-label="Close" onClick={onClose}>
+            <X size={18} />
+          </IconButton>
         </Box>
+      </DialogTitle>
 
-        <Table size="small">
-          <TableHead sx={{ backgroundColor: '#F8FAF7' }}>
-            <TableRow>
-              <TableCell sx={{ fontWeight: 700 }}>Product</TableCell>
-              <TableCell width={85} sx={{ fontWeight: 700 }}>Qty</TableCell>
-              <TableCell width={120} sx={{ fontWeight: 700 }}>Unit</TableCell>
-              <TableCell width={120} sx={{ fontWeight: 700 }}>Unit Price (₹)</TableCell>
-              <TableCell width={135} sx={{ fontWeight: 700 }}>Taxes</TableCell>
-              <TableCell width={120} align="right" sx={{ fontWeight: 700 }}>Amount (₹)</TableCell>
-              <TableCell width={40} />
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {lines.map((ln, idx) => {
-              const lineSub = (Number(ln.qty) || 0) * (Number(ln.unit_price) || 0);
-              const lineAmt = lineSub + lineSub * ((Number(ln.tax_pct) || 0) / 100);
-              return (
-                <TableRow key={idx}>
-                  <TableCell>
-                    <TextField
-                      select
-                      size="small"
-                      fullWidth
-                      value={ln.item_id ?? ''}
-                      onChange={(e) => handleItemSelect(idx, e.target.value)}
-                    >
-                      <MenuItem value="">Select product...</MenuItem>
-                      {items.map((it: any) => (
-                        <MenuItem key={it.id} value={it.id}>
-                          {it.name} ({it.sku})
-                        </MenuItem>
-                      ))}
-                    </TextField>
-                  </TableCell>
-                  <TableCell>
-                    <TextField
-                      type="number"
-                      size="small"
-                      value={ln.qty}
-                      onChange={(e) => {
-                        setLines((p) => p.map((r, i) => (i === idx ? { ...r, qty: Number(e.target.value) } : r)));
-                        setBalanceOverride(null);
-                      }}
-                    />
-                  </TableCell>
-                  <TableCell>
-                    <TextField
-                      select
-                      size="small"
-                      fullWidth
-                      value={ln.unit_id ?? ''}
-                      onChange={(e) => {
-                        const uid = e.target.value ? Number(e.target.value) : null;
-                        const u = units.find((x: any) => x.id === uid);
-                        setLines((p) =>
-                          p.map((r, i) => (i === idx ? { ...r, unit_id: uid, unit_name: u?.name || '' } : r)),
-                        );
-                      }}
-                    >
-                      <MenuItem value="">-</MenuItem>
-                      {units.map((u: any) => (
-                        <MenuItem key={u.id} value={u.id}>
-                          {u.name}
-                        </MenuItem>
-                      ))}
-                    </TextField>
-                  </TableCell>
-                  <TableCell>
-                    <TextField
-                      type="number"
-                      size="small"
-                      value={ln.unit_price}
-                      onChange={(e) => {
-                        setLines((p) =>
-                          p.map((r, i) => (i === idx ? { ...r, unit_price: Number(e.target.value) } : r)),
-                        );
-                        setBalanceOverride(null);
-                      }}
-                    />
-                  </TableCell>
-                  <TableCell>
-                    <TextField
-                      select
-                      size="small"
-                      fullWidth
-                      value={ln.tax_rate_id ?? ''}
-                      onChange={(e) => {
-                        const tid = e.target.value ? Number(e.target.value) : null;
-                        const tr = taxRates.find((x: any) => x.id === tid);
-                        setLines((p) =>
-                          p.map((r, i) =>
-                            i === idx ? { ...r, tax_rate_id: tid, tax_pct: tr ? Number(tr.rate) : 0 } : r,
-                          ),
-                        );
-                        setBalanceOverride(null);
-                      }}
-                    >
-                      <MenuItem value="">0%</MenuItem>
-                      {taxRates.map((tr: any) => (
-                        <MenuItem key={tr.id} value={tr.id}>
-                          {tr.name} ({tr.rate}%)
-                        </MenuItem>
-                      ))}
-                    </TextField>
-                  </TableCell>
-                  <TableCell align="right" sx={{ fontWeight: 600 }}>
-                    ₹{lineAmt.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                  </TableCell>
-                  <TableCell>
-                    <IconButton
-                      size="small"
-                      color="error"
-                      disabled={lines.length === 1}
-                      onClick={() => {
-                        setLines((p) => p.filter((_, i) => i !== idx));
-                        setBalanceOverride(null);
-                      }}
-                    >
-                      <Trash2 size={14} />
-                    </IconButton>
-                  </TableCell>
-                </TableRow>
-              );
-            })}
-          </TableBody>
-        </Table>
+      {/* Compact Work-Order-Style Body */}
+      <DialogContent sx={{ p: 2, overflowY: 'auto', flex: 1 }}>
+        <Paper
+          variant="outlined"
+          sx={{ borderRadius: '6px', borderColor: '#DCE3DC', p: 1.75, mb: 1.5, bgcolor: '#FFFFFF' }}
+        >
+          <Grid container spacing={2.5}>
+            {/* Left Column: Customer Info */}
+            <Grid item xs={12} md={6}>
+              <OdooSectionHeader title="CUSTOMER DETAILS" />
+              <OdooFieldRow label="Customer Name" required>
+                <TextField
+                  variant="standard"
+                  fullWidth
+                  disabled={isReadOnly}
+                  value={customerName}
+                  onChange={(e) => setCustomerName(e.target.value)}
+                  sx={odooStandardInputSx}
+                />
+              </OdooFieldRow>
+              <OdooFieldRow label="Phone Number">
+                <TextField
+                  variant="standard"
+                  fullWidth
+                  disabled={isReadOnly}
+                  value={customerPhone}
+                  onChange={(e) => setCustomerPhone(e.target.value)}
+                  sx={odooStandardInputSx}
+                />
+              </OdooFieldRow>
+              <OdooFieldRow label="Address" alignTop>
+                <TextField
+                  variant="standard"
+                  fullWidth
+                  multiline
+                  minRows={1}
+                  maxRows={2}
+                  disabled={isReadOnly}
+                  value={customerAddress}
+                  onChange={(e) => setCustomerAddress(e.target.value)}
+                  sx={odooStandardInputSx}
+                />
+              </OdooFieldRow>
+              <OdooFieldRow label="City / Pin Code">
+                <Box sx={{ display: 'flex', gap: 1.5, width: '100%' }}>
+                  <TextField
+                    variant="standard"
+                    placeholder="City"
+                    fullWidth
+                    disabled={isReadOnly}
+                    value={city}
+                    onChange={(e) => setCity(e.target.value)}
+                    sx={odooStandardInputSx}
+                  />
+                  <TextField
+                    variant="standard"
+                    placeholder="Pin Code"
+                    sx={{ ...odooStandardInputSx, width: 120 }}
+                    disabled={isReadOnly}
+                    value={pinCode}
+                    onChange={(e) => setPinCode(e.target.value)}
+                  />
+                </Box>
+              </OdooFieldRow>
+            </Grid>
 
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mt: 2.5, gap: 2, flexWrap: 'wrap' }}>
-          <TextField
-            label="Notes / Remarks"
-            size="small"
-            multiline
-            rows={2}
-            sx={{ minWidth: 280, flex: 1 }}
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-          />
-          <Box sx={{ minWidth: 260, p: 1.5, borderRadius: '10px', border: '1px solid #E4EBE1', background: '#F8FAF7' }}>
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5 }}>
-              <Typography variant="body2" color="text.secondary">Subtotal:</Typography>
-              <Typography variant="body2" fontWeight={600}>₹{totals.subtotal.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</Typography>
-            </Box>
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5 }}>
-              <Typography variant="body2" color="text.secondary">Taxes:</Typography>
-              <Typography variant="body2" fontWeight={600}>₹{totals.taxTotal.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</Typography>
-            </Box>
-            <Divider sx={{ my: 0.75 }} />
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5 }}>
-              <Typography variant="subtitle2" fontWeight={700}>Grand Total:</Typography>
-              <Typography variant="subtitle2" fontWeight={700}>₹{totals.grandTotal.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</Typography>
-            </Box>
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5 }}>
-              <Typography variant="body2" color="text.secondary">Down Payment:</Typography>
-              <Typography variant="body2">₹{(Number(downPayment) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}</Typography>
-            </Box>
-            <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-              <Typography variant="body2" fontWeight={700} color="primary">Balance by Finance:</Typography>
-              <Typography variant="body2" fontWeight={700} color="primary">₹{totals.balanceByFinance.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</Typography>
+            {/* Right Column: Quote, Vehicle & Finance */}
+            <Grid item xs={12} md={6}>
+              <OdooSectionHeader title="QUOTATION, VEHICLE & FINANCE" />
+              <OdooFieldRow label="Template">
+                <TextField
+                  select
+                  variant="standard"
+                  fullWidth
+                  disabled={isReadOnly}
+                  value={templateId}
+                  onChange={(e) => handleTemplateChange(e.target.value)}
+                  sx={odooStandardInputSx}
+                >
+                  <MenuItem value="">None (Custom)</MenuItem>
+                  {templates.map((t) => (
+                    <MenuItem key={t.id} value={String(t.id)}>
+                      {t.name}
+                    </MenuItem>
+                  ))}
+                </TextField>
+              </OdooFieldRow>
+              <OdooFieldRow label="Date / Expiry">
+                <Box sx={{ display: 'flex', gap: 1.5, width: '100%' }}>
+                  <TextField
+                    variant="standard"
+                    type="date"
+                    fullWidth
+                    disabled={isReadOnly}
+                    value={quoteDate}
+                    onChange={(e) => handleQuoteDateChange(e.target.value)}
+                    sx={odooStandardInputSx}
+                  />
+                  <TextField
+                    variant="standard"
+                    type="date"
+                    fullWidth
+                    disabled={isReadOnly}
+                    value={expiryDate}
+                    onChange={(e) => {
+                      setExpiryTouched(true);
+                      setExpiryDate(e.target.value);
+                    }}
+                    sx={odooStandardInputSx}
+                  />
+                </Box>
+              </OdooFieldRow>
+              <OdooFieldRow label="Quote to Finance">
+                <TextField
+                  select
+                  variant="standard"
+                  fullWidth
+                  disabled={isReadOnly}
+                  value={financeCompanyId}
+                  onChange={(e) => setFinanceCompanyId(e.target.value)}
+                  sx={odooStandardInputSx}
+                >
+                  <MenuItem value="">Select Finance Company...</MenuItem>
+                  {financeCompanies.map((fc) => (
+                    <MenuItem key={fc.id} value={String(fc.id)}>
+                      {fc.name}
+                    </MenuItem>
+                  ))}
+                </TextField>
+              </OdooFieldRow>
+              <OdooFieldRow label="Vehicle / Chassis">
+                <Box sx={{ display: 'flex', gap: 1.5, width: '100%' }}>
+                  <TextField
+                    variant="standard"
+                    placeholder="Vehicle No"
+                    fullWidth
+                    disabled={isReadOnly}
+                    value={vehicleNumber}
+                    onChange={(e) => setVehicleNumber(e.target.value)}
+                    sx={odooStandardInputSx}
+                  />
+                  <TextField
+                    variant="standard"
+                    placeholder="Chassis No"
+                    fullWidth
+                    disabled={isReadOnly}
+                    value={chassisNumber}
+                    onChange={(e) => setChassisNumber(e.target.value)}
+                    sx={odooStandardInputSx}
+                  />
+                </Box>
+              </OdooFieldRow>
+              <OdooFieldRow label="DO No / Down Pmt">
+                <Box sx={{ display: 'flex', gap: 1.5, width: '100%' }}>
+                  <TextField
+                    variant="standard"
+                    placeholder="DO Number"
+                    fullWidth
+                    disabled={isReadOnly}
+                    value={doNumber}
+                    onChange={(e) => setDoNumber(e.target.value)}
+                    sx={odooStandardInputSx}
+                  />
+                  <TextField
+                    variant="standard"
+                    type="number"
+                    placeholder="Down Payment"
+                    sx={{ ...odooStandardInputSx, width: 140 }}
+                    disabled={isReadOnly}
+                    value={downPayment}
+                    onChange={(e) => {
+                      setDownPayment(Number(e.target.value));
+                      setBalanceOverride(null);
+                    }}
+                  />
+                </Box>
+              </OdooFieldRow>
+              <OdooFieldRow label="Balance by Finance">
+                <TextField
+                  variant="standard"
+                  type="number"
+                  fullWidth
+                  disabled={isReadOnly}
+                  value={totals.balanceByFinance}
+                  onChange={(e) => setBalanceOverride(Number(e.target.value))}
+                  sx={odooStandardInputSx}
+                />
+              </OdooFieldRow>
+            </Grid>
+          </Grid>
+        </Paper>
+
+        {/* Compact Products Table */}
+        <Paper
+          variant="outlined"
+          sx={{ borderRadius: '6px', borderColor: '#DCE3DC', overflow: 'hidden', bgcolor: '#FFFFFF' }}
+        >
+          <Box
+            sx={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              px: 1.5,
+              py: 0.75,
+              bgcolor: '#F8FAF8',
+              borderBottom: '1px solid #DCE3DC',
+            }}
+          >
+            <Typography variant="caption" sx={{ fontWeight: 800, color: '#023020', letterSpacing: '0.06em' }}>
+              PRODUCTS & PRICING
+            </Typography>
+            {!isReadOnly && (
+              <Button
+                size="small"
+                startIcon={<Plus size={13} />}
+                onClick={() => setLines((p) => [...p, emptyLine()])}
+                sx={{ textTransform: 'none', fontWeight: 700, fontSize: 12, py: 0.25 }}
+              >
+                Add Line
+              </Button>
+            )}
+          </Box>
+
+          <Table size="small">
+            <TableHead sx={{ bgcolor: '#FAFCFA' }}>
+              <TableRow>
+                <TableCell sx={{ fontWeight: 700, fontSize: 12, py: 0.75 }}>Product</TableCell>
+                <TableCell width={80} sx={{ fontWeight: 700, fontSize: 12, py: 0.75 }}>Qty</TableCell>
+                <TableCell width={115} sx={{ fontWeight: 700, fontSize: 12, py: 0.75 }}>Unit</TableCell>
+                <TableCell width={115} sx={{ fontWeight: 700, fontSize: 12, py: 0.75 }}>Unit Price (₹)</TableCell>
+                <TableCell width={130} sx={{ fontWeight: 700, fontSize: 12, py: 0.75 }}>Taxes</TableCell>
+                <TableCell width={115} align="right" sx={{ fontWeight: 700, fontSize: 12, py: 0.75 }}>Amount (₹)</TableCell>
+                {!isReadOnly && <TableCell width={36} sx={{ py: 0.75 }} />}
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {lines.map((ln, idx) => {
+                const lineSub = (Number(ln.qty) || 0) * (Number(ln.unit_price) || 0);
+                const lineAmt = lineSub + lineSub * ((Number(ln.tax_pct) || 0) / 100);
+                return (
+                  <TableRow key={idx}>
+                    <TableCell sx={{ py: 0.5 }}>
+                      <TextField
+                        select
+                        variant="standard"
+                        fullWidth
+                        disabled={isReadOnly}
+                        value={ln.item_id ?? ''}
+                        onChange={(e) => handleItemSelect(idx, e.target.value)}
+                        sx={odooStandardInputSx}
+                      >
+                        <MenuItem value="">Select product...</MenuItem>
+                        {items.map((it: any) => (
+                          <MenuItem key={it.id} value={it.id}>
+                            {it.name} ({it.sku})
+                          </MenuItem>
+                        ))}
+                      </TextField>
+                    </TableCell>
+                    <TableCell sx={{ py: 0.5 }}>
+                      <TextField
+                        variant="standard"
+                        type="number"
+                        fullWidth
+                        disabled={isReadOnly}
+                        value={ln.qty}
+                        onChange={(e) => {
+                          setLines((p) => p.map((r, i) => (i === idx ? { ...r, qty: Number(e.target.value) } : r)));
+                          setBalanceOverride(null);
+                        }}
+                        sx={odooStandardInputSx}
+                      />
+                    </TableCell>
+                    <TableCell sx={{ py: 0.5 }}>
+                      <TextField
+                        select
+                        variant="standard"
+                        fullWidth
+                        disabled={isReadOnly}
+                        value={ln.unit_id ?? ''}
+                        onChange={(e) => {
+                          const uid = e.target.value ? Number(e.target.value) : null;
+                          const u = units.find((x: any) => x.id === uid);
+                          setLines((p) =>
+                            p.map((r, i) => (i === idx ? { ...r, unit_id: uid, unit_name: u?.name || '' } : r)),
+                          );
+                        }}
+                        sx={odooStandardInputSx}
+                      >
+                        <MenuItem value="">-</MenuItem>
+                        {units.map((u: any) => (
+                          <MenuItem key={u.id} value={u.id}>
+                            {u.name}
+                          </MenuItem>
+                        ))}
+                      </TextField>
+                    </TableCell>
+                    <TableCell sx={{ py: 0.5 }}>
+                      <TextField
+                        variant="standard"
+                        type="number"
+                        fullWidth
+                        disabled={isReadOnly}
+                        value={ln.unit_price}
+                        onChange={(e) => {
+                          setLines((p) =>
+                            p.map((r, i) => (i === idx ? { ...r, unit_price: Number(e.target.value) } : r)),
+                          );
+                          setBalanceOverride(null);
+                        }}
+                        sx={odooStandardInputSx}
+                      />
+                    </TableCell>
+                    <TableCell sx={{ py: 0.5 }}>
+                      <TextField
+                        select
+                        variant="standard"
+                        fullWidth
+                        disabled={isReadOnly}
+                        value={ln.tax_rate_id ?? ''}
+                        onChange={(e) => {
+                          const tid = e.target.value ? Number(e.target.value) : null;
+                          const tr = taxRates.find((x: any) => x.id === tid);
+                          setLines((p) =>
+                            p.map((r, i) =>
+                              i === idx ? { ...r, tax_rate_id: tid, tax_pct: tr ? Number(tr.rate) : 0 } : r,
+                            ),
+                          );
+                          setBalanceOverride(null);
+                        }}
+                        sx={odooStandardInputSx}
+                      >
+                        <MenuItem value="">0%</MenuItem>
+                        {taxRates.map((tr: any) => (
+                          <MenuItem key={tr.id} value={tr.id}>
+                            {tr.name} ({tr.rate}%)
+                          </MenuItem>
+                        ))}
+                      </TextField>
+                    </TableCell>
+                    <TableCell align="right" sx={{ py: 0.5, fontWeight: 600, fontSize: 12.5 }}>
+                      ₹{lineAmt.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </TableCell>
+                    {!isReadOnly && (
+                      <TableCell sx={{ py: 0.5 }}>
+                        <IconButton
+                          size="small"
+                          color="error"
+                          disabled={lines.length === 1}
+                          onClick={() => {
+                            setLines((p) => p.filter((_, i) => i !== idx));
+                            setBalanceOverride(null);
+                          }}
+                        >
+                          <Trash2 size={13} />
+                        </IconButton>
+                      </TableCell>
+                    )}
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+
+          {/* Compact Notes & Totals Footer */}
+          <Box
+            sx={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              gap: 2,
+              px: 1.5,
+              py: 1,
+              bgcolor: '#F8FAF8',
+              borderTop: '1px solid #DCE3DC',
+              flexWrap: 'wrap',
+            }}
+          >
+            <TextField
+              variant="standard"
+              placeholder="Notes / Remarks..."
+              disabled={isReadOnly}
+              sx={{ ...odooStandardInputSx, minWidth: 240, flex: 1 }}
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+            />
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2.5, flexWrap: 'wrap' }}>
+              <Typography variant="caption" color="text.secondary">
+                Subtotal: <strong>₹{totals.subtotal.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</strong>
+              </Typography>
+              <Typography variant="caption" color="text.secondary">
+                Taxes: <strong>₹{totals.taxTotal.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</strong>
+              </Typography>
+              <Typography variant="body2" fontWeight={700}>
+                Grand Total: ₹{totals.grandTotal.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+              </Typography>
+              <Divider orientation="vertical" flexItem />
+              <Typography variant="body2" fontWeight={700} color="primary">
+                Balance Finance: ₹{totals.balanceByFinance.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+              </Typography>
             </Box>
           </Box>
-        </Box>
+        </Paper>
       </DialogContent>
-      <DialogActions>
-        <Button onClick={onClose} sx={{ textTransform: 'none' }}>
-          Cancel
+
+      <DialogActions sx={{ px: 2.25, py: 1, borderTop: '1px solid #DCE3DC', flexShrink: 0 }}>
+        <Button size="small" onClick={onClose} sx={{ textTransform: 'none' }}>
+          Close
         </Button>
-        <Button
-          variant="contained"
-          onClick={handleSave}
-          disabled={isCreating || isUpdating}
-          sx={{ textTransform: 'none' }}
-        >
-          {editing ? 'Update Quotation' : 'Save Quotation'}
-        </Button>
+        {!isReadOnly && (
+          <Button
+            size="small"
+            variant="contained"
+            onClick={handleSave}
+            disabled={isCreating || isUpdating}
+            sx={{ textTransform: 'none', fontWeight: 700 }}
+          >
+            {currentDoc ? 'Save Changes' : 'Save Quotation'}
+          </Button>
+        )}
       </DialogActions>
     </Dialog>
   );

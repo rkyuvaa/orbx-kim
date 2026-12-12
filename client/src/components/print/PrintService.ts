@@ -5,6 +5,8 @@ import MaterialRequisitionPrint from './MaterialRequisitionPrint';
 import ITRequirementPrint from './ITRequirementPrint';
 import WorkOrderPrint from './WorkOrderPrint';
 import TaxInvoicePrint from './TaxInvoicePrint';
+import SalesQuotationPrint from './SalesQuotationPrint';
+import type { SalesQuotation } from '@/types/sales';
 import { RequirementItem } from '@/types/requirements';
 import type { InvIssue, InvItem } from '@/types/inventory';
 import type {
@@ -460,6 +462,70 @@ export async function printTaxInvoice({
     <body>
       ${html}
     </body>
+    </html>
+  `);
+  printWindow.document.close();
+
+  waitForImages(printWindow).then(() => {
+    printWindow.focus();
+    printWindow.print();
+  });
+
+  printWindow.onafterprint = () => {
+    printWindow.close();
+    onPrintComplete?.();
+  };
+
+  setTimeout(() => {
+    if (!printWindow.closed) {
+      printWindow.close();
+    }
+  }, 30000);
+}
+
+export async function printSalesQuotation(
+  quotation: SalesQuotation,
+  onPrintComplete?: () => void,
+): Promise<void> {
+  const companyConfig = await fetchCompanyConfig();
+  const renderElement = () =>
+    React.createElement(SalesQuotationPrint, {
+      quotation,
+      companyConfig,
+    });
+
+  const printWindow = window.open('', '_blank', 'width=1200,height=900,scrollbars=yes');
+  if (!printWindow) {
+    printDirectly(renderElement);
+    onPrintComplete?.();
+    return;
+  }
+
+  const { html, styles } = renderPrintHtml(renderElement());
+  printWindow.document.write(`
+    <!DOCTYPE html>
+    <html lang="en">
+    <head>
+      <meta charset="UTF-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <base href="${window.location.origin}/">
+      <title>${quotation.quote_no} - Sales Print</title>
+      ${styles}
+      <style>
+        @media print {
+          @page { margin: 0; size: A4; }
+          body { margin: 0; padding: 0; }
+          .no-print { display: none !important; }
+        }
+        body {
+          font-family: "Inter", "Roboto", "Helvetica", "Arial", sans-serif;
+          background-color: #fff;
+          color: #000;
+          min-height: 100vh;
+        }
+      </style>
+    </head>
+    <body>${html}</body>
     </html>
   `);
   printWindow.document.close();

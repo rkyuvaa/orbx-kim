@@ -16,21 +16,11 @@ import {
   Tooltip,
   Typography,
 } from '@mui/material';
-import {
-  BarChart3,
-  CheckCircle2,
-  FileText,
-  Pencil,
-  Plus,
-  Settings2,
-  Trash2,
-  XCircle,
-} from 'lucide-react';
+import { BarChart3, FileText, Pencil, Plus, Settings2, Trash2 } from 'lucide-react';
 
 import {
   useDeleteSalesQuotationMutation,
   useListSalesQuotationsQuery,
-  useUpdateSalesQuotationStatusMutation,
 } from '@/api/salesApi';
 import EmptyState from '@/components/ui/EmptyState';
 import { ErrorState, PageLoader } from '@/components/ui/PageState';
@@ -45,6 +35,14 @@ const STATUS_COLORS: Record<SalesQuoteStatus, 'default' | 'info' | 'success' | '
   CONFIRMED: 'success',
   INVOICED: 'primary',
   CANCELLED: 'error',
+};
+
+const STATUS_LABEL: Record<SalesQuoteStatus, string> = {
+  DRAFT: 'DRAFT',
+  SENT: 'SENT',
+  CONFIRMED: 'SO',
+  INVOICED: 'INVOICED',
+  CANCELLED: 'CANCELLED',
 };
 
 export function SalesPage() {
@@ -67,7 +65,6 @@ export function SalesPage() {
   } = useListSalesQuotationsQuery(
     search || statusFilter ? { q: search || undefined, status: statusFilter || undefined } : undefined,
   );
-  const [updateStatus] = useUpdateSalesQuotationStatusMutation();
   const [deleteQuotation] = useDeleteSalesQuotationMutation();
 
   const reportStats = useMemo(() => {
@@ -83,20 +80,8 @@ export function SalesPage() {
     return { total, confirmed, draft, totalValue, financedValue };
   }, [quotations]);
 
-  const handleStatusChange = async (q: SalesQuotation, status: SalesQuoteStatus) => {
-    try {
-      await updateStatus({ id: q.id, status }).unwrap();
-      toast.showSuccess(
-        status === 'CONFIRMED'
-          ? `Order ${q.quote_no} confirmed and stock deducted`
-          : `Status updated to ${status}`,
-      );
-    } catch (err: any) {
-      toast.showError(err?.data?.detail || 'Failed to update status');
-    }
-  };
-
-  const handleDelete = async (q: SalesQuotation) => {
+  const handleDelete = async (e: React.MouseEvent, q: SalesQuotation) => {
+    e.stopPropagation();
     try {
       await deleteQuotation(q.id).unwrap();
       toast.showSuccess(`Quotation ${q.quote_no} deleted`);
@@ -115,36 +100,52 @@ export function SalesPage() {
     ? 'View quotation summaries, confirmed orders, and finance totals.'
     : isConfiguration
       ? 'Configure combo templates with items and pricings.'
-      : 'Create and manage sales quotations, vehicle & finance details, and order confirmations.';
+      : 'Click any row to open, confirm Sales Order / Invoice, or print.';
 
   const Icon = isReports ? BarChart3 : isConfiguration ? Settings2 : FileText;
 
   return (
-    <div className="space-y-6 p-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
-            <Icon className="h-5 w-5" />
-          </div>
-          <div>
-            <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-            <p className="text-sm text-muted-foreground">{subtitle}</p>
-          </div>
-        </div>
+    <Box sx={{ p: 1.5, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+      <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 1.5 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
+          <Box
+            sx={{
+              display: 'flex',
+              height: 36,
+              width: 36,
+              alignItems: 'center',
+              justifyContent: 'center',
+              borderRadius: '8px',
+              bgcolor: 'rgba(2, 48, 32, 0.08)',
+              color: '#023020',
+            }}
+          >
+            <Icon size={18} />
+          </Box>
+          <Box>
+            <Typography variant="h6" sx={{ fontWeight: 800, fontSize: 18, lineHeight: 1.2, color: '#023020' }}>
+              {title}
+            </Typography>
+            <Typography variant="caption" color="text.secondary">
+              {subtitle}
+            </Typography>
+          </Box>
+        </Box>
         {!isReports && !isConfiguration && (
           <Button
+            size="small"
             variant="contained"
-            startIcon={<Plus size={16} />}
+            startIcon={<Plus size={15} />}
             onClick={() => {
               setEditing(null);
               setDialogOpen(true);
             }}
-            sx={{ textTransform: 'none', borderRadius: '10px', fontWeight: 600 }}
+            sx={{ textTransform: 'none', borderRadius: '8px', fontWeight: 700, px: 1.75 }}
           >
             New Quotation
           </Button>
         )}
-      </div>
+      </Box>
 
       {isConfiguration ? (
         <SalesTemplatesPanel />
@@ -159,24 +160,24 @@ export function SalesPage() {
             hint="Reports will appear here once sales quotations are created."
           />
         ) : (
-          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', md: 'repeat(4, 1fr)' }, gap: 2 }}>
-            <Paper elevation={0} sx={{ p: 2.5, border: '1px solid #E4EBE1', borderRadius: '12px' }}>
-              <Typography variant="body2" color="text.secondary">Total Quotations</Typography>
-              <Typography variant="h5" fontWeight={700} sx={{ mt: 0.5 }}>{reportStats.total}</Typography>
+          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', md: 'repeat(4, 1fr)' }, gap: 1.5 }}>
+            <Paper elevation={0} sx={{ p: 2, border: '1px solid #E4EBE1', borderRadius: '10px' }}>
+              <Typography variant="caption" color="text.secondary">Total Quotations</Typography>
+              <Typography variant="h5" fontWeight={700} sx={{ mt: 0.25 }}>{reportStats.total}</Typography>
             </Paper>
-            <Paper elevation={0} sx={{ p: 2.5, border: '1px solid #E4EBE1', borderRadius: '12px' }}>
-              <Typography variant="body2" color="text.secondary">Confirmed Orders</Typography>
-              <Typography variant="h5" fontWeight={700} color="success.main" sx={{ mt: 0.5 }}>{reportStats.confirmed}</Typography>
+            <Paper elevation={0} sx={{ p: 2, border: '1px solid #E4EBE1', borderRadius: '10px' }}>
+              <Typography variant="caption" color="text.secondary">Confirmed Orders</Typography>
+              <Typography variant="h5" fontWeight={700} color="success.main" sx={{ mt: 0.25 }}>{reportStats.confirmed}</Typography>
             </Paper>
-            <Paper elevation={0} sx={{ p: 2.5, border: '1px solid #E4EBE1', borderRadius: '12px' }}>
-              <Typography variant="body2" color="text.secondary">Total Sales Value</Typography>
-              <Typography variant="h5" fontWeight={700} sx={{ mt: 0.5 }}>
+            <Paper elevation={0} sx={{ p: 2, border: '1px solid #E4EBE1', borderRadius: '10px' }}>
+              <Typography variant="caption" color="text.secondary">Total Sales Value</Typography>
+              <Typography variant="h5" fontWeight={700} sx={{ mt: 0.25 }}>
                 ₹{reportStats.totalValue.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
               </Typography>
             </Paper>
-            <Paper elevation={0} sx={{ p: 2.5, border: '1px solid #E4EBE1', borderRadius: '12px' }}>
-              <Typography variant="body2" color="text.secondary">Total Financed Balance</Typography>
-              <Typography variant="h5" fontWeight={700} color="primary.main" sx={{ mt: 0.5 }}>
+            <Paper elevation={0} sx={{ p: 2, border: '1px solid #E4EBE1', borderRadius: '10px' }}>
+              <Typography variant="caption" color="text.secondary">Total Financed Balance</Typography>
+              <Typography variant="h5" fontWeight={700} color="primary.main" sx={{ mt: 0.25 }}>
                 ₹{reportStats.financedValue.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
               </Typography>
             </Paper>
@@ -184,13 +185,13 @@ export function SalesPage() {
         )
       ) : (
         <>
-          <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
+          <Box sx={{ display: 'flex', gap: 1.25, flexWrap: 'wrap', alignItems: 'center' }}>
             <TextField
               size="small"
               placeholder="Search quote #, customer, phone, vehicle, DO..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              sx={{ minWidth: 280, backgroundColor: '#fff' }}
+              sx={{ minWidth: 280, flex: { xs: 1, sm: '0 0 300px' }, backgroundColor: '#fff' }}
             />
             <TextField
               select
@@ -198,12 +199,12 @@ export function SalesPage() {
               label="Status"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              sx={{ minWidth: 160, backgroundColor: '#fff' }}
+              sx={{ minWidth: 150, backgroundColor: '#fff' }}
             >
               <MenuItem value="">All Statuses</MenuItem>
               <MenuItem value="DRAFT">Draft</MenuItem>
               <MenuItem value="SENT">Sent</MenuItem>
-              <MenuItem value="CONFIRMED">Confirmed</MenuItem>
+              <MenuItem value="CONFIRMED">Sales Order</MenuItem>
               <MenuItem value="INVOICED">Invoiced</MenuItem>
               <MenuItem value="CANCELLED">Cancelled</MenuItem>
             </TextField>
@@ -219,89 +220,83 @@ export function SalesPage() {
               hint="No sales quotations have been created yet. Click New Quotation to create one."
             />
           ) : (
-            <Paper elevation={0} sx={{ border: '1px solid #E4EBE1', borderRadius: '12px', overflowX: 'auto' }}>
+            <Paper elevation={0} sx={{ border: '1px solid #E4EBE1', borderRadius: '10px', overflowX: 'auto' }}>
               <Table size="small">
                 <TableHead sx={{ backgroundColor: '#F8FAF7' }}>
                   <TableRow>
-                    <TableCell sx={{ fontWeight: 700 }}>Quote #</TableCell>
-                    <TableCell sx={{ fontWeight: 700 }}>Customer</TableCell>
-                    <TableCell sx={{ fontWeight: 700 }}>Date / Expiry</TableCell>
-                    <TableCell sx={{ fontWeight: 700 }}>Finance</TableCell>
-                    <TableCell sx={{ fontWeight: 700 }}>Vehicle / DO</TableCell>
-                    <TableCell align="right" sx={{ fontWeight: 700 }}>Total (₹)</TableCell>
-                    <TableCell align="right" sx={{ fontWeight: 700 }}>Balance Finance (₹)</TableCell>
-                    <TableCell sx={{ fontWeight: 700 }}>Status</TableCell>
-                    <TableCell align="right" sx={{ fontWeight: 700 }}>Actions</TableCell>
+                    <TableCell sx={{ fontWeight: 700, fontSize: 12, py: 1 }}>Quote #</TableCell>
+                    <TableCell sx={{ fontWeight: 700, fontSize: 12, py: 1 }}>Customer</TableCell>
+                    <TableCell sx={{ fontWeight: 700, fontSize: 12, py: 1 }}>Date / Expiry</TableCell>
+                    <TableCell sx={{ fontWeight: 700, fontSize: 12, py: 1 }}>Finance</TableCell>
+                    <TableCell sx={{ fontWeight: 700, fontSize: 12, py: 1 }}>Vehicle / DO</TableCell>
+                    <TableCell align="right" sx={{ fontWeight: 700, fontSize: 12, py: 1 }}>Total (₹)</TableCell>
+                    <TableCell align="right" sx={{ fontWeight: 700, fontSize: 12, py: 1 }}>Balance Finance (₹)</TableCell>
+                    <TableCell sx={{ fontWeight: 700, fontSize: 12, py: 1 }}>Status</TableCell>
+                    <TableCell align="right" sx={{ fontWeight: 700, fontSize: 12, py: 1 }}>Actions</TableCell>
                   </TableRow>
                 </TableHead>
                 <TableBody>
                   {quotations.map((q) => (
-                    <TableRow key={q.id} hover>
-                      <TableCell sx={{ fontWeight: 700 }}>{q.quote_no}</TableCell>
-                      <TableCell>
-                        <Typography variant="body2" fontWeight={600}>{q.customer_name}</Typography>
-                        <Typography variant="caption" color="text.secondary">
+                    <TableRow
+                      key={q.id}
+                      hover
+                      onClick={() => {
+                        setEditing(q);
+                        setDialogOpen(true);
+                      }}
+                      sx={{ cursor: 'pointer' }}
+                    >
+                      <TableCell sx={{ fontWeight: 700, fontSize: 12.5, py: 0.75 }}>{q.quote_no}</TableCell>
+                      <TableCell sx={{ py: 0.75 }}>
+                        <Typography variant="body2" fontWeight={600} sx={{ fontSize: 12.5 }}>{q.customer_name}</Typography>
+                        <Typography variant="caption" color="text.secondary" sx={{ fontSize: 11 }}>
                           {[q.customer_phone, q.city].filter(Boolean).join(' • ') || '-'}
                         </Typography>
                       </TableCell>
-                      <TableCell>
-                        <Typography variant="body2">{q.quote_date}</Typography>
-                        <Typography variant="caption" color="text.secondary">Exp: {q.expiry_date}</Typography>
+                      <TableCell sx={{ py: 0.75 }}>
+                        <Typography variant="body2" sx={{ fontSize: 12.5 }}>{q.quote_date}</Typography>
+                        <Typography variant="caption" color="text.secondary" sx={{ fontSize: 11 }}>
+                          Exp: {q.expiry_date}
+                        </Typography>
                       </TableCell>
-                      <TableCell>{q.finance_company_name || '-'}</TableCell>
-                      <TableCell>
-                        <Typography variant="body2">{q.vehicle_number || '-'}</Typography>
-                        <Typography variant="caption" color="text.secondary">
+                      <TableCell sx={{ fontSize: 12.5, py: 0.75 }}>{q.finance_company_name || '-'}</TableCell>
+                      <TableCell sx={{ py: 0.75 }}>
+                        <Typography variant="body2" sx={{ fontSize: 12.5 }}>{q.vehicle_number || '-'}</Typography>
+                        <Typography variant="caption" color="text.secondary" sx={{ fontSize: 11 }}>
                           {q.do_number ? `DO: ${q.do_number}` : ''}
                         </Typography>
                       </TableCell>
-                      <TableCell align="right" sx={{ fontWeight: 600 }}>
+                      <TableCell align="right" sx={{ fontWeight: 600, fontSize: 12.5, py: 0.75 }}>
                         ₹{Number(q.grand_total).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                       </TableCell>
-                      <TableCell align="right">
+                      <TableCell align="right" sx={{ fontSize: 12.5, py: 0.75 }}>
                         ₹{Number(q.balance_by_finance).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                       </TableCell>
-                      <TableCell>
-                        <Chip size="small" label={q.status} color={STATUS_COLORS[q.status]} />
+                      <TableCell sx={{ py: 0.75 }}>
+                        <Chip
+                          size="small"
+                          label={STATUS_LABEL[q.status]}
+                          color={STATUS_COLORS[q.status]}
+                          sx={{ height: 20, fontSize: 10.5, fontWeight: 700 }}
+                        />
                       </TableCell>
-                      <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
-                        {(q.status === 'DRAFT' || q.status === 'SENT') && (
-                          <>
-                            <Tooltip title="Edit">
-                              <IconButton
-                                size="small"
-                                onClick={() => {
-                                  setEditing(q);
-                                  setDialogOpen(true);
-                                }}
-                              >
-                                <Pencil size={15} />
-                              </IconButton>
-                            </Tooltip>
-                            <Tooltip title="Confirm Sales Order (Deducts Stock)">
-                              <IconButton
-                                size="small"
-                                color="success"
-                                onClick={() => handleStatusChange(q, 'CONFIRMED')}
-                              >
-                                <CheckCircle2 size={15} />
-                              </IconButton>
-                            </Tooltip>
-                            <Tooltip title="Cancel">
-                              <IconButton
-                                size="small"
-                                color="warning"
-                                onClick={() => handleStatusChange(q, 'CANCELLED')}
-                              >
-                                <XCircle size={15} />
-                              </IconButton>
-                            </Tooltip>
-                          </>
-                        )}
+                      <TableCell align="right" sx={{ whiteSpace: 'nowrap', py: 0.75 }}>
+                        <Tooltip title="Edit">
+                          <IconButton
+                            size="small"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setEditing(q);
+                              setDialogOpen(true);
+                            }}
+                          >
+                            <Pencil size={14} />
+                          </IconButton>
+                        </Tooltip>
                         {(q.status === 'DRAFT' || q.status === 'CANCELLED') && (
                           <Tooltip title="Delete">
-                            <IconButton size="small" color="error" onClick={() => handleDelete(q)}>
-                              <Trash2 size={15} />
+                            <IconButton size="small" color="error" onClick={(e) => handleDelete(e, q)}>
+                              <Trash2 size={14} />
                             </IconButton>
                           </Tooltip>
                         )}
@@ -320,6 +315,6 @@ export function SalesPage() {
         onClose={() => setDialogOpen(false)}
         editing={editing}
       />
-    </div>
+    </Box>
   );
 }
