@@ -73,7 +73,7 @@ const CUSTOMER_COLUMNS: { field?: string; label: string; sortable?: boolean; ali
 export default function CustomersPage() {
   const navigate = useNavigate();
   const { showToast } = useToast();
-  const { can } = usePermission();
+  const { can, isAdmin } = usePermission();
   const isSmallMobile = useMediaQuery('(max-width:640px)');
 
   const [selectedBucket, setSelectedBucket] = useState<CustomerBucket | undefined>(undefined);
@@ -778,7 +778,7 @@ export default function CustomersPage() {
             )}
           </MenuItem>
         )}
-        {can('delete', 'customers') && menuFor && (
+        {isAdmin && can('delete', 'customers') && menuFor && (
           <MenuItem
             sx={{ color: 'error.main' }}
             onClick={async () => {

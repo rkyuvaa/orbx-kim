@@ -7,6 +7,7 @@ interface AuthPermissionContextType {
   canAccessRoute: (path: string) => boolean;
   getFirstAccessibleRoute: () => string;
   isSuperAdmin: boolean;
+  isAdmin: boolean;
   effectivePermissionsMap: Record<string, boolean>;
   isLoading: boolean;
 }
@@ -16,6 +17,7 @@ const AuthPermissionContext = createContext<AuthPermissionContextType>({
   canAccessRoute: () => false,
   getFirstAccessibleRoute: () => '/login',
   isSuperAdmin: false,
+  isAdmin: false,
   effectivePermissionsMap: {},
   isLoading: true,
 });
@@ -36,6 +38,18 @@ export const AuthPermissionProvider: React.FC<{ children: React.ReactNode }> = (
     if (effectiveData?.roles?.some((r) => r.toLowerCase() === 'super admin' || r.toLowerCase() === 'super_admin')) return true;
     return false;
   }, [user, effectiveData]);
+
+  const isAdmin = useMemo(() => {
+    if (!user) return false;
+    if (isSuperAdmin) return true;
+    if (effectiveData?.roles && effectiveData.roles.length > 0) {
+      return effectiveData.roles.some((r) => {
+        const norm = r.toLowerCase().trim();
+        return norm === 'admin' || norm === 'super admin' || norm === 'super_admin';
+      });
+    }
+    return user.role === 'ADMIN';
+  }, [user, effectiveData, isSuperAdmin]);
 
   const { effectivePermissionsMap, modulePermissionsMap } = useMemo(() => {
     if (!effectiveData?.permissions) return { effectivePermissionsMap: {}, modulePermissionsMap: {} };
@@ -309,6 +323,7 @@ export const AuthPermissionProvider: React.FC<{ children: React.ReactNode }> = (
         canAccessRoute,
         getFirstAccessibleRoute,
         isSuperAdmin,
+        isAdmin,
         effectivePermissionsMap,
         isLoading,
       }}

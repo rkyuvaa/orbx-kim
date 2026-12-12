@@ -20,6 +20,7 @@ import StatusBadge from '@/components/ui/StatusBadge';
 import EmptyState from '@/components/ui/EmptyState';
 import { LoadingRows } from '@/components/ui/PageState';
 import { useToast } from '@/components/ui/ToastHost';
+import { usePermission } from '@/context/AuthPermissionContext';
 import { useTableSort } from '@/hooks/useTableSort';
 import ErpSortHeaderCell from '@/components/ui/ErpSortHeaderCell';
 import { formatAmount, formatDate, initialsOf } from '@/utils/format';
@@ -44,6 +45,7 @@ const STATUS_OPTIONS: { value: ApplicationStatus | ''; label: string }[] = [
 export default function ApplicationsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { showToast } = useToast();
+  const { isAdmin } = usePermission();
   const selectedStageKey = useAppSelector((state) => state.stageFilter.selectedStageKey);
 
   const tab = (searchParams.get('tab') ?? 'all') as 'all' | 'mine' | 'pending';
@@ -291,17 +293,19 @@ export default function ApplicationsPage() {
           anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
           transformOrigin={{ vertical: 'top', horizontal: 'right' }}
         >
-          <MenuItem
-            onClick={async () => {
-              await deleteApplication(menuFor.id).unwrap();
-              showToast(`Application ${menuFor.app_no} deleted`, 'success');
-              setMenuFor(null);
-              refetch();
-            }}
-          >
-            <Trash2 size={14} style={{ marginRight: 6 }} />
-            Delete
-          </MenuItem>
+          {isAdmin && (
+            <MenuItem
+              onClick={async () => {
+                await deleteApplication(menuFor.id).unwrap();
+                showToast(`Application ${menuFor.app_no} deleted`, 'success');
+                setMenuFor(null);
+                refetch();
+              }}
+            >
+              <Trash2 size={14} style={{ marginRight: 6 }} />
+              Delete
+            </MenuItem>
+          )}
           <MenuItem
             onClick={() => {
               navigator.clipboard.writeText(menuFor.app_no);

@@ -107,7 +107,20 @@ def test_delete_application(seeded_client, db):
     db.add(app)
     db.commit()
 
-    token = login(seeded_client)
+    # Non-admin (Sales Executive) cannot delete CRM records
+    sales_headers = auth_headers(login(seeded_client, "sales@kim.com"))
+    forbidden_del = seeded_client.delete(f"/api/v1/applications/{app.id}", headers=sales_headers)
+    assert forbidden_del.status_code == 403
+    forbidden_bulk = seeded_client.post(
+        "/api/v1/applications/bulk/delete",
+        headers=sales_headers,
+        json={"application_ids": [app.id]},
+    )
+    assert forbidden_bulk.status_code == 403
+    assert db.get(Application, app.id) is not None
+
+    # Admin can delete
+    token = login(seeded_client, "admin@kim.com")
     resp = seeded_client.delete(
         f"/api/v1/applications/{app.id}", headers=auth_headers(token)
     )

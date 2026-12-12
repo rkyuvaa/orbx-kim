@@ -733,12 +733,27 @@ def update_application(
     return _to_out(app)
 
 
+def _is_admin_user(db: Session, user: User) -> bool:
+    from app.services.rbac_service import get_user_active_roles
+
+    active_roles = get_user_active_roles(db, user)
+    active_role_codes = {r.code.lower() for r in active_roles if r and r.code}
+    if active_role_codes:
+        return any(c in ("super_admin", "admin") for c in active_role_codes)
+    return user.role == UserRole.ADMIN
+
+
 @router.delete("/{app_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_application(
     app: Application = Depends(require_application_access),
     db: Session = Depends(get_db),
     user: User = Depends(require_permission("delete", "leads")),
 ):
+    if not _is_admin_user(db, user):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only admins can delete CRM records",
+        )
     db.delete(app)
     db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
@@ -1028,7 +1043,7 @@ def bulk_delete_leads(
     """Bulk delete multiple leads."""
     from app.schemas.application import BulkDeleteRequest
 
-    if user.role != UserRole.ADMIN:
+    if not _is_admin_user(db, user):
         raise HTTPException(status_code=403, detail="Only admins can delete leads")
 
     applications = (

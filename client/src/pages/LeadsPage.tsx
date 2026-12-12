@@ -186,7 +186,7 @@ export default function LeadsPage() {
   const [fetchMatchingIds, { isFetching: selectingAllMatching }] = useLazyMatchingApplicationIdsQuery();
   const [exportApplications, { isLoading: exportingSelected }] = useExportApplicationsMutation();
   const { showToast } = useToast();
-  const { can } = usePermission();
+  const { can, isAdmin } = usePermission();
   const currentResource = isOpportunityRoute ? 'opportunities' : 'leads';
 
   const isLeadStageKey = (key: string, status?: string | null) => {
@@ -935,7 +935,7 @@ export default function LeadsPage() {
                   {exportingSelected ? 'Exporting...' : 'Export'}
                 </Button>
               )}
-              {can('delete', currentResource) && (
+              {isAdmin && can('delete', currentResource) && (
                 <Button
                   size="small"
                   variant="outlined"
@@ -1457,7 +1457,7 @@ export default function LeadsPage() {
           setMenuFor(null);
         }}
       >
-        {can('delete', currentResource) && (
+        {isAdmin && can('delete', currentResource) && (
           <MenuItem
             onClick={async () => {
               if (!menuFor) return;
