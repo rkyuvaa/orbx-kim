@@ -96,6 +96,7 @@ export default function DocumentNumberingTab() {
   const [editForm, setEditForm] = useState<DocumentSequenceUpdateInput>({
     name: '',
     description: '',
+    declaration: '',
     prefix: '',
     padding: 4,
     next_number: 1,
@@ -109,6 +110,7 @@ export default function DocumentNumberingTab() {
     document_type: '',
     name: '',
     description: '',
+    declaration: '',
     prefix: '',
     padding: 4,
     next_number: 1,
@@ -142,6 +144,7 @@ export default function DocumentNumberingTab() {
     setEditForm({
       name: item.name,
       description: item.description || '',
+      declaration: item.declaration || '',
       prefix: item.prefix,
       padding: item.padding,
       next_number: item.next_number,
@@ -188,6 +191,7 @@ export default function DocumentNumberingTab() {
         document_type: '',
         name: '',
         description: '',
+        declaration: '',
         prefix: '',
         padding: 4,
         next_number: 1,
@@ -353,6 +357,11 @@ export default function DocumentNumberingTab() {
                             {seq.description && (
                               <Typography variant="caption" sx={{ color: '#667A6D', fontSize: 12 }}>
                                 {seq.description}
+                              </Typography>
+                            )}
+                            {seq.declaration && (
+                              <Typography variant="caption" sx={{ color: '#94A3B8', fontSize: 11.5, fontStyle: 'italic' }}>
+                                {seq.declaration}
                               </Typography>
                             )}
                           </Box>
@@ -640,6 +649,18 @@ export default function DocumentNumberingTab() {
               onChange={(e) => setEditForm((prev) => ({ ...prev, description: e.target.value }))}
             />
 
+            {/* Declaration */}
+            <TextField
+              label="Declaration"
+              size="small"
+              fullWidth
+              multiline
+              rows={2}
+              value={editForm.declaration || ''}
+              onChange={(e) => setEditForm((prev) => ({ ...prev, declaration: e.target.value }))}
+              placeholder="e.g. This document is issued as per statutory declaration"
+            />
+
             {/* Active Toggle */}
             <FormControlLabel
               control={
@@ -744,6 +765,39 @@ export default function DocumentNumberingTab() {
                 }}
               />
             </Paper>
+
+            {/* Quick Presets */}
+            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.8, alignItems: 'center' }}>
+              <Typography variant="caption" sx={{ color: '#667A6D', fontSize: 11, fontWeight: 600, mr: 0.5 }}>
+                Quick Presets:
+              </Typography>
+              <Chip
+                label="Declaration"
+                size="small"
+                clickable
+                onClick={() =>
+                  setCreateForm((prev) => ({
+                    ...prev,
+                    document_type: 'declaration',
+                    name: 'Declaration',
+                    description: 'Auto-generated declaration document numbers',
+                    declaration: '',
+                    prefix: 'DECL-',
+                    padding: 4,
+                    next_number: 1,
+                    suffix: '',
+                  }))
+                }
+                sx={{
+                  fontSize: 11,
+                  fontWeight: 700,
+                  backgroundColor: createForm.document_type === 'declaration' ? '#E8F5E9' : '#F8FAF8',
+                  border: '1px solid',
+                  borderColor: createForm.document_type === 'declaration' ? '#16C47F' : '#E2E8F0',
+                  '&:hover': { backgroundColor: '#E2E8F0' },
+                }}
+              />
+            </Box>
 
             {/* Document Type Code and Name */}
             <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 2 }}>
@@ -871,6 +925,18 @@ export default function DocumentNumberingTab() {
               value={createForm.description}
               onChange={(e) => setCreateForm((prev) => ({ ...prev, description: e.target.value }))}
               placeholder="Explain where this numbering sequence is utilized"
+            />
+
+            {/* Declaration */}
+            <TextField
+              label="Declaration"
+              size="small"
+              fullWidth
+              multiline
+              rows={2}
+              value={createForm.declaration || ''}
+              onChange={(e) => setCreateForm((prev) => ({ ...prev, declaration: e.target.value }))}
+              placeholder="e.g. This document is issued as per statutory declaration"
             />
           </Box>
         </DialogContent>

@@ -680,6 +680,7 @@ export interface DocumentSequence {
   document_type: string;
   name: string;
   description?: string | null;
+  declaration?: string | null;
   prefix: string;
   padding: number;
   next_number: number;
@@ -693,6 +694,7 @@ export interface DocumentSequence {
 export interface DocumentSequenceUpdateInput {
   name?: string;
   description?: string | null;
+  declaration?: string | null;
   prefix?: string;
   padding?: number;
   next_number?: number;
@@ -704,6 +706,7 @@ export interface DocumentSequenceCreateInput {
   document_type: string;
   name: string;
   description?: string | null;
+  declaration?: string | null;
   prefix?: string;
   padding?: number;
   next_number?: number;

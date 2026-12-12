@@ -10,6 +10,7 @@ class DocumentSequenceBase(BaseModel):
     )
     name: str = Field(..., min_length=1, max_length=100)
     description: Optional[str] = Field(default=None, max_length=255)
+    declaration: Optional[str] = Field(default=None, max_length=255)
     prefix: str = Field(default="", max_length=50)
     padding: int = Field(default=4, ge=1, le=12)
     next_number: int = Field(default=1, ge=1)
@@ -24,6 +25,7 @@ class DocumentSequenceCreate(DocumentSequenceBase):
 class DocumentSequenceUpdate(BaseModel):
     name: Optional[str] = Field(default=None, min_length=1, max_length=100)
     description: Optional[str] = Field(default=None, max_length=255)
+    declaration: Optional[str] = Field(default=None, max_length=255)
     prefix: Optional[str] = Field(default=None, max_length=50)
     padding: Optional[int] = Field(default=None, ge=1, le=12)
     next_number: Optional[int] = Field(default=None, ge=1)
@@ -36,6 +38,7 @@ class DocumentSequenceOut(BaseModel):
     document_type: str
     name: str
     description: Optional[str] = None
+    declaration: Optional[str] = None
     prefix: str
     padding: int
     next_number: int

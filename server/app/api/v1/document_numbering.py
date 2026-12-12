@@ -61,6 +61,7 @@ def _to_out_schema(seq: DocumentSequence) -> DocumentSequenceOut:
         document_type=seq.document_type,
         name=seq.name,
         description=seq.description,
+        declaration=seq.declaration,
         prefix=seq.prefix,
         padding=seq.padding,
         next_number=seq.next_number,
@@ -158,6 +159,7 @@ def create_document_sequence(
         document_type=clean_type,
         name=payload.name.strip(),
         description=payload.description.strip() if payload.description else None,
+        declaration=payload.declaration.strip() if payload.declaration else None,
         prefix=payload.prefix.strip() if payload.prefix else "",
         padding=payload.padding,
         next_number=payload.next_number,
@@ -190,6 +192,8 @@ def update_document_sequence(
         seq.name = payload.name.strip()
     if payload.description is not None:
         seq.description = payload.description.strip() if payload.description else None
+    if payload.declaration is not None:
+        seq.declaration = payload.declaration.strip() if payload.declaration else None
     if payload.prefix is not None:
         seq.prefix = payload.prefix.strip()
     if payload.padding is not None:

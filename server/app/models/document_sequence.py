@@ -14,6 +14,7 @@ class DocumentSequence(Base):
     document_type: Mapped[str] = mapped_column(String(50), unique=True, index=True, nullable=False)
     name: Mapped[str] = mapped_column(String(100), nullable=False)
     description: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    declaration: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     prefix: Mapped[str] = mapped_column(String(50), default="", server_default="", nullable=False)
     padding: Mapped[int] = mapped_column(Integer, default=4, server_default="4", nullable=False)
     next_number: Mapped[int] = mapped_column(Integer, default=1, server_default="1", nullable=False)
