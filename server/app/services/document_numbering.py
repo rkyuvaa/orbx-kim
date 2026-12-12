@@ -1,5 +1,6 @@
 from datetime import datetime, timezone
 from typing import Optional
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.models.document_sequence import DocumentSequence
@@ -62,7 +63,7 @@ def get_or_create_sequence(
 ) -> DocumentSequence:
     """Retrieve existing sequence definition or create a default record if absent."""
     clean_type = document_type.strip().lower()
-    seq = db.query(DocumentSequence).filter(DocumentSequence.document_type == clean_type).first()
+    seq = db.query(DocumentSequence).filter(func.lower(DocumentSequence.document_type) == clean_type).first()
     if not seq:
         seq = DocumentSequence(
             document_type=clean_type,
@@ -92,7 +93,7 @@ def generate_next_document_number(
     format the complete identifier string, increment counter, and return the formatted number.
     """
     clean_type = document_type.strip().lower()
-    query = db.query(DocumentSequence).filter(DocumentSequence.document_type == clean_type)
+    query = db.query(DocumentSequence).filter(func.lower(DocumentSequence.document_type) == clean_type)
 
     # Use FOR UPDATE on database dialects that support row locking
     bind = db.get_bind()

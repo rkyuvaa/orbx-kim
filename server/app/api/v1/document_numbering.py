@@ -156,7 +156,7 @@ def get_document_sequence(
 ):
     """Get single document sequence configuration by document type."""
     clean_type = document_type.strip().lower()
-    seq = db.query(DocumentSequence).filter(DocumentSequence.document_type == clean_type).first()
+    seq = db.query(DocumentSequence).filter(func.lower(DocumentSequence.document_type) == clean_type).first()
     if not seq:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -192,7 +192,7 @@ def create_document_sequence(
 ):
     """Create a new document numbering sequence definition."""
     clean_type = payload.document_type.strip().lower()
-    existing = db.query(DocumentSequence).filter(DocumentSequence.document_type == clean_type).first()
+    existing = db.query(DocumentSequence).filter(func.lower(DocumentSequence.document_type) == clean_type).first()
     if existing:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -225,7 +225,7 @@ def update_document_sequence(
 ):
     """Update settings (prefix, padding, next_number, etc.) for a document sequence."""
     clean_type = document_type.strip().lower()
-    seq = db.query(DocumentSequence).filter(DocumentSequence.document_type == clean_type).first()
+    seq = db.query(DocumentSequence).filter(func.lower(DocumentSequence.document_type) == clean_type).first()
     if not seq:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -307,7 +307,7 @@ def delete_document_sequence(
             detail=f"System document sequence '{clean_type}' is protected and cannot be deleted. You may deactivate it instead.",
         )
 
-    seq = db.query(DocumentSequence).filter(DocumentSequence.document_type == clean_type).first()
+    seq = db.query(DocumentSequence).filter(func.lower(DocumentSequence.document_type) == clean_type).first()
     if not seq:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
