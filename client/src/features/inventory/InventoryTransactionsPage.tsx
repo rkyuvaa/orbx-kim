@@ -237,7 +237,7 @@ function CreateDocDialog({ tab, onClose }: { tab: TabKey; onClose: () => void })
   const buildBody = () => {
     const baseLines = lines.map((l) => {
       const o: any = { item_id: Number(l.item_id), qty: Number(l.qty), batch_no: l.batch_no || '', serial_no: l.serial_no || '' };
-      if (tab === 'gr' || tab === 'adjustment') { o.unit_cost = Number(l.unit_cost); o.store_id = Number(l.store_id); o.location_id = Number(l.location_id); o.bin_id = Number(l.bin_id); }
+      if (tab === 'gr' || tab === 'adjustment') { o.unit_cost = Number(l.unit_cost); o.store_id = Number(l.store_id); o.location_id = Number(l.location_id); o.bin_id = l.bin_id ? Number(l.bin_id) : null; }
       if (tab === 'gr') o.expiry_date = null;
       if (tab === 'issue' || tab === 'return') { o.store_id = Number(l.store_id); o.location_id = Number(l.location_id); o.bin_id = Number(l.bin_id); }
       if (tab === 'transfer') { o.from_location_id = Number(l.from_location_id); o.from_bin_id = Number(l.from_bin_id); o.to_location_id = Number(l.to_location_id); o.to_bin_id = Number(l.to_bin_id); }
@@ -253,8 +253,8 @@ function CreateDocDialog({ tab, onClose }: { tab: TabKey; onClose: () => void })
   };
 
   const save = async () => {
-    if (storeLocBin && lines.some((l) => !l.item_id || !l.store_id || !l.location_id || !l.bin_id)) {
-      showToast('Select Item, Store, Location, and Bin on every line.', 'error');
+    if (storeLocBin && lines.some((l) => !l.item_id || !l.store_id || !l.location_id)) {
+      showToast('Select Item, Store, and Location on every line.', 'error');
       return;
     }
     try {
@@ -341,9 +341,6 @@ function CreateDocDialog({ tab, onClose }: { tab: TabKey; onClose: () => void })
               <>
                 <TextField select size="small" label="Location" disabled={tab === 'gr'} value={tab === 'gr' && defaultLoc ? defaultLoc.id : l.location_id} onChange={(e) => setLine(idx, { location_id: e.target.value })}>
                   {locations.map((loc) => <MenuItem key={loc.id} value={loc.id}>{loc.name}</MenuItem>)}
-                </TextField>
-                <TextField select size="small" label="Bin" value={l.bin_id} onChange={(e) => setLine(idx, { bin_id: e.target.value })}>
-                  {bins.map((b) => <MenuItem key={b.id} value={b.id}>{b.name}</MenuItem>)}
                 </TextField>
               </>
             )}

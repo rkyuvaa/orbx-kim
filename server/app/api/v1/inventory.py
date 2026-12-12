@@ -1650,9 +1650,18 @@ def create_adjustment(
 ):
     from app.models.inventory import InvAdjustmentLine
 
+    def _resolve_bin_id(location_id: int, bin_id: Optional[int]) -> int:
+        if bin_id and db.get(InvBin, bin_id):
+            return bin_id
+        existing = db.query(InvBin).filter(InvBin.location_id == location_id).first()
+        if existing:
+            return existing.id
+        default_bin = InvBin(location_id=location_id, name="Default", code="DEF")
+        db.add(default_bin)
+        db.flush()
+        return default_bin.id
+
     for ln in payload.lines:
-        if not ln.bin_id or not db.get(InvBin, ln.bin_id):
-            raise HTTPException(status_code=400, detail="Valid Bin is required on every line")
         if not ln.location_id or not db.get(InvLocation, ln.location_id):
             raise HTTPException(status_code=400, detail="Valid Location is required on every line")
         if not ln.store_id or not db.get(InvStore, ln.store_id):
@@ -1671,7 +1680,9 @@ def create_adjustment(
     db.add(obj)
     db.flush()
     for ln in payload.lines:
-        db.add(InvAdjustmentLine(adj_id=obj.id, **ln.model_dump()))
+        ln_data = ln.model_dump()
+        ln_data["bin_id"] = _resolve_bin_id(ln.location_id, ln.bin_id)
+        db.add(InvAdjustmentLine(adj_id=obj.id, **ln_data))
     db.commit()
     db.refresh(obj)
     return obj
@@ -1686,9 +1697,18 @@ def update_adjustment(
 ):
     from app.models.inventory import InvAdjustmentLine
 
+    def _resolve_bin_id(location_id: int, bin_id: Optional[int]) -> int:
+        if bin_id and db.get(InvBin, bin_id):
+            return bin_id
+        existing = db.query(InvBin).filter(InvBin.location_id == location_id).first()
+        if existing:
+            return existing.id
+        default_bin = InvBin(location_id=location_id, name="Default", code="DEF")
+        db.add(default_bin)
+        db.flush()
+        return default_bin.id
+
     for ln in payload.lines:
-        if not ln.bin_id or not db.get(InvBin, ln.bin_id):
-            raise HTTPException(status_code=400, detail="Valid Bin is required on every line")
         if not ln.location_id or not db.get(InvLocation, ln.location_id):
             raise HTTPException(status_code=400, detail="Valid Location is required on every line")
         if not ln.store_id or not db.get(InvStore, ln.store_id):
