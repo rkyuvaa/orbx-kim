@@ -1,10 +1,19 @@
 import React from 'react';
 import PrintLayout, { type CompanyConfig } from './PrintLayout';
+import {
+  BankDetailsBlock,
+  buildHsnSummary,
+  HsnSummaryTable,
+  SignatureBlock,
+  splitCgstSgst,
+} from './InvoiceSections';
+import type { InvItem } from '@/types/inventory';
 import type { SalesQuotation } from '@/types/sales';
 import { formatDate } from '@/utils/format';
 
 interface Props {
   quotation: SalesQuotation;
+  items?: InvItem[];
   companyConfig?: CompanyConfig;
 }
 
@@ -52,17 +61,17 @@ const tdStyle = (extra: React.CSSProperties = {}): React.CSSProperties => ({
   ...extra,
 });
 
-export default function SalesQuotationPrint({ quotation, companyConfig = {} }: Props) {
+export default function SalesQuotationPrint({ quotation, items = [], companyConfig = {} }: Props) {
   const docTitle =
     quotation.status === 'INVOICED'
-      ? 'SALES INVOICE'
+      ? 'TAX INVOICE'
       : quotation.status === 'CONFIRMED'
         ? 'SALES ORDER'
         : 'SALES QUOTATION';
 
   const docNoLabel =
     quotation.status === 'INVOICED'
-      ? 'Sales Invoice No.'
+      ? 'Tax Invoice No.'
       : quotation.status === 'CONFIRMED'
         ? 'Sales Order No.'
         : 'Quotation No.';
@@ -74,10 +83,26 @@ export default function SalesQuotationPrint({ quotation, companyConfig = {} }: P
     .filter(Boolean)
     .join(', ');
 
-  const rowStyle: React.CSSProperties = { display: 'flex', flexWrap: 'wrap', margin: '0 -8px' };
-  const hasBankDetails = Boolean(
-    companyConfig.bank_name || companyConfig.bank_account_number || companyConfig.bank_ifsc,
+  const itemMap = new Map<number, InvItem>(items.map((it) => [it.id, it]));
+  const { cgst, sgst } = splitCgstSgst(quotation.tax_total || 0);
+
+  const hsnRows = buildHsnSummary(
+    (quotation.lines || []).map((ln) => {
+      const item = ln.item_id ? itemMap.get(ln.item_id) : undefined;
+      const taxable = Number(ln.qty || 0) * Number(ln.unit_price || 0);
+      const taxAmt = Number(ln.tax_amount ?? taxable * (Number(ln.tax_pct || 0) / 100));
+      const total = Number(ln.line_total ?? taxable + taxAmt);
+      return {
+        hsnSac: item?.hsn_sac_code?.trim() || '—',
+        taxable,
+        taxPct: Number(ln.tax_pct || 0),
+        taxAmt,
+        total,
+      };
+    }),
   );
+
+  const rowStyle: React.CSSProperties = { display: 'flex', flexWrap: 'wrap', margin: '0 -8px' };
 
   return (
     <PrintLayout
@@ -136,62 +161,56 @@ export default function SalesQuotationPrint({ quotation, companyConfig = {} }: P
               <tr>
                 <th style={thStyle({ width: 32 })}>#</th>
                 <th style={thStyle()}>Product</th>
-                <th style={thStyle({ width: 52, textAlign: 'right' })}>Qty</th>
-                <th style={thStyle({ width: 64 })}>Unit</th>
-                <th style={thStyle({ width: 84, textAlign: 'right' })}>Unit Price</th>
-                <th style={thStyle({ width: 54, textAlign: 'right' })}>Tax %</th>
-                <th style={thStyle({ width: 82, textAlign: 'right' })}>Tax Amt</th>
-                <th style={thStyle({ width: 96, textAlign: 'right' })}>Amount</th>
+                <th style={thStyle({ width: 72 })}>HSN/SAC</th>
+                <th style={thStyle({ width: 48, textAlign: 'right' })}>Qty</th>
+                <th style={thStyle({ width: 58 })}>Unit</th>
+                <th style={thStyle({ width: 82, textAlign: 'right' })}>Unit Price</th>
+                <th style={thStyle({ width: 52, textAlign: 'right' })}>Tax %</th>
+                <th style={thStyle({ width: 80, textAlign: 'right' })}>Tax Amt</th>
+                <th style={thStyle({ width: 92, textAlign: 'right' })}>Amount</th>
               </tr>
             </thead>
             <tbody>
               {(quotation.lines || []).length === 0 ? (
                 <tr>
-                  <td colSpan={8} style={tdStyle({ textAlign: 'center', color: COLORS.secondary, padding: 14 })}>
+                  <td colSpan={9} style={tdStyle({ textAlign: 'center', color: COLORS.secondary, padding: 14 })}>
                     No line items recorded.
                   </td>
                 </tr>
               ) : (
-                quotation.lines.map((ln, idx) => (
-                  <tr key={ln.id || idx}>
-                    <td style={tdStyle()}>{idx + 1}</td>
-                    <td style={tdStyle({ fontWeight: 600 })}>{ln.product_name}</td>
-                    <td style={tdStyle({ textAlign: 'right' })}>{ln.qty}</td>
-                    <td style={tdStyle()}>{ln.unit_name || '—'}</td>
-                    <td style={tdStyle({ textAlign: 'right' })}>{fmtCurrency(ln.unit_price)}</td>
-                    <td style={tdStyle({ textAlign: 'right' })}>{ln.tax_pct}%</td>
-                    <td style={tdStyle({ textAlign: 'right' })}>{fmtCurrency(ln.tax_amount || 0)}</td>
-                    <td style={tdStyle({ textAlign: 'right', fontWeight: 700 })}>
-                      {fmtCurrency(ln.line_total || 0)}
-                    </td>
-                  </tr>
-                ))
+                quotation.lines.map((ln, idx) => {
+                  const item = ln.item_id ? itemMap.get(ln.item_id) : undefined;
+                  return (
+                    <tr key={ln.id || idx}>
+                      <td style={tdStyle()}>{idx + 1}</td>
+                      <td style={tdStyle({ fontWeight: 600 })}>{ln.product_name}</td>
+                      <td style={tdStyle()}>{item?.hsn_sac_code?.trim() || '—'}</td>
+                      <td style={tdStyle({ textAlign: 'right' })}>{ln.qty}</td>
+                      <td style={tdStyle()}>{ln.unit_name || '—'}</td>
+                      <td style={tdStyle({ textAlign: 'right' })}>{fmtCurrency(ln.unit_price)}</td>
+                      <td style={tdStyle({ textAlign: 'right' })}>{ln.tax_pct}%</td>
+                      <td style={tdStyle({ textAlign: 'right' })}>{fmtCurrency(ln.tax_amount || 0)}</td>
+                      <td style={tdStyle({ textAlign: 'right', fontWeight: 700 })}>
+                        {fmtCurrency(ln.line_total || 0)}
+                      </td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>
         </div>
       </div>
 
-      {/* Bank Details / Remarks + Totals */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 24, marginBottom: 28 }}>
+      {/* Remarks + Totals */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 24, marginBottom: 14 }}>
         <div style={{ flex: 1 }}>
           {quotation.notes && (
-            <div style={{ marginBottom: 12, fontSize: '0.75rem', color: COLORS.primary, lineHeight: 1.5 }}>
+            <div style={{ fontSize: '0.75rem', color: COLORS.primary, lineHeight: 1.5 }}>
               <div style={{ fontSize: '0.7rem', fontWeight: 800, color: COLORS.accent, textTransform: 'uppercase', marginBottom: 4 }}>
                 Remarks
               </div>
               <div>{quotation.notes}</div>
-            </div>
-          )}
-          {hasBankDetails && (
-            <div style={{ fontSize: '0.75rem', color: COLORS.primary, lineHeight: 1.6 }}>
-              <div style={{ fontSize: '0.7rem', fontWeight: 800, color: COLORS.accent, textTransform: 'uppercase', marginBottom: 4 }}>
-                Bank Details
-              </div>
-              {companyConfig.bank_name && <div>Bank: {companyConfig.bank_name}</div>}
-              {companyConfig.bank_account_number && <div>A/C No: {companyConfig.bank_account_number}</div>}
-              {companyConfig.bank_ifsc && <div>IFSC: {companyConfig.bank_ifsc}</div>}
-              {companyConfig.bank_branch && <div>Branch: {companyConfig.bank_branch}</div>}
             </div>
           )}
         </div>
@@ -204,8 +223,12 @@ export default function SalesQuotationPrint({ quotation, companyConfig = {} }: P
                 <td style={tdStyle({ textAlign: 'right', fontWeight: 600 })}>{fmtCurrency(quotation.subtotal)}</td>
               </tr>
               <tr>
-                <td style={tdStyle({ fontWeight: 600, color: COLORS.secondary })}>Taxes</td>
-                <td style={tdStyle({ textAlign: 'right', fontWeight: 600 })}>{fmtCurrency(quotation.tax_total)}</td>
+                <td style={tdStyle({ fontWeight: 600, color: COLORS.secondary })}>CGST</td>
+                <td style={tdStyle({ textAlign: 'right', fontWeight: 600 })}>{fmtCurrency(cgst)}</td>
+              </tr>
+              <tr>
+                <td style={tdStyle({ fontWeight: 600, color: COLORS.secondary })}>SGST</td>
+                <td style={tdStyle({ textAlign: 'right', fontWeight: 600 })}>{fmtCurrency(sgst)}</td>
               </tr>
               <tr style={{ backgroundColor: COLORS.headerBg }}>
                 <td style={{ padding: '8px 6px', fontSize: '0.82rem', fontWeight: 800, color: COLORS.primary }}>
@@ -232,15 +255,12 @@ export default function SalesQuotationPrint({ quotation, companyConfig = {} }: P
         </div>
       </div>
 
-      {/* Signatures */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 40, marginTop: 32 }}>
-        <div style={{ flex: 1, textAlign: 'center', borderTop: `1px solid #333`, paddingTop: 6, fontSize: '0.72rem', fontWeight: 600 }}>
-          Customer Signature
-        </div>
-        <div style={{ flex: 1, textAlign: 'center', borderTop: `1px solid #333`, paddingTop: 6, fontSize: '0.72rem', fontWeight: 600 }}>
-          Authorized Signatory
-        </div>
-      </div>
+      {/* HSN / SAC Summary & Bank Details */}
+      <HsnSummaryTable rows={hsnRows} />
+      <BankDetailsBlock companyConfig={companyConfig} />
+
+      {/* Signatures at bottom */}
+      <SignatureBlock />
     </PrintLayout>
   );
 }

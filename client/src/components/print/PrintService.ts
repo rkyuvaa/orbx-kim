@@ -487,10 +487,19 @@ export async function printSalesQuotation(
   quotation: SalesQuotation,
   onPrintComplete?: () => void,
 ): Promise<void> {
-  const companyConfig = await fetchCompanyConfig();
+  const token = localStorage.getItem('access_token') || sessionStorage.getItem('access_token');
+  const [companyConfig, items] = await Promise.all([
+    fetchCompanyConfig(),
+    fetch(`${window.location.origin}/api/v1/inventory/items?is_active=true`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    })
+      .then((res) => (res.ok ? res.json() : []))
+      .catch(() => []),
+  ]);
   const renderElement = () =>
     React.createElement(SalesQuotationPrint, {
       quotation,
+      items: Array.isArray(items) ? items : [],
       companyConfig,
     });
 

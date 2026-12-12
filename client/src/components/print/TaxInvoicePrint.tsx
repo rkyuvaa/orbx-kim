@@ -1,5 +1,12 @@
 import React from 'react';
 import PrintLayout, { type CompanyConfig } from './PrintLayout';
+import {
+  BankDetailsBlock,
+  buildHsnSummary,
+  HsnSummaryTable,
+  SignatureBlock,
+  splitCgstSgst,
+} from './InvoiceSections';
 import type { InvIssue, InvItem } from '@/types/inventory';
 import type { VSComplaint } from '@/types/vehicleService';
 import { formatDate } from '@/utils/format';
@@ -133,12 +140,11 @@ export default function TaxInvoicePrint({
 
   const subtotalTaxable = rows.reduce((sum, r) => sum + r.taxable, 0);
   const totalTax = rows.reduce((sum, r) => sum + r.taxAmt, 0);
+  const { cgst, sgst } = splitCgstSgst(totalTax);
   const grandTotal = rows.reduce((sum, r) => sum + r.total, 0);
+  const hsnRows = buildHsnSummary(rows);
 
   const rowStyle: React.CSSProperties = { display: 'flex', flexWrap: 'wrap', margin: '0 -8px' };
-  const hasBankDetails = Boolean(
-    companyConfig.bank_name || companyConfig.bank_account_number || companyConfig.bank_ifsc,
-  );
 
   return (
     <PrintLayout
@@ -235,22 +241,8 @@ export default function TaxInvoicePrint({
         </div>
       </div>
 
-      {/* Bank Details + Totals */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 24, marginBottom: 28 }}>
-        <div style={{ flex: 1 }}>
-          {hasBankDetails && (
-            <div style={{ fontSize: '0.75rem', color: COLORS.primary, lineHeight: 1.6 }}>
-              <div style={{ fontSize: '0.7rem', fontWeight: 800, color: COLORS.accent, textTransform: 'uppercase', marginBottom: 4 }}>
-                Bank Details
-              </div>
-              {companyConfig.bank_name && <div>Bank: {companyConfig.bank_name}</div>}
-              {companyConfig.bank_account_number && <div>A/C No: {companyConfig.bank_account_number}</div>}
-              {companyConfig.bank_ifsc && <div>IFSC: {companyConfig.bank_ifsc}</div>}
-              {companyConfig.bank_branch && <div>Branch: {companyConfig.bank_branch}</div>}
-            </div>
-          )}
-        </div>
-
+      {/* Totals */}
+      <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 14 }}>
         <div style={{ width: 260, border: `1px solid ${COLORS.border}`, borderRadius: 4, overflow: 'hidden' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse' }}>
             <tbody>
@@ -259,8 +251,12 @@ export default function TaxInvoicePrint({
                 <td style={tdStyle({ textAlign: 'right', fontWeight: 600 })}>{money(subtotalTaxable)}</td>
               </tr>
               <tr>
-                <td style={tdStyle({ fontWeight: 600, color: COLORS.secondary })}>Total Tax (GST)</td>
-                <td style={tdStyle({ textAlign: 'right', fontWeight: 600 })}>{money(totalTax)}</td>
+                <td style={tdStyle({ fontWeight: 600, color: COLORS.secondary })}>CGST</td>
+                <td style={tdStyle({ textAlign: 'right', fontWeight: 600 })}>{money(cgst)}</td>
+              </tr>
+              <tr>
+                <td style={tdStyle({ fontWeight: 600, color: COLORS.secondary })}>SGST</td>
+                <td style={tdStyle({ textAlign: 'right', fontWeight: 600 })}>{money(sgst)}</td>
               </tr>
               <tr style={{ backgroundColor: COLORS.headerBg }}>
                 <td style={{ padding: '8px 6px', fontSize: '0.82rem', fontWeight: 800, color: COLORS.primary }}>
@@ -275,15 +271,12 @@ export default function TaxInvoicePrint({
         </div>
       </div>
 
-      {/* Signatures */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 40, marginTop: 32 }}>
-        <div style={{ flex: 1, textAlign: 'center', borderTop: `1px solid #333`, paddingTop: 6, fontSize: '0.72rem', fontWeight: 600 }}>
-          Customer Signature
-        </div>
-        <div style={{ flex: 1, textAlign: 'center', borderTop: `1px solid #333`, paddingTop: 6, fontSize: '0.72rem', fontWeight: 600 }}>
-          Authorized Signatory
-        </div>
-      </div>
+      {/* HSN / SAC Summary & Bank Details */}
+      <HsnSummaryTable rows={hsnRows} />
+      <BankDetailsBlock companyConfig={companyConfig} />
+
+      {/* Signatures at bottom */}
+      <SignatureBlock />
     </PrintLayout>
   );
 }
