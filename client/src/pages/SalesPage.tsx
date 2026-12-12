@@ -5,8 +5,9 @@ import {
   Button,
   Chip,
   IconButton,
-  MenuItem,
   Paper,
+  Tab,
+  Tabs,
   Table,
   TableBody,
   TableCell,
@@ -53,7 +54,7 @@ export function SalesPage() {
   const isConfiguration = pathname === '/sales/configuration';
 
   const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState<string>('');
+  const [activeTab, setActiveTab] = useState<'all' | 'quotations' | 'orders' | 'invoice'>('all');
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<SalesQuotation | null>(null);
 
@@ -62,10 +63,21 @@ export function SalesPage() {
     isLoading,
     error,
     refetch,
-  } = useListSalesQuotationsQuery(
-    search || statusFilter ? { q: search || undefined, status: statusFilter || undefined } : undefined,
-  );
+  } = useListSalesQuotationsQuery(search ? { q: search } : undefined);
   const [deleteQuotation] = useDeleteSalesQuotationMutation();
+
+  const filteredQuotations = useMemo(() => {
+    if (activeTab === 'quotations') {
+      return quotations.filter((q) => q.status === 'DRAFT' || q.status === 'SENT');
+    }
+    if (activeTab === 'orders') {
+      return quotations.filter((q) => q.status === 'CONFIRMED');
+    }
+    if (activeTab === 'invoice') {
+      return quotations.filter((q) => q.status === 'INVOICED');
+    }
+    return quotations;
+  }, [quotations, activeTab]);
 
   const reportStats = useMemo(() => {
     const total = quotations.length;
@@ -185,7 +197,39 @@ export function SalesPage() {
         )
       ) : (
         <>
-          <Box sx={{ display: 'flex', gap: 1.25, flexWrap: 'wrap', alignItems: 'center' }}>
+          <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Tabs
+              value={activeTab}
+              onChange={(_, val) => setActiveTab(val)}
+              sx={{
+                minHeight: 36,
+                bgcolor: '#F8FAF7',
+                border: '1px solid #E4EBE1',
+                borderRadius: '8px',
+                p: 0.35,
+                '& .MuiTabs-indicator': { display: 'none' },
+                '& .MuiTab-root': {
+                  minHeight: 30,
+                  py: 0.5,
+                  px: 1.75,
+                  fontSize: 12.5,
+                  fontWeight: 700,
+                  textTransform: 'none',
+                  borderRadius: '6px',
+                  color: '#475569',
+                  '&.Mui-selected': {
+                    bgcolor: '#023020',
+                    color: '#FFFFFF',
+                  },
+                },
+              }}
+            >
+              <Tab value="all" label="All" />
+              <Tab value="quotations" label="Quotations" />
+              <Tab value="orders" label="Orders" />
+              <Tab value="invoice" label="Invoice" />
+            </Tabs>
+
             <TextField
               size="small"
               placeholder="Search quote #, customer, phone, vehicle, DO..."
@@ -193,31 +237,16 @@ export function SalesPage() {
               onChange={(e) => setSearch(e.target.value)}
               sx={{ minWidth: 280, flex: { xs: 1, sm: '0 0 300px' }, backgroundColor: '#fff' }}
             />
-            <TextField
-              select
-              size="small"
-              label="Status"
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              sx={{ minWidth: 150, backgroundColor: '#fff' }}
-            >
-              <MenuItem value="">All Statuses</MenuItem>
-              <MenuItem value="DRAFT">Draft</MenuItem>
-              <MenuItem value="SENT">Sent</MenuItem>
-              <MenuItem value="CONFIRMED">Sales Order</MenuItem>
-              <MenuItem value="INVOICED">Invoiced</MenuItem>
-              <MenuItem value="CANCELLED">Cancelled</MenuItem>
-            </TextField>
           </Box>
 
           {isLoading ? (
             <PageLoader />
           ) : error ? (
             <ErrorState onRetry={refetch} />
-          ) : quotations.length === 0 ? (
+          ) : filteredQuotations.length === 0 ? (
             <EmptyState
-              title="No sales quotations found"
-              hint="No sales quotations have been created yet. Click New Quotation to create one."
+              title="No records found"
+              hint="No matching sales records found for the selected tab."
             />
           ) : (
             <Paper elevation={0} sx={{ border: '1px solid #E4EBE1', borderRadius: '10px', overflowX: 'auto' }}>
@@ -236,7 +265,7 @@ export function SalesPage() {
                   </TableRow>
                 </TableHead>
                 <TableBody>
-                  {quotations.map((q) => (
+                  {filteredQuotations.map((q) => (
                     <TableRow
                       key={q.id}
                       hover
