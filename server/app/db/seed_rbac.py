@@ -27,6 +27,7 @@ def seed_rbac_data(db: Session) -> None:
     modules_data = [
         {"name": "PLM", "code": "plm", "display_order": 1, "icon": "Cpu"},
         {"name": "CRM Management", "code": "crm", "display_order": 2, "icon": "Users"},
+        {"name": "Sales", "code": "sales_module", "display_order": 3, "icon": "Receipt"},
         {"name": "Vehicle Service", "code": "vehicle_service_module", "display_order": 3, "icon": "Car"},
         {"name": "Project & Task Management", "code": "project_task", "display_order": 4, "icon": "FolderPlus"},
         {"name": "HR & Employee Management", "code": "hr_employee", "display_order": 4, "icon": "Users"},
@@ -69,6 +70,11 @@ def seed_rbac_data(db: Session) -> None:
         {"module_code": "crm", "name": "Activities", "code": "activities", "display_order": 5},
         {"module_code": "crm", "name": "CRM Reports", "code": "crm_reports", "display_order": 6},
         {"module_code": "crm", "name": "CRM Configuration", "code": "crm_configuration", "display_order": 7},
+
+        # Sales
+        {"module_code": "sales_module", "name": "Sales Invoice", "code": "sales_invoice", "display_order": 1},
+        {"module_code": "sales_module", "name": "Sales Reports", "code": "sales_reports", "display_order": 2},
+        {"module_code": "sales_module", "name": "Sales Configuration", "code": "sales_configuration", "display_order": 3},
 
         # Vehicle Service
         {"module_code": "vehicle_service_module", "name": "Vehicle Service Dashboard", "code": "vs_dashboard", "display_order": 1},

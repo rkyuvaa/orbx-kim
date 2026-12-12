@@ -134,6 +134,12 @@ export const AuthPermissionProvider: React.FC<{ children: React.ReactNode }> = (
     if (path.startsWith('/my-tasks')) return can('view', 'my_tasks') || can('view', 'tasks');
     if (path.startsWith('/tasks')) return can('view', 'tasks');
 
+    if (path.startsWith('/sales')) {
+      if (path === '/sales/reports') return can('view', 'sales_reports') || can('view', 'sales_invoice');
+      if (path === '/sales/configuration') return can('view', 'sales_configuration') || can('view', 'sales_invoice');
+      return can('view', 'sales_invoice');
+    }
+
     if (path.startsWith('/kit-installation')) {
       if (path === '/kit-installation/reports') return can('view', 'kit_installation_reports') || can('view', 'kit_installation');
       if (path === '/kit-installation/configuration') return can('view', 'kit_installation_configuration') || can('view', 'kit_installation');
