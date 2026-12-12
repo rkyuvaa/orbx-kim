@@ -180,6 +180,9 @@ def _deduct_stock_for_quotation(db: Session, q: SalesQuotation, user_id: int) ->
     )
 
     for ln in item_lines:
+        item = db.query(InvItem).filter(InvItem.id == ln.item_id).first()
+        if item and (item.item_type or "").upper() == "SERVICE":
+            continue
         # Prefer a stock balance that actually holds stock for this item, else fall back to default location
         bal = (
             db.query(InvStockBalance)
@@ -561,7 +564,11 @@ def update_quotation_status(
     if obj.status == SalesQuoteStatus.CANCELLED:
         raise HTTPException(status_code=400, detail="Cancelled quotation cannot change status")
     if target == SalesQuoteStatus.CONFIRMED and not obj.stock_deducted:
-        _deduct_stock_for_quotation(db, obj, user.id)
+        try:
+            _deduct_stock_for_quotation(db, obj, user.id)
+        except ValueError as exc:
+            db.rollback()
+            raise HTTPException(status_code=400, detail=str(exc))
         obj.stock_deducted = True
         obj.confirmed_by_id = user.id
         obj.confirmed_at = _now()

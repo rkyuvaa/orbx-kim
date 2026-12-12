@@ -166,3 +166,43 @@ def test_sales_template_and_quotation_full_flow(client, db):
         headers=headers,
     ).status_code == 400
     assert client.delete(f"/api/v1/sales/quotations/{q_data['id']}", headers=headers).status_code == 400
+
+
+def test_confirm_quotation_insufficient_stock_returns_400(client, db):
+    admin = make_user("salesstock@test.com", UserRole.ADMIN, "Sales Admin")
+    db.add(admin)
+    db.flush()
+
+    unit = InvUnit(name="Nos", code="NOS")
+    store = InvStore(name="Main Store", code="MAIN")
+    db.add_all([unit, store])
+    db.flush()
+
+    loc = InvLocation(store_id=store.id, name="Default Loc", code="DEF", is_default=True)
+    db.add(loc)
+    db.flush()
+
+    bin_obj = InvBin(location_id=loc.id, name="Bin A", code="BINA", is_default=True)
+    item = InvItem(sku="EV-KIT-02", name="EV Kit Out of Stock", unit_id=unit.id, sales_price=1000.0)
+    db.add_all([bin_obj, item])
+    db.commit()
+
+    headers = _auth_headers(admin)
+    q_resp = client.post(
+        "/api/v1/sales/quotations",
+        json={
+            "customer_name": "Test Customer",
+            "lines": [{"item_id": item.id, "product_name": item.name, "qty": 1, "unit_price": 1000.0}],
+        },
+        headers=headers,
+    )
+    assert q_resp.status_code == 201
+    q_id = q_resp.json()["id"]
+
+    conf_resp = client.post(
+        f"/api/v1/sales/quotations/{q_id}/status",
+        json={"status": "CONFIRMED"},
+        headers=headers,
+    )
+    assert conf_resp.status_code == 400
+    assert "Insufficient stock" in conf_resp.json()["detail"]
