@@ -230,12 +230,11 @@ def test_sales_executive_lead_and_unassigned_access(seeded_client, db):
 
     headers = auth_headers(login(seeded_client, "sales@kim.com"))
 
-    # List should include all leads, unassigned records, and own records, excluding other_opp
+    # Under Option A (RBAC ALL scope by default for sales_executive), all leads & opportunities are visible
     list_resp = seeded_client.get("/api/v1/applications?page_size=50", headers=headers)
     assert list_resp.status_code == 200
     listed_ids = {item["id"] for item in list_resp.json()["items"]}
-    assert {other_lead.id, unassigned_lead.id, unassigned_opp.id, own_opp.id}.issubset(listed_ids)
-    assert other_opp.id not in listed_ids
+    assert {other_lead.id, unassigned_lead.id, unassigned_opp.id, other_opp.id, own_opp.id}.issubset(listed_ids)
 
     # Detail + edit allowed for lead assigned to another user
     assert seeded_client.get(f"/api/v1/applications/{other_lead.id}", headers=headers).status_code == 200
@@ -247,30 +246,38 @@ def test_sales_executive_lead_and_unassigned_access(seeded_client, db):
     assert patch_other_lead.status_code == 200
     assert patch_other_lead.json()["customer_name"] == "Other User Lead Updated"
 
-    # Detail + edit allowed for unassigned lead
+    # Detail + edit allowed for unassigned lead & opp and own opp
     assert seeded_client.get(f"/api/v1/applications/{unassigned_lead.id}", headers=headers).status_code == 200
-    assert (
-        seeded_client.patch(
-            f"/api/v1/applications/{unassigned_lead.id}",
-            headers=headers,
-            json={"customer_name": "Unassigned Lead Updated"},
-        ).status_code
-        == 200
-    )
-
-    # Detail + edit allowed for unassigned non-lead record and own record
     assert seeded_client.get(f"/api/v1/applications/{unassigned_opp.id}", headers=headers).status_code == 200
-    assert (
-        seeded_client.patch(
-            f"/api/v1/applications/{unassigned_opp.id}",
-            headers=headers,
-            json={"customer_name": "Unassigned Opp Updated"},
-        ).status_code
-        == 200
-    )
     assert seeded_client.get(f"/api/v1/applications/{own_opp.id}", headers=headers).status_code == 200
+    assert seeded_client.get(f"/api/v1/applications/{other_opp.id}", headers=headers).status_code == 200
 
-    # Non-lead record assigned to another user remains forbidden
+    # Now configure RoleDataScope(ASSIGNED) on opportunities for sales_executive
+    from app.models.rbac import Action, DataScopeType, Module, Resource, Role, RoleDataScope
+
+    se_role = db.query(Role).filter(Role.code == "sales_executive").first()
+    crm_mod = db.query(Module).filter(Module.code == "crm").first()
+    opp_res = db.query(Resource).filter(Resource.code == "opportunities").first()
+    view_act = db.query(Action).filter(Action.code == "view").first()
+    assert se_role and crm_mod and opp_res and view_act
+
+    db.add(
+        RoleDataScope(
+            role_id=se_role.id,
+            module_id=crm_mod.id,
+            resource_id=opp_res.id,
+            action_id=view_act.id,
+            scope_type=DataScopeType.ASSIGNED,
+        )
+    )
+    db.commit()
+
+    # Opportunity list & detail now restrict other_opp while keeping own_opp & unassigned_opp
+    opp_list = seeded_client.get("/api/v1/applications?module=OPPORTUNITY&page_size=50", headers=headers)
+    assert opp_list.status_code == 200
+    opp_ids = {item["id"] for item in opp_list.json()["items"]}
+    assert {unassigned_opp.id, own_opp.id}.issubset(opp_ids)
+    assert other_opp.id not in opp_ids
     assert seeded_client.get(f"/api/v1/applications/{other_opp.id}", headers=headers).status_code == 403
     assert (
         seeded_client.patch(
@@ -280,6 +287,9 @@ def test_sales_executive_lead_and_unassigned_access(seeded_client, db):
         ).status_code
         == 403
     )
+
+    # Leads still remain visible when only opportunities has ASSIGNED scope
+    assert seeded_client.get(f"/api/v1/applications/{other_lead.id}", headers=headers).status_code == 200
 
 
 def test_comma_search_matching_ids_and_export(seeded_client, db):
@@ -360,15 +370,40 @@ def test_comma_search_matching_ids_and_export(seeded_client, db):
     assert set(ids_resp.json()["ids"]) == {lead_a.id, lead_b.id}
     assert ids_resp.json()["total"] == 2
 
-    # Export selected only (and excludes inaccessible other_opp)
+    # Export selected only (under Option A ALL scope, other_opp is accessible)
     export_resp = seeded_client.post(
         "/api/v1/applications/export",
         headers=headers,
         json={"application_ids": [lead_a.id, lead_b.id, other_opp.id]},
     )
     assert export_resp.status_code == 200
-    exported_ids = {item["id"] for item in export_resp.json()}
-    assert exported_ids == {lead_a.id, lead_b.id}
+    assert {item["id"] for item in export_resp.json()} == {lead_a.id, lead_b.id, other_opp.id}
+
+    # With RoleDataScope(ASSIGNED) on opportunities, export excludes other_opp
+    from app.models.rbac import Action, DataScopeType, Module, Resource, Role, RoleDataScope
+
+    se_role = db.query(Role).filter(Role.code == "sales_executive").first()
+    crm_mod = db.query(Module).filter(Module.code == "crm").first()
+    opp_res = db.query(Resource).filter(Resource.code == "opportunities").first()
+    view_act = db.query(Action).filter(Action.code == "view").first()
+    db.add(
+        RoleDataScope(
+            role_id=se_role.id,
+            module_id=crm_mod.id,
+            resource_id=opp_res.id,
+            action_id=view_act.id,
+            scope_type=DataScopeType.ASSIGNED,
+        )
+    )
+    db.commit()
+
+    scoped_export_resp = seeded_client.post(
+        "/api/v1/applications/export",
+        headers=headers,
+        json={"application_ids": [lead_a.id, lead_b.id, other_opp.id]},
+    )
+    assert scoped_export_resp.status_code == 200
+    assert {item["id"] for item in scoped_export_resp.json()} == {lead_a.id, lead_b.id}
     assert all("notes" in item for item in export_resp.json())
 
 

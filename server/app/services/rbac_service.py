@@ -173,6 +173,17 @@ def get_user_effective_permissions_data(db: Session, user: User) -> EffectiveAcc
         elif p.id in role_perm_map:
             granting_roles = role_perm_map[p.id]
             role_names = ", ".join([r.name for r in granting_roles])
+            configured_scopes = [
+                ds.scope_type
+                for r in granting_roles
+                for ds in (r.data_scopes or [])
+                if ds.resource_id == p.resource_id and ds.action_id == p.action_id
+            ]
+            resolved_scope = (
+                max(configured_scopes, key=lambda s: _SCOPE_RANK.get(s, 0))
+                if configured_scopes
+                else DataScopeType.ALL
+            )
             effective_items.append(
                 EffectivePermissionItem(
                     permission_code=p.code,
@@ -182,7 +193,7 @@ def get_user_effective_permissions_data(db: Session, user: User) -> EffectiveAcc
                     granted=True,
                     source_type="ROLE",
                     source_name=f"Role: {role_names}",
-                    scope_type=DataScopeType.ALL,
+                    scope_type=resolved_scope,
                 )
             )
         else:
@@ -206,6 +217,96 @@ def get_user_effective_permissions_data(db: Session, user: User) -> EffectiveAcc
         departments=departments,
         permissions=effective_items,
     )
+
+
+_SCOPE_RANK: dict[DataScopeType, int] = {
+    DataScopeType.OWN: 1,
+    DataScopeType.ASSIGNED: 2,
+    DataScopeType.CUSTOM: 3,
+    DataScopeType.TEAM: 4,
+    DataScopeType.DEPARTMENT: 5,
+    DataScopeType.ALL: 6,
+}
+
+_RESOURCE_ALIASES: dict[str, str] = {
+    "complaints": "vs_work_orders",
+    "work_orders": "vs_work_orders",
+    "kits": "vs_configuration",
+    "vehicle_service": "vs_dashboard",
+    "vehicle_service_module": "vs_dashboard",
+    "onboarding": "hr_onboarding",
+    "recruitment": "hr_recruitment",
+    "attendance": "hr_attendance",
+    "leave": "hr_leave",
+    "payroll": "hr_payroll",
+    "self_service": "hr_self_service",
+}
+
+
+def get_user_data_scope(
+    db: Session,
+    user: User,
+    resource_code: str,
+    action_code: str = "view",
+) -> DataScopeType:
+    """Resolve the widest DataScopeType configured for the user's active roles on a resource/action."""
+    roles = get_user_active_roles(db, user)
+    role_codes = {r.code.lower() for r in roles if r and r.code}
+    if any(c in ("super_admin", "admin", "sales_manager") for c in role_codes):
+        return DataScopeType.ALL
+
+    resolved_resource = (resource_code or "").lower().strip()
+    resolved_resource = _RESOURCE_ALIASES.get(resolved_resource, resolved_resource)
+    resolved_action = (action_code or "view").lower().strip()
+
+    perm = (
+        db.query(Permission)
+        .join(Permission.resource)
+        .join(Permission.action)
+        .filter(
+            func.lower(Resource.code) == resolved_resource,
+            func.lower(Action.code) == resolved_action,
+        )
+        .first()
+    )
+    if perm:
+        user_perm = (
+            db.query(UserPermission)
+            .filter(UserPermission.user_id == user.id, UserPermission.permission_id == perm.id)
+            .first()
+        )
+        if user_perm is not None and user_perm.granted:
+            return DataScopeType.ALL
+
+    role_ids = [r.id for r in roles]
+    if not role_ids:
+        return DataScopeType.ALL
+
+    scopes = (
+        db.query(RoleDataScope.scope_type)
+        .join(RoleDataScope.resource)
+        .join(RoleDataScope.action)
+        .filter(
+            RoleDataScope.role_id.in_(role_ids),
+            func.lower(Resource.code) == resolved_resource,
+            func.lower(Action.code) == resolved_action,
+        )
+        .all()
+    )
+    if not scopes:
+        scopes = (
+            db.query(RoleDataScope.scope_type)
+            .join(RoleDataScope.resource)
+            .filter(
+                RoleDataScope.role_id.in_(role_ids),
+                func.lower(Resource.code) == resolved_resource,
+            )
+            .all()
+        )
+    if not scopes:
+        return DataScopeType.ALL
+
+    return max((row[0] for row in scopes), key=lambda s: _SCOPE_RANK.get(s, 0))
 
 
 def can_user(
@@ -314,12 +415,13 @@ def can_user(
 
     # 4. Record Scope Check (if record provided)
     if record is not None:
+        scope = get_user_data_scope(db, user, resolved_resource, resolved_action)
+        if scope == DataScopeType.ALL:
+            return True
         assigned_to = getattr(record, "assigned_to", None)
         created_by = getattr(record, "created_by", None)
         user_id = getattr(record, "user_id", None)
-        
-        if assigned_to == user.id or created_by == user.id or user_id == user.id:
-            return True
+        return assigned_to == user.id or assigned_to is None or created_by == user.id or user_id == user.id
 
     return True
 

@@ -27,12 +27,43 @@ LEAD_STAGE_KEYS: tuple[str, ...] = (
 )
 
 
-def is_lead_application(app: Application) -> bool:
+def is_lead_application(app: Application, db: Session | None = None) -> bool:
     """Return True when an Application record belongs to the Leads pipeline."""
     if app.status == ApplicationStatus.LEAD:
         return True
     stage_key = (getattr(app, "stage_key", None) or "").lower().strip()
-    return stage_key in LEAD_STAGE_KEYS
+    if stage_key in LEAD_STAGE_KEYS:
+        return True
+    if db is not None and stage_key:
+        from sqlalchemy import func
+        from app.models.enums import StageModule
+        from app.models.pipeline_stage import PipelineStage
+
+        matched = (
+            db.query(PipelineStage.id)
+            .filter(
+                func.lower(PipelineStage.key) == stage_key,
+                PipelineStage.module == StageModule.LEAD,
+            )
+            .first()
+        )
+        if matched:
+            return True
+    return False
+
+
+def get_application_resource(app: Application, db: Session | None = None) -> str:
+    """Map an Application record to its RBAC resource code (leads, opportunities, or customers)."""
+    if is_lead_application(app, db):
+        return "leads"
+    stage_key = (getattr(app, "stage_key", None) or "").lower().strip()
+    if (
+        getattr(app, "is_archived", False)
+        or app.status in (ApplicationStatus.COMPLETED, ApplicationStatus.REJECTED)
+        or stage_key in ("won", "lost", "archived")
+    ):
+        return "customers"
+    return "opportunities"
 
 
 def get_current_user(
@@ -128,50 +159,53 @@ def require_permission(action: str, resource: str) -> Callable:
 
 
 def can_access_application(user: User, app: Application, db: Session | None = None) -> bool:
-    """Check if user can access a specific application based on role, lead status, and assignment."""
-    if user.role == UserRole.ADMIN:
-        return True
-
-    active_role_codes: set[str] = set()
+    """Check if user can access a specific application based on RBAC permissions, data scope, and role."""
     if db is not None:
-        from app.services.rbac_service import get_user_active_roles
+        from app.services.rbac_service import can_user, get_user_active_roles
+
         active_roles = get_user_active_roles(db, user)
         active_role_codes = {r.code.lower() for r in active_roles if r and r.code}
-        if any(c in ["super_admin", "admin", "sales_manager"] for c in active_role_codes):
+        if any(c in ("super_admin", "admin", "sales_manager") for c in active_role_codes):
+            return True
+        if not active_role_codes and user.role == UserRole.ADMIN:
             return True
 
-    # Sales executives can access all leads, unassigned records, and records assigned to them
-    if user.role == UserRole.SALES_EXECUTIVE or "sales_executive" in active_role_codes:
-        return is_lead_application(app) or app.assigned_to is None or app.assigned_to == user.id
+        resource = get_application_resource(app, db)
+        if can_user(db, user, "view", resource, app) or can_user(db, user, "edit", resource, app):
+            return True
 
-    # Finance officers can access applications in finance-related stages
-    if user.role == UserRole.FINANCE_OFFICER or "finance_officer" in active_role_codes:
-        finance_stages = {
+        # Stage-specific fallback for finance/delivery roles when accessing stage records
+        if "finance_officer" in active_role_codes or (not active_role_codes and user.role == UserRole.FINANCE_OFFICER):
+            return app.status in {
+                ApplicationStatus.FINANCE,
+                ApplicationStatus.QUERY,
+                ApplicationStatus.SANCTIONED,
+            }
+        if "delivery_team" in active_role_codes or (not active_role_codes and user.role == UserRole.DELIVERY_TEAM):
+            return app.status in {
+                ApplicationStatus.DELIVERY,
+                ApplicationStatus.DISBURSEMENT,
+                ApplicationStatus.COMPLETED,
+            }
+        return False
+
+    # Fallback when called without a DB session
+    if user.role == UserRole.ADMIN:
+        return True
+    if user.role == UserRole.SALES_EXECUTIVE:
+        return is_lead_application(app) or app.assigned_to is None or app.assigned_to == user.id
+    if user.role == UserRole.FINANCE_OFFICER:
+        return app.status in {
             ApplicationStatus.FINANCE,
             ApplicationStatus.QUERY,
             ApplicationStatus.SANCTIONED,
         }
-        return app.status in finance_stages
-
-    # Delivery team can access applications in delivery/disbursement stages
-    if user.role == UserRole.DELIVERY_TEAM or "delivery_team" in active_role_codes:
-        delivery_stages = {
+    if user.role == UserRole.DELIVERY_TEAM:
+        return app.status in {
             ApplicationStatus.DELIVERY,
             ApplicationStatus.DISBURSEMENT,
             ApplicationStatus.COMPLETED,
         }
-        return app.status in delivery_stages
-
-    # Fallback for custom RBAC roles with explicit lead/opportunity permissions
-    if db is not None:
-        from app.services.rbac_service import can_user
-        if is_lead_application(app) and (can_user(db, user, "view", "leads") or can_user(db, user, "edit", "leads")):
-            return True
-        if not is_lead_application(app) and (
-            can_user(db, user, "view", "opportunities") or can_user(db, user, "edit", "opportunities")
-        ):
-            return app.assigned_to is None or app.assigned_to == user.id
-
     return False
 
 

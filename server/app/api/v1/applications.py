@@ -155,6 +155,39 @@ def _customer_bucket_cond(bucket: str):
     )
 
 
+def _module_resource(module: str | None) -> str:
+    mod_upper = (module or "").upper().strip()
+    if mod_upper == "OPPORTUNITY":
+        return "opportunities"
+    if mod_upper == "CUSTOMER":
+        return "customers"
+    return "leads"
+
+
+def _require_module_view(
+    module: str | None = Query(None),
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+) -> User:
+    from app.services.rbac_service import can_user
+
+    if module:
+        resource = _module_resource(module)
+        if not can_user(db, user, "view", resource):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=f"Permission denied: require {resource}:view",
+            )
+        return user
+
+    if not any(can_user(db, user, "view", res) for res in ("leads", "opportunities", "customers")):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Permission denied: require leads:view",
+        )
+    return user
+
+
 def _filtered_query(
     db: Session,
     user: User,
@@ -199,22 +232,18 @@ def _filtered_query(
                 )
             )
 
-    # Apply role-based filtering (consistent with can_access_application)
-    from app.services.rbac_service import get_user_active_roles
+    # Apply RBAC role & data-scope filtering (consistent with can_access_application)
+    from app.models.rbac import DataScopeType
+    from app.services.rbac_service import get_user_active_roles, get_user_data_scope
+
     active_roles = get_user_active_roles(db, user)
     active_role_codes = {r.code.lower() for r in active_roles if r and r.code}
 
-    if user.role == UserRole.ADMIN or any(c in ("super_admin", "admin", "sales_manager") for c in active_role_codes):
+    if any(c in ("super_admin", "admin", "sales_manager") for c in active_role_codes) or (
+        not active_role_codes and user.role == UserRole.ADMIN
+    ):
         pass
-    elif user.role == UserRole.SALES_EXECUTIVE or "sales_executive" in active_role_codes:
-        # Sales executives see all leads, unassigned records, and records assigned to them
-        query = query.filter(
-            (Application.status == ApplicationStatus.LEAD)
-            | (func.lower(Application.stage_key).in_(LEAD_STAGE_KEYS))
-            | (Application.assigned_to == user.id)
-            | (Application.assigned_to.is_(None))
-        )
-    elif user.role == UserRole.FINANCE_OFFICER or "finance_officer" in active_role_codes:
+    elif "finance_officer" in active_role_codes or (not active_role_codes and user.role == UserRole.FINANCE_OFFICER):
         # Finance officers see applications in finance-related stages
         finance_stages = [
             ApplicationStatus.FINANCE,
@@ -222,7 +251,7 @@ def _filtered_query(
             ApplicationStatus.SANCTIONED,
         ]
         query = query.filter(Application.status.in_(finance_stages))
-    elif user.role == UserRole.DELIVERY_TEAM or "delivery_team" in active_role_codes:
+    elif "delivery_team" in active_role_codes or (not active_role_codes and user.role == UserRole.DELIVERY_TEAM):
         # Delivery team sees applications in delivery/disbursement stages
         delivery_stages = [
             ApplicationStatus.DELIVERY,
@@ -230,6 +259,13 @@ def _filtered_query(
             ApplicationStatus.COMPLETED,
         ]
         query = query.filter(Application.status.in_(delivery_stages))
+    else:
+        target_resource = _module_resource(module)
+        scope_type = get_user_data_scope(db, user, target_resource, "view")
+        if scope_type in (DataScopeType.OWN, DataScopeType.ASSIGNED):
+            query = query.filter(
+                (Application.assigned_to == user.id) | (Application.assigned_to.is_(None))
+            )
 
     if scope == "recent":
         recent_ids = _recent_ids(db)
@@ -381,7 +417,7 @@ def list_applications(
     stage_keys: str | None = None,
     module: str | None = None,
     db: Session = Depends(get_db),
-    user: User = Depends(require_permission("view", "leads")),
+    user: User = Depends(_require_module_view),
 ):
     query = _filtered_query(
         db, user, scope, tab, q, status, finance_company_id, date_from, date_to, stage_key, module, date_field,
@@ -423,7 +459,7 @@ def list_matching_application_ids(
     stage_keys: str | None = None,
     module: str | None = None,
     db: Session = Depends(get_db),
-    user: User = Depends(require_permission("view", "leads")),
+    user: User = Depends(_require_module_view),
 ):
     """Return all matching application IDs across all pages for Select All."""
     query = _filtered_query(
