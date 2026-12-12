@@ -204,16 +204,16 @@ export default function SalesQuotationDialog({ open, onClose, editing }: Props) 
 
   const handleSave = async () => {
     if (!customerName.trim()) {
-      toast.show('Customer Name is required', 'error');
+      toast.showError('Customer Name is required');
       return;
     }
     if (expiryDate < quoteDate) {
-      toast.show('Expiry date cannot be earlier than Quote date', 'error');
+      toast.showError('Expiry date cannot be earlier than Quote date');
       return;
     }
     const validLines = lines.filter((l) => l.product_name.trim());
     if (validLines.length === 0) {
-      toast.show('Add at least one product line', 'error');
+      toast.showError('Add at least one product line');
       return;
     }
 
@@ -248,14 +248,14 @@ export default function SalesQuotationDialog({ open, onClose, editing }: Props) 
     try {
       if (editing) {
         await updateQuotation({ id: editing.id, body: payload }).unwrap();
-        toast.show('Quotation updated', 'success');
+        toast.showSuccess('Quotation updated');
       } else {
         await createQuotation(payload).unwrap();
-        toast.show('Quotation created', 'success');
+        toast.showSuccess('Quotation created');
       }
       onClose();
     } catch (err: any) {
-      toast.show(err?.data?.detail || 'Failed to save quotation', 'error');
+      toast.showError(err?.data?.detail || 'Failed to save quotation');
     }
   };
 

@@ -86,23 +86,22 @@ export function SalesPage() {
   const handleStatusChange = async (q: SalesQuotation, status: SalesQuoteStatus) => {
     try {
       await updateStatus({ id: q.id, status }).unwrap();
-      toast.show(
+      toast.showSuccess(
         status === 'CONFIRMED'
           ? `Order ${q.quote_no} confirmed and stock deducted`
           : `Status updated to ${status}`,
-        'success',
       );
     } catch (err: any) {
-      toast.show(err?.data?.detail || 'Failed to update status', 'error');
+      toast.showError(err?.data?.detail || 'Failed to update status');
     }
   };
 
   const handleDelete = async (q: SalesQuotation) => {
     try {
       await deleteQuotation(q.id).unwrap();
-      toast.show(`Quotation ${q.quote_no} deleted`, 'success');
+      toast.showSuccess(`Quotation ${q.quote_no} deleted`);
     } catch (err: any) {
-      toast.show(err?.data?.detail || 'Failed to delete quotation', 'error');
+      toast.showError(err?.data?.detail || 'Failed to delete quotation');
     }
   };
 
@@ -151,14 +150,13 @@ export function SalesPage() {
         <SalesTemplatesPanel />
       ) : isReports ? (
         isLoading ? (
-          <PageLoader label="Loading sales reports..." />
+          <PageLoader />
         ) : error ? (
-          <ErrorState message="Failed to load sales reports" onRetry={refetch} />
+          <ErrorState onRetry={refetch} />
         ) : quotations.length === 0 ? (
           <EmptyState
-            icon={<BarChart3 size={28} />}
             title="No sales reports available"
-            description="Reports will appear here once sales quotations are created."
+            hint="Reports will appear here once sales quotations are created."
           />
         ) : (
           <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', md: 'repeat(4, 1fr)' }, gap: 2 }}>
@@ -212,19 +210,13 @@ export function SalesPage() {
           </Box>
 
           {isLoading ? (
-            <PageLoader label="Loading sales quotations..." />
+            <PageLoader />
           ) : error ? (
-            <ErrorState message="Failed to load sales quotations" onRetry={refetch} />
+            <ErrorState onRetry={refetch} />
           ) : quotations.length === 0 ? (
             <EmptyState
-              icon={<FileText size={28} />}
               title="No sales quotations found"
-              description="No sales quotations have been created yet."
-              actionLabel="New Quotation"
-              onAction={() => {
-                setEditing(null);
-                setDialogOpen(true);
-              }}
+              hint="No sales quotations have been created yet. Click New Quotation to create one."
             />
           ) : (
             <Paper elevation={0} sx={{ border: '1px solid #E4EBE1', borderRadius: '12px', overflowX: 'auto' }}>

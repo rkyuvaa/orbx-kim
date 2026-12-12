@@ -19,7 +19,7 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import { Layers, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Pencil, Plus, Trash2 } from 'lucide-react';
 
 import {
   useCreateSalesTemplateMutation,
@@ -109,12 +109,12 @@ export default function SalesTemplatesPanel() {
 
   const handleSave = async () => {
     if (!name.trim()) {
-      toast.show('Template name is required', 'error');
+      toast.showError('Template name is required');
       return;
     }
     const validLines = lines.filter((l) => l.product_name.trim());
     if (validLines.length === 0) {
-      toast.show('Add at least one combo item', 'error');
+      toast.showError('Add at least one combo item');
       return;
     }
     const payload = {
@@ -131,28 +131,28 @@ export default function SalesTemplatesPanel() {
     try {
       if (editing) {
         await updateTemplate({ id: editing.id, body: payload }).unwrap();
-        toast.show('Template updated', 'success');
+        toast.showSuccess('Template updated');
       } else {
         await createTemplate(payload).unwrap();
-        toast.show('Template created', 'success');
+        toast.showSuccess('Template created');
       }
       setOpen(false);
     } catch (err: any) {
-      toast.show(err?.data?.detail || 'Failed to save template', 'error');
+      toast.showError(err?.data?.detail || 'Failed to save template');
     }
   };
 
   const handleDelete = async (tmpl: SalesTemplate) => {
     try {
       await deleteTemplate(tmpl.id).unwrap();
-      toast.show('Template deleted', 'success');
+      toast.showSuccess('Template deleted');
     } catch (err: any) {
-      toast.show(err?.data?.detail || 'Failed to delete template', 'error');
+      toast.showError(err?.data?.detail || 'Failed to delete template');
     }
   };
 
-  if (isLoading) return <PageLoader label="Loading sales templates..." />;
-  if (error) return <ErrorState message="Failed to load sales templates" onRetry={refetch} />;
+  if (isLoading) return <PageLoader />;
+  if (error) return <ErrorState onRetry={refetch} />;
 
   return (
     <Box>
@@ -172,11 +172,8 @@ export default function SalesTemplatesPanel() {
 
       {templates.length === 0 ? (
         <EmptyState
-          icon={<Layers size={28} />}
           title="No sales templates yet"
-          description="Create a combo template to pre-fill products and pricings in quotations."
-          actionLabel="Create Template"
-          onAction={openCreate}
+          hint="Create a combo template to pre-fill products and pricings in quotations."
         />
       ) : (
         <Paper elevation={0} sx={{ border: '1px solid #E4EBE1', borderRadius: '12px', overflow: 'hidden' }}>
