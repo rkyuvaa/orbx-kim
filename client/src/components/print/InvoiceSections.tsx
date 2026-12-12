@@ -217,6 +217,41 @@ export function BankDetailsBlock({ companyConfig }: { companyConfig: CompanyConf
   );
 }
 
+export function DeclarationBlock({ declaration }: { declaration?: string | null }) {
+  const text = (declaration || '').trim();
+  if (!text) return null;
+
+  return (
+    <div
+      style={{
+        marginTop: 12,
+        marginBottom: 12,
+        padding: '8px 12px',
+        border: `1px solid ${COLORS.border}`,
+        borderRadius: 4,
+        backgroundColor: '#fafafa',
+        fontSize: '0.73rem',
+        color: COLORS.primary,
+        lineHeight: 1.5,
+      }}
+    >
+      <div
+        style={{
+          fontSize: '0.68rem',
+          fontWeight: 800,
+          color: COLORS.accent,
+          textTransform: 'uppercase',
+          letterSpacing: '0.05em',
+          marginBottom: 3,
+        }}
+      >
+        Declaration
+      </div>
+      <div style={{ whiteSpace: 'pre-line' }}>{text}</div>
+    </div>
+  );
+}
+
 export function SignatureBlock() {
   return (
     <div style={{ display: 'flex', justifyContent: 'space-between', gap: 40, marginTop: 48 }}>

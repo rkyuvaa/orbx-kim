@@ -3,6 +3,7 @@ import PrintLayout, { type CompanyConfig } from './PrintLayout';
 import {
   BankDetailsBlock,
   buildHsnSummary,
+  DeclarationBlock,
   HsnSummaryTable,
   SignatureBlock,
   splitCgstSgst,
@@ -16,6 +17,7 @@ export interface TaxInvoicePrintProps {
   issues?: InvIssue[];
   items?: InvItem[];
   companyConfig?: CompanyConfig;
+  declaration?: string;
 }
 
 const COLORS = {
@@ -79,6 +81,7 @@ export default function TaxInvoicePrint({
   issues = [],
   items = [],
   companyConfig = {},
+  declaration,
 }: TaxInvoicePrintProps) {
   const itemMap = new Map<number, InvItem>(items.map((it) => [it.id, it]));
 
@@ -274,6 +277,7 @@ export default function TaxInvoicePrint({
       {/* HSN / SAC Summary & Bank Details */}
       <HsnSummaryTable rows={hsnRows} />
       <BankDetailsBlock companyConfig={companyConfig} />
+      <DeclarationBlock declaration={declaration} />
 
       {/* Signatures at bottom */}
       <SignatureBlock />

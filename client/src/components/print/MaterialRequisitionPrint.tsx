@@ -3,10 +3,12 @@ import { Box, Typography, Divider } from '@mui/material';
 import { RequirementItem } from '@/types/requirements';
 import { formatDate } from '@/utils/format';
 import PrintLayout, { type CompanyConfig } from './PrintLayout';
+import { DeclarationBlock } from './InvoiceSections';
 
 interface MaterialRequisitionPrintProps {
   item: RequirementItem;
   companyConfig?: CompanyConfig;
+  declaration?: string;
 }
 
 const COLORS = {
@@ -30,7 +32,7 @@ function InfoCell({ label, value, xs = 3 }: { label: string; value?: React.React
   );
 }
 
-export default function MaterialRequisitionPrint({ item, companyConfig }: MaterialRequisitionPrintProps) {
+export default function MaterialRequisitionPrint({ item, companyConfig, declaration }: MaterialRequisitionPrintProps) {
   const materialItems = item.material_items || [];
   const totalAmount = materialItems.reduce((sum, row) => sum + (row.amount || 0), 0);
 
@@ -153,6 +155,7 @@ export default function MaterialRequisitionPrint({ item, companyConfig }: Materi
       {renderItemTable()}
       {renderJustification()}
       {renderAttachments()}
+      <DeclarationBlock declaration={declaration} />
     </PrintLayout>
   );
 }

@@ -3,10 +3,12 @@ import { Box, Typography, Divider, Grid, Paper, Table, TableBody, TableCell, Tab
 import { RequirementItem, AttachmentFile } from '@/types/requirements';
 import { formatDate } from '@/utils/format';
 import PrintLayout, { type CompanyConfig } from './PrintLayout';
+import { DeclarationBlock } from './InvoiceSections';
 
 interface ITRequirementPrintProps {
   item: RequirementItem;
   companyConfig?: CompanyConfig;
+  declaration?: string;
 }
 
 const COLORS = {
@@ -59,7 +61,7 @@ const getStatusColor = (status: string) => {
   }
 };
 
-export default function ITRequirementPrint({ item, companyConfig }: ITRequirementPrintProps) {
+export default function ITRequirementPrint({ item, companyConfig, declaration }: ITRequirementPrintProps) {
   const renderHeaderInfo = () => (
     <Grid container spacing={2} sx={{ mb: 2 }}>
       <Grid item xs={6}>
@@ -488,6 +490,7 @@ export default function ITRequirementPrint({ item, companyConfig }: ITRequiremen
       {renderMockupSection()}
       {renderApprovalHistory()}
       {renderAttachments()}
+      <DeclarationBlock declaration={declaration} />
       {renderSignatures()}
     </PrintLayout>
   );

@@ -1,5 +1,6 @@
 from typing import List
 from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.core.deps import get_current_user
@@ -138,6 +139,25 @@ def get_document_sequence(
             detail=f"Document sequence for '{document_type}' not found",
         )
     return _to_out_schema(seq)
+
+
+@router.get("/{document_type}/declaration", response_model=dict)
+def get_document_declaration(
+    document_type: str,
+    db: Session = Depends(get_db),
+    _current_user: User = Depends(get_current_user),
+):
+    """Return the configured declaration text for a document type."""
+    clean_type = document_type.strip().lower()
+    seq = (
+        db.query(DocumentSequence)
+        .filter(func.lower(DocumentSequence.document_type) == clean_type)
+        .first()
+    )
+    return {
+        "document_type": document_type,
+        "declaration": seq.declaration if seq and seq.declaration else None,
+    }
 
 
 @router.post("", response_model=DocumentSequenceOut, status_code=status.HTTP_201_CREATED)

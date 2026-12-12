@@ -1,5 +1,6 @@
 import React from 'react';
 import PrintLayout, { type CompanyConfig } from './PrintLayout';
+import { DeclarationBlock } from './InvoiceSections';
 import type {
   VSComplaint,
   VSComplaintIssueMatrixItem,
@@ -12,6 +13,7 @@ export interface WorkOrderPrintProps {
   adviceItems?: VSTechnicianAdvice[];
   issueMatrixItems?: VSComplaintIssueMatrixItem[];
   companyConfig?: CompanyConfig;
+  declaration?: string;
 }
 
 const COLORS = {
@@ -61,6 +63,7 @@ export default function WorkOrderPrint({
   adviceItems = [],
   issueMatrixItems = [],
   companyConfig,
+  declaration,
 }: WorkOrderPrintProps) {
   const rowStyle: React.CSSProperties = { display: 'flex', flexWrap: 'wrap', margin: '0 -8px' };
 
@@ -188,6 +191,8 @@ export default function WorkOrderPrint({
           </table>
         </div>
       )}
+
+      <DeclarationBlock declaration={declaration} />
 
       {/* Signatures */}
       <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 28, paddingTop: 12 }}>

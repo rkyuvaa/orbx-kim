@@ -114,6 +114,7 @@ interface CompanyConfig {
 interface PrintServiceOptions {
   item: RequirementItem;
   companyConfig?: CompanyConfig;
+  declaration?: string;
   onPrintComplete?: () => void;
 }
 
@@ -142,19 +143,37 @@ export async function fetchCompanyConfig(): Promise<CompanyConfig> {
   }
 }
 
+// Fetch configured declaration text for a document numbering type
+export async function fetchDocumentDeclaration(documentType: string): Promise<string | undefined> {
+  try {
+    const token = localStorage.getItem('access_token') || sessionStorage.getItem('access_token');
+    const response = await fetch(
+      `${window.location.origin}/api/v1/document-numbering/${encodeURIComponent(documentType)}/declaration`,
+      { headers: token ? { Authorization: `Bearer ${token}` } : {} },
+    );
+    if (!response.ok) return undefined;
+    const data = await response.json();
+    return typeof data?.declaration === 'string' && data.declaration.trim()
+      ? data.declaration.trim()
+      : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 // Clear the cached company config (e.g. after editing Settings).
 export function clearCompanyConfigCache() {
   companyConfigCache = null;
 }
 
-export async function printMaterialRequisition({ item, companyConfig, onPrintComplete }: PrintServiceOptions) {
+export async function printMaterialRequisition({ item, companyConfig, declaration, onPrintComplete }: PrintServiceOptions) {
   // Create a new window for printing
   const printWindow = window.open('', '_blank', 'width=1200,height=900,scrollbars=yes');
   
   if (!printWindow) {
     console.error('Failed to open print window - popup blocked?');
     // Fallback to direct print
-    printDirectly(() => React.createElement(MaterialRequisitionPrint, { item, companyConfig }));
+    printDirectly(() => React.createElement(MaterialRequisitionPrint, { item, companyConfig, declaration }));
     onPrintComplete?.();
     return;
   }
@@ -164,6 +183,7 @@ export async function printMaterialRequisition({ item, companyConfig, onPrintCom
     React.createElement(MaterialRequisitionPrint, {
       item,
       companyConfig,
+      declaration,
     })
   );
 
@@ -221,12 +241,12 @@ export async function printMaterialRequisition({ item, companyConfig, onPrintCom
   }, 30000);
 }
 
-export async function printITRequirement({ item, companyConfig, onPrintComplete }: PrintServiceOptions) {
+export async function printITRequirement({ item, companyConfig, declaration, onPrintComplete }: PrintServiceOptions) {
   const printWindow = window.open('', '_blank', 'width=1200,height=900,scrollbars=yes');
   
   if (!printWindow) {
     console.error('Failed to open print window - popup blocked?');
-    printDirectly(() => React.createElement(ITRequirementPrint, { item, companyConfig }));
+    printDirectly(() => React.createElement(ITRequirementPrint, { item, companyConfig, declaration }));
     onPrintComplete?.();
     return;
   }
@@ -235,6 +255,7 @@ export async function printITRequirement({ item, companyConfig, onPrintComplete 
     React.createElement(ITRequirementPrint, {
       item,
       companyConfig,
+      declaration,
     })
   );
 
@@ -315,13 +336,16 @@ function printDirectly(renderFn: () => React.ReactElement) {
 }
 
 export async function printRequirement(item: RequirementItem, onPrintComplete?: () => void) {
-  // Fetch company configuration first
-  const companyConfig = await fetchCompanyConfig();
+  const docType = item.type === 'MATERIAL' ? 'mr' : 'it_requirement';
+  const [companyConfig, declaration] = await Promise.all([
+    fetchCompanyConfig(),
+    fetchDocumentDeclaration(docType),
+  ]);
 
   if (item.type === 'MATERIAL') {
-    await printMaterialRequisition({ item, companyConfig, onPrintComplete });
+    await printMaterialRequisition({ item, companyConfig, declaration, onPrintComplete });
   } else {
-    await printITRequirement({ item, companyConfig, onPrintComplete });
+    await printITRequirement({ item, companyConfig, declaration, onPrintComplete });
   }
 }
 
@@ -336,13 +360,17 @@ export async function printWorkOrder({
   issueMatrixItems?: VSComplaintIssueMatrixItem[];
   onPrintComplete?: () => void;
 }) {
-  const companyConfig = await fetchCompanyConfig();
+  const [companyConfig, declaration] = await Promise.all([
+    fetchCompanyConfig(),
+    fetchDocumentDeclaration('complaint'),
+  ]);
   const renderElement = () =>
     React.createElement(WorkOrderPrint, {
       complaint,
       adviceItems,
       issueMatrixItems,
       companyConfig,
+      declaration,
     });
 
   const printWindow = window.open('', '_blank', 'width=1200,height=900,scrollbars=yes');
@@ -415,13 +443,17 @@ export async function printTaxInvoice({
   items?: InvItem[];
   onPrintComplete?: () => void;
 }) {
-  const companyConfig = await fetchCompanyConfig();
+  const [companyConfig, declaration] = await Promise.all([
+    fetchCompanyConfig(),
+    fetchDocumentDeclaration('service_invoice'),
+  ]);
   const renderElement = () =>
     React.createElement(TaxInvoicePrint, {
       complaint,
       issues,
       items,
       companyConfig,
+      declaration,
     });
 
   const printWindow = window.open('', '_blank', 'width=1200,height=900,scrollbars=yes');
@@ -488,8 +520,9 @@ export async function printSalesQuotation(
   onPrintComplete?: () => void,
 ): Promise<void> {
   const token = localStorage.getItem('access_token') || sessionStorage.getItem('access_token');
-  const [companyConfig, items] = await Promise.all([
+  const [companyConfig, declaration, items] = await Promise.all([
     fetchCompanyConfig(),
+    fetchDocumentDeclaration('SALES_QUOTE'),
     fetch(`${window.location.origin}/api/v1/inventory/items?is_active=true`, {
       headers: token ? { Authorization: `Bearer ${token}` } : {},
     })
@@ -501,6 +534,7 @@ export async function printSalesQuotation(
       quotation,
       items: Array.isArray(items) ? items : [],
       companyConfig,
+      declaration,
     });
 
   const printWindow = window.open('', '_blank', 'width=1200,height=900,scrollbars=yes');

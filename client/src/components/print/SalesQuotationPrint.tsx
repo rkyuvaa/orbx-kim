@@ -3,6 +3,7 @@ import PrintLayout, { type CompanyConfig } from './PrintLayout';
 import {
   BankDetailsBlock,
   buildHsnSummary,
+  DeclarationBlock,
   HsnSummaryTable,
   SignatureBlock,
   splitCgstSgst,
@@ -15,6 +16,7 @@ interface Props {
   quotation: SalesQuotation;
   items?: InvItem[];
   companyConfig?: CompanyConfig;
+  declaration?: string;
 }
 
 const COLORS = {
@@ -61,7 +63,7 @@ const tdStyle = (extra: React.CSSProperties = {}): React.CSSProperties => ({
   ...extra,
 });
 
-export default function SalesQuotationPrint({ quotation, items = [], companyConfig = {} }: Props) {
+export default function SalesQuotationPrint({ quotation, items = [], companyConfig = {}, declaration }: Props) {
   const docTitle =
     quotation.status === 'INVOICED'
       ? 'TAX INVOICE'
@@ -258,6 +260,7 @@ export default function SalesQuotationPrint({ quotation, items = [], companyConf
       {/* HSN / SAC Summary & Bank Details */}
       <HsnSummaryTable rows={hsnRows} />
       <BankDetailsBlock companyConfig={companyConfig} />
+      <DeclarationBlock declaration={declaration} />
 
       {/* Signatures at bottom */}
       <SignatureBlock />
