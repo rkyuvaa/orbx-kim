@@ -2053,11 +2053,19 @@ def update_adjustment(
     for k, v in data.items():
         setattr(obj, k, v)
     if lines is not None:
-        _assert_default_receiving_location(db, lines)
+        # Validate that all lines have valid store/location/bin
+        for ln in lines:
+            if not ln.get("store_id") or not ln.get("location_id") or not ln.get("bin_id"):
+                raise HTTPException(
+                    status_code=400,
+                    detail="All adjustment lines must have store, location, and bin specified"
+                )
         obj.lines.clear()
         db.flush()
         for ln in lines:
-            db.add(InvAdjustmentLine(adj_id=obj.id, **ln))
+            ln_data = ln.copy()
+            ln_data["bin_id"] = _resolve_bin_id(ln_data["location_id"], ln_data.get("bin_id"))
+            db.add(InvAdjustmentLine(adj_id=obj.id, **ln_data))
     db.commit()
     db.refresh(obj)
     return obj
@@ -2087,7 +2095,13 @@ def approve_adjustment(
         raise HTTPException(status_code=400, detail="Document already approved")
     if obj.status == InvDocStatus.CANCELLED:
         raise HTTPException(status_code=400, detail="Cancelled document cannot be approved")
-    _assert_default_receiving_location(db, obj.lines)
+    # Validate that all lines have valid store/location/bin
+    for line in obj.lines:
+        if not line.store_id or not line.location_id or not line.bin_id:
+            raise HTTPException(
+                status_code=400,
+                detail="All adjustment lines must have store, location, and bin specified"
+            )
     try:
         inventory_service.post_adjustment(db, obj, user.id)
     except ValueError as exc:
