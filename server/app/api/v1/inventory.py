@@ -1650,6 +1650,14 @@ def create_adjustment(
 ):
     from app.models.inventory import InvAdjustmentLine
 
+    for ln in payload.lines:
+        if not ln.bin_id or not db.get(InvBin, ln.bin_id):
+            raise HTTPException(status_code=400, detail="Valid Bin is required on every line")
+        if not ln.location_id or not db.get(InvLocation, ln.location_id):
+            raise HTTPException(status_code=400, detail="Valid Location is required on every line")
+        if not ln.store_id or not db.get(InvStore, ln.store_id):
+            raise HTTPException(status_code=400, detail="Valid Store is required on every line")
+
     number = generate_next_document_number(
         db, "stock_adjustment", default_prefix="AD-", default_padding=4
     )
@@ -1677,6 +1685,14 @@ def update_adjustment(
     user: User = Depends(require_permission("edit", "inv_transactions")),
 ):
     from app.models.inventory import InvAdjustmentLine
+
+    for ln in payload.lines:
+        if not ln.bin_id or not db.get(InvBin, ln.bin_id):
+            raise HTTPException(status_code=400, detail="Valid Bin is required on every line")
+        if not ln.location_id or not db.get(InvLocation, ln.location_id):
+            raise HTTPException(status_code=400, detail="Valid Location is required on every line")
+        if not ln.store_id or not db.get(InvStore, ln.store_id):
+            raise HTTPException(status_code=400, detail="Valid Store is required on every line")
 
     obj = _get_doc(db, InvAdjustment, adj_id, "Adjustment not found")
     _assert_editable(obj)

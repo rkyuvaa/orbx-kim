@@ -253,6 +253,10 @@ function CreateDocDialog({ tab, onClose }: { tab: TabKey; onClose: () => void })
   };
 
   const save = async () => {
+    if (storeLocBin && lines.some((l) => !l.item_id || !l.store_id || !l.location_id || !l.bin_id)) {
+      showToast('Select Item, Store, Location, and Bin on every line.', 'error');
+      return;
+    }
     try {
       await createMut[0](buildBody()).unwrap();
       showToast('Transaction created.', 'success');
