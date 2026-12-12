@@ -35,12 +35,11 @@ export default function VSServiceInvoiceTab() {
   const [search, setSearch] = useState('');
 
   const { data: complaints = [], isLoading, isFetching, refetch } = useGetVSComplaintsQuery({
-    status: 'RESOLVED',
     search: search.trim() || undefined,
   });
 
-  const resolvedWorkOrders = useMemo(
-    () => complaints.filter((c) => c.status === 'RESOLVED'),
+  const invoicedWorkOrders = useMemo(
+    () => complaints.filter((c) => c.invoice_no && (c.status === 'RESOLVED' || c.status === 'CLOSED')),
     [complaints],
   );
 
@@ -86,7 +85,7 @@ export default function VSServiceInvoiceTab() {
             Service Invoice
           </Typography>
           <Chip
-            label={`${resolvedWorkOrders.length} Resolved`}
+            label={`${invoicedWorkOrders.length} Invoiced`}
             size="small"
             sx={{
               height: 22,
@@ -131,14 +130,14 @@ export default function VSServiceInvoiceTab() {
           <Box sx={{ display: 'flex', justifyContent: 'center', py: 10 }}>
             <CircularProgress />
           </Box>
-        ) : resolvedWorkOrders.length === 0 ? (
+        ) : invoicedWorkOrders.length === 0 ? (
           <Box sx={{ py: 10, textAlign: 'center', color: 'text.secondary' }}>
             <Receipt size={44} strokeWidth={1.2} style={{ margin: '0 auto 14px', color: '#94a3b8' }} />
             <Typography variant="h6" fontWeight={700}>
-              No Resolved Work Orders
+              No Invoiced Work Orders
             </Typography>
             <Typography variant="body2" sx={{ maxWidth: 420, mx: 'auto', mt: 0.75 }}>
-              Only Work Orders in Resolved status appear here for Service Invoice.
+              Work Orders with a generated Service Invoice (Resolved or Closed) appear here.
             </Typography>
           </Box>
         ) : (
@@ -156,22 +155,24 @@ export default function VSServiceInvoiceTab() {
                 <TableRow sx={{ bgcolor: '#f8fafc' }}>
                   <TableCell sx={{ fontWeight: 700 }}>Complaint ID</TableCell>
                   <TableCell sx={{ fontWeight: 700 }}>Vehicle &amp; Owner</TableCell>
+                  <TableCell sx={{ fontWeight: 700 }}>Invoice No.</TableCell>
                   <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap', width: 1 }}>Completed</TableCell>
                   <TableCell sx={{ fontWeight: 700 }}>Category</TableCell>
                   <TableCell sx={{ fontWeight: 700 }}>Status</TableCell>
                   <TableCell sx={{ fontWeight: 700 }}>Assigned To</TableCell>
                   <TableCell sx={{ fontWeight: 700 }} align="right">Services Total</TableCell>
-                  <TableCell sx={{ fontWeight: 700 }}>Resolved At</TableCell>
+                  <TableCell sx={{ fontWeight: 700 }}>Resolved / Closed At</TableCell>
                   <TableCell sx={{ fontWeight: 700 }} align="right">Actions</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
-                {resolvedWorkOrders.map((c) => {
+                {invoicedWorkOrders.map((c) => {
                   const servicesTotal = (c.costs || []).reduce(
                     (sum, item) => sum + Number(item.total_price || 0),
                     0,
                   );
                   const pct = c.complaints_completion_pct ?? 0;
+                  const completionDate = c.status === 'CLOSED' ? c.closed_at : c.resolved_at;
                   return (
                     <TableRow key={c.id} hover>
                       <TableCell sx={{ fontWeight: 800, color: '#2563eb', whiteSpace: 'nowrap' }}>
@@ -184,6 +185,9 @@ export default function VSServiceInvoiceTab() {
                         <Typography variant="caption" color="text.secondary">
                           {c.owner_name} ({c.owner_phone})
                         </Typography>
+                      </TableCell>
+                      <TableCell sx={{ fontWeight: 600, whiteSpace: 'nowrap', color: '#023020' }}>
+                        {c.invoice_no}
                       </TableCell>
                       <TableCell sx={{ whiteSpace: 'nowrap' }}>
                         <Chip
@@ -205,7 +209,7 @@ export default function VSServiceInvoiceTab() {
                         <Chip
                           label={c.status}
                           size="small"
-                          color="success"
+                          color={c.status === 'CLOSED' ? 'default' : 'success'}
                           sx={{ fontWeight: 600, fontSize: 11 }}
                         />
                       </TableCell>
@@ -225,7 +229,7 @@ export default function VSServiceInvoiceTab() {
                       </TableCell>
                       <TableCell>
                         <Typography variant="caption" sx={{ color: 'text.secondary', whiteSpace: 'nowrap' }}>
-                          {formatDateTime(c.resolved_at || c.updated_at)}
+                          {formatDateTime(completionDate || c.updated_at)}
                         </Typography>
                       </TableCell>
                       <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
