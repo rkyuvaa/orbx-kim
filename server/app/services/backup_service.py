@@ -176,7 +176,7 @@ BASELINE_MODELS = [
     # HR & Employee Module
     ("hr_attendance", Attendance),
     ("hr_leave_requests", LeaveRequest),
-    ("hr_payroll_records", PayrollRecord),
+    ("hr_payroll", PayrollRecord),
     ("hr_performance_reviews", PerformanceReview),
     ("hr_job_requisitions", JobRequisition),
     ("hr_candidates", Candidate),
