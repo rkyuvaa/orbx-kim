@@ -3,7 +3,6 @@ import { Box, Tab, Tabs } from '@mui/material';
 
 import ActivityTypesPanel from '@/features/configuration/ActivityTypesPanel';
 import DropdownOptionsPanel from '@/features/configuration/DropdownOptionsPanel';
-import FinanciersPanel from '@/features/configuration/FinanciersPanel';
 import StageAutomovePanel from '@/features/configuration/StageAutomovePanel';
 import StagesPanel from '@/features/configuration/StagesPanel';
 import TabsPanel from '@/features/configuration/TabsPanel';
@@ -12,7 +11,6 @@ import VehicleModelsPanel from '@/features/configuration/VehicleModelsPanel';
 type ConfigTabKey =
   | 'module_tabs'
   | 'vehicle_models'
-  | 'financiers'
   | 'stages'
   | 'activity_types'
   | 'stage_automove'
@@ -49,7 +47,6 @@ export default function ConfigurationPage() {
         >
           <Tab value="module_tabs" label="Module Tabs" />
           <Tab value="vehicle_models" label="Vehicle Models" />
-          <Tab value="financiers" label="Financiers" />
           <Tab value="stages" label="Stages" />
           <Tab value="activity_types" label="Activity Types" />
           <Tab value="stage_automove" label="Stage Auto-Move Rules" />
@@ -62,7 +59,6 @@ export default function ConfigurationPage() {
 
       {tab === 'module_tabs' && <TabsPanel />}
       {tab === 'vehicle_models' && <VehicleModelsPanel />}
-      {tab === 'financiers' && <FinanciersPanel />}
       {tab === 'stages' && <StagesPanel />}
       {tab === 'activity_types' && <ActivityTypesPanel />}
       {tab === 'stage_automove' && <StageAutomovePanel />}

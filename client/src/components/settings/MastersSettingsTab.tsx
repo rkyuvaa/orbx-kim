@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Paper, Tab, Tabs } from '@mui/material';
-import { MapPin, Percent, Ruler, ShieldCheck, Store } from 'lucide-react';
+import { Landmark, MapPin, Percent, Ruler, ShieldCheck, Store } from 'lucide-react';
 
 import {
   useCreateApprovalRuleMutation,
@@ -21,6 +21,7 @@ import {
 } from '@/api/inventoryApi';
 import { useGetRolesQuery } from '@/api/rbacApi';
 import InventoryMasterPanel from '@/features/inventory/InventoryMasterPanel';
+import FinanciersPanel from '@/features/configuration/FinanciersPanel';
 
 const SUBTABS = [
   { key: 'units', label: 'Units of Measure', icon: <Ruler size={15} /> },
@@ -28,6 +29,7 @@ const SUBTABS = [
   { key: 'locations', label: 'Locations', icon: <MapPin size={15} /> },
   { key: 'stores', label: 'Stores', icon: <Store size={15} /> },
   { key: 'approval_rules', label: 'Approval Rules', icon: <ShieldCheck size={15} /> },
+  { key: 'finance_companies', label: 'Finance Companies', icon: <Landmark size={15} /> },
 ];
 
 export default function MastersSettingsTab() {
@@ -179,6 +181,7 @@ export default function MastersSettingsTab() {
           ]}
         />
       )}
+      {currentKey === 'finance_companies' && <FinanciersPanel />}
     </Paper>
   );
 }

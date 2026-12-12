@@ -231,6 +231,13 @@ from app.models.projects import (
     WorkingCalendarSetting,
     ProjectPmSettings,
 )
+from app.models.sales import (
+    SalesQuotation,
+    SalesQuotationLine,
+    SalesQuoteStatus,
+    SalesTemplate,
+    SalesTemplateLine,
+)
 
 __all__ = [
     "PersonalSettings",
@@ -443,4 +450,9 @@ __all__ = [
     "InvMoveType",
     "InvReturnType",
     "InvAdjustmentType",
+    "SalesQuoteStatus",
+    "SalesTemplate",
+    "SalesTemplateLine",
+    "SalesQuotation",
+    "SalesQuotationLine",
     ]

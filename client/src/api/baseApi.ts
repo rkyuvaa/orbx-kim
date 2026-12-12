@@ -88,6 +88,8 @@ export const baseApi = createApi({
     'Applications',
     'Dashboard',
     'FinanceCompanies',
+    'SalesQuotations',
+    'SalesConfig',
     'LeaveRequests',
     'Notifications',
     'Payroll',

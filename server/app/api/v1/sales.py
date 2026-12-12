@@ -1,0 +1,588 @@
+from datetime import date, datetime, timedelta, timezone
+from typing import Optional
+
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy import or_
+from sqlalchemy.orm import Session, selectinload
+
+from app.core.deps import require_permission
+from app.db.session import get_db
+from app.models.document_sequence import DocumentSequence
+from app.models.finance_company import FinanceCompany
+from app.models.inventory import (
+    InvBin,
+    InvItem,
+    InvLocation,
+    InvMoveType,
+    InvStockBalance,
+    InvTaxRate,
+    InvUnit,
+)
+from app.models.sales import (
+    SalesQuotation,
+    SalesQuotationLine,
+    SalesQuoteStatus,
+    SalesTemplate,
+    SalesTemplateLine,
+)
+from app.models.user import User
+from app.schemas.sales import (
+    SalesQuotationCreate,
+    SalesQuotationLineIn,
+    SalesQuotationOut,
+    SalesQuotationStatusUpdate,
+    SalesQuotationUpdate,
+    SalesTemplateCreate,
+    SalesTemplateLineIn,
+    SalesTemplateOut,
+    SalesTemplateUpdate,
+)
+from app.services import inventory_service
+
+router = APIRouter(prefix="/sales", tags=["sales"])
+
+
+def _now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def _next_quote_no(db: Session) -> str:
+    seq = db.query(DocumentSequence).filter(DocumentSequence.document_type == "SALES_QUOTE").first()
+    if not seq:
+        seq = DocumentSequence(
+            document_type="SALES_QUOTE",
+            name="Sales Quotation",
+            description="Auto-generated Sales Quotation number",
+            prefix="SQ-",
+            padding=4,
+            next_number=1,
+            suffix="",
+            is_active=True,
+        )
+        db.add(seq)
+        db.flush()
+    num_str = str(seq.next_number).zfill(seq.padding or 4)
+    doc_no = f"{seq.prefix or ''}{num_str}{seq.suffix or ''}"
+    seq.next_number += 1
+    db.add(seq)
+    return doc_no
+
+
+def _resolve_line_fields(db: Session, ln: SalesQuotationLineIn | SalesTemplateLineIn) -> dict:
+    unit_name = ln.unit_name
+    tax_pct = float(ln.tax_pct or 0.0)
+    product_name = ln.product_name.strip()
+    unit_id = ln.unit_id
+    tax_rate_id = ln.tax_rate_id
+    unit_price = float(ln.unit_price or 0.0)
+
+    if ln.item_id:
+        item = db.query(InvItem).filter(InvItem.id == ln.item_id).first()
+        if item:
+            if not product_name:
+                product_name = item.name
+            if unit_id is None:
+                unit_id = item.unit_id
+            if tax_rate_id is None:
+                tax_rate_id = item.tax_rate_id
+            if unit_price == 0.0 and item.sales_price:
+                unit_price = float(item.sales_price)
+            if tax_pct == 0.0 and item.sales_tax_pct:
+                tax_pct = float(item.sales_tax_pct)
+
+    if unit_id and not unit_name:
+        unit = db.query(InvUnit).filter(InvUnit.id == unit_id).first()
+        if unit:
+            unit_name = unit.name
+
+    if tax_rate_id and tax_pct == 0.0:
+        tr = db.query(InvTaxRate).filter(InvTaxRate.id == tax_rate_id).first()
+        if tr:
+            tax_pct = float(tr.rate or 0.0)
+
+    qty = float(ln.qty)
+    line_sub = round(qty * unit_price, 2)
+    tax_amount = round(line_sub * (tax_pct / 100.0), 2)
+    line_total = round(line_sub + tax_amount, 2)
+
+    return {
+        "item_id": ln.item_id,
+        "product_name": product_name,
+        "qty": qty,
+        "unit_id": unit_id,
+        "unit_name": unit_name,
+        "unit_price": unit_price,
+        "tax_rate_id": tax_rate_id,
+        "tax_pct": tax_pct,
+        "tax_amount": tax_amount,
+        "line_total": line_total,
+    }
+
+
+def _to_quote_out(q: SalesQuotation) -> SalesQuotationOut:
+    return SalesQuotationOut(
+        id=q.id,
+        quote_no=q.quote_no,
+        status=q.status,
+        customer_name=q.customer_name,
+        customer_address=q.customer_address,
+        city=q.city,
+        pin_code=q.pin_code,
+        customer_phone=q.customer_phone,
+        template_id=q.template_id,
+        template_name=q.template.name if q.template else None,
+        quote_date=q.quote_date,
+        expiry_date=q.expiry_date,
+        finance_company_id=q.finance_company_id,
+        finance_company_name=q.finance_company.name if q.finance_company else None,
+        vehicle_number=q.vehicle_number,
+        chassis_number=q.chassis_number,
+        do_number=q.do_number,
+        down_payment=float(q.down_payment or 0),
+        balance_by_finance=float(q.balance_by_finance or 0),
+        subtotal=float(q.subtotal or 0),
+        tax_total=float(q.tax_total or 0),
+        grand_total=float(q.grand_total or 0),
+        notes=q.notes,
+        stock_deducted=bool(q.stock_deducted),
+        lines=[
+            {
+                "id": ln.id,
+                "item_id": ln.item_id,
+                "product_name": ln.product_name,
+                "qty": float(ln.qty),
+                "unit_id": ln.unit_id,
+                "unit_name": ln.unit_name,
+                "unit_price": float(ln.unit_price),
+                "tax_rate_id": ln.tax_rate_id,
+                "tax_pct": float(ln.tax_pct),
+                "tax_amount": float(ln.tax_amount),
+                "line_total": float(ln.line_total),
+            }
+            for ln in q.lines
+        ],
+        created_at=q.created_at,
+        updated_at=q.updated_at,
+    )
+
+
+def _deduct_stock_for_quotation(db: Session, q: SalesQuotation, user_id: int) -> None:
+    """Deduct stock from the default inventory store/location/bin when a Sales Order is confirmed."""
+    item_lines = [ln for ln in q.lines if ln.item_id is not None and float(ln.qty) > 0]
+    if not item_lines:
+        return
+
+    default_loc = (
+        db.query(InvLocation)
+        .filter(InvLocation.is_active.is_(True))
+        .order_by(InvLocation.is_default.desc(), InvLocation.id.asc())
+        .first()
+    )
+
+    for ln in item_lines:
+        # Prefer a stock balance that actually holds stock for this item, else fall back to default location
+        bal = (
+            db.query(InvStockBalance)
+            .filter(InvStockBalance.item_id == ln.item_id, InvStockBalance.qty > 0)
+            .order_by(InvStockBalance.qty.desc(), InvStockBalance.id.asc())
+            .first()
+        )
+        if bal:
+            store_id = bal.store_id
+            location_id = bal.location_id
+            bin_id = bal.bin_id
+            batch_no = bal.batch_no
+            serial_no = bal.serial_no
+            expiry_date = bal.expiry_date
+        else:
+            if not default_loc:
+                raise HTTPException(
+                    status_code=400,
+                    detail="Cannot deduct stock: no active Inventory Location configured.",
+                )
+            default_bin = (
+                db.query(InvBin)
+                .filter(InvBin.location_id == default_loc.id, InvBin.is_active.is_(True))
+                .order_by(InvBin.is_default.desc(), InvBin.id.asc())
+                .first()
+            )
+            if not default_bin:
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"Cannot deduct stock: no active Bin found in location '{default_loc.name}'.",
+                )
+            store_id = default_loc.store_id
+            location_id = default_loc.id
+            bin_id = default_bin.id
+            batch_no = ""
+            serial_no = ""
+            expiry_date = None
+
+        inventory_service.apply_delta(
+            db,
+            item_id=ln.item_id,
+            store_id=store_id,
+            location_id=location_id,
+            bin_id=bin_id,
+            batch_no=batch_no,
+            serial_no=serial_no,
+            expiry_date=expiry_date,
+            delta_qty=-float(ln.qty),
+            in_cost=None,
+            move_type=InvMoveType.ISSUE,
+            document_no=q.quote_no,
+            source_doc_type="sales_quotation",
+            source_doc_id=q.id,
+            created_by_id=user_id,
+        )
+
+
+# ---------------------------------------------------------------------------
+# Sales Templates (Combo Items & Pricings)
+# ---------------------------------------------------------------------------
+
+
+@router.get("/templates", response_model=list[SalesTemplateOut])
+def list_templates(
+    active_only: bool = Query(False),
+    db: Session = Depends(get_db),
+    user: User = Depends(require_permission("view", "sales_invoice")),
+):
+    query = db.query(SalesTemplate).options(selectinload(SalesTemplate.lines))
+    if active_only:
+        query = query.filter(SalesTemplate.is_active.is_(True))
+    return query.order_by(SalesTemplate.name.asc()).all()
+
+
+@router.post("/templates", response_model=SalesTemplateOut, status_code=status.HTTP_201_CREATED)
+def create_template(
+    payload: SalesTemplateCreate,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_permission("create", "sales_configuration")),
+):
+    name = payload.name.strip()
+    if db.query(SalesTemplate).filter(SalesTemplate.name == name).first():
+        raise HTTPException(status_code=409, detail="Template with this name already exists")
+
+    tmpl = SalesTemplate(name=name, description=payload.description, is_active=payload.is_active)
+    for ln in payload.lines:
+        resolved = _resolve_line_fields(db, ln)
+        tmpl.lines.append(
+            SalesTemplateLine(
+                item_id=resolved["item_id"],
+                product_name=resolved["product_name"],
+                qty=resolved["qty"],
+                unit_id=resolved["unit_id"],
+                unit_name=resolved["unit_name"],
+                unit_price=resolved["unit_price"],
+                tax_rate_id=resolved["tax_rate_id"],
+                tax_pct=resolved["tax_pct"],
+            )
+        )
+    db.add(tmpl)
+    db.commit()
+    db.refresh(tmpl)
+    return tmpl
+
+
+@router.patch("/templates/{template_id}", response_model=SalesTemplateOut)
+def update_template(
+    template_id: int,
+    payload: SalesTemplateUpdate,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_permission("edit", "sales_configuration")),
+):
+    tmpl = db.query(SalesTemplate).options(selectinload(SalesTemplate.lines)).filter(SalesTemplate.id == template_id).first()
+    if not tmpl:
+        raise HTTPException(status_code=404, detail="Template not found")
+
+    if payload.name is not None:
+        name = payload.name.strip()
+        dup = db.query(SalesTemplate).filter(SalesTemplate.name == name, SalesTemplate.id != template_id).first()
+        if dup:
+            raise HTTPException(status_code=409, detail="Template with this name already exists")
+        tmpl.name = name
+    if payload.description is not None:
+        tmpl.description = payload.description
+    if payload.is_active is not None:
+        tmpl.is_active = payload.is_active
+    if payload.lines is not None:
+        tmpl.lines.clear()
+        for ln in payload.lines:
+            resolved = _resolve_line_fields(db, ln)
+            tmpl.lines.append(
+                SalesTemplateLine(
+                    item_id=resolved["item_id"],
+                    product_name=resolved["product_name"],
+                    qty=resolved["qty"],
+                    unit_id=resolved["unit_id"],
+                    unit_name=resolved["unit_name"],
+                    unit_price=resolved["unit_price"],
+                    tax_rate_id=resolved["tax_rate_id"],
+                    tax_pct=resolved["tax_pct"],
+                )
+            )
+    db.commit()
+    db.refresh(tmpl)
+    return tmpl
+
+
+@router.delete("/templates/{template_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_template(
+    template_id: int,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_permission("delete", "sales_configuration")),
+):
+    tmpl = db.query(SalesTemplate).filter(SalesTemplate.id == template_id).first()
+    if not tmpl:
+        raise HTTPException(status_code=404, detail="Template not found")
+    db.delete(tmpl)
+    db.commit()
+    return None
+
+
+# ---------------------------------------------------------------------------
+# Sales Quotations
+# ---------------------------------------------------------------------------
+
+
+@router.get("/quotations", response_model=list[SalesQuotationOut])
+def list_quotations(
+    q: Optional[str] = Query(None),
+    status_filter: Optional[SalesQuoteStatus] = Query(None, alias="status"),
+    db: Session = Depends(get_db),
+    user: User = Depends(require_permission("view", "sales_invoice")),
+):
+    query = db.query(SalesQuotation).options(
+        selectinload(SalesQuotation.lines),
+        selectinload(SalesQuotation.template),
+        selectinload(SalesQuotation.finance_company),
+    )
+    if status_filter:
+        query = query.filter(SalesQuotation.status == status_filter)
+    if q and q.strip():
+        term = f"%{q.strip()}%"
+        query = query.filter(
+            or_(
+                SalesQuotation.quote_no.ilike(term),
+                SalesQuotation.customer_name.ilike(term),
+                SalesQuotation.customer_phone.ilike(term),
+                SalesQuotation.vehicle_number.ilike(term),
+                SalesQuotation.chassis_number.ilike(term),
+                SalesQuotation.do_number.ilike(term),
+            )
+        )
+    rows = query.order_by(SalesQuotation.id.desc()).all()
+    return [_to_quote_out(r) for r in rows]
+
+
+@router.post("/quotations", response_model=SalesQuotationOut, status_code=status.HTTP_201_CREATED)
+def create_quotation(
+    payload: SalesQuotationCreate,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_permission("create", "sales_invoice")),
+):
+    q_date = payload.quote_date or date.today()
+    exp_date = payload.expiry_date or (q_date + timedelta(days=5))
+    if exp_date < q_date:
+        raise HTTPException(status_code=400, detail="Expiry date cannot be earlier than quote date")
+
+    if payload.finance_company_id is not None:
+        fc = db.query(FinanceCompany).filter(FinanceCompany.id == payload.finance_company_id).first()
+        if not fc:
+            raise HTTPException(status_code=400, detail="Selected Finance Company not found")
+
+    if payload.template_id is not None:
+        tmpl = db.query(SalesTemplate).filter(SalesTemplate.id == payload.template_id).first()
+        if not tmpl:
+            raise HTTPException(status_code=400, detail="Selected Template not found")
+
+    quote_no = _next_quote_no(db)
+    obj = SalesQuotation(
+        quote_no=quote_no,
+        status=SalesQuoteStatus.DRAFT,
+        customer_name=payload.customer_name.strip(),
+        customer_address=payload.customer_address,
+        city=payload.city,
+        pin_code=payload.pin_code,
+        customer_phone=payload.customer_phone,
+        template_id=payload.template_id,
+        quote_date=q_date,
+        expiry_date=exp_date,
+        finance_company_id=payload.finance_company_id,
+        vehicle_number=payload.vehicle_number,
+        chassis_number=payload.chassis_number,
+        do_number=payload.do_number,
+        down_payment=float(payload.down_payment or 0.0),
+        notes=payload.notes,
+        created_by_id=user.id,
+    )
+
+    subtotal = 0.0
+    tax_total = 0.0
+    for ln in payload.lines:
+        resolved = _resolve_line_fields(db, ln)
+        line_sub = round(resolved["qty"] * resolved["unit_price"], 2)
+        subtotal += line_sub
+        tax_total += resolved["tax_amount"]
+        obj.lines.append(
+            SalesQuotationLine(
+                item_id=resolved["item_id"],
+                product_name=resolved["product_name"],
+                qty=resolved["qty"],
+                unit_id=resolved["unit_id"],
+                unit_name=resolved["unit_name"],
+                unit_price=resolved["unit_price"],
+                tax_rate_id=resolved["tax_rate_id"],
+                tax_pct=resolved["tax_pct"],
+                tax_amount=resolved["tax_amount"],
+                line_total=resolved["line_total"],
+            )
+        )
+
+    grand_total = round(subtotal + tax_total, 2)
+    obj.subtotal = round(subtotal, 2)
+    obj.tax_total = round(tax_total, 2)
+    obj.grand_total = grand_total
+    obj.balance_by_finance = (
+        round(float(payload.balance_by_finance), 2)
+        if payload.balance_by_finance is not None
+        else round(max(0.0, grand_total - float(obj.down_payment or 0.0)), 2)
+    )
+
+    db.add(obj)
+    db.commit()
+    db.refresh(obj)
+    return _to_quote_out(obj)
+
+
+@router.get("/quotations/{quotation_id}", response_model=SalesQuotationOut)
+def get_quotation(
+    quotation_id: int,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_permission("view", "sales_invoice")),
+):
+    obj = (
+        db.query(SalesQuotation)
+        .options(
+            selectinload(SalesQuotation.lines),
+            selectinload(SalesQuotation.template),
+            selectinload(SalesQuotation.finance_company),
+        )
+        .filter(SalesQuotation.id == quotation_id)
+        .first()
+    )
+    if not obj:
+        raise HTTPException(status_code=404, detail="Quotation not found")
+    return _to_quote_out(obj)
+
+
+@router.patch("/quotations/{quotation_id}", response_model=SalesQuotationOut)
+def update_quotation(
+    quotation_id: int,
+    payload: SalesQuotationUpdate,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_permission("edit", "sales_invoice")),
+):
+    obj = (
+        db.query(SalesQuotation)
+        .options(selectinload(SalesQuotation.lines))
+        .filter(SalesQuotation.id == quotation_id)
+        .first()
+    )
+    if not obj:
+        raise HTTPException(status_code=404, detail="Quotation not found")
+    if obj.status not in (SalesQuoteStatus.DRAFT, SalesQuoteStatus.SENT):
+        raise HTTPException(status_code=400, detail="Confirmed, invoiced, or cancelled quotations cannot be edited")
+
+    data = payload.model_dump(exclude_unset=True)
+    lines_in = data.pop("lines", None)
+    explicit_balance = "balance_by_finance" in data
+
+    for field, val in data.items():
+        setattr(obj, field, val.strip() if isinstance(val, str) else val)
+
+    if obj.expiry_date < obj.quote_date:
+        raise HTTPException(status_code=400, detail="Expiry date cannot be earlier than quote date")
+
+    if lines_in is not None:
+        obj.lines.clear()
+        subtotal = 0.0
+        tax_total = 0.0
+        for ln_dict in lines_in:
+            ln = SalesQuotationLineIn(**ln_dict)
+            resolved = _resolve_line_fields(db, ln)
+            line_sub = round(resolved["qty"] * resolved["unit_price"], 2)
+            subtotal += line_sub
+            tax_total += resolved["tax_amount"]
+            obj.lines.append(
+                SalesQuotationLine(
+                    item_id=resolved["item_id"],
+                    product_name=resolved["product_name"],
+                    qty=resolved["qty"],
+                    unit_id=resolved["unit_id"],
+                    unit_name=resolved["unit_name"],
+                    unit_price=resolved["unit_price"],
+                    tax_rate_id=resolved["tax_rate_id"],
+                    tax_pct=resolved["tax_pct"],
+                    tax_amount=resolved["tax_amount"],
+                    line_total=resolved["line_total"],
+                )
+            )
+        obj.subtotal = round(subtotal, 2)
+        obj.tax_total = round(tax_total, 2)
+        obj.grand_total = round(subtotal + tax_total, 2)
+
+    if not explicit_balance:
+        obj.balance_by_finance = round(max(0.0, float(obj.grand_total or 0) - float(obj.down_payment or 0)), 2)
+
+    db.commit()
+    db.refresh(obj)
+    return _to_quote_out(obj)
+
+
+@router.post("/quotations/{quotation_id}/status", response_model=SalesQuotationOut)
+def update_quotation_status(
+    quotation_id: int,
+    payload: SalesQuotationStatusUpdate,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_permission("edit", "sales_invoice")),
+):
+    obj = (
+        db.query(SalesQuotation)
+        .options(selectinload(SalesQuotation.lines))
+        .filter(SalesQuotation.id == quotation_id)
+        .first()
+    )
+    if not obj:
+        raise HTTPException(status_code=404, detail="Quotation not found")
+
+    target = payload.status
+    if obj.status == SalesQuoteStatus.CANCELLED:
+        raise HTTPException(status_code=400, detail="Cancelled quotation cannot change status")
+    if target == SalesQuoteStatus.CONFIRMED and not obj.stock_deducted:
+        _deduct_stock_for_quotation(db, obj, user.id)
+        obj.stock_deducted = True
+        obj.confirmed_by_id = user.id
+        obj.confirmed_at = _now()
+
+    obj.status = target
+    db.commit()
+    db.refresh(obj)
+    return _to_quote_out(obj)
+
+
+@router.delete("/quotations/{quotation_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_quotation(
+    quotation_id: int,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_permission("delete", "sales_invoice")),
+):
+    obj = db.query(SalesQuotation).filter(SalesQuotation.id == quotation_id).first()
+    if not obj:
+        raise HTTPException(status_code=404, detail="Quotation not found")
+    if obj.status in (SalesQuoteStatus.CONFIRMED, SalesQuoteStatus.INVOICED):
+        raise HTTPException(status_code=400, detail="Confirmed or invoiced quotations cannot be deleted")
+    db.delete(obj)
+    db.commit()
+    return None
