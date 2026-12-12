@@ -2078,8 +2078,8 @@ export default function VSWorkOrdersTab() {
                 <TableRow sx={{ bgcolor: '#f8fafc' }}>
                   <TableCell sx={{ fontWeight: 700 }}>Complaint ID</TableCell>
                   <TableCell sx={{ fontWeight: 700 }}>Vehicle & Owner</TableCell>
-                  <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap', minWidth: '100px', px: 0.25 }}>Completed</TableCell>
-                  <TableCell sx={{ fontWeight: 700, minWidth: '140px', px: 0.25 }}>Category</TableCell>
+                  <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap', width: '100px', px: 0.5, textAlign: 'center' }}>Completed</TableCell>
+                  <TableCell sx={{ fontWeight: 700, width: '140px', px: 0.5 }}>Category</TableCell>
                   <TableCell sx={{ fontWeight: 700 }}>Severity</TableCell>
                   <TableCell sx={{ fontWeight: 700 }}>Status</TableCell>
                   <TableCell sx={{ fontWeight: 700 }}>Assigned To</TableCell>
@@ -2108,7 +2108,7 @@ export default function VSWorkOrdersTab() {
                         {c.owner_name} ({c.owner_phone})
                       </Typography>
                     </TableCell>
-                    <TableCell sx={{ whiteSpace: 'nowrap', minWidth: '100px', px: 0.25 }}>
+                    <TableCell sx={{ whiteSpace: 'nowrap', width: '100px', px: 0.5, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                       <Chip
                         label={`${c.complaints_completion_pct ?? 0}%`}
                         size="small"
@@ -2131,7 +2131,7 @@ export default function VSWorkOrdersTab() {
                         }}
                       />
                     </TableCell>
-                    <TableCell sx={{ minWidth: '140px', px: 0.25 }}>
+                    <TableCell sx={{ width: '140px', px: 0.5 }}>
                       <Chip label={c.category} size="small" variant="outlined" />
                     </TableCell>
                     <TableCell>
