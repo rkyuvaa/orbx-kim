@@ -281,6 +281,13 @@ class VSServiceCostOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
+class VSServiceCostUpdate(BaseModel):
+    item_name: Optional[str] = Field(default=None, min_length=1, max_length=120)
+    quantity: Optional[float] = Field(default=None, ge=0.01)
+    unit_price: Optional[float] = Field(default=None, ge=0)
+    tax_pct: Optional[float] = Field(default=None, ge=0, le=100)
+
+
 class VSServiceCatalogCreate(BaseModel):
     name: str = Field(..., min_length=1, max_length=120)
     rate: float = Field(default=0.0, ge=0)

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useState, useCallback } from 'react';
 import {
   Box,
   Button,
@@ -16,23 +16,44 @@ import {
   TextField,
   Tooltip,
   Typography,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
+  TableFooter,
+  TablePagination,
+  Alert,
 } from '@mui/material';
-import { Printer, Receipt, RefreshCw, Search } from 'lucide-react';
+import { Printer, Receipt, RefreshCw, Search, Edit, Save, Delete, Plus, X, Lock } from 'lucide-react';
 
 import { useAppDispatch } from '@/app/hooks';
 import { inventoryApi } from '@/api/inventoryApi';
 import { useGetVSComplaintsQuery, vehicleServiceApi } from '@/api/vehicleServiceApi';
 import { printTaxInvoice } from '@/components/print';
 import { useToast } from '@/components/ui/ToastHost';
-import type { VSComplaint } from '@/types/vehicleService';
+import type { VSComplaint, VSServiceCost, VSServiceCostUpdate } from '@/types/vehicleService';
 import { formatDateTime } from '@/utils/format';
 
 const money = (v: number) => `₹${v.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
+
+interface SparesRow extends VSServiceCost {
+  isEditing?: boolean;
+  isNew?: boolean;
+  editData?: Partial<VSServiceCostUpdate>;
+}
 
 export default function VSServiceInvoiceTab() {
   const dispatch = useAppDispatch();
   const { showToast } = useToast();
   const [search, setSearch] = useState('');
+  const [editDialogOpen, setEditDialogOpen] = useState(false);
+  const [editingComplaint, setEditingComplaint] = useState<VSComplaint | null>(null);
+  const [sparesRows, setSparesRows] = useState<SparesRow[]>([]);
+  const [dialogError, setDialogError] = useState<string | null>(null);
+
+  const [addVSServiceCost] = vehicleServiceApi.endpoints.addVSServiceCost.useMutation();
+  const [updateVSServiceCost] = vehicleServiceApi.endpoints.updateVSServiceCost.useMutation();
+  const [deleteVSServiceCost] = vehicleServiceApi.endpoints.deleteVSServiceCost.useMutation();
 
   const { data: complaints = [], isLoading, isFetching, refetch } = useGetVSComplaintsQuery({
     search: search.trim() || undefined,
@@ -65,6 +86,209 @@ export default function VSServiceInvoiceTab() {
     } catch {
       showToast('Failed to prepare tax invoice print view.', 'error');
     }
+  };
+
+  const handleOpenEditDialog = useCallback((complaint: VSComplaint) => {
+    if (complaint.status === 'CLOSED') {
+      showToast('Cannot edit spares on a closed work order. Create a credit note for corrections.', 'warning');
+      return;
+    }
+    setEditingComplaint(complaint);
+    setSparesRows((complaint.costs || []).map((cost) => ({ ...cost, isEditing: false })));
+    setDialogError(null);
+    setEditDialogOpen(true);
+  }, [showToast]);
+
+  const handleCloseEditDialog = useCallback(() => {
+    setEditDialogOpen(false);
+    setEditingComplaint(null);
+    setSparesRows([]);
+    setDialogError(null);
+  }, []);
+
+  const calculateTotal = (row: Partial<SparesRow>): number => {
+    const qty = row.quantity ?? 0;
+    const price = row.unit_price ?? 0;
+    const tax = row.tax_pct ?? 0;
+    return Math.round(qty * price * (1 + tax / 100) * 100) / 100;
+  };
+
+  const handleRowEdit = (index: number) => {
+    setSparesRows((prev) =>
+      prev.map((row, i) =>
+        i === index ? { ...row, isEditing: true, editData: { ...row } } : row
+      )
+    );
+  };
+
+  const handleRowCancel = (index: number) => {
+    setSparesRows((prev) =>
+      prev.map((row, i) =>
+        i === index ? { ...row, isEditing: false, editData: undefined } : row
+      )
+    );
+  };
+
+  const handleRowChange = (index: number, field: keyof VSServiceCostUpdate, value: string | number) => {
+    setSparesRows((prev) =>
+      prev.map((row, i) =>
+        i === index
+          ? {
+              ...row,
+              editData: { ...row.editData, [field]: typeof value === 'string' && value === '' ? undefined : Number(value) },
+            }
+          : row
+      )
+    );
+  };
+
+  const handleRowSave = async (index: number) => {
+    const row = sparesRows[index];
+    if (!row.id || row.isNew) return;
+
+    const editData = row.editData;
+    if (!editData) return;
+
+    // Validate
+    if (editData.item_name !== undefined && !editData.item_name.trim()) {
+      setDialogError('Item name is required');
+      return;
+    }
+    if (editData.quantity !== undefined && editData.quantity <= 0) {
+      setDialogError('Quantity must be greater than 0');
+      return;
+    }
+    if (editData.unit_price !== undefined && editData.unit_price < 0) {
+      setDialogError('Unit price cannot be negative');
+      return;
+    }
+    if (editData.tax_pct !== undefined && (editData.tax_pct < 0 || editData.tax_pct > 100)) {
+      setDialogError('Tax percentage must be between 0 and 100');
+      return;
+    }
+
+    try {
+      await updateVSServiceCost({
+        complaintId: editingComplaint!.id,
+        costId: row.id,
+        body: editData,
+      }).unwrap();
+      showToast('Spare updated successfully', 'success');
+      setSparesRows((prev) =>
+        prev.map((r, i) =>
+          i === index ? { ...r, ...editData, isEditing: false, editData: undefined, total_price: calculateTotal({ ...r, ...editData }) } : r
+        )
+      );
+      setDialogError(null);
+      // Refresh the complaints list
+      void refetch();
+    } catch (err: any) {
+      setDialogError(err?.data?.detail || 'Failed to update spare');
+    }
+  };
+
+  const handleRowDelete = async (index: number) => {
+    const row = sparesRows[index];
+    if (!row.id) {
+      // Just remove new row
+      setSparesRows((prev) => prev.filter((_, i) => i !== index));
+      return;
+    }
+
+    if (!window.confirm('Are you sure you want to delete this spare?')) return;
+
+    try {
+      await deleteVSServiceCost({
+        complaintId: editingComplaint!.id,
+        costId: row.id,
+      }).unwrap();
+      showToast('Spare deleted successfully', 'success');
+      setSparesRows((prev) => prev.filter((_, i) => i !== index));
+      void refetch();
+    } catch (err: any) {
+      setDialogError(err?.data?.detail || 'Failed to delete spare');
+    }
+  };
+
+  const handleAddNewRow = () => {
+    const newRow: SparesRow = {
+      id: Date.now(), // temporary ID
+      complaint_id: editingComplaint?.id ?? null,
+      maintenance_id: null,
+      item_name: '',
+      quantity: 1,
+      unit_price: 0,
+      tax_pct: 0,
+      total_price: 0,
+      created_at: new Date().toISOString(),
+      isEditing: true,
+      isNew: true,
+      editData: { item_name: '', quantity: 1, unit_price: 0, tax_pct: 0 },
+    };
+    setSparesRows((prev) => [...prev, newRow]);
+  };
+
+  const handleNewRowSave = async (index: number) => {
+    const row = sparesRows[index];
+    if (!row.isNew) return;
+
+    const editData = row.editData;
+    if (!editData) return;
+
+    // Validate
+    if (!editData.item_name?.trim()) {
+      setDialogError('Item name is required');
+      return;
+    }
+    if (!editData.quantity || editData.quantity <= 0) {
+      setDialogError('Quantity must be greater than 0');
+      return;
+    }
+    if (editData.unit_price === undefined || editData.unit_price < 0) {
+      setDialogError('Unit price is required and cannot be negative');
+      return;
+    }
+    if (editData.tax_pct === undefined || editData.tax_pct < 0 || editData.tax_pct > 100) {
+      setDialogError('Tax percentage must be between 0 and 100');
+      return;
+    }
+
+    try {
+      const result = await addVSServiceCost({
+        complaintId: editingComplaint!.id,
+        body: {
+          item_name: editData.item_name.trim(),
+          quantity: editData.quantity,
+          unit_price: editData.unit_price,
+          tax_pct: editData.tax_pct,
+        },
+      }).unwrap();
+      showToast('Spare added successfully', 'success');
+      setSparesRows((prev) =>
+        prev.map((r, i) =>
+          i === index
+            ? { ...result, isEditing: false, isNew: false, editData: undefined }
+            : r
+        )
+      );
+      setDialogError(null);
+      void refetch();
+    } catch (err: any) {
+      setDialogError(err?.data?.detail || 'Failed to add spare');
+    }
+  };
+
+  const handleNewRowCancel = (index: number) => {
+    setSparesRows((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  const getDialogTotal = () => {
+    return sparesRows.reduce((sum, row) => {
+      if (row.isEditing && row.editData) {
+        return sum + calculateTotal({ ...row, ...row.editData });
+      }
+      return sum + (row.total_price || 0);
+    }, 0);
   };
 
   return (
@@ -251,6 +475,25 @@ export default function VSServiceInvoiceTab() {
                             <Printer size={15} />
                           </IconButton>
                         </Tooltip>
+                        <Tooltip title={c.status === 'CLOSED' ? 'Cannot edit closed invoice' : 'Edit Spares'}>
+                          <IconButton
+                            size="small"
+                            onClick={() => void handleOpenEditDialog(c)}
+                            disabled={c.status === 'CLOSED'}
+                            sx={{
+                              color: c.status === 'CLOSED' ? '#94a3b8' : '#2563eb',
+                              borderRadius: '8px',
+                              border: '1px solid #E2E8E2',
+                              p: 0.6,
+                              '&:hover': {
+                                backgroundColor: c.status === 'CLOSED' ? '#F1F5F9' : '#EFF6FF',
+                                borderColor: c.status === 'CLOSED' ? '#94a3b8' : '#2563eb',
+                              },
+                            }}
+                          >
+                            {c.status === 'CLOSED' ? <Lock size={15} /> : <Edit size={15} />}
+                          </IconButton>
+                        </Tooltip>
                       </TableCell>
                     </TableRow>
                   );
@@ -260,6 +503,196 @@ export default function VSServiceInvoiceTab() {
           </TableContainer>
         )}
       </Paper>
+
+      {/* Edit Spares Dialog */}
+      <Dialog
+        open={editDialogOpen}
+        onClose={handleCloseEditDialog}
+        maxWidth="xl"
+        fullWidth
+        sx={{ '& .MuiDialogContent-root': { px: 3, pb: 2 } }}
+      >
+        <DialogTitle sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <Edit size={22} color="#023020" />
+            <Typography variant="h6" fontWeight={700} color="#023020">
+              Edit Spares - {editingComplaint?.complaint_no}
+            </Typography>
+            <Chip
+              label={editingComplaint?.status === 'CLOSED' ? 'CLOSED' : 'RESOLVED'}
+              size="small"
+              color={editingComplaint?.status === 'CLOSED' ? 'default' : 'success'}
+              sx={{ fontWeight: 600 }}
+            />
+          </Box>
+        </DialogTitle>
+        <DialogContent>
+          {dialogError && (
+            <Alert severity="error" sx={{ mb: 2 }} onClose={() => setDialogError(null)}>
+              {dialogError}
+            </Alert>
+          )}
+          <Box sx={{ overflowX: 'auto' }}>
+            <Table size="small">
+              <TableHead>
+                <TableRow sx={{ bgcolor: '#f8fafc' }}>
+                  <TableCell sx={{ fontWeight: 700 }}>Item Name</TableCell>
+                  <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>Qty</TableCell>
+                  <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>Unit Price</TableCell>
+                  <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>Tax %</TableCell>
+                  <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap', align: 'right' }}>Total</TableCell>
+                  <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap', width: 1 }}>Actions</TableCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {sparesRows.map((row, index) => {
+                  const isEditing = row.isEditing;
+                  const displayData = isEditing ? { ...row, ...row.editData } : row;
+                  const rowTotal = calculateTotal(displayData);
+                  return (
+                    <TableRow key={index}>
+                      <TableCell>
+                        {isEditing ? (
+                          <TextField
+                            size="small"
+                            value={row.editData?.item_name || ''}
+                            onChange={(e) => handleRowChange(index, 'item_name', e.target.value)}
+                            placeholder="Item name"
+                            sx={{ width: '100%' }}
+                            autoFocus
+                          />
+                        ) : (
+                          <Typography variant="body2" fontWeight={500}>
+                            {row.item_name}
+                          </Typography>
+                        )}
+                      </TableCell>
+                      <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                        {isEditing ? (
+                          <TextField
+                            size="small"
+                            type="number"
+                            value={row.editData?.quantity ?? ''}
+                            onChange={(e) => handleRowChange(index, 'quantity', e.target.value)}
+                            inputProps={{ min: 0.01, step: 1 }}
+                            sx={{ width: 80 }}
+                          />
+                        ) : (
+                          <Typography variant="body2">{row.quantity}</Typography>
+                        )}
+                      </TableCell>
+                      <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                        {isEditing ? (
+                          <TextField
+                            size="small"
+                            type="number"
+                            value={row.editData?.unit_price ?? ''}
+                            onChange={(e) => handleRowChange(index, 'unit_price', e.target.value)}
+                            inputProps={{ min: 0, step: 0.01 }}
+                            sx={{ width: 100 }}
+                          />
+                        ) : (
+                          <Typography variant="body2">{money(row.unit_price)}</Typography>
+                        )}
+                      </TableCell>
+                      <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                        {isEditing ? (
+                          <TextField
+                            size="small"
+                            type="number"
+                            value={row.editData?.tax_pct ?? ''}
+                            onChange={(e) => handleRowChange(index, 'tax_pct', e.target.value)}
+                            inputProps={{ min: 0, max: 100, step: 0.01 }}
+                            sx={{ width: 80 }}
+                          />
+                        ) : (
+                          <Typography variant="body2">{row.tax_pct}%</Typography>
+                        )}
+                      </TableCell>
+                      <TableCell align="right" sx={{ whiteSpace: 'nowrap', fontWeight: 600 }}>
+                        {money(rowTotal)}
+                      </TableCell>
+                      <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                        {isEditing ? (
+                          <Box sx={{ display: 'flex', gap: 0.5 }}>
+                            <IconButton
+                              size="small"
+                              onClick={() => row.isNew ? handleNewRowSave(index) : handleRowSave(index)}
+                              color="success"
+                              sx={{ p: 0.5 }}
+                            >
+                              <Save size={14} />
+                            </IconButton>
+                            <IconButton
+                              size="small"
+                              onClick={() => row.isNew ? handleNewRowCancel(index) : handleRowCancel(index)}
+                              color="default"
+                              sx={{ p: 0.5 }}
+                            >
+                              <X size={14} />
+                            </IconButton>
+                          </Box>
+                        ) : (
+                          <Box sx={{ display: 'flex', gap: 0.5 }}>
+                            <IconButton
+                              size="small"
+                              onClick={() => handleRowEdit(index)}
+                              color="primary"
+                              sx={{ p: 0.5 }}
+                            >
+                              <Edit size={14} />
+                            </IconButton>
+                            <IconButton
+                              size="small"
+                              onClick={() => handleRowDelete(index)}
+                              color="error"
+                              sx={{ p: 0.5 }}
+                            >
+                              <Delete size={14} />
+                            </IconButton>
+                          </Box>
+                        )}
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+                {/* Add new row button at the bottom */}
+                {!sparesRows.some((r) => r.isNew) && (
+                  <TableRow>
+                    <TableCell colSpan={6} sx={{ py: 1, textAlign: 'center' }}>
+                      <Button
+                        variant="outlined"
+                        size="small"
+                        startIcon={<Plus size={14} />}
+                        onClick={handleAddNewRow}
+                        sx={{ textTransform: 'none' }}
+                      >
+                        Add Spare
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                )}
+              </TableBody>
+              <TableFooter>
+                <TableRow sx={{ bgcolor: '#f8fafc' }}>
+                  <TableCell sx={{ fontWeight: 700 }} colSpan={4} align="right">
+                    Total:
+                  </TableCell>
+                  <TableCell sx={{ fontWeight: 700, align: 'right' }}>
+                    {money(getDialogTotal())}
+                  </TableCell>
+                  <TableCell />
+                </TableRow>
+              </TableFooter>
+            </Table>
+          </Box>
+        </DialogContent>
+        <DialogActions sx={{ px: 3, pb: 2 }}>
+          <Button onClick={handleCloseEditDialog} variant="outlined">
+            Close
+          </Button>
+        </DialogActions>
+      </Dialog>
     </Box>
   );
 }

@@ -209,6 +209,13 @@ export interface VSServiceCost {
   created_at: string;
 }
 
+export interface VSServiceCostUpdate {
+  item_name?: string;
+  quantity?: number;
+  unit_price?: number;
+  tax_pct?: number;
+}
+
 export interface VSServiceCatalogItem {
   id: number;
   name: string;

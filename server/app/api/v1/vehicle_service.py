@@ -81,6 +81,7 @@ from app.schemas.vehicle_service import (
     VSServiceCatalogUpdate,
     VSServiceCostCreate,
     VSServiceCostOut,
+    VSServiceCostUpdate,
     VSTechnicianAdviceCreate,
     VSTechnicianAdviceUpdate,
     VSTechnicianAdviceOut,
@@ -2263,6 +2264,48 @@ def delete_service_cost(
     db.delete(cost)
     db.commit()
     return None
+
+
+@router.patch('/complaints/{complaint_id}/costs/{cost_id}', response_model=VSServiceCostOut)
+def update_service_cost(
+    complaint_id: int,
+    cost_id: int,
+    payload: VSServiceCostUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    cost = db.query(VSServiceCost).filter(
+        VSServiceCost.id == cost_id,
+        VSServiceCost.complaint_id == complaint_id,
+    ).first()
+    if not cost:
+        raise HTTPException(status_code=404, detail='Service cost item not found')
+    complaint = db.query(VSComplaint).filter(VSComplaint.id == complaint_id).first()
+    if not complaint:
+        raise HTTPException(status_code=404, detail="Complaint not found")
+    _require_assigned_technician(complaint)
+
+    # Prevent editing costs on closed invoices (accounting integrity)
+    if complaint.status == ComplaintStatus.CLOSED:
+        raise HTTPException(
+            status_code=409,
+            detail="Cannot edit spares on a closed work order. Create a credit note for corrections."
+        )
+
+    update_data = payload.model_dump(exclude_unset=True)
+    for field, value in update_data.items():
+        setattr(cost, field, value)
+
+    # Recalculate total_price if any price-affecting field changed
+    if any(f in update_data for f in ('quantity', 'unit_price', 'tax_pct')):
+        qty = cost.quantity
+        price = cost.unit_price
+        tax = cost.tax_pct
+        cost.total_price = round(qty * price * (1.0 + tax / 100.0), 2)
+
+    db.commit()
+    db.refresh(cost)
+    return VSServiceCostOut.model_validate(cost)
 
 
 # ============================================================================

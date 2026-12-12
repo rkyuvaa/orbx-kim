@@ -297,6 +297,17 @@ export const vehicleServiceApi = baseApi.injectEndpoints({
       }),
       invalidatesTags: ['VSComplaints'],
     }),
+    updateVSServiceCost: build.mutation<
+      VSServiceCost,
+      { complaintId: number; costId: number; body: VSServiceCostUpdate }
+    >({
+      query: ({ complaintId, costId, body }) => ({
+        url: `/vehicle-service/complaints/${complaintId}/costs/${costId}`,
+        method: 'PATCH',
+        body,
+      }),
+      invalidatesTags: ['VSComplaints'],
+    }),
     deleteVSComplaint: build.mutation<{ success: boolean; message: string }, number>({
       query: (id) => ({
         url: `/vehicle-service/complaints/${id}`,
@@ -570,6 +581,7 @@ export const {
   useGenerateVSInvoiceNumberMutation,
   useAddVSServiceCostMutation,
   useDeleteVSServiceCostMutation,
+  useUpdateVSServiceCostMutation,
   useGetVSMaintenanceQuery,
   useCreateVSMaintenanceMutation,
   useUpdateVSMaintenanceMutation,
