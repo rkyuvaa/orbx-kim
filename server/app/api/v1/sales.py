@@ -605,10 +605,9 @@ def update_quotation_status(
 def ensure_quotation_stage_number(
     quotation_id: int,
     db: Session = Depends(get_db),
-    user: User = Depends(get_current_user),
+    user: User = Depends(require_permission("view", "sales_invoice")),
 ):
     """Ensure a CONFIRMED or INVOICED quotation has its stage-specific order_no / invoice_no."""
-    _require_sales_access(db, user)
     obj = (
         db.query(SalesQuotation)
         .options(selectinload(SalesQuotation.lines))
