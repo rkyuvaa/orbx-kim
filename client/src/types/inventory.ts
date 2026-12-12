@@ -155,14 +155,37 @@ interface InvLineBase {
   batch_no: string;
   serial_no: string;
 }
-export interface InvPRLine extends InvLineBase {
+export interface InvApprovalRule {
   id: number;
+  doc_type: 'PR' | 'PO';
+  min_amount: number;
+  max_amount: number | null;
+  auto_approve: boolean;
+  approver_role_id: number | null;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+export interface InvPRLine {
+  id: number;
+  item_id: number;
+  qty: number;
+  unit_id: number | null;
   est_unit_price: number;
+  tax_rate_id: number | null;
+  tax_pct?: number;
+  subtotal?: number;
+  tax_amount?: number;
+  total_amount?: number;
 }
 export interface InvPurchaseRequest {
   id: number;
   pr_number: string;
   supplier_id: number | null;
+  ship_to_location_id: number | null;
+  vendor_reference: string | null;
+  request_date: string | null;
+  expected_date: string | null;
   status: InvDocStatus;
   requested_by_id: number | null;
   approved_by_id: number | null;
@@ -170,20 +193,31 @@ export interface InvPurchaseRequest {
   notes: string | null;
   created_at: string;
   updated_at: string;
+  untaxed_amount?: number;
+  tax_amount?: number;
+  total_amount?: number;
   lines: InvPRLine[];
 }
 export interface InvPOLine {
   id: number;
   item_id: number;
   qty: number;
+  unit_id: number | null;
   unit_price: number;
   tax_rate_id: number | null;
   received_qty: number;
+  tax_pct?: number;
+  subtotal?: number;
+  tax_amount?: number;
+  total_amount?: number;
 }
 export interface InvPurchaseOrder {
   id: number;
   po_number: string;
   supplier_id: number;
+  ship_to_location_id: number | null;
+  vendor_reference: string | null;
+  order_date: string | null;
   status: InvDocStatus;
   expected_date: string | null;
   requested_by_id: number | null;
@@ -192,6 +226,9 @@ export interface InvPurchaseOrder {
   notes: string | null;
   created_at: string;
   updated_at: string;
+  untaxed_amount?: number;
+  tax_amount?: number;
+  total_amount?: number;
   lines: InvPOLine[];
 }
 export interface InvGRLine {

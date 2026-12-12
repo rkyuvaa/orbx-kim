@@ -1,6 +1,6 @@
 """Inventory module API (vehicle-service spare parts & consumables)."""
 
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from typing import List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -12,6 +12,7 @@ from app.db.session import get_db
 from app.models.inventory import (
     InvAdjustment,
     InvAdjustmentType,
+    InvApprovalRule,
     InvBin,
     InvBrand,
     InvCategory,
@@ -38,6 +39,9 @@ from app.schemas.inventory import (
     InvAdjustmentCreate,
     InvAdjustmentOut,
     InvAdjustmentUpdate,
+    InvApprovalRuleCreate,
+    InvApprovalRuleOut,
+    InvApprovalRuleUpdate,
     InvBinCreate,
     InvBinOut,
     InvBinUpdate,
@@ -68,9 +72,11 @@ from app.schemas.inventory import (
     InvNonMovingRow,
     InvPendingDoc,
     InvPurchaseOrderCreate,
+    InvPurchaseOrderLineOut,
     InvPurchaseOrderOut,
     InvPurchaseOrderUpdate,
     InvPurchaseRequestCreate,
+    InvPurchaseRequestLineOut,
     InvPurchaseRequestOut,
     InvPurchaseRequestUpdate,
     InvRecentMove,
@@ -569,6 +575,71 @@ def delete_tax_rate(
     db.commit()
 
 
+# ---------------------------------------------------------------------------
+# Purchase approval rules (value-based)
+# ---------------------------------------------------------------------------
+@router.get("/approval-rules", response_model=List[InvApprovalRuleOut])
+def list_approval_rules(
+    doc_type: Optional[str] = None,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_permission("view", "inv_configuration")),
+):
+    q = db.query(InvApprovalRule)
+    if doc_type:
+        q = q.filter(InvApprovalRule.doc_type == doc_type.upper())
+    return q.order_by(InvApprovalRule.doc_type.asc(), InvApprovalRule.min_amount.asc()).all()
+
+
+@router.post("/approval-rules", response_model=InvApprovalRuleOut, status_code=status.HTTP_201_CREATED)
+def create_approval_rule(
+    payload: InvApprovalRuleCreate,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_permission("create", "inv_configuration")),
+):
+    if payload.max_amount is not None and payload.max_amount < payload.min_amount:
+        raise HTTPException(status_code=400, detail="max_amount must be >= min_amount")
+    obj = InvApprovalRule(**payload.model_dump())
+    db.add(obj)
+    db.commit()
+    db.refresh(obj)
+    return obj
+
+
+@router.patch("/approval-rules/{rule_id}", response_model=InvApprovalRuleOut)
+def update_approval_rule(
+    rule_id: int,
+    payload: InvApprovalRuleUpdate,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_permission("edit", "inv_configuration")),
+):
+    obj = db.get(InvApprovalRule, rule_id)
+    if not obj:
+        raise HTTPException(status_code=404, detail="Approval rule not found")
+    data = payload.model_dump(exclude_unset=True)
+    new_min = data.get("min_amount", float(obj.min_amount))
+    new_max = data.get("max_amount", float(obj.max_amount) if obj.max_amount is not None else None)
+    if new_max is not None and new_max < new_min:
+        raise HTTPException(status_code=400, detail="max_amount must be >= min_amount")
+    for k, v in data.items():
+        setattr(obj, k, v)
+    db.commit()
+    db.refresh(obj)
+    return obj
+
+
+@router.delete("/approval-rules/{rule_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_approval_rule(
+    rule_id: int,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_permission("delete", "inv_configuration")),
+):
+    obj = db.get(InvApprovalRule, rule_id)
+    if not obj:
+        raise HTTPException(status_code=404, detail="Approval rule not found")
+    db.delete(obj)
+    db.commit()
+
+
 # ===========================================================================
 # Item master (parts & consumables catalogue)
 # ===========================================================================
@@ -862,6 +933,186 @@ def _cancel(obj):
 
 
 # ---------------------------------------------------------------------------
+# Purchase helpers (totals, validation, value-based approval)
+# ---------------------------------------------------------------------------
+def _tax_rate_map(db: Session) -> dict[int, float]:
+    return {t.id: float(t.rate) for t in db.query(InvTaxRate).all()}
+
+
+def _validate_purchase_header(
+    db: Session,
+    supplier_id: Optional[int],
+    ship_to_location_id: Optional[int],
+    supplier_required: bool = False,
+) -> None:
+    if supplier_required and supplier_id is None:
+        raise HTTPException(status_code=400, detail="Supplier is required")
+    if supplier_id is not None and not db.get(InvSupplier, supplier_id):
+        raise HTTPException(status_code=400, detail="Invalid supplier_id")
+    if ship_to_location_id is not None and not db.get(InvLocation, ship_to_location_id):
+        raise HTTPException(status_code=400, detail="Invalid ship_to_location_id")
+
+
+def _validate_purchase_lines(db: Session, lines) -> None:
+    for ln in lines:
+        item_id = ln["item_id"] if isinstance(ln, dict) else ln.item_id
+        unit_id = ln.get("unit_id") if isinstance(ln, dict) else ln.unit_id
+        tax_rate_id = ln.get("tax_rate_id") if isinstance(ln, dict) else ln.tax_rate_id
+        if not db.get(InvItem, item_id):
+            raise HTTPException(status_code=400, detail=f"Invalid item_id: {item_id}")
+        if unit_id is not None and not db.get(InvUnit, unit_id):
+            raise HTTPException(status_code=400, detail=f"Invalid unit_id: {unit_id}")
+        if tax_rate_id is not None and not db.get(InvTaxRate, tax_rate_id):
+            raise HTTPException(status_code=400, detail=f"Invalid tax_rate_id: {tax_rate_id}")
+
+
+def _compute_line_amounts(qty: float, unit_price: float, tax_rate_id: Optional[int], tax_map: dict[int, float]):
+    tax_pct = float(tax_map.get(tax_rate_id, 0.0)) if tax_rate_id else 0.0
+    subtotal = round(float(qty) * float(unit_price), 2)
+    tax_amount = round(subtotal * (tax_pct / 100.0), 2)
+    total_amount = round(subtotal + tax_amount, 2)
+    return tax_pct, subtotal, tax_amount, total_amount
+
+
+def _serialize_pr(obj: InvPurchaseRequest, tax_map: dict[int, float]) -> InvPurchaseRequestOut:
+    out_lines = []
+    untaxed = 0.0
+    tax_tot = 0.0
+    for ln in obj.lines:
+        tax_pct, sub, tax_amt, tot = _compute_line_amounts(ln.qty, float(ln.est_unit_price), ln.tax_rate_id, tax_map)
+        untaxed += sub
+        tax_tot += tax_amt
+        out_lines.append(
+            InvPurchaseRequestLineOut(
+                id=ln.id,
+                item_id=ln.item_id,
+                qty=ln.qty,
+                unit_id=ln.unit_id,
+                est_unit_price=float(ln.est_unit_price),
+                tax_rate_id=ln.tax_rate_id,
+                tax_pct=tax_pct,
+                subtotal=sub,
+                tax_amount=tax_amt,
+                total_amount=tot,
+            )
+        )
+    untaxed = round(untaxed, 2)
+    tax_tot = round(tax_tot, 2)
+    return InvPurchaseRequestOut(
+        id=obj.id,
+        pr_number=obj.pr_number,
+        supplier_id=obj.supplier_id,
+        ship_to_location_id=obj.ship_to_location_id,
+        vendor_reference=obj.vendor_reference,
+        request_date=obj.request_date,
+        expected_date=obj.expected_date,
+        status=obj.status,
+        requested_by_id=obj.requested_by_id,
+        approved_by_id=obj.approved_by_id,
+        approved_at=obj.approved_at,
+        notes=obj.notes,
+        created_at=obj.created_at,
+        updated_at=obj.updated_at,
+        untaxed_amount=untaxed,
+        tax_amount=tax_tot,
+        total_amount=round(untaxed + tax_tot, 2),
+        lines=out_lines,
+    )
+
+
+def _serialize_po(obj: InvPurchaseOrder, tax_map: dict[int, float]) -> InvPurchaseOrderOut:
+    out_lines = []
+    untaxed = 0.0
+    tax_tot = 0.0
+    for ln in obj.lines:
+        tax_pct, sub, tax_amt, tot = _compute_line_amounts(ln.qty, float(ln.unit_price), ln.tax_rate_id, tax_map)
+        untaxed += sub
+        tax_tot += tax_amt
+        out_lines.append(
+            InvPurchaseOrderLineOut(
+                id=ln.id,
+                item_id=ln.item_id,
+                qty=ln.qty,
+                unit_id=ln.unit_id,
+                unit_price=float(ln.unit_price),
+                tax_rate_id=ln.tax_rate_id,
+                received_qty=ln.received_qty,
+                tax_pct=tax_pct,
+                subtotal=sub,
+                tax_amount=tax_amt,
+                total_amount=tot,
+            )
+        )
+    untaxed = round(untaxed, 2)
+    tax_tot = round(tax_tot, 2)
+    return InvPurchaseOrderOut(
+        id=obj.id,
+        po_number=obj.po_number,
+        supplier_id=obj.supplier_id,
+        ship_to_location_id=obj.ship_to_location_id,
+        vendor_reference=obj.vendor_reference,
+        order_date=obj.order_date,
+        status=obj.status,
+        expected_date=obj.expected_date,
+        requested_by_id=obj.requested_by_id,
+        approved_by_id=obj.approved_by_id,
+        approved_at=obj.approved_at,
+        notes=obj.notes,
+        created_at=obj.created_at,
+        updated_at=obj.updated_at,
+        untaxed_amount=untaxed,
+        tax_amount=tax_tot,
+        total_amount=round(untaxed + tax_tot, 2),
+        lines=out_lines,
+    )
+
+
+def _find_matching_approval_rule(db: Session, doc_type: str, total_amount: float) -> Optional[InvApprovalRule]:
+    rules = (
+        db.query(InvApprovalRule)
+        .filter(InvApprovalRule.doc_type == doc_type, InvApprovalRule.is_active == True)
+        .order_by(InvApprovalRule.min_amount.asc())
+        .all()
+    )
+    for r in rules:
+        min_a = float(r.min_amount)
+        max_a = float(r.max_amount) if r.max_amount is not None else None
+        if total_amount >= min_a and (max_a is None or total_amount <= max_a):
+            return r
+    return None
+
+
+def _apply_submit_approval(db: Session, user: User, obj, doc_type: str, total_amount: float) -> None:
+    _submit(obj)
+    rule = _find_matching_approval_rule(db, doc_type, total_amount)
+    if rule and rule.auto_approve:
+        obj.status = InvDocStatus.APPROVED
+        obj.approved_by_id = user.id
+        obj.approved_at = _now()
+
+
+def _assert_can_approve(db: Session, user: User, doc_type: str, total_amount: float) -> None:
+    rule = _find_matching_approval_rule(db, doc_type, total_amount)
+    if not rule or rule.approver_role_id is None:
+        return
+    from app.services.rbac_service import get_user_active_roles
+    from app.models.rbac import Role
+
+    roles = get_user_active_roles(db, user)
+    role_ids = {r.id for r in roles}
+    role_codes = {r.code.lower() for r in roles}
+    if "admin" in role_codes or "superadmin" in role_codes:
+        return
+    if rule.approver_role_id not in role_ids:
+        req_role = db.get(Role, rule.approver_role_id)
+        role_name = req_role.name if req_role else f"Role #{rule.approver_role_id}"
+        raise HTTPException(
+            status_code=403,
+            detail=f"Amount {total_amount:.2f} requires approval by role: {role_name}",
+        )
+
+
+# ---------------------------------------------------------------------------
 # Purchase requests
 # ---------------------------------------------------------------------------
 @router.get("/purchase-requests", response_model=List[InvPurchaseRequestOut])
@@ -873,7 +1124,8 @@ def list_prs(
     q = db.query(InvPurchaseRequest)
     if status_filter is not None:
         q = q.filter(InvPurchaseRequest.status == status_filter)
-    return q.order_by(InvPurchaseRequest.id.desc()).all()
+    tax_map = _tax_rate_map(db)
+    return [_serialize_pr(pr, tax_map) for pr in q.order_by(InvPurchaseRequest.id.desc()).all()]
 
 
 @router.post("/purchase-requests", response_model=InvPurchaseRequestOut, status_code=201)
@@ -884,12 +1136,18 @@ def create_pr(
 ):
     from app.models.inventory import InvPurchaseRequestLine
 
+    _validate_purchase_header(db, payload.supplier_id, payload.ship_to_location_id, supplier_required=False)
+    _validate_purchase_lines(db, payload.lines)
     number = generate_next_document_number(
         db, "purchase_request", default_prefix="PR-", default_padding=4
     )
     obj = InvPurchaseRequest(
         pr_number=number,
         supplier_id=payload.supplier_id,
+        ship_to_location_id=payload.ship_to_location_id,
+        vendor_reference=payload.vendor_reference,
+        request_date=payload.request_date or date.today(),
+        expected_date=payload.expected_date,
         notes=payload.notes,
         status=InvDocStatus.DRAFT,
         requested_by_id=user.id,
@@ -900,7 +1158,7 @@ def create_pr(
         db.add(InvPurchaseRequestLine(pr_id=obj.id, **ln.model_dump()))
     db.commit()
     db.refresh(obj)
-    return obj
+    return _serialize_pr(obj, _tax_rate_map(db))
 
 
 @router.patch("/purchase-requests/{pr_id}", response_model=InvPurchaseRequestOut)
@@ -916,17 +1174,23 @@ def update_pr(
     _assert_editable(obj)
     data = payload.model_dump(exclude_unset=True)
     lines = data.pop("lines", None)
+    _validate_purchase_header(
+        db,
+        data.get("supplier_id", obj.supplier_id),
+        data.get("ship_to_location_id", obj.ship_to_location_id),
+        supplier_required=False,
+    )
     for k, v in data.items():
         setattr(obj, k, v)
     if lines is not None:
-        _assert_default_receiving_location(db, lines)
+        _validate_purchase_lines(db, lines)
         obj.lines.clear()
         db.flush()
         for ln in lines:
             db.add(InvPurchaseRequestLine(pr_id=obj.id, **ln))
     db.commit()
     db.refresh(obj)
-    return obj
+    return _serialize_pr(obj, _tax_rate_map(db))
 
 
 @router.post("/purchase-requests/{pr_id}/submit", response_model=InvPurchaseRequestOut)
@@ -936,10 +1200,12 @@ def submit_pr(
     user: User = Depends(require_permission("edit", "inv_transactions")),
 ):
     obj = _get_doc(db, InvPurchaseRequest, pr_id, "Purchase request not found")
-    _submit(obj)
+    tax_map = _tax_rate_map(db)
+    serialized = _serialize_pr(obj, tax_map)
+    _apply_submit_approval(db, user, obj, "PR", serialized.total_amount)
     db.commit()
     db.refresh(obj)
-    return obj
+    return _serialize_pr(obj, tax_map)
 
 
 @router.post("/purchase-requests/{pr_id}/approve", response_model=InvPurchaseRequestOut)
@@ -951,12 +1217,15 @@ def approve_pr(
     obj = _get_doc(db, InvPurchaseRequest, pr_id, "Purchase request not found")
     if obj.status not in (InvDocStatus.DRAFT, InvDocStatus.PENDING_APPROVAL):
         raise HTTPException(status_code=400, detail="Document already processed")
+    tax_map = _tax_rate_map(db)
+    serialized = _serialize_pr(obj, tax_map)
+    _assert_can_approve(db, user, "PR", serialized.total_amount)
     obj.status = InvDocStatus.APPROVED
     obj.approved_by_id = user.id
     obj.approved_at = _now()
     db.commit()
     db.refresh(obj)
-    return obj
+    return _serialize_pr(obj, tax_map)
 
 
 @router.post("/purchase-requests/{pr_id}/cancel", response_model=InvPurchaseRequestOut)
@@ -969,7 +1238,53 @@ def cancel_pr(
     _cancel(obj)
     db.commit()
     db.refresh(obj)
-    return obj
+    return _serialize_pr(obj, _tax_rate_map(db))
+
+
+@router.post("/purchase-requests/{pr_id}/create-po", response_model=InvPurchaseOrderOut, status_code=201)
+def create_po_from_pr(
+    pr_id: int,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_permission("create", "inv_transactions")),
+):
+    from app.models.inventory import InvPurchaseOrderLine
+
+    pr = _get_doc(db, InvPurchaseRequest, pr_id, "Purchase request not found")
+    if pr.status != InvDocStatus.APPROVED:
+        raise HTTPException(status_code=400, detail="Only approved purchase requests can be converted to PO")
+    if not pr.supplier_id:
+        raise HTTPException(status_code=400, detail="Purchase request must have a supplier to create a PO")
+
+    number = generate_next_document_number(
+        db, "purchase_order", default_prefix="PO-", default_padding=4
+    )
+    po = InvPurchaseOrder(
+        po_number=number,
+        supplier_id=pr.supplier_id,
+        ship_to_location_id=pr.ship_to_location_id,
+        vendor_reference=pr.vendor_reference,
+        order_date=date.today(),
+        expected_date=pr.expected_date,
+        notes=pr.notes,
+        status=InvDocStatus.DRAFT,
+        requested_by_id=user.id,
+    )
+    db.add(po)
+    db.flush()
+    for ln in pr.lines:
+        db.add(
+            InvPurchaseOrderLine(
+                po_id=po.id,
+                item_id=ln.item_id,
+                qty=ln.qty,
+                unit_id=ln.unit_id,
+                unit_price=ln.est_unit_price,
+                tax_rate_id=ln.tax_rate_id,
+            )
+        )
+    db.commit()
+    db.refresh(po)
+    return _serialize_po(po, _tax_rate_map(db))
 
 
 # ---------------------------------------------------------------------------
@@ -984,7 +1299,8 @@ def list_pos(
     q = db.query(InvPurchaseOrder)
     if status_filter is not None:
         q = q.filter(InvPurchaseOrder.status == status_filter)
-    return q.order_by(InvPurchaseOrder.id.desc()).all()
+    tax_map = _tax_rate_map(db)
+    return [_serialize_po(po, tax_map) for po in q.order_by(InvPurchaseOrder.id.desc()).all()]
 
 
 @router.post("/purchase-orders", response_model=InvPurchaseOrderOut, status_code=201)
@@ -995,12 +1311,17 @@ def create_po(
 ):
     from app.models.inventory import InvPurchaseOrderLine
 
+    _validate_purchase_header(db, payload.supplier_id, payload.ship_to_location_id, supplier_required=True)
+    _validate_purchase_lines(db, payload.lines)
     number = generate_next_document_number(
         db, "purchase_order", default_prefix="PO-", default_padding=4
     )
     obj = InvPurchaseOrder(
         po_number=number,
         supplier_id=payload.supplier_id,
+        ship_to_location_id=payload.ship_to_location_id,
+        vendor_reference=payload.vendor_reference,
+        order_date=payload.order_date or date.today(),
         expected_date=payload.expected_date,
         notes=payload.notes,
         status=InvDocStatus.DRAFT,
@@ -1012,7 +1333,7 @@ def create_po(
         db.add(InvPurchaseOrderLine(po_id=obj.id, **ln.model_dump()))
     db.commit()
     db.refresh(obj)
-    return obj
+    return _serialize_po(obj, _tax_rate_map(db))
 
 
 @router.patch("/purchase-orders/{po_id}", response_model=InvPurchaseOrderOut)
@@ -1028,17 +1349,23 @@ def update_po(
     _assert_editable(obj)
     data = payload.model_dump(exclude_unset=True)
     lines = data.pop("lines", None)
+    _validate_purchase_header(
+        db,
+        data.get("supplier_id", obj.supplier_id),
+        data.get("ship_to_location_id", obj.ship_to_location_id),
+        supplier_required=True,
+    )
     for k, v in data.items():
         setattr(obj, k, v)
     if lines is not None:
-        _assert_default_receiving_location(db, lines)
+        _validate_purchase_lines(db, lines)
         obj.lines.clear()
         db.flush()
         for ln in lines:
             db.add(InvPurchaseOrderLine(po_id=obj.id, **ln))
     db.commit()
     db.refresh(obj)
-    return obj
+    return _serialize_po(obj, _tax_rate_map(db))
 
 
 @router.post("/purchase-orders/{po_id}/submit", response_model=InvPurchaseOrderOut)
@@ -1048,10 +1375,12 @@ def submit_po(
     user: User = Depends(require_permission("edit", "inv_transactions")),
 ):
     obj = _get_doc(db, InvPurchaseOrder, po_id, "Purchase order not found")
-    _submit(obj)
+    tax_map = _tax_rate_map(db)
+    serialized = _serialize_po(obj, tax_map)
+    _apply_submit_approval(db, user, obj, "PO", serialized.total_amount)
     db.commit()
     db.refresh(obj)
-    return obj
+    return _serialize_po(obj, tax_map)
 
 
 @router.post("/purchase-orders/{po_id}/approve", response_model=InvPurchaseOrderOut)
@@ -1063,12 +1392,15 @@ def approve_po(
     obj = _get_doc(db, InvPurchaseOrder, po_id, "Purchase order not found")
     if obj.status not in (InvDocStatus.DRAFT, InvDocStatus.PENDING_APPROVAL):
         raise HTTPException(status_code=400, detail="Document already processed")
+    tax_map = _tax_rate_map(db)
+    serialized = _serialize_po(obj, tax_map)
+    _assert_can_approve(db, user, "PO", serialized.total_amount)
     obj.status = InvDocStatus.APPROVED
     obj.approved_by_id = user.id
     obj.approved_at = _now()
     db.commit()
     db.refresh(obj)
-    return obj
+    return _serialize_po(obj, tax_map)
 
 
 @router.post("/purchase-orders/{po_id}/cancel", response_model=InvPurchaseOrderOut)
@@ -1081,7 +1413,7 @@ def cancel_po(
     _cancel(obj)
     db.commit()
     db.refresh(obj)
-    return obj
+    return _serialize_po(obj, _tax_rate_map(db))
 
 
 # ---------------------------------------------------------------------------

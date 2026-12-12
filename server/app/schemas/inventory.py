@@ -327,27 +327,73 @@ class InvStockMoveOut(ORMModel):
 # ---------------------------------------------------------------------------
 # Transaction line schemas
 # ---------------------------------------------------------------------------
+class InvApprovalRuleCreate(BaseModel):
+    doc_type: str = Field(..., pattern="^(PR|PO)$")
+    min_amount: float = Field(0.0, ge=0)
+    max_amount: Optional[float] = Field(None, ge=0)
+    auto_approve: bool = False
+    approver_role_id: Optional[int] = None
+    is_active: bool = True
+
+
+class InvApprovalRuleUpdate(BaseModel):
+    doc_type: Optional[str] = Field(None, pattern="^(PR|PO)$")
+    min_amount: Optional[float] = Field(None, ge=0)
+    max_amount: Optional[float] = Field(None, ge=0)
+    auto_approve: Optional[bool] = None
+    approver_role_id: Optional[int] = None
+    is_active: Optional[bool] = None
+
+
+class InvApprovalRuleOut(ORMModel):
+    id: int
+    doc_type: str
+    min_amount: float
+    max_amount: Optional[float] = None
+    auto_approve: bool
+    approver_role_id: Optional[int] = None
+    is_active: bool
+    created_at: datetime
+    updated_at: datetime
+
+
 class InvPurchaseRequestLineCreate(BaseModel):
     item_id: int
-    qty: float
-    est_unit_price: float = 0.0
+    qty: float = Field(..., gt=0)
+    unit_id: Optional[int] = None
+    est_unit_price: float = Field(0.0, ge=0)
+    tax_rate_id: Optional[int] = None
 
 
 class InvPurchaseRequestLineOut(ORMModel):
     id: int
     item_id: int
     qty: float
+    unit_id: Optional[int] = None
     est_unit_price: float
+    tax_rate_id: Optional[int] = None
+    tax_pct: float = 0.0
+    subtotal: float = 0.0
+    tax_amount: float = 0.0
+    total_amount: float = 0.0
 
 
 class InvPurchaseRequestCreate(BaseModel):
     supplier_id: Optional[int] = None
+    ship_to_location_id: Optional[int] = None
+    vendor_reference: Optional[str] = Field(None, max_length=120)
+    request_date: Optional[date] = None
+    expected_date: Optional[date] = None
     notes: Optional[str] = None
     lines: List[InvPurchaseRequestLineCreate] = []
 
 
 class InvPurchaseRequestUpdate(BaseModel):
     supplier_id: Optional[int] = None
+    ship_to_location_id: Optional[int] = None
+    vendor_reference: Optional[str] = Field(None, max_length=120)
+    request_date: Optional[date] = None
+    expected_date: Optional[date] = None
     notes: Optional[str] = None
     lines: Optional[List[InvPurchaseRequestLineCreate]] = None
 
@@ -356,6 +402,10 @@ class InvPurchaseRequestOut(ORMModel):
     id: int
     pr_number: str
     supplier_id: Optional[int] = None
+    ship_to_location_id: Optional[int] = None
+    vendor_reference: Optional[str] = None
+    request_date: Optional[date] = None
+    expected_date: Optional[date] = None
     status: InvDocStatus
     requested_by_id: Optional[int] = None
     approved_by_id: Optional[int] = None
@@ -363,13 +413,17 @@ class InvPurchaseRequestOut(ORMModel):
     notes: Optional[str] = None
     created_at: datetime
     updated_at: datetime
+    untaxed_amount: float = 0.0
+    tax_amount: float = 0.0
+    total_amount: float = 0.0
     lines: List[InvPurchaseRequestLineOut] = []
 
 
 class InvPurchaseOrderLineCreate(BaseModel):
     item_id: int
-    qty: float
-    unit_price: float = 0.0
+    qty: float = Field(..., gt=0)
+    unit_id: Optional[int] = None
+    unit_price: float = Field(0.0, ge=0)
     tax_rate_id: Optional[int] = None
 
 
@@ -377,13 +431,21 @@ class InvPurchaseOrderLineOut(ORMModel):
     id: int
     item_id: int
     qty: float
+    unit_id: Optional[int] = None
     unit_price: float
     tax_rate_id: Optional[int] = None
     received_qty: float
+    tax_pct: float = 0.0
+    subtotal: float = 0.0
+    tax_amount: float = 0.0
+    total_amount: float = 0.0
 
 
 class InvPurchaseOrderCreate(BaseModel):
     supplier_id: int
+    ship_to_location_id: Optional[int] = None
+    vendor_reference: Optional[str] = Field(None, max_length=120)
+    order_date: Optional[date] = None
     expected_date: Optional[date] = None
     notes: Optional[str] = None
     lines: List[InvPurchaseOrderLineCreate] = []
@@ -391,6 +453,9 @@ class InvPurchaseOrderCreate(BaseModel):
 
 class InvPurchaseOrderUpdate(BaseModel):
     supplier_id: Optional[int] = None
+    ship_to_location_id: Optional[int] = None
+    vendor_reference: Optional[str] = Field(None, max_length=120)
+    order_date: Optional[date] = None
     expected_date: Optional[date] = None
     notes: Optional[str] = None
     lines: Optional[List[InvPurchaseOrderLineCreate]] = None
@@ -400,6 +465,9 @@ class InvPurchaseOrderOut(ORMModel):
     id: int
     po_number: str
     supplier_id: int
+    ship_to_location_id: Optional[int] = None
+    vendor_reference: Optional[str] = None
+    order_date: Optional[date] = None
     status: InvDocStatus
     expected_date: Optional[date] = None
     requested_by_id: Optional[int] = None
@@ -408,6 +476,9 @@ class InvPurchaseOrderOut(ORMModel):
     notes: Optional[str] = None
     created_at: datetime
     updated_at: datetime
+    untaxed_amount: float = 0.0
+    tax_amount: float = 0.0
+    total_amount: float = 0.0
     lines: List[InvPurchaseOrderLineOut] = []
 
 

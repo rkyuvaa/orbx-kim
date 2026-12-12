@@ -2,6 +2,7 @@ import { baseApi } from './baseApi';
 
 import type {
   InvAdjustment,
+  InvApprovalRule,
   InvBin,
   InvBrand,
   InvCategory,
@@ -257,6 +258,28 @@ export const inventoryApi = baseApi.injectEndpoints({
       query: (id) => ({ url: `/inventory/purchase-requests/${id}/cancel`, method: 'POST' }),
       invalidatesTags: invTag('InvTransactions') as any,
     }),
+    createPoFromPr: build.mutation<InvPurchaseOrder, number>({
+      query: (id) => ({ url: `/inventory/purchase-requests/${id}/create-po`, method: 'POST' }),
+      invalidatesTags: invTag('InvTransactions') as any,
+    }),
+
+    // ---- Approval rules ----
+    listApprovalRules: build.query<InvApprovalRule[], { doc_type?: string } | void>({
+      query: (arg: any = {}) => ({ url: '/inventory/approval-rules', params: arg?.doc_type ? { doc_type: arg.doc_type } : undefined }),
+      providesTags: invTag('InvConfig') as any,
+    }),
+    createApprovalRule: build.mutation<InvApprovalRule, Partial<InvApprovalRule>>({
+      query: (body) => ({ url: '/inventory/approval-rules', method: 'POST', body }),
+      invalidatesTags: invTag('InvConfig') as any,
+    }),
+    updateApprovalRule: build.mutation<InvApprovalRule, { id: number; body: Partial<InvApprovalRule> }>({
+      query: ({ id, body }) => ({ url: `/inventory/approval-rules/${id}`, method: 'PATCH', body }),
+      invalidatesTags: invTag('InvConfig') as any,
+    }),
+    deleteApprovalRule: build.mutation<void, number>({
+      query: (id) => ({ url: `/inventory/approval-rules/${id}`, method: 'DELETE' }),
+      invalidatesTags: invTag('InvConfig') as any,
+    }),
 
     // ---- Purchase orders ----
     listPurchaseOrders: build.query<InvPurchaseOrder[], { status?: DocStatus } | void>({
@@ -502,6 +525,11 @@ export const {
   useSubmitPurchaseRequestMutation,
   useApprovePurchaseRequestMutation,
   useCancelPurchaseRequestMutation,
+  useCreatePoFromPrMutation,
+  useListApprovalRulesQuery,
+  useCreateApprovalRuleMutation,
+  useUpdateApprovalRuleMutation,
+  useDeleteApprovalRuleMutation,
   useListPurchaseOrdersQuery,
   useCreatePurchaseOrderMutation,
   useUpdatePurchaseOrderMutation,

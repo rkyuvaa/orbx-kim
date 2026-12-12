@@ -37,6 +37,7 @@ import {
   useCreateAdjustmentMutation,
   useCreateGoodsReceiptMutation,
   useCreateIssueMutation,
+  useCreatePoFromPrMutation,
   useCreatePurchaseOrderMutation,
   useCreatePurchaseRequestMutation,
   useCreateReturnMutation,
@@ -53,7 +54,9 @@ import {
   useListReturnsQuery,
   useListStoresQuery,
   useListSuppliersQuery,
+  useListTaxRatesQuery,
   useListTransfersQuery,
+  useListUnitsQuery,
   useSubmitAdjustmentMutation,
   useSubmitGoodsReceiptMutation,
   useSubmitIssueMutation,
@@ -61,6 +64,8 @@ import {
   useSubmitPurchaseRequestMutation,
   useSubmitReturnMutation,
   useSubmitTransferMutation,
+  useUpdatePurchaseOrderMutation,
+  useUpdatePurchaseRequestMutation,
 } from '@/api/inventoryApi';
 import type { InvDocStatus, InvIssue } from '@/types/inventory';
 
@@ -81,6 +86,7 @@ type TabKey = (typeof TABS)[number]['key'];
 export default function InventoryTransactionsPage() {
   const [tab, setTab] = useState<TabKey>('gr');
   const [createOpen, setCreateOpen] = useState(false);
+  const [editingDoc, setEditingDoc] = useState<any | null>(null);
 
   const pr = useListPurchaseRequestsQuery();
   const po = useListPurchaseOrdersQuery();
@@ -107,10 +113,16 @@ export default function InventoryTransactionsPage() {
       {current.isLoading ? <PageLoader /> : current.isError ? <ErrorState onRetry={current.refetch} /> : tab === 'issue' ? (
         <PartsIssuesPanel data={current.data as any[]} />
       ) : (
-        <DocList tab={tab} data={current.data as any[]} />
+        <DocList tab={tab} data={current.data as any[]} onEdit={(doc) => { setEditingDoc(doc); setCreateOpen(true); }} />
       )}
 
-      {createOpen && <CreateDocDialog tab={tab} onClose={() => setCreateOpen(false)} />}
+      {createOpen && (
+        <CreateDocDialog
+          tab={tab}
+          initialDoc={editingDoc}
+          onClose={() => { setCreateOpen(false); setEditingDoc(null); }}
+        />
+      )}
     </Box>
   );
 }
@@ -124,12 +136,26 @@ function numberField(tab: TabKey, d: any): string {
   return ({ pr: d.pr_number, po: d.po_number, gr: d.gr_number, issue: d.issue_number, return: d.return_number, transfer: d.transfer_number, adjustment: d.adj_number } as any)[tab];
 }
 function dateField(tab: TabKey, d: any): string | null {
-  return ({ pr: null, po: d.expected_date, gr: d.receipt_date, issue: d.issue_date, return: d.return_date, transfer: d.transfer_date, adjustment: d.adj_date } as any)[tab];
+  return ({
+    pr: d.request_date || d.created_at?.slice(0, 10),
+    po: d.order_date || d.created_at?.slice(0, 10),
+    gr: d.receipt_date,
+    issue: d.issue_date,
+    return: d.return_date,
+    transfer: d.transfer_date,
+    adjustment: d.adj_date,
+  } as any)[tab];
 }
 
-function DocList({ tab, data }: { tab: TabKey; data: any[] }) {
+function DocList({ tab, data, onEdit }: { tab: TabKey; data: any[]; onEdit?: (doc: any) => void }) {
   const { showToast } = useToast();
   const [busyId, setBusyId] = useState<number | null>(null);
+  const { data: suppliers = [] } = useListSuppliersQuery();
+  const { data: locations = [] } = useListLocationsQuery();
+  const [createPoFromPr] = useCreatePoFromPrMutation();
+
+  const supplierMap = useMemo(() => Object.fromEntries(suppliers.map((s) => [s.id, s.name])), [suppliers]);
+  const locationMap = useMemo(() => Object.fromEntries(locations.map((l) => [l.id, l.name])), [locations]);
 
   const submit = {
     pr: useSubmitPurchaseRequestMutation(), po: useSubmitPurchaseOrderMutation(), gr: useSubmitGoodsReceiptMutation(),
@@ -160,12 +186,17 @@ function DocList({ tab, data }: { tab: TabKey; data: any[] }) {
     }
   };
 
+  const isPurchaseTab = tab === 'pr' || tab === 'po';
+  const headers = isPurchaseTab
+    ? ['Number', 'Supplier', 'Ship To', 'Vendor Ref', 'Date', 'Expected Arrival', 'Total', 'Status', 'Actions']
+    : ['Number', 'Date', 'Status', 'Actions'];
+
   return (
     <Paper variant="outlined" sx={{ borderColor: '#E4EBE1', borderRadius: 2, overflowX: 'auto' }}>
       <table style={{ width: '100%', borderCollapse: 'collapse' }}>
         <thead>
           <tr style={{ background: '#F7FAF6' }}>
-            {['Number', 'Date', 'Status', 'Actions'].map((h) => (
+            {headers.map((h) => (
               <th key={h} style={{ textAlign: 'left', padding: '10px 16px', fontSize: 11, color: '#7A8B80', textTransform: 'uppercase' }}>{h}</th>
             ))}
           </tr>
@@ -176,13 +207,32 @@ function DocList({ tab, data }: { tab: TabKey; data: any[] }) {
             return (
               <tr key={d.id} style={{ borderTop: '1px solid #F0F4EE' }}>
                 <td style={{ padding: '10px 16px', fontSize: 13, fontWeight: 600 }}>{numberField(tab, d)}</td>
+                {isPurchaseTab && (
+                  <>
+                    <td style={{ padding: '10px 16px', fontSize: 12 }}>{d.supplier_id ? (supplierMap[d.supplier_id] || '-') : '-'}</td>
+                    <td style={{ padding: '10px 16px', fontSize: 12 }}>{d.ship_to_location_id ? (locationMap[d.ship_to_location_id] || '-') : '-'}</td>
+                    <td style={{ padding: '10px 16px', fontSize: 12, color: '#7A8B80' }}>{d.vendor_reference || '-'}</td>
+                  </>
+                )}
                 <td style={{ padding: '10px 16px', fontSize: 12, color: '#7A8B80' }}>{dateField(tab, d) || '-'}</td>
+                {isPurchaseTab && (
+                  <>
+                    <td style={{ padding: '10px 16px', fontSize: 12, color: '#7A8B80' }}>{d.expected_date || '-'}</td>
+                    <td style={{ padding: '10px 16px', fontSize: 12, fontWeight: 600 }}>{money(Number(d.total_amount ?? 0))}</td>
+                  </>
+                )}
                 <td style={{ padding: '10px 16px' }}><StatusChip status={d.status} /></td>
                 <td style={{ padding: '10px 16px' }}>
                   <div style={{ display: 'flex', gap: 6 }}>
+                    {isPurchaseTab && d.status === 'DRAFT' && onEdit && (
+                      <Button size="small" onClick={() => onEdit(d)}>Edit</Button>
+                    )}
                     {d.status === 'DRAFT' && <Button size="small" disabled={busyId === d.id} onClick={() => run(submit[0], d.id, 'Submitted')}>Submit</Button>}
                     {editable && <Button size="small" variant="contained" disabled={busyId === d.id} onClick={() => run(approve[0], d.id, 'Approved')}>Approve</Button>}
                     {editable && <Button size="small" color="error" disabled={busyId === d.id} onClick={() => run(cancel[0], d.id, 'Cancelled')}>Cancel</Button>}
+                    {tab === 'pr' && d.status === 'APPROVED' && d.supplier_id && (
+                      <Button size="small" variant="outlined" disabled={busyId === d.id} onClick={() => run(createPoFromPr, d.id, 'PO created')}>Create PO</Button>
+                    )}
                   </div>
                 </td>
               </tr>
@@ -195,30 +245,67 @@ function DocList({ tab, data }: { tab: TabKey; data: any[] }) {
 }
 
 // ---------------------------------------------------------------------------
-// Create dialog
+// Create / Edit dialog
 // ---------------------------------------------------------------------------
-function CreateDocDialog({ tab, onClose }: { tab: TabKey; onClose: () => void }) {
+function CreateDocDialog({ tab, initialDoc, onClose }: { tab: TabKey; initialDoc?: any; onClose: () => void }) {
   const { showToast } = useToast();
   const { data: items = [] } = useListItemsQuery({ is_active: true });
   const { data: suppliers = [] } = useListSuppliersQuery();
   const { data: stores = [] } = useListStoresQuery();
   const { data: locations = [] } = useListLocationsQuery();
-  const { data: bins = [] } = useListBinsQuery();
+  const { data: units = [] } = useListUnitsQuery();
+  const { data: taxRates = [] } = useListTaxRatesQuery();
 
   const createMut = {
     pr: useCreatePurchaseRequestMutation(), po: useCreatePurchaseOrderMutation(), gr: useCreateGoodsReceiptMutation(),
     issue: useCreateIssueMutation(), return: useCreateReturnMutation(), transfer: useCreateTransferMutation(), adjustment: useCreateAdjustmentMutation(),
   }[tab];
+  const updatePr = useUpdatePurchaseRequestMutation();
+  const updatePo = useUpdatePurchaseOrderMutation();
+
+  const isPurchaseTab = tab === 'pr' || tab === 'po';
+  const isEditing = Boolean(initialDoc && isPurchaseTab);
 
   const today = new Date().toISOString().slice(0, 10);
-  const [header, setHeader] = useState<any>({ date: today, supplier_id: '', complaint_id: '', from_store_id: '', to_store_id: '', return_type: 'FROM_JOB', adjustment_type: 'DAMAGE', reason: '' });
   const defaultLoc = locations.find((loc) => loc.is_default);
-  const [lines, setLines] = useState<any[]>([emptyLine()]);
+  const storeMap = useMemo(() => Object.fromEntries(stores.map((s) => [s.id, s.name])), [stores]);
+  const itemMap = useMemo(() => Object.fromEntries(items.map((i) => [i.id, i])), [items]);
+  const taxMap = useMemo(() => Object.fromEntries(taxRates.map((t) => [t.id, Number(t.rate)])), [taxRates]);
+
+  const [header, setHeader] = useState<any>(() => {
+    if (isEditing) {
+      return {
+        date: (tab === 'pr' ? initialDoc.request_date : initialDoc.order_date) || initialDoc.created_at?.slice(0, 10) || today,
+        expected_date: initialDoc.expected_date || '',
+        supplier_id: initialDoc.supplier_id ?? '',
+        ship_to_location_id: initialDoc.ship_to_location_id ?? (defaultLoc?.id || ''),
+        vendor_reference: initialDoc.vendor_reference || '',
+        notes: initialDoc.notes || '',
+      };
+    }
+    return {
+      date: today,
+      expected_date: '',
+      supplier_id: '',
+      ship_to_location_id: isPurchaseTab && defaultLoc ? defaultLoc.id : '',
+      vendor_reference: '',
+      notes: '',
+      complaint_id: '',
+      from_store_id: '',
+      to_store_id: '',
+      return_type: 'FROM_JOB',
+      adjustment_type: 'DAMAGE',
+      reason: '',
+    };
+  });
 
   function emptyLine() {
     return {
       item_id: '',
       qty: 1,
+      unit_id: '',
+      unit_price: 0,
+      tax_rate_id: '',
       batch_no: '',
       serial_no: '',
       unit_cost: 0,
@@ -232,9 +319,79 @@ function CreateDocDialog({ tab, onClose }: { tab: TabKey; onClose: () => void })
     };
   }
 
+  const [lines, setLines] = useState<any[]>(() => {
+    if (isEditing && Array.isArray(initialDoc.lines) && initialDoc.lines.length > 0) {
+      return initialDoc.lines.map((l: any) => ({
+        ...emptyLine(),
+        item_id: l.item_id,
+        qty: l.qty,
+        unit_id: l.unit_id ?? '',
+        unit_price: tab === 'pr' ? l.est_unit_price : l.unit_price,
+        tax_rate_id: l.tax_rate_id ?? '',
+      }));
+    }
+    return [emptyLine()];
+  });
+
   const setLine = (idx: number, patch: any) => setLines((prev) => prev.map((l, i) => (i === idx ? { ...l, ...patch } : l)));
 
+  const onSelectPurchaseProduct = (idx: number, itemIdRaw: string) => {
+    const item = itemMap[Number(itemIdRaw)];
+    setLine(idx, {
+      item_id: itemIdRaw,
+      unit_id: item?.unit_id ?? '',
+      unit_price: item?.purchase_price ?? 0,
+      tax_rate_id: item?.tax_rate_id ?? '',
+    });
+  };
+
+  const purchaseTotals = useMemo(() => {
+    let untaxed = 0;
+    let tax = 0;
+    for (const l of lines) {
+      const sub = Number(l.qty || 0) * Number(l.unit_price || 0);
+      const pct = l.tax_rate_id ? Number(taxMap[Number(l.tax_rate_id)] || 0) : 0;
+      untaxed += sub;
+      tax += sub * (pct / 100);
+    }
+    return { untaxed, tax, total: untaxed + tax };
+  }, [lines, taxMap]);
+
   const buildBody = () => {
+    if (tab === 'pr') {
+      return {
+        supplier_id: header.supplier_id ? Number(header.supplier_id) : null,
+        ship_to_location_id: header.ship_to_location_id ? Number(header.ship_to_location_id) : null,
+        vendor_reference: header.vendor_reference?.trim() || null,
+        request_date: header.date || today,
+        expected_date: header.expected_date || null,
+        notes: header.notes?.trim() || null,
+        lines: lines.map((l) => ({
+          item_id: Number(l.item_id),
+          qty: Number(l.qty),
+          unit_id: l.unit_id ? Number(l.unit_id) : null,
+          est_unit_price: Number(l.unit_price || 0),
+          tax_rate_id: l.tax_rate_id ? Number(l.tax_rate_id) : null,
+        })),
+      };
+    }
+    if (tab === 'po') {
+      return {
+        supplier_id: Number(header.supplier_id),
+        ship_to_location_id: header.ship_to_location_id ? Number(header.ship_to_location_id) : null,
+        vendor_reference: header.vendor_reference?.trim() || null,
+        order_date: header.date || today,
+        expected_date: header.expected_date || null,
+        notes: header.notes?.trim() || null,
+        lines: lines.map((l) => ({
+          item_id: Number(l.item_id),
+          qty: Number(l.qty),
+          unit_id: l.unit_id ? Number(l.unit_id) : null,
+          unit_price: Number(l.unit_price || 0),
+          tax_rate_id: l.tax_rate_id ? Number(l.tax_rate_id) : null,
+        })),
+      };
+    }
     const baseLines = lines.map((l) => {
       const o: any = { item_id: Number(l.item_id), qty: Number(l.qty), batch_no: l.batch_no || '', serial_no: l.serial_no || '' };
       if (tab === 'gr' || tab === 'adjustment') { o.unit_cost = Number(l.unit_cost); o.store_id = Number(l.store_id); o.location_id = Number(l.location_id); o.bin_id = l.bin_id ? Number(l.bin_id) : null; }
@@ -243,8 +400,6 @@ function CreateDocDialog({ tab, onClose }: { tab: TabKey; onClose: () => void })
       if (tab === 'transfer') { o.from_location_id = Number(l.from_location_id); o.from_bin_id = Number(l.from_bin_id); o.to_location_id = Number(l.to_location_id); o.to_bin_id = Number(l.to_bin_id); }
       return o;
     });
-    if (tab === 'pr') return { supplier_id: header.supplier_id ? Number(header.supplier_id) : null, lines: baseLines.map((l) => ({ item_id: l.item_id, qty: l.qty, est_unit_price: 0 })) };
-    if (tab === 'po') return { supplier_id: Number(header.supplier_id), expected_date: header.date || null, lines: baseLines.map((l) => ({ item_id: l.item_id, qty: l.qty, unit_price: 0 })) };
     if (tab === 'gr') return { supplier_id: Number(header.supplier_id), receipt_date: header.date, lines: baseLines };
     if (tab === 'issue') return { complaint_id: Number(header.complaint_id), issue_date: header.date, lines: baseLines };
     if (tab === 'return') return { return_type: header.return_type, return_date: header.date, lines: baseLines };
@@ -253,32 +408,97 @@ function CreateDocDialog({ tab, onClose }: { tab: TabKey; onClose: () => void })
   };
 
   const save = async () => {
+    if (tab === 'po' && !header.supplier_id) {
+      showToast('Select a Supplier.', 'error');
+      return;
+    }
+    if (isPurchaseTab && (lines.length === 0 || lines.some((l) => !l.item_id || Number(l.qty) <= 0))) {
+      showToast('Select a Product and valid Qty on every line.', 'error');
+      return;
+    }
     if (storeLocBin && lines.some((l) => !l.item_id || !l.store_id || !l.location_id)) {
       showToast('Select Item, Store, and Location on every line.', 'error');
       return;
     }
     try {
-      await createMut[0](buildBody()).unwrap();
-      showToast('Transaction created.', 'success');
+      if (isEditing) {
+        const mut = tab === 'pr' ? updatePr[0] : updatePo[0];
+        await mut({ id: initialDoc.id, body: buildBody() }).unwrap();
+        showToast('Transaction updated.', 'success');
+      } else {
+        await createMut[0](buildBody()).unwrap();
+        showToast('Transaction created.', 'success');
+      }
       onClose();
     } catch (e: any) {
-      showToast(e?.data?.detail || 'Failed to create transaction.', 'error');
+      showToast(e?.data?.detail || 'Failed to save transaction.', 'error');
     }
   };
 
   const needsSupplier = tab === 'po' || tab === 'gr' || tab === 'pr';
   const storeLocBin = tab === 'gr' || tab === 'issue' || tab === 'return' || tab === 'adjustment';
   const showCost = tab === 'gr' || tab === 'adjustment';
+  const isSaving = createMut[1].isLoading || updatePr[1].isLoading || updatePo[1].isLoading;
 
   return (
-    <Dialog open onClose={onClose} fullWidth maxWidth="md">
-      <DialogTitle>New {TABS.find((t) => t.key === tab)?.label.replace(/s$/, '')}</DialogTitle>
+    <Dialog open onClose={onClose} fullWidth maxWidth={isPurchaseTab ? 'lg' : 'md'}>
+      <DialogTitle>
+        {isEditing ? `Edit ${numberField(tab, initialDoc)}` : `New ${TABS.find((t) => t.key === tab)?.label.replace(/s$/, '')}`}
+      </DialogTitle>
       <DialogContent dividers>
         <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 2, pt: 1 }}>
           {needsSupplier && (
-            <TextField select label="Supplier" value={header.supplier_id} onChange={(e) => setHeader({ ...header, supplier_id: e.target.value })}>
+            <TextField
+              select
+              required={tab === 'po'}
+              label="Supplier Name"
+              value={header.supplier_id}
+              onChange={(e) => setHeader({ ...header, supplier_id: e.target.value })}
+            >
+              {tab === 'pr' && <MenuItem value="">— None —</MenuItem>}
               {suppliers.map((s) => <MenuItem key={s.id} value={s.id}>{s.name}</MenuItem>)}
             </TextField>
+          )}
+          {isPurchaseTab && (
+            <>
+              <TextField
+                select
+                label="Ship To"
+                value={header.ship_to_location_id}
+                onChange={(e) => setHeader({ ...header, ship_to_location_id: e.target.value })}
+              >
+                <MenuItem value="">— Select Location —</MenuItem>
+                {locations.filter((l) => l.is_active).map((loc) => (
+                  <MenuItem key={loc.id} value={loc.id}>
+                    {storeMap[loc.store_id] ? `${storeMap[loc.store_id]} — ` : ''}{loc.name}
+                  </MenuItem>
+                ))}
+              </TextField>
+              <TextField
+                label="Vendor Reference"
+                value={header.vendor_reference}
+                onChange={(e) => setHeader({ ...header, vendor_reference: e.target.value })}
+              />
+              <TextField
+                label="Date"
+                type="date"
+                value={header.date}
+                onChange={(e) => setHeader({ ...header, date: e.target.value })}
+                InputLabelProps={{ shrink: true }}
+              />
+              <TextField
+                label="Expected Arrival Date"
+                type="date"
+                value={header.expected_date}
+                onChange={(e) => setHeader({ ...header, expected_date: e.target.value })}
+                InputLabelProps={{ shrink: true }}
+              />
+              <TextField
+                label="Notes"
+                value={header.notes}
+                onChange={(e) => setHeader({ ...header, notes: e.target.value })}
+              />
+            </>
           )}
           {tab === 'issue' && (
             <TextField label="Service Job (Complaint ID)" value={header.complaint_id} onChange={(e) => setHeader({ ...header, complaint_id: e.target.value })} />
@@ -306,7 +526,7 @@ function CreateDocDialog({ tab, onClose }: { tab: TabKey; onClose: () => void })
                 {stores.map((s) => <MenuItem key={s.id} value={s.id}>{s.name}</MenuItem>)}
               </TextField>
             </>
-          ) : tab !== 'pr' && tab !== 'po' ? (
+          ) : !isPurchaseTab ? (
             <TextField label={tab === 'gr' ? 'Receipt Date' : tab === 'issue' ? 'Issue Date' : tab === 'return' ? 'Return Date' : 'Date'} type="date" value={header.date} onChange={(e) => setHeader({ ...header, date: e.target.value })} InputLabelProps={{ shrink: true }} />
           ) : null}
           {tab === 'adjustment' && (
@@ -314,44 +534,129 @@ function CreateDocDialog({ tab, onClose }: { tab: TabKey; onClose: () => void })
           )}
         </Box>
 
-        <Typography sx={{ fontSize: 12, fontWeight: 700, color: '#7A8B80', textTransform: 'uppercase', mt: 2, mb: 1 }}>Lines</Typography>
-        {lines.map((l, idx) => (
-          <Box key={idx} sx={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1fr', gap: 1.5, mb: 1.5, alignItems: 'center' }}>
-            <TextField select size="small" label="Item" value={l.item_id} onChange={(e) => setLine(idx, { item_id: e.target.value })}>
-              {items.map((i) => <MenuItem key={i.id} value={i.id}>{i.name} ({i.sku})</MenuItem>)}
-            </TextField>
-            <TextField size="small" label="Qty" type="number" value={l.qty} onChange={(e) => setLine(idx, { qty: e.target.value })} />
-            {showCost && <TextField size="small" label="Unit Cost" type="number" value={l.unit_cost} onChange={(e) => setLine(idx, { unit_cost: e.target.value })} />}
-            {storeLocBin && (
-              <TextField select size="small" label="Store" disabled={tab === 'gr'} value={tab === 'gr' && defaultLoc ? defaultLoc.store_id : l.store_id} onChange={(e) => setLine(idx, { store_id: e.target.value })}>
-                {stores.map((s) => <MenuItem key={s.id} value={s.id}>{s.name}</MenuItem>)}
-              </TextField>
-            )}
-            {tab === 'transfer' && (
-              <>
-                <TextField select size="small" label="From Loc" value={l.from_location_id} onChange={(e) => setLine(idx, { from_location_id: e.target.value })}>
-                  {locations.map((loc) => <MenuItem key={loc.id} value={loc.id}>{loc.name}</MenuItem>)}
+        <Typography sx={{ fontSize: 12, fontWeight: 700, color: '#7A8B80', textTransform: 'uppercase', mt: 2.5, mb: 1 }}>
+          {isPurchaseTab ? 'Item Details' : 'Lines'}
+        </Typography>
+
+        {isPurchaseTab ? (
+          <>
+            <Box sx={{ display: 'grid', gridTemplateColumns: '2.5fr 0.8fr 1fr 1fr 1.3fr 1fr auto', gap: 1, mb: 1, px: 0.5 }}>
+              {['Product', 'Qty', 'Unit', 'Unit Price', 'Taxes', 'Amount', ''].map((h) => (
+                <Typography key={h} sx={{ fontSize: 11, fontWeight: 700, color: '#7A8B80', textTransform: 'uppercase' }}>{h}</Typography>
+              ))}
+            </Box>
+            {lines.map((l, idx) => {
+              const lineAmount = Number(l.qty || 0) * Number(l.unit_price || 0);
+              return (
+                <Box key={idx} sx={{ display: 'grid', gridTemplateColumns: '2.5fr 0.8fr 1fr 1fr 1.3fr 1fr auto', gap: 1, mb: 1, alignItems: 'center' }}>
+                  <TextField
+                    select
+                    size="small"
+                    value={l.item_id}
+                    onChange={(e) => onSelectPurchaseProduct(idx, e.target.value)}
+                  >
+                    {items.map((i) => <MenuItem key={i.id} value={i.id}>{i.name}</MenuItem>)}
+                  </TextField>
+                  <TextField
+                    size="small"
+                    type="number"
+                    inputProps={{ min: 0.01, step: 'any' }}
+                    value={l.qty}
+                    onChange={(e) => setLine(idx, { qty: e.target.value })}
+                  />
+                  <TextField
+                    select
+                    size="small"
+                    value={l.unit_id}
+                    onChange={(e) => setLine(idx, { unit_id: e.target.value })}
+                  >
+                    <MenuItem value="">—</MenuItem>
+                    {units.filter((u) => u.is_active).map((u) => <MenuItem key={u.id} value={u.id}>{u.name}</MenuItem>)}
+                  </TextField>
+                  <TextField
+                    size="small"
+                    type="number"
+                    inputProps={{ min: 0, step: 'any' }}
+                    value={l.unit_price}
+                    onChange={(e) => setLine(idx, { unit_price: e.target.value })}
+                  />
+                  <TextField
+                    select
+                    size="small"
+                    value={l.tax_rate_id}
+                    onChange={(e) => setLine(idx, { tax_rate_id: e.target.value })}
+                  >
+                    <MenuItem value="">0% (No Tax)</MenuItem>
+                    {taxRates.filter((t) => t.is_active).map((t) => (
+                      <MenuItem key={t.id} value={t.id}>{t.name} ({t.rate}%)</MenuItem>
+                    ))}
+                  </TextField>
+                  <Typography sx={{ fontSize: 13, fontWeight: 600, px: 1 }}>
+                    {money(lineAmount)}
+                  </Typography>
+                  <Button size="small" color="error" disabled={lines.length === 1} onClick={() => setLines((prev) => prev.filter((_, i) => i !== idx))}>
+                    Remove
+                  </Button>
+                </Box>
+              );
+            })}
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mt: 1.5 }}>
+              <Button size="small" startIcon={<Plus size={14} />} onClick={() => setLines((prev) => [...prev, emptyLine()])}>Add Line</Button>
+              <Box sx={{ minWidth: 240, display: 'flex', flexDirection: 'column', gap: 0.5, bgcolor: '#F7FAF6', p: 1.5, borderRadius: 1.5, border: '1px solid #E4EBE1' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: '#475467' }}>
+                  <span>Untaxed Amount</span>
+                  <span>{money(purchaseTotals.untaxed)}</span>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: '#475467' }}>
+                  <span>Taxes</span>
+                  <span>{money(purchaseTotals.tax)}</span>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 14, fontWeight: 800, color: '#023020', borderTop: '1px solid #E4EBE1', paddingTop: 4, marginTop: 2 }}>
+                  <span>Total</span>
+                  <span>{money(purchaseTotals.total)}</span>
+                </div>
+              </Box>
+            </Box>
+          </>
+        ) : (
+          <>
+            {lines.map((l, idx) => (
+              <Box key={idx} sx={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1fr', gap: 1.5, mb: 1.5, alignItems: 'center' }}>
+                <TextField select size="small" label="Item" value={l.item_id} onChange={(e) => setLine(idx, { item_id: e.target.value })}>
+                  {items.map((i) => <MenuItem key={i.id} value={i.id}>{i.name} ({i.sku})</MenuItem>)}
                 </TextField>
-                <TextField select size="small" label="To Loc" value={l.to_location_id} onChange={(e) => setLine(idx, { to_location_id: e.target.value })}>
-                  {locations.map((loc) => <MenuItem key={loc.id} value={loc.id}>{loc.name}</MenuItem>)}
-                </TextField>
-              </>
-            )}
-            {storeLocBin && (
-              <>
-                <TextField select size="small" label="Location" disabled={tab === 'gr'} value={tab === 'gr' && defaultLoc ? defaultLoc.id : l.location_id} onChange={(e) => setLine(idx, { location_id: e.target.value })}>
-                  {locations.map((loc) => <MenuItem key={loc.id} value={loc.id}>{loc.name}</MenuItem>)}
-                </TextField>
-              </>
-            )}
-            <Button size="small" color="error" onClick={() => setLines((prev) => prev.filter((_, i) => i !== idx))}>Remove</Button>
-          </Box>
-        ))}
-        <Button size="small" startIcon={<Plus size={14} />} onClick={() => setLines((prev) => [...prev, emptyLine()])}>Add Line</Button>
+                <TextField size="small" label="Qty" type="number" value={l.qty} onChange={(e) => setLine(idx, { qty: e.target.value })} />
+                {showCost && <TextField size="small" label="Unit Cost" type="number" value={l.unit_cost} onChange={(e) => setLine(idx, { unit_cost: e.target.value })} />}
+                {storeLocBin && (
+                  <TextField select size="small" label="Store" disabled={tab === 'gr'} value={tab === 'gr' && defaultLoc ? defaultLoc.store_id : l.store_id} onChange={(e) => setLine(idx, { store_id: e.target.value })}>
+                    {stores.map((s) => <MenuItem key={s.id} value={s.id}>{s.name}</MenuItem>)}
+                  </TextField>
+                )}
+                {tab === 'transfer' && (
+                  <>
+                    <TextField select size="small" label="From Loc" value={l.from_location_id} onChange={(e) => setLine(idx, { from_location_id: e.target.value })}>
+                      {locations.map((loc) => <MenuItem key={loc.id} value={loc.id}>{loc.name}</MenuItem>)}
+                    </TextField>
+                    <TextField select size="small" label="To Loc" value={l.to_location_id} onChange={(e) => setLine(idx, { to_location_id: e.target.value })}>
+                      {locations.map((loc) => <MenuItem key={loc.id} value={loc.id}>{loc.name}</MenuItem>)}
+                    </TextField>
+                  </>
+                )}
+                {storeLocBin && (
+                  <TextField select size="small" label="Location" disabled={tab === 'gr'} value={tab === 'gr' && defaultLoc ? defaultLoc.id : l.location_id} onChange={(e) => setLine(idx, { location_id: e.target.value })}>
+                    {locations.map((loc) => <MenuItem key={loc.id} value={loc.id}>{loc.name}</MenuItem>)}
+                  </TextField>
+                )}
+                <Button size="small" color="error" onClick={() => setLines((prev) => prev.filter((_, i) => i !== idx))}>Remove</Button>
+              </Box>
+            ))}
+            <Button size="small" startIcon={<Plus size={14} />} onClick={() => setLines((prev) => [...prev, emptyLine()])}>Add Line</Button>
+          </>
+        )}
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose}>Cancel</Button>
-        <Button variant="contained" disabled={createMut[1].isLoading} onClick={save}>Create</Button>
+        <Button variant="contained" disabled={isSaving} onClick={save}>{isEditing ? 'Save Changes' : 'Create'}</Button>
       </DialogActions>
     </Dialog>
   );

@@ -161,6 +161,7 @@ from app.models.inventory import (
     InvAdjustment,
     InvAdjustmentLine,
     InvAdjustmentType,
+    InvApprovalRule,
     InvBin,
     InvBrand,
     InvCategory,

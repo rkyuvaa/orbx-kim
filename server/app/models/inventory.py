@@ -185,6 +185,24 @@ class InvTaxRate(Base):
     )
 
 
+class InvApprovalRule(Base):
+    __tablename__ = "inv_approval_rules"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    doc_type: Mapped[str] = mapped_column(String(10), index=True, nullable=False)  # PR or PO
+    min_amount: Mapped[float] = mapped_column(Numeric(14, 2), default=0, server_default="0", nullable=False)
+    max_amount: Mapped[Optional[float]] = mapped_column(Numeric(14, 2), nullable=True)
+    auto_approve: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0", nullable=False)
+    approver_role_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("roles.id", ondelete="SET NULL"), nullable=True
+    )
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default="1", nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+
 class InvItem(Base):
     __tablename__ = "inv_items"
 
@@ -296,6 +314,12 @@ class InvPurchaseRequest(Base):
     supplier_id: Mapped[Optional[int]] = mapped_column(
         ForeignKey("inv_suppliers.id", ondelete="SET NULL"), nullable=True, index=True
     )
+    ship_to_location_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("inv_locations.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    vendor_reference: Mapped[Optional[str]] = mapped_column(String(120), nullable=True)
+    request_date: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
+    expected_date: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
     status: Mapped[InvDocStatus] = mapped_column(
         SQLEnum(InvDocStatus), default=InvDocStatus.DRAFT, nullable=False, index=True
     )
@@ -326,7 +350,13 @@ class InvPurchaseRequestLine(Base):
     )
     item_id: Mapped[int] = mapped_column(ForeignKey("inv_items.id", ondelete="CASCADE"), nullable=False)
     qty: Mapped[float] = mapped_column(Float, nullable=False)
+    unit_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("inv_units.id", ondelete="SET NULL"), nullable=True
+    )
     est_unit_price: Mapped[float] = mapped_column(Numeric(14, 4), default=0, server_default="0", nullable=False)
+    tax_rate_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("inv_tax_rates.id", ondelete="SET NULL"), nullable=True
+    )
 
     document: Mapped["InvPurchaseRequest"] = relationship("InvPurchaseRequest", back_populates="lines")
 
@@ -339,6 +369,11 @@ class InvPurchaseOrder(Base):
     supplier_id: Mapped[int] = mapped_column(
         ForeignKey("inv_suppliers.id", ondelete="RESTRICT"), nullable=False, index=True
     )
+    ship_to_location_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("inv_locations.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    vendor_reference: Mapped[Optional[str]] = mapped_column(String(120), nullable=True)
+    order_date: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
     status: Mapped[InvDocStatus] = mapped_column(
         SQLEnum(InvDocStatus), default=InvDocStatus.DRAFT, nullable=False, index=True
     )
@@ -370,6 +405,9 @@ class InvPurchaseOrderLine(Base):
     )
     item_id: Mapped[int] = mapped_column(ForeignKey("inv_items.id", ondelete="CASCADE"), nullable=False)
     qty: Mapped[float] = mapped_column(Float, nullable=False)
+    unit_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("inv_units.id", ondelete="SET NULL"), nullable=True
+    )
     unit_price: Mapped[float] = mapped_column(Numeric(14, 4), default=0, server_default="0", nullable=False)
     tax_rate_id: Mapped[Optional[int]] = mapped_column(
         ForeignKey("inv_tax_rates.id", ondelete="SET NULL"), nullable=True

@@ -5,6 +5,7 @@ import EmptyState from '@/components/ui/EmptyState';
 import { ErrorState, PageLoader } from '@/components/ui/PageState';
 import { useToast } from '@/components/ui/ToastHost';
 import {
+  useCreateApprovalRuleMutation,
   useCreateBinMutation,
   useCreateBrandMutation,
   useCreateCategoryMutation,
@@ -13,6 +14,7 @@ import {
   useCreateSupplierMutation,
   useCreateTaxRateMutation,
   useCreateUnitMutation,
+  useListApprovalRulesQuery,
   useListBinsQuery,
   useListBrandsQuery,
   useListCategoriesQuery,
@@ -21,6 +23,7 @@ import {
   useListSuppliersQuery,
   useListTaxRatesQuery,
   useListUnitsQuery,
+  useUpdateApprovalRuleMutation,
   useUpdateBinMutation,
   useUpdateBrandMutation,
   useUpdateCategoryMutation,
@@ -30,6 +33,7 @@ import {
   useUpdateTaxRateMutation,
   useUpdateUnitMutation,
 } from '@/api/inventoryApi';
+import { useGetRolesQuery } from '@/api/rbacApi';
 
 type Field = { key: string; label: string; type?: string; options?: { value: number | string; label: string }[] };
 
@@ -44,6 +48,8 @@ export default function InventoryConfigurationPage() {
   const brands = useListBrandsQuery();
   const suppliers = useListSuppliersQuery();
   const taxes = useListTaxRatesQuery();
+  const approvalRules = useListApprovalRulesQuery();
+  const { data: roles = [] } = useGetRolesQuery();
 
   const createStore = useCreateStoreMutation();
   const createLocation = useCreateLocationMutation();
@@ -53,6 +59,7 @@ export default function InventoryConfigurationPage() {
   const createBrand = useCreateBrandMutation();
   const createSupplier = useCreateSupplierMutation();
   const createTax = useCreateTaxRateMutation();
+  const createApprovalRule = useCreateApprovalRuleMutation();
   const updateStore = useUpdateStoreMutation();
   const updateLocation = useUpdateLocationMutation();
   const updateBin = useUpdateBinMutation();
@@ -61,8 +68,9 @@ export default function InventoryConfigurationPage() {
   const updateBrand = useUpdateBrandMutation();
   const updateSupplier = useUpdateSupplierMutation();
   const updateTax = useUpdateTaxRateMutation();
+  const updateApprovalRule = useUpdateApprovalRuleMutation();
 
-  const tabs = ['Stores', 'Locations', 'Bins', 'Categories', 'Units', 'Brands', 'Suppliers', 'Tax Rates'];
+  const tabs = ['Stores', 'Locations', 'Bins', 'Categories', 'Units', 'Brands', 'Suppliers', 'Tax Rates', 'Approval Rules'];
 
   return (
     <Box sx={{ pb: 6, width: '100%' }}>
@@ -125,6 +133,40 @@ export default function InventoryConfigurationPage() {
       {tab === 5 && <GenericPanel title="Brands" query={brands} create={createBrand} update={updateBrand} fields={[{ key: 'name', label: 'Name' }, { key: 'code', label: 'Code' }]} columns={['Name', 'Code']} row={(b: any) => [b.name, b.code]} />}
       {tab === 6 && <GenericPanel title="Suppliers" query={suppliers} create={createSupplier} update={updateSupplier} fields={[{ key: 'name', label: 'Name' }, { key: 'code', label: 'Code' }, { key: 'contact_name', label: 'Contact' }, { key: 'phone', label: 'Phone' }, { key: 'email', label: 'Email' }, { key: 'gstin', label: 'GSTIN' }]} columns={['Name', 'Code', 'Contact', 'Phone']} row={(s: any) => [s.name, s.code, s.contact_name || '-', s.phone || '-']} />}
       {tab === 7 && <GenericPanel title="Tax Rates" query={taxes} create={createTax} update={updateTax} fields={[{ key: 'name', label: 'Name' }, { key: 'rate', label: 'Rate %', type: 'number' }]} columns={['Name', 'Rate %']} row={(t: any) => [t.name, t.rate]} />}
+      {tab === 8 && (
+        <GenericPanel
+          title="Approval Rules"
+          query={approvalRules}
+          create={createApprovalRule}
+          update={updateApprovalRule}
+          fields={[
+            {
+              key: 'doc_type',
+              label: 'Document Type',
+              options: [
+                { value: 'PR', label: 'Purchase Request (PR)' },
+                { value: 'PO', label: 'Purchase Order (PO)' },
+              ],
+            },
+            { key: 'min_amount', label: 'Min Amount (₹)', type: 'number' },
+            { key: 'max_amount', label: 'Max Amount (₹, blank = no limit)', type: 'number' },
+            { key: 'auto_approve', label: 'Auto-Approve on Submit', type: 'checkbox' },
+            {
+              key: 'approver_role_id',
+              label: 'Required Approver Role (if not auto-approved)',
+              options: [{ value: '', label: 'Any Approver' }, ...roles.map((r) => ({ value: r.id, label: r.name }))],
+            },
+          ]}
+          columns={['Doc Type', 'Min Amount', 'Max Amount', 'Auto-Approve', 'Approver Role']}
+          row={(r: any) => [
+            r.doc_type,
+            `₹${Number(r.min_amount).toLocaleString('en-IN')}`,
+            r.max_amount != null ? `₹${Number(r.max_amount).toLocaleString('en-IN')}` : 'No Limit',
+            r.auto_approve ? 'Yes' : 'No',
+            r.approver_role_id ? roles.find((rl) => rl.id === r.approver_role_id)?.name || `Role #${r.approver_role_id}` : 'Any',
+          ]}
+        />
+      )}
     </Box>
   );
 }
@@ -157,6 +199,10 @@ function GenericPanel({
     try {
       const body: any = { ...form };
       if ('rate' in body) body.rate = Number(body.rate);
+      if ('min_amount' in body) body.min_amount = Number(body.min_amount || 0);
+      if ('max_amount' in body) body.max_amount = body.max_amount === '' || body.max_amount == null ? null : Number(body.max_amount);
+      if ('approver_role_id' in body) body.approver_role_id = body.approver_role_id ? Number(body.approver_role_id) : null;
+      if ('auto_approve' in body) body.auto_approve = Boolean(body.auto_approve);
       if ('store_id' in body) body.store_id = Number(body.store_id);
       if ('location_id' in body) body.location_id = Number(body.location_id);
       if ('code' in body && !String(body.code || '').trim()) {
