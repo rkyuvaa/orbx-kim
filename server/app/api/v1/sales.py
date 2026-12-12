@@ -38,6 +38,7 @@ from app.schemas.sales import (
     SalesTemplateUpdate,
 )
 from app.services import inventory_service
+from app.services.document_numbering import generate_next_document_number
 
 router = APIRouter(prefix="/sales", tags=["sales"])
 
@@ -47,25 +48,36 @@ def _now() -> datetime:
 
 
 def _next_quote_no(db: Session) -> str:
-    seq = db.query(DocumentSequence).filter(DocumentSequence.document_type == "SALES_QUOTE").first()
-    if not seq:
-        seq = DocumentSequence(
-            document_type="SALES_QUOTE",
-            name="Sales Quotation",
-            description="Auto-generated Sales Quotation number",
-            prefix="SQ-",
-            padding=4,
-            next_number=1,
-            suffix="",
-            is_active=True,
-        )
-        db.add(seq)
-        db.flush()
-    num_str = str(seq.next_number).zfill(seq.padding or 4)
-    doc_no = f"{seq.prefix or ''}{num_str}{seq.suffix or ''}"
-    seq.next_number += 1
-    db.add(seq)
-    return doc_no
+    return generate_next_document_number(
+        db,
+        document_type="sales_quote",
+        default_prefix="SQ-",
+        default_padding=4,
+        default_name="Sales Quotation",
+        default_description="Auto-generated Sales Quotation number",
+    )
+
+
+def _next_order_no(db: Session) -> str:
+    return generate_next_document_number(
+        db,
+        document_type="sales_order",
+        default_prefix="SO-",
+        default_padding=4,
+        default_name="Sales Order",
+        default_description="Auto-generated Sales Order number",
+    )
+
+
+def _next_invoice_no(db: Session) -> str:
+    return generate_next_document_number(
+        db,
+        document_type="sales_invoice",
+        default_prefix="SINV-",
+        default_padding=4,
+        default_name="Sales Tax Invoice",
+        default_description="Auto-generated Sales Tax Invoice number",
+    )
 
 
 def _resolve_line_fields(db: Session, ln: SalesQuotationLineIn | SalesTemplateLineIn) -> dict:
@@ -123,6 +135,8 @@ def _to_quote_out(q: SalesQuotation) -> SalesQuotationOut:
     return SalesQuotationOut(
         id=q.id,
         quote_no=q.quote_no,
+        order_no=q.order_no,
+        invoice_no=q.invoice_no,
         status=q.status,
         customer_name=q.customer_name,
         customer_address=q.customer_address,
@@ -368,6 +382,8 @@ def list_quotations(
         query = query.filter(
             or_(
                 SalesQuotation.quote_no.ilike(term),
+                SalesQuotation.order_no.ilike(term),
+                SalesQuotation.invoice_no.ilike(term),
                 SalesQuotation.customer_name.ilike(term),
                 SalesQuotation.customer_phone.ilike(term),
                 SalesQuotation.vehicle_number.ilike(term),
@@ -563,19 +579,56 @@ def update_quotation_status(
     target = payload.status
     if obj.status == SalesQuoteStatus.CANCELLED:
         raise HTTPException(status_code=400, detail="Cancelled quotation cannot change status")
-    if target == SalesQuoteStatus.CONFIRMED and not obj.stock_deducted:
-        try:
-            _deduct_stock_for_quotation(db, obj, user.id)
-        except ValueError as exc:
-            db.rollback()
-            raise HTTPException(status_code=400, detail=str(exc))
-        obj.stock_deducted = True
-        obj.confirmed_by_id = user.id
-        obj.confirmed_at = _now()
+    if target == SalesQuoteStatus.CONFIRMED:
+        if not obj.stock_deducted:
+            try:
+                _deduct_stock_for_quotation(db, obj, user.id)
+            except ValueError as exc:
+                db.rollback()
+                raise HTTPException(status_code=400, detail=str(exc))
+            obj.stock_deducted = True
+            obj.confirmed_by_id = user.id
+            obj.confirmed_at = _now()
+        if not obj.order_no:
+            obj.order_no = _next_order_no(db)
+    elif target == SalesQuoteStatus.INVOICED:
+        if not obj.invoice_no:
+            obj.invoice_no = _next_invoice_no(db)
 
     obj.status = target
     db.commit()
     db.refresh(obj)
+    return _to_quote_out(obj)
+
+
+@router.post("/quotations/{quotation_id}/ensure-number", response_model=SalesQuotationOut)
+def ensure_quotation_stage_number(
+    quotation_id: int,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """Ensure a CONFIRMED or INVOICED quotation has its stage-specific order_no / invoice_no."""
+    _require_sales_access(db, user)
+    obj = (
+        db.query(SalesQuotation)
+        .options(selectinload(SalesQuotation.lines))
+        .filter(SalesQuotation.id == quotation_id)
+        .first()
+    )
+    if not obj:
+        raise HTTPException(status_code=404, detail="Quotation not found")
+
+    changed = False
+    if obj.status == SalesQuoteStatus.CONFIRMED and not obj.order_no:
+        obj.order_no = _next_order_no(db)
+        changed = True
+    elif obj.status == SalesQuoteStatus.INVOICED and not obj.invoice_no:
+        obj.invoice_no = _next_invoice_no(db)
+        changed = True
+
+    if changed:
+        db.commit()
+        db.refresh(obj)
     return _to_quote_out(obj)
 
 

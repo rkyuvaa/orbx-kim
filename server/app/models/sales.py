@@ -76,6 +76,8 @@ class SalesQuotation(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     quote_no: Mapped[str] = mapped_column(String(64), unique=True, index=True, nullable=False)
+    order_no: Mapped[Optional[str]] = mapped_column(String(64), unique=True, index=True, nullable=True)
+    invoice_no: Mapped[Optional[str]] = mapped_column(String(64), unique=True, index=True, nullable=True)
     status: Mapped[SalesQuoteStatus] = mapped_column(
         SQLEnum(SalesQuoteStatus), default=SalesQuoteStatus.DRAFT, server_default="DRAFT", index=True, nullable=False
     )

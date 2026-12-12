@@ -141,6 +141,8 @@ class SalesQuotationStatusUpdate(BaseModel):
 class SalesQuotationOut(BaseModel):
     id: int
     quote_no: str
+    order_no: Optional[str] = None
+    invoice_no: Optional[str] = None
     status: SalesQuoteStatus
 
     customer_name: str

@@ -520,18 +520,45 @@ export async function printSalesQuotation(
   onPrintComplete?: () => void,
 ): Promise<void> {
   const token = localStorage.getItem('access_token') || sessionStorage.getItem('access_token');
+  const authHeaders: HeadersInit = token ? { Authorization: `Bearer ${token}` } : {};
+
+  let resolvedQuotation = quotation;
+  if (
+    (quotation.status === 'CONFIRMED' && !quotation.order_no) ||
+    (quotation.status === 'INVOICED' && !quotation.invoice_no)
+  ) {
+    try {
+      const res = await fetch(
+        `${window.location.origin}/api/v1/sales/quotations/${quotation.id}/ensure-number`,
+        { method: 'POST', headers: authHeaders },
+      );
+      if (res.ok) {
+        resolvedQuotation = await res.json();
+      }
+    } catch {
+      // Fallback to existing quotation object
+    }
+  }
+
+  const docType =
+    resolvedQuotation.status === 'INVOICED'
+      ? 'sales_invoice'
+      : resolvedQuotation.status === 'CONFIRMED'
+        ? 'sales_order'
+        : 'sales_quote';
+
   const [companyConfig, declaration, items] = await Promise.all([
     fetchCompanyConfig(),
-    fetchDocumentDeclaration('SALES_QUOTE'),
+    fetchDocumentDeclaration(docType),
     fetch(`${window.location.origin}/api/v1/inventory/items?is_active=true`, {
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      headers: authHeaders,
     })
       .then((res) => (res.ok ? res.json() : []))
       .catch(() => []),
   ]);
   const renderElement = () =>
     React.createElement(SalesQuotationPrint, {
-      quotation,
+      quotation: resolvedQuotation,
       items: Array.isArray(items) ? items : [],
       companyConfig,
       declaration,

@@ -88,6 +88,30 @@ def list_document_sequences(
         default_name="Service Tax Invoice",
         default_description="Tax Invoice numbering for vehicle service job cards",
     )
+    get_or_create_sequence(
+        db,
+        document_type="sales_quote",
+        default_prefix="SQ-",
+        default_padding=4,
+        default_name="Sales Quotation",
+        default_description="Auto-generated Sales Quotation number",
+    )
+    get_or_create_sequence(
+        db,
+        document_type="sales_order",
+        default_prefix="SO-",
+        default_padding=4,
+        default_name="Sales Order",
+        default_description="Auto-generated Sales Order number",
+    )
+    get_or_create_sequence(
+        db,
+        document_type="sales_invoice",
+        default_prefix="SINV-",
+        default_padding=4,
+        default_name="Sales Tax Invoice",
+        default_description="Auto-generated Sales Tax Invoice number",
+    )
     db.commit()
     sequences = db.query(DocumentSequence).order_by(DocumentSequence.name.asc()).all()
     return [_to_out_schema(s) for s in sequences]

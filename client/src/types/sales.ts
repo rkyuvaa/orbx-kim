@@ -46,6 +46,8 @@ export interface SalesQuotationLine {
 export interface SalesQuotation {
   id: number;
   quote_no: string;
+  order_no?: string | null;
+  invoice_no?: string | null;
   status: SalesQuoteStatus;
 
   customer_name: string;

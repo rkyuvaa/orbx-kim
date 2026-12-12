@@ -275,7 +275,19 @@ export function SalesPage() {
                       }}
                       sx={{ cursor: 'pointer' }}
                     >
-                      <TableCell sx={{ fontWeight: 700, fontSize: 12.5, py: 0.75 }}>{q.quote_no}</TableCell>
+                      <TableCell sx={{ fontWeight: 700, fontSize: 12.5, py: 0.75 }}>
+                        {q.status === 'INVOICED'
+                          ? (q.invoice_no || q.quote_no)
+                          : q.status === 'CONFIRMED'
+                            ? (q.order_no || q.quote_no)
+                            : q.quote_no}
+                        {((q.status === 'INVOICED' && q.invoice_no && q.invoice_no !== q.quote_no) ||
+                          (q.status === 'CONFIRMED' && q.order_no && q.order_no !== q.quote_no)) && (
+                          <Typography variant="caption" display="block" color="text.secondary" sx={{ fontSize: 10.5 }}>
+                            Ref: {q.quote_no}
+                          </Typography>
+                        )}
+                      </TableCell>
                       <TableCell sx={{ py: 0.75 }}>
                         <Typography variant="body2" fontWeight={600} sx={{ fontSize: 12.5 }}>{q.customer_name}</Typography>
                         <Typography variant="caption" color="text.secondary" sx={{ fontSize: 11 }}>

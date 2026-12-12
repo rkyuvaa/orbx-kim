@@ -78,6 +78,13 @@ export default function SalesQuotationPrint({ quotation, items = [], companyConf
         ? 'Sales Order No.'
         : 'Quotation No.';
 
+  const docNo =
+    quotation.status === 'INVOICED'
+      ? (quotation.invoice_no || quotation.quote_no)
+      : quotation.status === 'CONFIRMED'
+        ? (quotation.order_no || quotation.quote_no)
+        : quotation.quote_no;
+
   const fullAddress = [
     quotation.customer_address,
     [quotation.city, quotation.pin_code].filter(Boolean).join(' - '),
@@ -109,7 +116,7 @@ export default function SalesQuotationPrint({ quotation, items = [], companyConf
   return (
     <PrintLayout
       title={docTitle}
-      requestNo={quotation.quote_no}
+      requestNo={docNo}
       documentNoLabel={docNoLabel}
       requestDate={quotation.quote_date}
       companyConfig={companyConfig}
