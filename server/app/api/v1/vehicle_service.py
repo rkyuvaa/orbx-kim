@@ -1791,6 +1791,18 @@ def update_complaint(
             detail="Use the close work order process to close a work order",
         )
 
+    if next_status == ComplaintStatus.IN_PROGRESS and payload.timer_started_at is not None:
+        effective_job_work_assignee = (
+            payload.job_work_assigned_to_id
+            if "job_work_assigned_to_id" in payload.model_fields_set
+            else complaint.job_work_assigned_to_id
+        )
+        if effective_job_work_assignee is None:
+            raise HTTPException(
+                status_code=409,
+                detail="Assign job work to a user before starting service",
+            )
+
     if payload.severity is not None:
         complaint.severity = payload.severity
     if payload.affected_component_id is not None:

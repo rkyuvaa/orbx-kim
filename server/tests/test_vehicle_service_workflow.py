@@ -216,6 +216,22 @@ def test_work_order_status_lifecycle_and_unassigned_edit_guard(client, db):
     blocked_start = client.patch(complaint_url, json={"status": "IN_PROGRESS"}, headers=headers)
     assert blocked_start.status_code == 409
 
+    blocked_start_no_jobwork = client.patch(
+        complaint_url,
+        json={"status": "IN_PROGRESS", "timer_started_at": "2026-11-01T10:00:00Z"},
+        headers=headers,
+    )
+    assert blocked_start_no_jobwork.status_code == 409
+    assert blocked_start_no_jobwork.json()["detail"] == "Assign job work to a user before starting service"
+
+    jobwork_assigned = client.patch(
+        complaint_url,
+        json={"job_work_assigned_to_id": user.id},
+        headers=headers,
+    )
+    assert jobwork_assigned.status_code == 200, jobwork_assigned.text
+    assert jobwork_assigned.json()["job_work_assigned_to_id"] == user.id
+
     started = client.patch(
         complaint_url,
         json={"status": "IN_PROGRESS", "timer_started_at": "2026-11-01T10:00:00Z"},

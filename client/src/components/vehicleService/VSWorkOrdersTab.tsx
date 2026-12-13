@@ -1264,6 +1264,16 @@ export default function VSWorkOrdersTab() {
       showToast(`Cannot close work order: ${validationErrors.join('; ')}`, 'warning');
       return;
     }
+    // Validate that at least one voice line has both customer and technician voice
+    const hasCompleteVoiceLine = technicianAdvice.some(
+      (line) => line.customer_voice?.trim() && line.technician_voice?.trim()
+    ) || newDraftComplaints.some(
+      (line) => line.customer_voice.trim() && line.technician_voice.trim()
+    );
+    if (!hasCompleteVoiceLine) {
+      showToast('Customer voice and technician voice are required before closing the work order.', 'warning');
+      return;
+    }
     if (!(await flushAutoSaves(selectedComplaint.id))) return;
 
     // Send OTP first
@@ -1534,6 +1544,10 @@ export default function VSWorkOrdersTab() {
     if (!selectedComplaint) return;
     if (!selectedComplaint.assigned_to_id) {
       showToast('Assign a technician before starting service.', 'warning');
+      return;
+    }
+    if (!selectedComplaint.job_work_assigned_to_id) {
+      showToast('Assign job work to a user before starting service.', 'warning');
       return;
     }
 
@@ -3131,8 +3145,14 @@ export default function VSWorkOrdersTab() {
                         color={timerRunning ? 'error' : 'success'}
                         startIcon={<Timer />}
                         onClick={timerRunning ? handleTimerStop : handleTimerStart}
+                        title={
+                          !selectedComplaint.job_work_assigned_to_id && !timerRunning
+                            ? 'Assign Job Work Assigned to before starting service'
+                            : undefined
+                        }
                         disabled={
                           !selectedComplaint.assigned_to_id ||
+                          !selectedComplaint.job_work_assigned_to_id ||
                           selectedComplaint.status === 'RESOLVED' ||
                           selectedComplaint.status === 'CLOSED'
                         }
