@@ -2134,7 +2134,7 @@ export default function VSWorkOrdersTab() {
                         {c.owner_name} ({c.owner_phone})
                       </Typography>
                     </TableCell>
-                    <TableCell sx={{ whiteSpace: 'nowrap', width: '100px', px: 0.5, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <TableCell sx={{ whiteSpace: 'nowrap', width: '100px', px: 0.5, textAlign: 'center' }}>
                       <Chip
                         label={`${c.complaints_completion_pct ?? 0}%`}
                         size="small"
