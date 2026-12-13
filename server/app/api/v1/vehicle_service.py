@@ -1802,6 +1802,41 @@ def update_complaint(
                 status_code=409,
                 detail="Assign job work to a user before starting service",
             )
+        effective_odometer = (
+            payload.odometer_reading
+            if "odometer_reading" in payload.model_fields_set
+            else complaint.odometer_reading
+        )
+        if effective_odometer is None:
+            raise HTTPException(
+                status_code=409,
+                detail="Fill the mandatory field: Odometer (km)",
+            )
+        effective_est_delivery = (
+            payload.est_delivery_date
+            if "est_delivery_date" in payload.model_fields_set
+            else complaint.est_delivery_date
+        )
+        if effective_est_delivery is None:
+            raise HTTPException(
+                status_code=409,
+                detail="Fill the mandatory field: Est. Delivery Date",
+            )
+        advice_rows = (
+            db.query(VSTechnicianAdvice)
+            .filter(VSTechnicianAdvice.complaint_id == complaint.id)
+            .all()
+        )
+        has_voices = any(
+            (a.customer_voice or a.issue_to_resolve or "").strip()
+            and (a.technician_voice or "").strip()
+            for a in advice_rows
+        )
+        if not has_voices:
+            raise HTTPException(
+                status_code=409,
+                detail="Fill the mandatory field: Customer Voice and Technician Voice",
+            )
 
     if payload.severity is not None:
         complaint.severity = payload.severity

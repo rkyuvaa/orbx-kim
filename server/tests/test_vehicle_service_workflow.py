@@ -232,6 +232,36 @@ def test_work_order_status_lifecycle_and_unassigned_edit_guard(client, db):
     assert jobwork_assigned.status_code == 200, jobwork_assigned.text
     assert jobwork_assigned.json()["job_work_assigned_to_id"] == user.id
 
+    blocked_start_no_odometer = client.patch(
+        complaint_url,
+        json={"status": "IN_PROGRESS", "timer_started_at": "2026-11-01T10:00:00Z"},
+        headers=headers,
+    )
+    assert blocked_start_no_odometer.status_code == 409
+    assert blocked_start_no_odometer.json()["detail"] == "Fill the mandatory field: Odometer (km)"
+
+    workflow_fields = client.patch(
+        complaint_url,
+        json={"odometer_reading": 12345, "est_delivery_date": "2026-11-05"},
+        headers=headers,
+    )
+    assert workflow_fields.status_code == 200, workflow_fields.text
+
+    blocked_start_no_voices = client.patch(
+        complaint_url,
+        json={"status": "IN_PROGRESS", "timer_started_at": "2026-11-01T10:00:00Z"},
+        headers=headers,
+    )
+    assert blocked_start_no_voices.status_code == 409
+    assert blocked_start_no_voices.json()["detail"] == "Fill the mandatory field: Customer Voice and Technician Voice"
+
+    advice = client.post(
+        f"{complaint_url}/technician-advice",
+        json={"customer_voice": "Customer reports noise", "technician_voice": "Confirmed bearing wear"},
+        headers=headers,
+    )
+    assert advice.status_code == 201, advice.text
+
     started = client.patch(
         complaint_url,
         json={"status": "IN_PROGRESS", "timer_started_at": "2026-11-01T10:00:00Z"},

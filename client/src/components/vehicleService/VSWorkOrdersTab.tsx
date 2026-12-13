@@ -1551,6 +1551,18 @@ export default function VSWorkOrdersTab() {
       return;
     }
 
+    const missingMandatory: string[] = [];
+    if (odometerReading === '') missingMandatory.push('Odometer (km)');
+    if (!estDeliveryDate) missingMandatory.push('Est. Delivery Date');
+    const hasVoices = technicianAdvice.some(
+      (a) => (a.customer_voice ?? a.issue_to_resolve ?? '').trim() !== '' && (a.technician_voice ?? '').trim() !== ''
+    );
+    if (!hasVoices) missingMandatory.push('Customer Voice and Technician Voice');
+    if (missingMandatory.length > 0) {
+      showToast(`Fill the mandatory field: ${missingMandatory.join(', ')}`, 'warning');
+      return;
+    }
+
     const requiredFields = getRequiredFieldsForStatus(manageCustomFields, 'IN_PROGRESS');
     const validationErrors = validateRequiredFields(manageCustomFieldValues, requiredFields);
     if (validationErrors.length > 0) {
