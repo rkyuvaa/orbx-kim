@@ -1629,6 +1629,31 @@ export default function VSWorkOrdersTab() {
     }
   };
 
+  const handleReopenWorkOrder = async () => {
+    if (!selectedComplaint || !isAdminUser) return;
+    if (selectedComplaint.status !== 'RESOLVED') return;
+    if (!window.confirm('Reopen this resolved work order to IN_PROGRESS? Mandatory fields will be required before it can be resolved again.')) return;
+    const now = new Date();
+    const payload: VSComplaintUpdate = {
+      status: 'IN_PROGRESS',
+      reopen: true,
+      timer_started_at: now.toISOString(),
+      timer_ended_at: null,
+      service_hours: 0,
+    };
+    try {
+      const updated = await updateComplaint({ id: selectedComplaint.id, body: payload }).unwrap();
+      setSelectedComplaint(updated);
+      setTimerStartTime(now);
+      setTimerRunning(true);
+      setServiceHours(0);
+      showToast('Work order reopened. Fill the mandatory fields, then End Service to resolve.', 'success');
+      refetch();
+    } catch (err: any) {
+      showToast(err?.data?.detail || 'Failed to reopen work order.', 'error');
+    }
+  };
+
   const handleInitialChecklistUpload = async (file: File) => {
     if (!selectedComplaint) return;
     setUploadingInitialChecklist(true);
@@ -3173,6 +3198,17 @@ export default function VSWorkOrdersTab() {
                       >
                         {timerRunning ? 'End Service' : 'Start Service'}
                       </Button>
+                      {isAdminUser && selectedComplaint.status === 'RESOLVED' && (
+                        <Button
+                          variant="outlined"
+                          color="warning"
+                          size="small"
+                          onClick={() => void handleReopenWorkOrder()}
+                          sx={{ textTransform: 'none', fontWeight: 700, minHeight: 34, flexShrink: 0 }}
+                        >
+                          Reopen Work Order
+                        </Button>
+                      )}
                     </Box>}
               leftServiceFields={
                 <Box

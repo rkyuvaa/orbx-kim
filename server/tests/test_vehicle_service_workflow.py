@@ -367,3 +367,76 @@ def test_complaint_reporter_source_jobwork_category_description_roundtrip(client
     assert saved.job_work_assigned_to_id == user.id
     assert saved.category == "GENERAL"
     assert saved.description == "Updated description"
+
+
+def test_admin_reopen_resolved_work_order_one_time(client, db):
+    admin = make_user("reopen-admin@kim.com", UserRole.ADMIN)
+    viewer = make_user("reopen-viewer@kim.com", UserRole.SALES_EXECUTIVE)
+    vehicle = VSVehicle(
+        vehicle_number="REOPEN-001",
+        owner_name="Test Owner",
+        owner_phone="1234567890",
+        qr_token=uuid.uuid4().hex,
+    )
+    db.add_all([admin, viewer, vehicle])
+    db.flush()
+    complaint = VSComplaint(
+        complaint_no="VS-REOPEN-001",
+        vehicle_id=vehicle.id,
+        reported_by="Test Owner",
+        reported_phone="1234567890",
+        description="Legacy resolved work order without mandatory fields",
+        status="RESOLVED",
+        assigned_to_id=admin.id,
+        job_work_assigned_to_id=admin.id,
+    )
+    db.add(complaint)
+    db.commit()
+    complaint_url = f"/api/v1/vehicle-service/complaints/{complaint.id}"
+
+    viewer_headers = auth_headers(login(client, email=viewer.email))
+    admin_headers = auth_headers(login(client, email=admin.email))
+
+    forbidden_reopen = client.patch(
+        complaint_url,
+        json={"status": "IN_PROGRESS", "reopen": True, "timer_started_at": "2026-11-02T10:00:00Z"},
+        headers=viewer_headers,
+    )
+    assert forbidden_reopen.status_code == 403
+
+    blocked_plain = client.patch(
+        complaint_url,
+        json={"status": "IN_PROGRESS", "timer_started_at": "2026-11-02T10:00:00Z"},
+        headers=viewer_headers,
+    )
+    assert blocked_plain.status_code == 409
+
+    reopened = client.patch(
+        complaint_url,
+        json={
+            "status": "IN_PROGRESS",
+            "reopen": True,
+            "timer_started_at": "2026-11-02T10:00:00Z",
+            "timer_ended_at": None,
+        },
+        headers=admin_headers,
+    )
+    assert reopened.status_code == 200, reopened.text
+    assert reopened.json()["status"] == "IN_PROGRESS"
+    assert reopened.json()["timer_started_at"] is not None
+    assert reopened.json()["timer_ended_at"] is None
+
+    reopened_again = client.patch(
+        complaint_url,
+        json={"status": "IN_PROGRESS", "reopen": True, "timer_started_at": "2026-11-02T11:00:00Z"},
+        headers=admin_headers,
+    )
+    assert reopened_again.status_code == 409
+
+    resolved_again = client.patch(
+        complaint_url,
+        json={"status": "RESOLVED", "timer_ended_at": "2026-11-02T12:00:00Z"},
+        headers=admin_headers,
+    )
+    assert resolved_again.status_code == 200, resolved_again.text
+    assert resolved_again.json()["status"] == "RESOLVED"

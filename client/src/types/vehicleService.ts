@@ -359,6 +359,7 @@ export interface VSComplaintUpdate {
   timer_ended_at?: string | null;
   service_hours?: number | null;
   service_type?: ServiceType;
+  reopen?: boolean;
 }
 
 export interface VSComplaintCloseRequest {

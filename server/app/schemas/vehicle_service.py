@@ -404,6 +404,7 @@ class VSComplaintUpdate(BaseModel):
     timer_ended_at: Optional[datetime] = None
     service_hours: Optional[float] = Field(None, ge=0)
     service_type: Optional[Literal["FREE", "GENERAL", "PAID"]] = None
+    reopen: Optional[bool] = None
 
 
 class VSComplaintCloseRequest(BaseModel):

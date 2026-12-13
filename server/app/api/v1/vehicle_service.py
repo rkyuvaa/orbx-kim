@@ -1719,6 +1719,25 @@ def update_complaint(
     if not complaint:
         raise HTTPException(status_code=404, detail="Complaint not found")
 
+    is_admin = current_user.role == UserRole.ADMIN
+    if not is_admin:
+        from app.services.rbac_service import get_user_active_roles
+
+        role_codes = {r.code.lower() for r in get_user_active_roles(db, current_user) if r and r.code}
+        is_admin = bool(role_codes & {"super_admin", "admin"})
+
+    reopen_requested = bool(payload.reopen) and payload.status == ComplaintStatus.IN_PROGRESS
+    if reopen_requested and not is_admin:
+        raise HTTPException(
+            status_code=403,
+            detail="Only admin can reopen a resolved work order",
+        )
+    if reopen_requested and complaint.status != ComplaintStatus.RESOLVED:
+        raise HTTPException(
+            status_code=409,
+            detail="Reopen is only allowed from RESOLVED status",
+        )
+
     old_status = complaint.status
     requested_assignee = (
         payload.assigned_to_id
@@ -1778,6 +1797,11 @@ def update_complaint(
                 and requested_assignee is not None
                 and payload.timer_ended_at is not None
             )
+            or (
+                reopen_requested
+                and next_status == ComplaintStatus.RESOLVED
+                and payload.timer_started_at is not None
+            )
         )
         if not valid_transition:
             raise HTTPException(
@@ -1791,7 +1815,11 @@ def update_complaint(
             detail="Use the close work order process to close a work order",
         )
 
-    if next_status == ComplaintStatus.IN_PROGRESS and payload.timer_started_at is not None:
+    if (
+        next_status == ComplaintStatus.IN_PROGRESS
+        and payload.timer_started_at is not None
+        and not reopen_requested
+    ):
         effective_job_work_assignee = (
             payload.job_work_assigned_to_id
             if "job_work_assigned_to_id" in payload.model_fields_set
