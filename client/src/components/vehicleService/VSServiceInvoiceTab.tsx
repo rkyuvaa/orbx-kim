@@ -83,8 +83,8 @@ export default function VSServiceInvoiceTab() {
         issues: issuesRes.data ?? [],
         items: itemsRes.data ?? [],
       });
-    } catch {
-      showToast('Failed to prepare tax invoice print view.', 'error');
+    } catch (err: any) {
+      showToast(err?.data?.detail || 'Failed to prepare tax invoice print view.', 'error');
     }
   };
 

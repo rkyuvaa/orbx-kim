@@ -440,3 +440,178 @@ def test_admin_reopen_resolved_work_order_one_time(client, db):
     )
     assert resolved_again.status_code == 200, resolved_again.text
     assert resolved_again.json()["status"] == "RESOLVED"
+
+
+def _invoice_gating_setup(db, email):
+    user = make_user(email, UserRole.ADMIN)
+    vehicle = VSVehicle(
+        vehicle_number=f"INV-{email.split('@')[0].upper()}-001",
+        owner_name="Test Owner",
+        owner_phone="1234567890",
+        qr_token=uuid.uuid4().hex,
+    )
+    db.add_all([user, vehicle])
+    db.flush()
+    complaint = VSComplaint(
+        complaint_no=f"VS-{email.split('@')[0].upper()}-001",
+        vehicle_id=vehicle.id,
+        reported_by="Test Owner",
+        reported_phone="1234567890",
+        description="Invoice gating test",
+        status="IN_PROGRESS",
+        assigned_to_id=user.id,
+        job_work_assigned_to_id=user.id,
+    )
+    db.add(complaint)
+    db.commit()
+    return user, complaint
+
+
+def test_resolve_without_costs_generates_no_invoice(client, db):
+    user, complaint = _invoice_gating_setup(db, "inv-nocost@kim.com")
+    headers = auth_headers(login(client, email=user.email))
+    complaint_url = f"/api/v1/vehicle-service/complaints/{complaint.id}"
+
+    resolved = client.patch(
+        complaint_url,
+        json={"status": "RESOLVED", "timer_ended_at": "2026-11-01T11:00:00Z"},
+        headers=headers,
+    )
+    assert resolved.status_code == 200, resolved.text
+    assert resolved.json()["status"] == "RESOLVED"
+    assert resolved.json()["invoice_no"] is None
+
+    generated = client.post(f"{complaint_url}/generate-invoice", headers=headers)
+    assert generated.status_code == 409
+    assert generated.json()["detail"] == "Add at least one spare/service line before generating the invoice"
+
+
+def test_resolve_with_costs_generates_invoice(client, db):
+    user, complaint = _invoice_gating_setup(db, "inv-withcost@kim.com")
+    headers = auth_headers(login(client, email=user.email))
+    complaint_url = f"/api/v1/vehicle-service/complaints/{complaint.id}"
+
+    added = client.post(
+        f"{complaint_url}/costs",
+        json={"item_name": "Brake pad", "quantity": 2, "unit_price": 500, "tax_pct": 18},
+        headers=headers,
+    )
+    assert added.status_code == 201, added.text
+    assert added.json()["total_price"] == 1180.0
+
+    resolved = client.patch(
+        complaint_url,
+        json={"status": "RESOLVED", "timer_ended_at": "2026-11-01T11:00:00Z"},
+        headers=headers,
+    )
+    assert resolved.status_code == 200, resolved.text
+    assert resolved.json()["invoice_no"] is not None
+    assert resolved.json()["invoice_no"].startswith("SER-BLR-")
+
+
+def test_cost_added_after_resolve_generates_invoice(client, db):
+    user, complaint = _invoice_gating_setup(db, "inv-latecost@kim.com")
+    headers = auth_headers(login(client, email=user.email))
+    complaint_url = f"/api/v1/vehicle-service/complaints/{complaint.id}"
+
+    resolved = client.patch(
+        complaint_url,
+        json={"status": "RESOLVED", "timer_ended_at": "2026-11-01T11:00:00Z"},
+        headers=headers,
+    )
+    assert resolved.status_code == 200, resolved.text
+    assert resolved.json()["invoice_no"] is None
+
+    added = client.post(
+        f"{complaint_url}/costs",
+        json={"item_name": "Oil filter", "quantity": 1, "unit_price": 300, "tax_pct": 0},
+        headers=headers,
+    )
+    assert added.status_code == 201, added.text
+
+    fetched = client.get(complaint_url, headers=headers)
+    assert fetched.status_code == 200, fetched.text
+    assert fetched.json()["invoice_no"] is not None
+    assert fetched.json()["invoice_no"].startswith("SER-BLR-")
+
+    generated = client.post(f"{complaint_url}/generate-invoice", headers=headers)
+    assert generated.status_code == 200, generated.text
+    assert generated.json()["invoice_no"] == fetched.json()["invoice_no"]
+
+
+def test_cost_endpoints_blocked_on_closed_work_order(client, db):
+    user, complaint = _invoice_gating_setup(db, "inv-closed@kim.com")
+    headers = auth_headers(login(client, email=user.email))
+    complaint_url = f"/api/v1/vehicle-service/complaints/{complaint.id}"
+
+    added = client.post(
+        f"{complaint_url}/costs",
+        json={"item_name": "Spark plug", "quantity": 4, "unit_price": 150, "tax_pct": 18},
+        headers=headers,
+    )
+    assert added.status_code == 201, added.text
+    cost_id = added.json()["id"]
+
+    resolved = client.patch(
+        complaint_url,
+        json={"status": "RESOLVED", "timer_ended_at": "2026-11-01T11:00:00Z"},
+        headers=headers,
+    )
+    assert resolved.status_code == 200, resolved.text
+    assert resolved.json()["invoice_no"] is not None
+
+    closed = client.post(
+        f"{complaint_url}/close",
+        json={"bypass_otp": True, "bypass_reason": "test"},
+        headers=headers,
+    )
+    assert closed.status_code == 200, closed.text
+    assert closed.json()["status"] == "CLOSED"
+
+    add_blocked = client.post(
+        f"{complaint_url}/costs",
+        json={"item_name": "Wiper", "quantity": 1, "unit_price": 200, "tax_pct": 0},
+        headers=headers,
+    )
+    assert add_blocked.status_code == 409
+    assert "closed work order" in add_blocked.json()["detail"]
+
+    update_blocked = client.patch(
+        f"{complaint_url}/costs/{cost_id}",
+        json={"quantity": 2},
+        headers=headers,
+    )
+    assert update_blocked.status_code == 409
+
+    delete_blocked = client.delete(f"{complaint_url}/costs/{cost_id}", headers=headers)
+    assert delete_blocked.status_code == 409
+
+
+def test_delete_last_cost_keeps_issued_invoice_no(client, db):
+    user, complaint = _invoice_gating_setup(db, "inv-lastdel@kim.com")
+    headers = auth_headers(login(client, email=user.email))
+    complaint_url = f"/api/v1/vehicle-service/complaints/{complaint.id}"
+
+    added = client.post(
+        f"{complaint_url}/costs",
+        json={"item_name": "Brake shoe", "quantity": 1, "unit_price": 800, "tax_pct": 0},
+        headers=headers,
+    )
+    assert added.status_code == 201, added.text
+    cost_id = added.json()["id"]
+
+    resolved = client.patch(
+        complaint_url,
+        json={"status": "RESOLVED", "timer_ended_at": "2026-11-01T11:00:00Z"},
+        headers=headers,
+    )
+    assert resolved.status_code == 200, resolved.text
+    invoice_no = resolved.json()["invoice_no"]
+    assert invoice_no is not None
+
+    deleted = client.delete(f"{complaint_url}/costs/{cost_id}", headers=headers)
+    assert deleted.status_code == 204, deleted.text
+
+    fetched = client.get(complaint_url, headers=headers)
+    assert fetched.json()["invoice_no"] == invoice_no
+    assert fetched.json()["costs"] == []

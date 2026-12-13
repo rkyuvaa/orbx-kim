@@ -203,6 +203,21 @@ def _generate_service_invoice_no(db: Session) -> str:
     )
 
 
+def _ensure_service_invoice_no_if_costs(db: Session, complaint: VSComplaint) -> None:
+    """Mint invoice_no only when the work order has at least one spare/service cost line."""
+    if complaint.invoice_no:
+        return
+    db.flush()
+    has_cost = (
+        db.query(VSServiceCost.id)
+        .filter(VSServiceCost.complaint_id == complaint.id)
+        .first()
+        is not None
+    )
+    if has_cost:
+        complaint.invoice_no = _generate_service_invoice_no(db)
+
+
 def _reverse_geocode_area_and_city(lat: Optional[float], lng: Optional[float]) -> Optional[str]:
     """Reverse geocode latitude and longitude into 'Area, City' using OpenStreetMap Nominatim."""
     if lat is None or lng is None:
@@ -1923,8 +1938,7 @@ def update_complaint(
         elif next_status == ComplaintStatus.RESOLVED:
             if not complaint.resolved_at:
                 complaint.resolved_at = now
-            if not complaint.invoice_no:
-                complaint.invoice_no = _generate_service_invoice_no(db)
+            _ensure_service_invoice_no_if_costs(db, complaint)
 
         db.add(
             VSComplaintNote(
@@ -2057,10 +2071,21 @@ def generate_complaint_invoice(
     current_user: User = Depends(get_current_user),
 ):
     """Ensure a resolved/closed complaint has a persisted Service Tax Invoice number."""
-    _verify_vs_access(db, current_user)
     complaint = db.query(VSComplaint).filter(VSComplaint.id == complaint_id).first()
     if not complaint:
         raise HTTPException(status_code=404, detail="Complaint not found")
+    _require_assigned_technician(complaint)
+    has_cost = (
+        db.query(VSServiceCost.id)
+        .filter(VSServiceCost.complaint_id == complaint.id)
+        .first()
+        is not None
+    )
+    if not has_cost:
+        raise HTTPException(
+            status_code=409,
+            detail="Add at least one spare/service line before generating the invoice",
+        )
     if not complaint.invoice_no:
         complaint.invoice_no = _generate_service_invoice_no(db)
         db.commit()
@@ -2304,6 +2329,13 @@ def add_service_cost(
         raise HTTPException(status_code=404, detail="Complaint not found")
     _require_assigned_technician(complaint)
 
+    # Prevent adding costs on closed invoices (accounting integrity)
+    if complaint.status == ComplaintStatus.CLOSED:
+        raise HTTPException(
+            status_code=409,
+            detail="Cannot edit spares on a closed work order. Create a credit note for corrections."
+        )
+
     total = round(payload.quantity * payload.unit_price * (1.0 + (payload.tax_pct or 0.0) / 100.0), 2)
     cost = VSServiceCost(
         complaint_id=complaint.id,
@@ -2314,6 +2346,7 @@ def add_service_cost(
         total_price=total,
     )
     db.add(cost)
+    _ensure_service_invoice_no_if_costs(db, complaint)
     db.commit()
     db.refresh(cost)
     return VSServiceCostOut.model_validate(cost)
@@ -2336,6 +2369,14 @@ def delete_service_cost(
     if not complaint:
         raise HTTPException(status_code=404, detail="Complaint not found")
     _require_assigned_technician(complaint)
+
+    # Prevent deleting costs on closed invoices (accounting integrity)
+    if complaint.status == ComplaintStatus.CLOSED:
+        raise HTTPException(
+            status_code=409,
+            detail="Cannot edit spares on a closed work order. Create a credit note for corrections."
+        )
+
     db.delete(cost)
     db.commit()
     return None
