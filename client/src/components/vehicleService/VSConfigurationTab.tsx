@@ -253,6 +253,7 @@ function DdMmYyyyInput({
 
 export default function VSConfigurationTab() {
   const [activeTab, setActiveTab] = useState(0);
+  const [dropdownSubTab, setDropdownSubTab] = useState<'complaint_category' | 'source' | 'services'>('complaint_category');
   const matrixFileInputRef = useRef<HTMLInputElement>(null);
   const [matrixImportError, setMatrixImportError] = useState<string | null>(null);
   const [matrixImportPreview, setMatrixImportPreview] = useState<{
@@ -815,12 +816,10 @@ export default function VSConfigurationTab() {
         >
           <Tab value={0} label={`1. Kit Master (${kits.length})`} />
           <Tab value={2} label="2. QR Code Center" />
-          <Tab value={4} label="3. Complaint Categories" />
-          <Tab value={5} label="4. Issue Matrix config" />
-          <Tab value={6} label="5. SMS Gateway" />
-          <Tab value={7} label="6. Source" />
-          <Tab value={8} label="7. Breakdown SLAs & SOPs" />
-          <Tab value={9} label="8. Services" />
+          <Tab value={5} label="3. Issue Matrix config" />
+          <Tab value={6} label="4. SMS Gateway" />
+          <Tab value={8} label="5. Breakdown SLAs & SOPs" />
+          <Tab value={4} label="6. Drop Down Menu" />
         </Tabs>
       </Box>
 
@@ -1264,18 +1263,65 @@ export default function VSConfigurationTab() {
           )}
 
           {/* =================================================================
-              SUB-TAB 4: COMPLAINT CATEGORIES
+              SUB-TAB 4: DROP DOWN MENU (Complaint Categories, Source, Services)
           ================================================================== */}
           {activeTab === 4 && (
             <Box sx={{ mt: 1 }}>
-              <DropdownOptionsPanel
-                category="complaint_category"
-                title="Service Complaint Categories"
-                singularTitle="Complaint Category"
-                description="Configure service complaint categories available for customer reporting and work orders."
-                placeholder="e.g. Battery / Range Issue"
-                permissionResource="vs_configuration"
-              />
+              <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mb: 2 }}>
+                {[
+                  { key: 'complaint_category' as const, label: 'Complaint Categories' },
+                  { key: 'source' as const, label: 'Source' },
+                  { key: 'services' as const, label: 'Services' },
+                ].map((item) => {
+                  const selected = dropdownSubTab === item.key;
+                  return (
+                    <Button
+                      key={item.key}
+                      size="small"
+                      variant={selected ? 'contained' : 'outlined'}
+                      onClick={() => setDropdownSubTab(item.key)}
+                      sx={{
+                        textTransform: 'none',
+                        fontWeight: 700,
+                        borderRadius: '8px',
+                        bgcolor: selected ? '#023020' : 'transparent',
+                        borderColor: selected ? '#023020' : '#CBD5E1',
+                        color: selected ? '#FFFFFF' : '#334155',
+                        '&:hover': {
+                          bgcolor: selected ? '#034530' : '#F1F5F9',
+                          borderColor: '#023020',
+                        },
+                      }}
+                    >
+                      {item.label}
+                    </Button>
+                  );
+                })}
+              </Box>
+
+              {dropdownSubTab === 'complaint_category' && (
+                <DropdownOptionsPanel
+                  category="complaint_category"
+                  title="Service Complaint Categories"
+                  singularTitle="Complaint Category"
+                  description="Configure service complaint categories available for customer reporting and work orders."
+                  placeholder="e.g. Battery / Range Issue"
+                  permissionResource="vs_configuration"
+                />
+              )}
+
+              {dropdownSubTab === 'source' && (
+                <DropdownOptionsPanel
+                  category="source"
+                  title="Work Order Sources"
+                  singularTitle="Source"
+                  description="Configure the Source options available in the Create New Work Order form."
+                  placeholder="e.g. Walk-in"
+                  permissionResource="vs_configuration"
+                />
+              )}
+
+              {dropdownSubTab === 'services' && <VSServicesConfigPanel />}
             </Box>
           )}
 
@@ -1482,36 +1528,11 @@ export default function VSConfigurationTab() {
           )}
 
           {/* =================================================================
-              SUB-TAB 7: SOURCE
-          ================================================================== */}
-          {activeTab === 7 && (
-            <Box sx={{ mt: 1 }}>
-              <DropdownOptionsPanel
-                category="source"
-                title="Work Order Sources"
-                singularTitle="Source"
-                description="Configure the Source options available in the Create New Work Order form."
-                placeholder="e.g. Walk-in"
-                permissionResource="vs_configuration"
-              />
-            </Box>
-          )}
-
-          {/* =================================================================
               SUB-TAB 8: BREAKDOWN SLAs & SOPs
           ================================================================== */}
           {activeTab === 8 && (
             <Box sx={{ mt: 1 }}>
               <WorkflowAdminSettingsSection />
-            </Box>
-          )}
-
-          {/* =================================================================
-              SUB-TAB 9: SERVICES
-          ================================================================== */}
-          {activeTab === 9 && (
-            <Box sx={{ mt: 1 }}>
-              <VSServicesConfigPanel />
             </Box>
           )}
 
