@@ -66,30 +66,6 @@ class InvLocationOut(ORMModel):
     updated_at: datetime
 
 
-class InvBinCreate(BaseModel):
-    location_id: int
-    name: str = Field(..., max_length=120)
-    code: str = Field(..., max_length=40)
-    is_active: bool = True
-
-
-class InvBinUpdate(BaseModel):
-    location_id: Optional[int] = None
-    name: Optional[str] = Field(None, max_length=120)
-    code: Optional[str] = Field(None, max_length=40)
-    is_active: Optional[bool] = None
-
-
-class InvBinOut(ORMModel):
-    id: int
-    location_id: int
-    name: str
-    code: str
-    is_active: bool
-    created_at: datetime
-    updated_at: datetime
-
-
 class InvCategoryCreate(BaseModel):
     name: str = Field(..., max_length=120)
     code: str = Field(..., max_length=40)
@@ -294,7 +270,6 @@ class InvStockBalanceOut(ORMModel):
     item_id: int
     store_id: int
     location_id: int
-    bin_id: Optional[int] = None
     batch_no: str
     serial_no: str
     expiry_date: Optional[date] = None
@@ -309,7 +284,6 @@ class InvStockMoveOut(ORMModel):
     item_id: int
     store_id: int
     location_id: int
-    bin_id: Optional[int] = None
     batch_no: str
     serial_no: str
     expiry_date: Optional[date] = None
@@ -491,7 +465,6 @@ class InvGoodsReceiptLineCreate(BaseModel):
     unit_cost: float = 0.0
     store_id: int
     location_id: int
-    bin_id: Optional[int] = None
     po_line_id: Optional[int] = None
 
 
@@ -505,7 +478,6 @@ class InvGoodsReceiptLineOut(ORMModel):
     unit_cost: float
     store_id: int
     location_id: int
-    bin_id: Optional[int] = None
     po_line_id: Optional[int] = None
 
 
@@ -549,7 +521,6 @@ class InvIssueLineCreate(BaseModel):
     unit_cost: float = 0.0
     store_id: Optional[int] = None
     location_id: Optional[int] = None
-    bin_id: Optional[int] = None
 
 
 class InvIssueLineOut(ORMModel):
@@ -561,7 +532,6 @@ class InvIssueLineOut(ORMModel):
     unit_cost: float
     store_id: Optional[int] = None
     location_id: Optional[int] = None
-    bin_id: Optional[int] = None
     is_done: bool = False
     done_at: Optional[datetime] = None
     done_by_id: Optional[int] = None
@@ -571,7 +541,6 @@ class InvIssueMarkDoneRequest(BaseModel):
     line_ids: Optional[List[int]] = None
     store_id: int
     location_id: int
-    bin_id: Optional[int] = None
 
 
 class InvIssueCreate(BaseModel):
@@ -613,7 +582,6 @@ class InvReturnLineCreate(BaseModel):
     serial_no: str = ""
     store_id: int
     location_id: int
-    bin_id: Optional[int] = None
 
 
 class InvReturnLineOut(ORMModel):
@@ -625,7 +593,6 @@ class InvReturnLineOut(ORMModel):
     unit_cost: float
     store_id: int
     location_id: int
-    bin_id: Optional[int] = None
 
 
 class InvReturnCreate(BaseModel):
@@ -669,9 +636,7 @@ class InvTransferLineCreate(BaseModel):
     serial_no: str = ""
     expiry_date: Optional[date] = None
     from_location_id: int
-    from_bin_id: int
     to_location_id: int
-    to_bin_id: int
 
 
 class InvTransferLineOut(ORMModel):
@@ -682,9 +647,7 @@ class InvTransferLineOut(ORMModel):
     serial_no: str
     expiry_date: Optional[date] = None
     from_location_id: int
-    from_bin_id: int
     to_location_id: int
-    to_bin_id: int
 
 
 class InvTransferCreate(BaseModel):
@@ -726,7 +689,6 @@ class InvAdjustmentLineCreate(BaseModel):
     unit_cost: float = 0.0
     store_id: int
     location_id: int
-    bin_id: Optional[int] = None
 
 
 class InvAdjustmentLineOut(ORMModel):
@@ -738,7 +700,6 @@ class InvAdjustmentLineOut(ORMModel):
     unit_cost: float
     store_id: int
     location_id: int
-    bin_id: Optional[int] = None
 
 
 class InvAdjustmentCreate(BaseModel):

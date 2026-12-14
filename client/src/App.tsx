@@ -21,7 +21,6 @@ import ProjectWorkspace from '@/pages/ProjectWorkspace';
 import ProjectConfigurationPage from '@/pages/ProjectConfigurationPage';
 import TasksPage from '@/pages/TasksPage';
 import MyTasksPage from '@/pages/MyTasksPage';
-import RenewalTrackerPage from '@/pages/RenewalTrackerPage';
 import VehicleServicePage from '@/pages/VehicleServicePage';
 import { KitInstallationPage } from '@/pages/KitInstallationPage';
 import { SalesPage } from '@/pages/SalesPage';
@@ -130,9 +129,6 @@ export default function App() {
                 <Route path="/projects/:id" element={<ProjectWorkspace />} />
                 <Route path="/tasks" element={<TasksPage />} />
                 <Route path="/my-tasks" element={<MyTasksPage />} />
-                
-                {/* Renewal Tracker */}
-                <Route path="/renewal" element={<Navigate to="/renewal/tracker" replace />} />
 
                 {/* Sales */}
                 <Route path="/sales" element={<SalesPage />} />
@@ -151,11 +147,7 @@ export default function App() {
                 <Route path="/vehicle-service/service-history" element={<VehicleServicePage />} />
                 <Route path="/vehicle-service/reports" element={<VehicleServicePage />} />
                 <Route path="/vehicle-service/configuration" element={<VehicleServicePage />} />
-                <Route path="/renewal/dashboard" element={<Navigate to="/renewal/tracker" replace />} />
-                <Route path="/renewal/tracker" element={<RenewalTrackerPage />} />
-                <Route path="/renewal/reports" element={<RenewalTrackerPage />} />
-                <Route path="/renewal/configuration" element={<RenewalTrackerPage />} />
-                
+
                 {/* Requirements Management */}
                 <Route path="/requirements" element={<Navigate to="/requirements/material" replace />} />
                 <Route path="/requirements/material" element={<RequirementsPage />} />

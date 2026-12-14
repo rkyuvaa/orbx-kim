@@ -2,7 +2,7 @@ from datetime import datetime, timedelta, timezone
 import uuid
 
 from app.models import UserRole
-from app.models.inventory import InvBin, InvItem, InvLocation, InvStockBalance, InvStore
+from app.models.inventory import InvItem, InvLocation, InvStockBalance, InvStore
 from app.models.vehicle_service import VSComplaint, VSVehicle
 from app.models.vs_breakdown_workflow import (
     VSBreakdownRequest,
@@ -20,8 +20,6 @@ def _setup_inventory(db):
     loc = InvLocation(store_id=store.id, name="Rack A", code="R-A")
     db.add(loc)
     db.flush()
-    bn = InvBin(location_id=loc.id, name="Bin 1", code="B-1")
-    db.add(bn)
     item_in_stock = InvItem(sku="PART-BMS-01", name="BMS Controller", purchase_price=1000, sales_price=1500)
     item_shortage = InvItem(sku="PART-MTR-01", name="BLDC Motor", purchase_price=5000, sales_price=7000)
     db.add_all([item_in_stock, item_shortage])
@@ -30,7 +28,6 @@ def _setup_inventory(db):
         item_id=item_in_stock.id,
         store_id=store.id,
         location_id=loc.id,
-        bin_id=bn.id,
         qty=3.0,
         reserved_qty=0.0,
         avg_cost=1000.0,

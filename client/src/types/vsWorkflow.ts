@@ -258,7 +258,6 @@ export interface VSPartReservation {
   store_id?: number | null;
   store_name?: string | null;
   location_id?: number | null;
-  bin_id?: number | null;
   qty_required: number;
   qty_reserved: number;
   compatibility_verified: boolean;

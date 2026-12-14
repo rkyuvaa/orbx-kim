@@ -43,7 +43,6 @@ import {
   useCreateReturnMutation,
   useCreateTransferMutation,
   useListAdjustmentsQuery,
-  useListBinsQuery,
   useListGoodsReceiptsQuery,
   useListIssuesQuery,
   useListItemsQuery,
@@ -311,11 +310,8 @@ function CreateDocDialog({ tab, initialDoc, onClose }: { tab: TabKey; initialDoc
       unit_cost: 0,
       store_id: tab === 'gr' && defaultLoc ? defaultLoc.store_id : '',
       location_id: tab === 'gr' && defaultLoc ? defaultLoc.id : '',
-      bin_id: '',
       from_location_id: '',
-      from_bin_id: '',
       to_location_id: '',
-      to_bin_id: '',
     };
   }
 
@@ -394,10 +390,10 @@ function CreateDocDialog({ tab, initialDoc, onClose }: { tab: TabKey; initialDoc
     }
     const baseLines = lines.map((l) => {
       const o: any = { item_id: Number(l.item_id), qty: Number(l.qty), batch_no: l.batch_no || '', serial_no: l.serial_no || '' };
-      if (tab === 'gr' || tab === 'adjustment') { o.unit_cost = Number(l.unit_cost); o.store_id = Number(l.store_id); o.location_id = Number(l.location_id); o.bin_id = l.bin_id ? Number(l.bin_id) : null; }
+      if (tab === 'gr' || tab === 'adjustment') { o.unit_cost = Number(l.unit_cost); o.store_id = Number(l.store_id); o.location_id = Number(l.location_id); }
       if (tab === 'gr') o.expiry_date = null;
-      if (tab === 'issue' || tab === 'return') { o.store_id = Number(l.store_id); o.location_id = Number(l.location_id); o.bin_id = Number(l.bin_id); }
-      if (tab === 'transfer') { o.from_location_id = Number(l.from_location_id); o.from_bin_id = Number(l.from_bin_id); o.to_location_id = Number(l.to_location_id); o.to_bin_id = Number(l.to_bin_id); }
+      if (tab === 'issue' || tab === 'return') { o.store_id = Number(l.store_id); o.location_id = Number(l.location_id); }
+      if (tab === 'transfer') { o.from_location_id = Number(l.from_location_id); o.to_location_id = Number(l.to_location_id); }
       return o;
     });
     if (tab === 'gr') return { supplier_id: Number(header.supplier_id), receipt_date: header.date, lines: baseLines };
@@ -416,7 +412,7 @@ function CreateDocDialog({ tab, initialDoc, onClose }: { tab: TabKey; initialDoc
       showToast('Select a Product and valid Qty on every line.', 'error');
       return;
     }
-    if (storeLocBin && lines.some((l) => !l.item_id || !l.store_id || !l.location_id)) {
+    if (storeLoc && lines.some((l) => !l.item_id || !l.store_id || !l.location_id)) {
       showToast('Select Item, Store, and Location on every line.', 'error');
       return;
     }
@@ -436,7 +432,7 @@ function CreateDocDialog({ tab, initialDoc, onClose }: { tab: TabKey; initialDoc
   };
 
   const needsSupplier = tab === 'po' || tab === 'gr' || tab === 'pr';
-  const storeLocBin = tab === 'gr' || tab === 'issue' || tab === 'return' || tab === 'adjustment';
+  const storeLoc = tab === 'gr' || tab === 'issue' || tab === 'return' || tab === 'adjustment';
   const showCost = tab === 'gr' || tab === 'adjustment';
   const isSaving = createMut[1].isLoading || updatePr[1].isLoading || updatePo[1].isLoading;
 
@@ -627,7 +623,7 @@ function CreateDocDialog({ tab, initialDoc, onClose }: { tab: TabKey; initialDoc
                 </TextField>
                 <TextField size="small" label="Qty" type="number" value={l.qty} onChange={(e) => setLine(idx, { qty: e.target.value })} />
                 {showCost && <TextField size="small" label="Unit Cost" type="number" value={l.unit_cost} onChange={(e) => setLine(idx, { unit_cost: e.target.value })} />}
-                {storeLocBin && (
+                {storeLoc && (
                   <TextField select size="small" label="Store" disabled={tab === 'gr'} value={tab === 'gr' && defaultLoc ? defaultLoc.store_id : l.store_id} onChange={(e) => setLine(idx, { store_id: e.target.value })}>
                     {stores.map((s) => <MenuItem key={s.id} value={s.id}>{s.name}</MenuItem>)}
                   </TextField>
@@ -642,7 +638,7 @@ function CreateDocDialog({ tab, initialDoc, onClose }: { tab: TabKey; initialDoc
                     </TextField>
                   </>
                 )}
-                {storeLocBin && (
+                {storeLoc && (
                   <TextField select size="small" label="Location" disabled={tab === 'gr'} value={tab === 'gr' && defaultLoc ? defaultLoc.id : l.location_id} onChange={(e) => setLine(idx, { location_id: e.target.value })}>
                     {locations.map((loc) => <MenuItem key={loc.id} value={loc.id}>{loc.name}</MenuItem>)}
                   </TextField>
@@ -667,7 +663,6 @@ function PartsIssuesPanel({ data }: { data: InvIssue[] }) {
   const { data: items = [] } = useListItemsQuery({ is_active: true });
   const { data: stores = [] } = useListStoresQuery();
   const { data: locations = [] } = useListLocationsQuery();
-  const { data: bins = [] } = useListBinsQuery();
   const [markDone] = useMarkDoneIssueMutation();
 
   const itemMap = useMemo(() => Object.fromEntries(items.map((i) => [i.id, i])), [items]);
@@ -683,9 +678,8 @@ function PartsIssuesPanel({ data }: { data: InvIssue[] }) {
   const markLineDone = async (issue: InvIssue, line: any) => {
     const storeId = line.store_id || defaultLoc?.store_id || stores[0]?.id;
     const locId = line.location_id || defaultLoc?.id;
-    const binId = line.bin_id || bins[0]?.id;
-    if (!storeId || !locId || !binId) {
-      showToast('Configure at least one Store, Location, and Bin first.', 'error');
+    if (!storeId || !locId) {
+      showToast('Configure at least one Store and Location first.', 'error');
       return;
     }
     setBusyLine(line.id);
@@ -696,7 +690,6 @@ function PartsIssuesPanel({ data }: { data: InvIssue[] }) {
           line_ids: [line.id],
           store_id: Number(storeId),
           location_id: Number(locId),
-          bin_id: Number(binId),
         },
       }).unwrap();
       showToast('Marked done.', 'success');

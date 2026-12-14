@@ -285,7 +285,6 @@ def _fmt_res(r: VSPartReservation) -> VSPartReservationOut:
         store_id=r.store_id,
         store_name=r.store.name if r.store else None,
         location_id=r.location_id,
-        bin_id=r.bin_id,
         qty_required=r.qty_required,
         qty_reserved=r.qty_reserved,
         compatibility_verified=r.compatibility_verified,

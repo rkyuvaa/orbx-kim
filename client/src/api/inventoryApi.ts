@@ -3,7 +3,6 @@ import { baseApi } from './baseApi';
 import type {
   InvAdjustment,
   InvApprovalRule,
-  InvBin,
   InvBrand,
   InvCategory,
   InvDashboard,
@@ -68,26 +67,6 @@ export const inventoryApi = baseApi.injectEndpoints({
     }),
     deleteLocation: build.mutation<void, number>({
       query: (id) => ({ url: `/inventory/locations/${id}`, method: 'DELETE' }),
-      invalidatesTags: invTag('InvConfig') as any,
-    }),
-
-    listBins: build.query<InvBin[], { location_id?: number } | void>({
-      query: (arg) => ({
-        url: '/inventory/bins',
-        params: arg && 'location_id' in arg && arg.location_id ? { location_id: arg.location_id } : undefined,
-      }),
-      providesTags: invTag('InvConfig') as any,
-    }),
-    createBin: build.mutation<InvBin, Partial<InvBin>>({
-      query: (body) => ({ url: '/inventory/bins', method: 'POST', body }),
-      invalidatesTags: invTag('InvConfig') as any,
-    }),
-    updateBin: build.mutation<InvBin, { id: number; body: Partial<InvBin> }>({
-      query: ({ id, body }) => ({ url: `/inventory/bins/${id}`, method: 'PATCH', body }),
-      invalidatesTags: invTag('InvConfig') as any,
-    }),
-    deleteBin: build.mutation<void, number>({
-      query: (id) => ({ url: `/inventory/bins/${id}`, method: 'DELETE' }),
       invalidatesTags: invTag('InvConfig') as any,
     }),
 
@@ -364,7 +343,7 @@ export const inventoryApi = baseApi.injectEndpoints({
       query: (id) => ({ url: `/inventory/issues/${id}/cancel`, method: 'POST' }),
       invalidatesTags: invTag('InvTransactions') as any,
     }),
-    markDoneIssue: build.mutation<InvIssue, { id: number; body: { line_ids?: number[]; store_id: number; location_id: number; bin_id: number } }>({
+    markDoneIssue: build.mutation<InvIssue, { id: number; body: { line_ids?: number[]; store_id: number; location_id: number } }>({
       query: ({ id, body }) => ({ url: `/inventory/issues/${id}/mark-done`, method: 'POST', body }),
       invalidatesTags: [...invTag('InvTransactions'), ...invTag('InvStock')] as any,
     }),
@@ -488,10 +467,6 @@ export const {
   useCreateLocationMutation,
   useUpdateLocationMutation,
   useDeleteLocationMutation,
-  useListBinsQuery,
-  useCreateBinMutation,
-  useUpdateBinMutation,
-  useDeleteBinMutation,
   useListCategoriesQuery,
   useCreateCategoryMutation,
   useUpdateCategoryMutation,

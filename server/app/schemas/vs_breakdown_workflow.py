@@ -612,7 +612,6 @@ class VSPartReservationOut(ORMModel):
     store_id: Optional[int] = None
     store_name: Optional[str] = None
     location_id: Optional[int] = None
-    bin_id: Optional[int] = None
     qty_required: float
     qty_reserved: float
     compatibility_verified: bool

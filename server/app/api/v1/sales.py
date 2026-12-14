@@ -10,7 +10,6 @@ from app.db.session import get_db
 from app.models.document_sequence import DocumentSequence
 from app.models.finance_company import FinanceCompany
 from app.models.inventory import (
-    InvBin,
     InvItem,
     InvLocation,
     InvMoveType,
@@ -181,7 +180,7 @@ def _to_quote_out(q: SalesQuotation) -> SalesQuotationOut:
 
 
 def _deduct_stock_for_quotation(db: Session, q: SalesQuotation, user_id: int) -> None:
-    """Deduct stock from the default inventory store/location/bin when a Sales Order is confirmed."""
+    """Deduct stock from the default inventory store/location when a Sales Order is confirmed."""
     item_lines = [ln for ln in q.lines if ln.item_id is not None and float(ln.qty) > 0]
     if not item_lines:
         return
@@ -207,7 +206,6 @@ def _deduct_stock_for_quotation(db: Session, q: SalesQuotation, user_id: int) ->
         if bal:
             store_id = bal.store_id
             location_id = bal.location_id
-            bin_id = bal.bin_id
             batch_no = bal.batch_no
             serial_no = bal.serial_no
             expiry_date = bal.expiry_date
@@ -217,20 +215,8 @@ def _deduct_stock_for_quotation(db: Session, q: SalesQuotation, user_id: int) ->
                     status_code=400,
                     detail="Cannot deduct stock: no active Inventory Location configured.",
                 )
-            default_bin = (
-                db.query(InvBin)
-                .filter(InvBin.location_id == default_loc.id, InvBin.is_active.is_(True))
-                .order_by(InvBin.is_default.desc(), InvBin.id.asc())
-                .first()
-            )
-            if not default_bin:
-                raise HTTPException(
-                    status_code=400,
-                    detail=f"Cannot deduct stock: no active Bin found in location '{default_loc.name}'.",
-                )
             store_id = default_loc.store_id
             location_id = default_loc.id
-            bin_id = default_bin.id
             batch_no = ""
             serial_no = ""
             expiry_date = None
@@ -240,7 +226,6 @@ def _deduct_stock_for_quotation(db: Session, q: SalesQuotation, user_id: int) ->
             item_id=ln.item_id,
             store_id=store_id,
             location_id=location_id,
-            bin_id=bin_id,
             batch_no=batch_no,
             serial_no=serial_no,
             expiry_date=expiry_date,

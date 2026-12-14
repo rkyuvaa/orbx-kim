@@ -1848,6 +1848,27 @@ export default function VSWorkOrdersTab() {
         },
       }).unwrap();
       setSelectedComplaint(updated);
+      const pendingEditCustomer = editingCustomerVoice.trim();
+      const pendingEditTechnician = editingTechnicianVoice.trim();
+      if (editingAdviceId && (pendingEditCustomer || pendingEditTechnician)) {
+        await updateTechnicianAdvice({
+          complaintId: selectedComplaint.id,
+          id: editingAdviceId,
+          customer_voice: pendingEditCustomer,
+          technician_voice: pendingEditTechnician,
+        }).unwrap();
+        setEditingAdviceId(null);
+        setEditingCustomerVoice('');
+        setEditingTechnicianVoice('');
+      } else if (newCustomerVoice.trim() || newTechnicianVoice.trim()) {
+        await createTechnicianAdvice({
+          complaintId: selectedComplaint.id,
+          customer_voice: newCustomerVoice.trim(),
+          technician_voice: newTechnicianVoice.trim(),
+        }).unwrap();
+        setNewCustomerVoice('');
+        setNewTechnicianVoice('');
+      }
       showToast('Complaint details saved.', 'success');
     } catch (err: any) {
       showToast(err?.data?.detail || 'Failed to save complaint details.', 'error');

@@ -1,7 +1,7 @@
 """Inventory posting and valuation logic.
 
 All stock mutations run inside the caller's DB transaction. Weighted-average
-cost is maintained per stock-balance key (item/store/location/bin/batch/serial/
+cost is maintained per stock-balance key (item/store/location/batch/serial/
 expiry). Every mutation appends an immutable ``InvStockMove`` ledger row.
 """
 
@@ -34,7 +34,6 @@ def _lock_balance(
     item_id: int,
     store_id: int,
     location_id: int,
-    bin_id: int,
     batch_no: str,
     serial_no: str,
     expiry_date,
@@ -43,7 +42,6 @@ def _lock_balance(
         InvStockBalance.item_id == item_id,
         InvStockBalance.store_id == store_id,
         InvStockBalance.location_id == location_id,
-        InvStockBalance.bin_id == bin_id,
         InvStockBalance.batch_no == (batch_no or ""),
         InvStockBalance.serial_no == (serial_no or ""),
         InvStockBalance.expiry_date.is_(expiry_date)
@@ -60,7 +58,6 @@ def _lock_balance(
             item_id=item_id,
             store_id=store_id,
             location_id=location_id,
-            bin_id=bin_id,
             batch_no=batch_no or "",
             serial_no=serial_no or "",
             expiry_date=expiry_date,
@@ -78,7 +75,6 @@ def apply_delta(
     item_id: int,
     store_id: int,
     location_id: int,
-    bin_id: int,
     batch_no: str,
     serial_no: str,
     expiry_date,
@@ -98,7 +94,7 @@ def apply_delta(
     """
 
     bal = _lock_balance(
-        db, item_id, store_id, location_id, bin_id, batch_no, serial_no, expiry_date
+        db, item_id, store_id, location_id, batch_no, serial_no, expiry_date
     )
 
     if delta_qty >= 0:
@@ -115,7 +111,7 @@ def apply_delta(
         out_qty = -delta_qty
         if bal.qty + 1e-9 < out_qty:
             raise ValueError(
-                f"Insufficient stock for item {item_id} at bin {bin_id}: "
+                f"Insufficient stock for item {item_id} at location {location_id}: "
                 f"available {bal.qty}, requested {out_qty}"
             )
         unit_cost = float(bal.avg_cost)
@@ -126,7 +122,6 @@ def apply_delta(
         item_id=item_id,
         store_id=store_id,
         location_id=location_id,
-        bin_id=bin_id,
         batch_no=batch_no or "",
         serial_no=serial_no or "",
         expiry_date=expiry_date,
@@ -156,7 +151,6 @@ def post_goods_receipt(db: Session, gr: InvGoodsReceipt, user_id: Optional[int])
             item_id=line.item_id,
             store_id=line.store_id,
             location_id=line.location_id,
-            bin_id=line.bin_id,
             batch_no=line.batch_no,
             serial_no=line.serial_no,
             expiry_date=line.expiry_date,
@@ -184,11 +178,10 @@ def post_issue_lines(
     line_ids: Optional[list[int]] = None,
     store_id: Optional[int] = None,
     location_id: Optional[int] = None,
-    bin_id: Optional[int] = None,
 ) -> None:
     """Post stock + job cost for selected (or all) not-done issue lines.
 
-    Lines without store/location/bin default from the provided args. Only
+    Lines without store/location default from the provided args. Only
     not-done lines are posted; each becomes done. Header is APPROVED when all
     lines are done.
     """
@@ -203,16 +196,14 @@ def post_issue_lines(
     for line in pending:
         line_store = line.store_id if line.store_id is not None else store_id
         line_loc = line.location_id if line.location_id is not None else location_id
-        line_bin = line.bin_id if line.bin_id is not None else bin_id
-        if line_store is None or line_loc is None or line_bin is None:
-            raise ValueError("Store/location/bin is required to mark a component done")
+        if line_store is None or line_loc is None:
+            raise ValueError("Store/location is required to mark a component done")
 
         unit_cost = apply_delta(
             db,
             item_id=line.item_id,
             store_id=line_store,
             location_id=line_loc,
-            bin_id=line_bin,
             batch_no=line.batch_no,
             serial_no=line.serial_no,
             expiry_date=None,
@@ -226,7 +217,6 @@ def post_issue_lines(
         )
         line.store_id = line_store
         line.location_id = line_loc
-        line.bin_id = line_bin
         line.unit_cost = unit_cost
         line.is_done = True
         line.done_at = _now()
@@ -271,7 +261,6 @@ def post_issue_lines(
                 line.item_id,
                 res.store_id or line_store,
                 res.location_id or line_loc,
-                res.bin_id or line_bin,
                 line.batch_no,
                 line.serial_no,
                 None,
@@ -302,7 +291,6 @@ def post_transfer(db: Session, transfer: InvTransfer, user_id: Optional[int]) ->
             item_id=line.item_id,
             store_id=transfer.from_store_id,
             location_id=line.from_location_id,
-            bin_id=line.from_bin_id,
             batch_no=line.batch_no,
             serial_no=line.serial_no,
             expiry_date=line.expiry_date,
@@ -320,7 +308,6 @@ def post_transfer(db: Session, transfer: InvTransfer, user_id: Optional[int]) ->
             item_id=line.item_id,
             store_id=transfer.to_store_id,
             location_id=line.to_location_id,
-            bin_id=line.to_bin_id,
             batch_no=line.batch_no,
             serial_no=line.serial_no,
             expiry_date=line.expiry_date,
@@ -366,7 +353,6 @@ def post_return(db: Session, ret: InvReturn, user_id: Optional[int]) -> None:
             item_id=line.item_id,
             store_id=line.store_id,
             location_id=line.location_id,
-            bin_id=line.bin_id,
             batch_no=line.batch_no,
             serial_no=line.serial_no,
             expiry_date=None,
@@ -393,7 +379,6 @@ def post_adjustment(db: Session, adj: InvAdjustment, user_id: Optional[int]) -> 
             item_id=line.item_id,
             store_id=line.store_id,
             location_id=line.location_id,
-            bin_id=line.bin_id,
             batch_no=line.batch_no,
             serial_no=line.serial_no,
             expiry_date=None,

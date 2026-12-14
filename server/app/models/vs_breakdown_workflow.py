@@ -407,9 +407,6 @@ class VSPartReservation(Base):
     location_id: Mapped[Optional[int]] = mapped_column(
         ForeignKey("inv_locations.id", ondelete="SET NULL"), nullable=True
     )
-    bin_id: Mapped[Optional[int]] = mapped_column(
-        ForeignKey("inv_bins.id", ondelete="SET NULL"), nullable=True
-    )
     qty_required: Mapped[float] = mapped_column(Float, nullable=False)
     qty_reserved: Mapped[float] = mapped_column(Float, default=0.0, server_default="0", nullable=False)
     compatibility_verified: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0", nullable=False)

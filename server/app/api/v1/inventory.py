@@ -13,7 +13,6 @@ from app.models.inventory import (
     InvAdjustment,
     InvAdjustmentType,
     InvApprovalRule,
-    InvBin,
     InvBrand,
     InvCategory,
     InvDocStatus,
@@ -42,9 +41,6 @@ from app.schemas.inventory import (
     InvApprovalRuleCreate,
     InvApprovalRuleOut,
     InvApprovalRuleUpdate,
-    InvBinCreate,
-    InvBinOut,
-    InvBinUpdate,
     InvBrandCreate,
     InvBrandOut,
     InvBrandUpdate,
@@ -230,66 +226,6 @@ def delete_location(
     obj = db.get(InvLocation, location_id)
     if not obj:
         raise HTTPException(status_code=404, detail="Location not found")
-    db.delete(obj)
-    db.commit()
-
-
-@router.get("/bins", response_model=List[InvBinOut])
-def list_bins(
-    location_id: Optional[int] = None,
-    db: Session = Depends(get_db),
-    user: User = Depends(require_permission("view", "inv_configuration")),
-):
-    q = db.query(InvBin)
-    if location_id is not None:
-        q = q.filter(InvBin.location_id == location_id)
-    return q.order_by(InvBin.name.asc()).all()
-
-
-@router.post("/bins", response_model=InvBinOut, status_code=status.HTTP_201_CREATED)
-def create_bin(
-    payload: InvBinCreate,
-    db: Session = Depends(get_db),
-    user: User = Depends(require_permission("create", "inv_configuration")),
-):
-    if not db.get(InvLocation, payload.location_id):
-        raise HTTPException(status_code=404, detail="Location not found")
-    obj = InvBin(**payload.model_dump())
-    db.add(obj)
-    db.commit()
-    db.refresh(obj)
-    return obj
-
-
-@router.patch("/bins/{bin_id}", response_model=InvBinOut)
-def update_bin(
-    bin_id: int,
-    payload: InvBinUpdate,
-    db: Session = Depends(get_db),
-    user: User = Depends(require_permission("edit", "inv_configuration")),
-):
-    obj = db.get(InvBin, bin_id)
-    if not obj:
-        raise HTTPException(status_code=404, detail="Bin not found")
-    data = payload.model_dump(exclude_unset=True)
-    if data.get("is_default") is True:
-        db.query(InvLocation).filter(InvLocation.id != location_id).update({InvLocation.is_default: False})
-    for k, v in data.items():
-        setattr(obj, k, v)
-    db.commit()
-    db.refresh(obj)
-    return obj
-
-
-@router.delete("/bins/{bin_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_bin(
-    bin_id: int,
-    db: Session = Depends(get_db),
-    user: User = Depends(require_permission("delete", "inv_configuration")),
-):
-    obj = db.get(InvBin, bin_id)
-    if not obj:
-        raise HTTPException(status_code=404, detail="Bin not found")
     db.delete(obj)
     db.commit()
 
@@ -1574,6 +1510,27 @@ def list_issues(
     return q.order_by(InvIssue.id.desc()).all()
 
 
+def _default_issue_store_location(db: Session) -> tuple[int, int]:
+    default_loc = db.query(InvLocation).filter(InvLocation.is_default.is_(True)).first()
+    if not default_loc:
+        raise HTTPException(
+            status_code=400,
+            detail="No default location is configured. Please mark a location as Default in Inventory Configuration.",
+        )
+    return default_loc.store_id, default_loc.id
+
+
+def _issue_line_data(db: Session, ln, default_store_id: int, default_location_id: int) -> dict:
+    data = ln.model_dump() if hasattr(ln, "model_dump") else dict(ln)
+    if not db.get(InvItem, data["item_id"]):
+        raise HTTPException(status_code=400, detail=f"Invalid item_id: {data['item_id']}")
+    if data.get("store_id") is None:
+        data["store_id"] = default_store_id
+    if data.get("location_id") is None:
+        data["location_id"] = default_location_id
+    return data
+
+
 @router.post("/issues", response_model=InvIssueOut, status_code=201)
 def create_issue(
     payload: InvIssueCreate,
@@ -1585,6 +1542,7 @@ def create_issue(
     complaint = db.get(VSComplaint, payload.complaint_id)
     if not complaint:
         raise HTTPException(status_code=400, detail="Service job (complaint) not found")
+    default_store_id, default_location_id = _default_issue_store_location(db)
     number = generate_next_document_number(
         db, "stock_issue", default_prefix="IS-", default_padding=4
     )
@@ -1600,8 +1558,10 @@ def create_issue(
     )
     db.add(obj)
     db.flush()
-    for ln in payload.lines:
-        db.add(InvIssueLine(issue_id=obj.id, **ln.model_dump()))
+    line_data = [_issue_line_data(db, ln, default_store_id, default_location_id) for ln in payload.lines]
+    _assert_default_receiving_location(db, line_data)
+    for data in line_data:
+        db.add(InvIssueLine(issue_id=obj.id, **data))
     db.commit()
     db.refresh(obj)
     return obj
@@ -1623,11 +1583,13 @@ def update_issue(
     for k, v in data.items():
         setattr(obj, k, v)
     if lines is not None:
-        _assert_default_receiving_location(db, lines)
+        default_store_id, default_location_id = _default_issue_store_location(db)
+        line_data = [_issue_line_data(db, ln, default_store_id, default_location_id) for ln in lines]
+        _assert_default_receiving_location(db, line_data)
         obj.lines.clear()
         db.flush()
-        for ln in lines:
-            db.add(InvIssueLine(issue_id=obj.id, **ln))
+        for data in line_data:
+            db.add(InvIssueLine(issue_id=obj.id, **data))
     db.commit()
     db.refresh(obj)
     return obj
@@ -1706,7 +1668,6 @@ def mark_done_issue(
             line_ids=payload.line_ids,
             store_id=payload.store_id,
             location_id=payload.location_id,
-            bin_id=payload.bin_id,
         )
     except ValueError as exc:
         db.rollback()
@@ -1982,17 +1943,6 @@ def create_adjustment(
 ):
     from app.models.inventory import InvAdjustmentLine
 
-    def _resolve_bin_id(location_id: int, bin_id: Optional[int]) -> int:
-        if bin_id and db.get(InvBin, bin_id):
-            return bin_id
-        existing = db.query(InvBin).filter(InvBin.location_id == location_id).first()
-        if existing:
-            return existing.id
-        default_bin = InvBin(location_id=location_id, name="Default", code="DEF")
-        db.add(default_bin)
-        db.flush()
-        return default_bin.id
-
     for ln in payload.lines:
         if not ln.location_id or not db.get(InvLocation, ln.location_id):
             raise HTTPException(status_code=400, detail="Valid Location is required on every line")
@@ -2012,9 +1962,7 @@ def create_adjustment(
     db.add(obj)
     db.flush()
     for ln in payload.lines:
-        ln_data = ln.model_dump()
-        ln_data["bin_id"] = _resolve_bin_id(ln.location_id, ln.bin_id)
-        db.add(InvAdjustmentLine(adj_id=obj.id, **ln_data))
+        db.add(InvAdjustmentLine(adj_id=obj.id, **ln.model_dump()))
     db.commit()
     db.refresh(obj)
     return obj
@@ -2029,17 +1977,6 @@ def update_adjustment(
 ):
     from app.models.inventory import InvAdjustmentLine
 
-    def _resolve_bin_id(location_id: int, bin_id: Optional[int]) -> int:
-        if bin_id and db.get(InvBin, bin_id):
-            return bin_id
-        existing = db.query(InvBin).filter(InvBin.location_id == location_id).first()
-        if existing:
-            return existing.id
-        default_bin = InvBin(location_id=location_id, name="Default", code="DEF")
-        db.add(default_bin)
-        db.flush()
-        return default_bin.id
-
     for ln in payload.lines:
         if not ln.location_id or not db.get(InvLocation, ln.location_id):
             raise HTTPException(status_code=400, detail="Valid Location is required on every line")
@@ -2053,19 +1990,17 @@ def update_adjustment(
     for k, v in data.items():
         setattr(obj, k, v)
     if lines is not None:
-        # Validate that all lines have valid store/location/bin
+        # Validate that all lines have valid store/location
         for ln in lines:
-            if not ln.get("store_id") or not ln.get("location_id") or not ln.get("bin_id"):
+            if not ln.get("store_id") or not ln.get("location_id"):
                 raise HTTPException(
                     status_code=400,
-                    detail="All adjustment lines must have store, location, and bin specified"
+                    detail="All adjustment lines must have store and location specified"
                 )
         obj.lines.clear()
         db.flush()
         for ln in lines:
-            ln_data = ln.copy()
-            ln_data["bin_id"] = _resolve_bin_id(ln_data["location_id"], ln_data.get("bin_id"))
-            db.add(InvAdjustmentLine(adj_id=obj.id, **ln_data))
+            db.add(InvAdjustmentLine(adj_id=obj.id, **ln.copy()))
     db.commit()
     db.refresh(obj)
     return obj
@@ -2095,12 +2030,12 @@ def approve_adjustment(
         raise HTTPException(status_code=400, detail="Document already approved")
     if obj.status == InvDocStatus.CANCELLED:
         raise HTTPException(status_code=400, detail="Cancelled document cannot be approved")
-    # Validate that all lines have valid store/location/bin
+    # Validate that all lines have valid store/location
     for line in obj.lines:
-        if not line.store_id or not line.location_id or not line.bin_id:
+        if not line.store_id or not line.location_id:
             raise HTTPException(
                 status_code=400,
-                detail="All adjustment lines must have store, location, and bin specified"
+                detail="All adjustment lines must have store and location specified"
             )
     try:
         inventory_service.post_adjustment(db, obj, user.id)

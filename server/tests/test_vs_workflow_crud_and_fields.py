@@ -4,7 +4,7 @@ import uuid
 import pytest
 
 from app.api.v1 import vs_workflow
-from app.models import Application, Branch, InvBin, InvItem, InvLocation, InvStockBalance, InvStore, InvSupplier, UserRole
+from app.models import Application, Branch, InvItem, InvLocation, InvStockBalance, InvStore, InvSupplier, UserRole
 from app.models.vehicle_service import VSComplaint, VSKit, VSVehicle, VSVehicleComponent
 from app.models.vs_breakdown_workflow import (
     VSBreakdownRequest,
@@ -96,10 +96,6 @@ def _seed_env(db):
     loc = InvLocation(store_id=store.id, name="Rack A", code="LOC-A")
     db.add(loc)
     db.flush()
-    bin_rec = InvBin(location_id=loc.id, name="Bin 01", code="BIN-01")
-    db.add(bin_rec)
-    db.flush()
-
     sup = InvSupplier(name="Konwert Cell Tech", code="SUP-CELL-01", contact_name="Rao", phone="9900112233")
     sup2 = InvSupplier(name="Delta Powertrain OEM", code="SUP-DELTA-02", contact_name="Iyer", phone="9900445566")
     db.add_all([sup, sup2])
@@ -114,7 +110,6 @@ def _seed_env(db):
         item_id=item_in_stock.id,
         store_id=store.id,
         location_id=loc.id,
-        bin_id=bin_rec.id,
         batch_no="B-01",
         serial_no="S-01",
         qty=10.0,

@@ -195,14 +195,6 @@ export const AuthPermissionProvider: React.FC<{ children: React.ReactNode }> = (
       );
     }
 
-    if (path.startsWith('/renewal')) {
-      if (path === '/renewal/dashboard' || path === '/renewal') return can('view', 'renewal_dashboard');
-      if (path === '/renewal/tracker') return can('view', 'renewal_tracker');
-      if (path === '/renewal/reports') return can('view', 'renewal_reports');
-      if (path === '/renewal/configuration') return can('view', 'renewal_configuration');
-      return can('view', 'renewal_tracker');
-    }
-
     if (path.startsWith('/requirements')) {
       if (path === '/requirements/material') return can('view', 'req_material');
       if (path === '/requirements/it') return can('view', 'req_it');
@@ -296,7 +288,6 @@ export const AuthPermissionProvider: React.FC<{ children: React.ReactNode }> = (
     if (can('view', 'activities')) return '/activities';
     if (can('view', 'vs_dashboard') || can('view', 'vehicle_service')) return '/vehicle-service';
     if (can('view', 'hr_master') || can('view', 'hr_recruitment') || can('view', 'hr_leave') || can('view', 'hr_attendance')) return '/hr';
-    if (can('view', 'renewal_tracker')) return '/renewal/tracker';
     if (can('view', 'req_material') || can('view', 'req_it')) return '/requirements/material';
     if (can('view', 'compliance_policies')) return '/compliance/policies';
     if (can('view', 'expenses') || can('view', 'expenses_claims')) return '/expenses';

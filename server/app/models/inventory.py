@@ -86,28 +86,6 @@ class InvLocation(Base):
     )
 
     store: Mapped["InvStore"] = relationship("InvStore", back_populates="locations")
-    bins: Mapped[list["InvBin"]] = relationship(
-        "InvBin", back_populates="location", cascade="all, delete-orphan"
-    )
-
-
-class InvBin(Base):
-    __tablename__ = "inv_bins"
-
-    id: Mapped[int] = mapped_column(primary_key=True)
-    location_id: Mapped[int] = mapped_column(
-        ForeignKey("inv_locations.id", ondelete="CASCADE"), index=True, nullable=False
-    )
-    name: Mapped[str] = mapped_column(String(120), nullable=False)
-    code: Mapped[str] = mapped_column(String(40), index=True, nullable=False)
-    is_default: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0", nullable=False)
-    is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default="1", nullable=False)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
-    updated_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
-    )
-
-    location: Mapped["InvLocation"] = relationship("InvLocation", back_populates="bins")
 
 
 class InvCategory(Base):
@@ -251,7 +229,7 @@ class InvStockBalance(Base):
     __tablename__ = "inv_stock_balances"
     __table_args__ = (
         UniqueConstraint(
-            "item_id", "store_id", "location_id", "bin_id",
+            "item_id", "store_id", "location_id",
             "batch_no", "serial_no", "expiry_date",
             name="uq_inv_stock_balance_key",
         ),
@@ -263,7 +241,6 @@ class InvStockBalance(Base):
     location_id: Mapped[int] = mapped_column(
         ForeignKey("inv_locations.id", ondelete="CASCADE"), index=True, nullable=False
     )
-    bin_id: Mapped[int] = mapped_column(ForeignKey("inv_bins.id", ondelete="CASCADE"), index=True, nullable=False)
     batch_no: Mapped[str] = mapped_column(String(60), default="", server_default="", nullable=False)
     serial_no: Mapped[str] = mapped_column(String(80), default="", server_default="", nullable=False)
     expiry_date: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
@@ -284,7 +261,6 @@ class InvStockMove(Base):
     location_id: Mapped[int] = mapped_column(
         ForeignKey("inv_locations.id", ondelete="CASCADE"), index=True, nullable=False
     )
-    bin_id: Mapped[int] = mapped_column(ForeignKey("inv_bins.id", ondelete="CASCADE"), index=True, nullable=False)
     batch_no: Mapped[str] = mapped_column(String(60), default="", server_default="", nullable=False)
     serial_no: Mapped[str] = mapped_column(String(80), default="", server_default="", nullable=False)
     expiry_date: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
@@ -468,7 +444,6 @@ class InvGoodsReceiptLine(Base):
     unit_cost: Mapped[float] = mapped_column(Numeric(14,4), default=0, server_default="0", nullable=False)
     store_id: Mapped[int] = mapped_column(ForeignKey("inv_stores.id", ondelete="RESTRICT"), nullable=False)
     location_id: Mapped[int] = mapped_column(ForeignKey("inv_locations.id", ondelete="RESTRICT"), nullable=False)
-    bin_id: Mapped[int] = mapped_column(ForeignKey("inv_bins.id", ondelete="RESTRICT"), nullable=False)
 
     document: Mapped["InvGoodsReceipt"] = relationship("InvGoodsReceipt", back_populates="lines")
 
@@ -524,9 +499,6 @@ class InvIssueLine(Base):
     location_id: Mapped[Optional[int]] = mapped_column(
         ForeignKey("inv_locations.id", ondelete="RESTRICT"), nullable=True, index=True
     )
-    bin_id: Mapped[Optional[int]] = mapped_column(
-        ForeignKey("inv_bins.id", ondelete="RESTRICT"), nullable=True, index=True
-    )
     is_done: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0", nullable=False)
     done_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
     done_by_id: Mapped[Optional[int]] = mapped_column(
@@ -581,7 +553,6 @@ class InvReturnLine(Base):
     unit_cost: Mapped[float] = mapped_column(Numeric(14,4), default=0, server_default="0", nullable=False)
     store_id: Mapped[int] = mapped_column(ForeignKey("inv_stores.id", ondelete="RESTRICT"), nullable=False)
     location_id: Mapped[int] = mapped_column(ForeignKey("inv_locations.id", ondelete="RESTRICT"), nullable=False)
-    bin_id: Mapped[int] = mapped_column(ForeignKey("inv_bins.id", ondelete="RESTRICT"), nullable=False)
 
     document: Mapped["InvReturn"] = relationship("InvReturn", back_populates="lines")
 
@@ -631,11 +602,9 @@ class InvTransferLine(Base):
     from_location_id: Mapped[int] = mapped_column(
         ForeignKey("inv_locations.id", ondelete="RESTRICT"), nullable=False
     )
-    from_bin_id: Mapped[int] = mapped_column(ForeignKey("inv_bins.id", ondelete="RESTRICT"), nullable=False)
     to_location_id: Mapped[int] = mapped_column(
         ForeignKey("inv_locations.id", ondelete="RESTRICT"), nullable=False
     )
-    to_bin_id: Mapped[int] = mapped_column(ForeignKey("inv_bins.id", ondelete="RESTRICT"), nullable=False)
 
     document: Mapped["InvTransfer"] = relationship("InvTransfer", back_populates="lines")
 
@@ -681,6 +650,5 @@ class InvAdjustmentLine(Base):
     unit_cost: Mapped[float] = mapped_column(Numeric(14,4), default=0, server_default="0", nullable=False)
     store_id: Mapped[int] = mapped_column(ForeignKey("inv_stores.id", ondelete="RESTRICT"), nullable=False)
     location_id: Mapped[int] = mapped_column(ForeignKey("inv_locations.id", ondelete="RESTRICT"), nullable=False)
-    bin_id: Mapped[int] = mapped_column(ForeignKey("inv_bins.id", ondelete="RESTRICT"), nullable=False)
 
     document: Mapped["InvAdjustment"] = relationship("InvAdjustment", back_populates="lines")

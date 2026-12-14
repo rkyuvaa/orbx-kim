@@ -1434,7 +1434,6 @@ def check_and_reserve_parts(
         total_reserved = 0.0
         primary_store = store_id
         primary_loc = None
-        primary_bin = None
 
         for bal in balances:
             free = max(0.0, float(bal.qty or 0) - float(bal.reserved_qty or 0))
@@ -1448,8 +1447,6 @@ def check_and_reserve_parts(
                 primary_store = bal.store_id
             if primary_loc is None:
                 primary_loc = bal.location_id
-            if primary_bin is None:
-                primary_bin = bal.bin_id
             db.add(bal)
             if remaining <= 1e-9:
                 break
@@ -1462,7 +1459,6 @@ def check_and_reserve_parts(
             inv_item_id=item_id,
             store_id=primary_store,
             location_id=primary_loc,
-            bin_id=primary_bin,
             qty_required=qty_req,
             qty_reserved=round(total_reserved, 4),
             compatibility_verified=bool(req.get("compatibility_verified", True)),

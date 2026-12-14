@@ -30,16 +30,6 @@ export interface InvLocation {
   created_at: string;
   updated_at: string;
 }
-export interface InvBin {
-  id: number;
-  location_id: number;
-  name: string;
-  code: string;
-  is_default?: boolean;
-  is_active: boolean;
-  created_at: string;
-  updated_at: string;
-}
 export interface InvCategory {
   id: number;
   name: string;
@@ -120,7 +110,6 @@ export interface InvStockBalance {
   item_id: number;
   store_id: number;
   location_id: number;
-  bin_id: number;
   batch_no: string;
   serial_no: string;
   expiry_date: string | null;
@@ -134,7 +123,6 @@ export interface InvStockMove {
   item_id: number;
   store_id: number;
   location_id: number;
-  bin_id: number;
   batch_no: string;
   serial_no: string;
   expiry_date: string | null;
@@ -241,7 +229,6 @@ export interface InvGRLine {
   unit_cost: number;
   store_id: number;
   location_id: number;
-  bin_id: number;
   po_line_id: number | null;
 }
 export interface InvGoodsReceipt {
@@ -268,7 +255,6 @@ export interface InvIssueLine {
   unit_cost: number;
   store_id: number | null;
   location_id: number | null;
-  bin_id: number | null;
   is_done: boolean;
   done_at: string | null;
   done_by_id: number | null;
@@ -297,7 +283,6 @@ export interface InvReturnLine {
   unit_cost: number;
   store_id: number;
   location_id: number;
-  bin_id: number;
 }
 export interface InvReturn {
   id: number;
@@ -322,9 +307,7 @@ export interface InvTransferLine {
   serial_no: string;
   expiry_date: string | null;
   from_location_id: number;
-  from_bin_id: number;
   to_location_id: number;
-  to_bin_id: number;
 }
 export interface InvTransfer {
   id: number;
@@ -349,7 +332,6 @@ export interface InvAdjustmentLine {
   unit_cost: number;
   store_id: number;
   location_id: number;
-  bin_id: number;
 }
 export interface InvAdjustment {
   id: number;

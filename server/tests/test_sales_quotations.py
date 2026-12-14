@@ -3,7 +3,6 @@ from datetime import date, timedelta
 from app.core.security import create_access_token
 from app.models import (
     FinanceCompany,
-    InvBin,
     InvItem,
     InvLocation,
     InvStockBalance,
@@ -37,7 +36,6 @@ def test_sales_template_and_quotation_full_flow(client, db):
     db.add(loc)
     db.flush()
 
-    bin_obj = InvBin(location_id=loc.id, name="Bin A", code="BINA", is_default=True)
     item = InvItem(
         sku="EV-KIT-01",
         name="EV Conversion Kit",
@@ -46,14 +44,13 @@ def test_sales_template_and_quotation_full_flow(client, db):
         sales_price=50000.0,
         sales_tax_pct=18.0,
     )
-    db.add_all([bin_obj, item])
+    db.add(item)
     db.flush()
 
     bal = InvStockBalance(
         item_id=item.id,
         store_id=store.id,
         location_id=loc.id,
-        bin_id=bin_obj.id,
         qty=10.0,
         avg_cost=35000.0,
     )
@@ -182,9 +179,8 @@ def test_confirm_quotation_insufficient_stock_returns_400(client, db):
     db.add(loc)
     db.flush()
 
-    bin_obj = InvBin(location_id=loc.id, name="Bin A", code="BINA", is_default=True)
     item = InvItem(sku="EV-KIT-02", name="EV Kit Out of Stock", unit_id=unit.id, sales_price=1000.0)
-    db.add_all([bin_obj, item])
+    db.add(item)
     db.commit()
 
     headers = _auth_headers(admin)
