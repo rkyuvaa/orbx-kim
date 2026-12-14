@@ -846,5 +846,37 @@ def test_create_manual_activity_log_and_utc_timestamp(seeded_client, db):
     assert items[0]["created_at"].endswith("Z") or "+" in items[0]["created_at"]
 
 
+def test_startup_does_not_delete_lost_or_opportunity_records(seeded_client, db):
+    """Startup migration hook must never delete non-LEAD (Lost/Opportunity) APP-* records."""
+    from app.main import _ensure_schema_migrations
+
+    lost_app = Application(
+        app_no="APP-9901",
+        customer_name="Lost Survivor",
+        customer_phone="9888889901",
+        vehicle="Konwert EV Auto",
+        amount=0,
+        status=ApplicationStatus.REJECTED,
+        stage_key="lost",
+        lost_reason="price_too_high",
+    )
+    opp_app = Application(
+        app_no="APP-9902",
+        customer_name="Opp Survivor",
+        customer_phone="9888889902",
+        vehicle="Konwert EV Auto",
+        amount=100000,
+        status=ApplicationStatus.APPLICATION,
+        stage_key="applications",
+    )
+    db.add_all([lost_app, opp_app])
+    db.commit()
+
+    _ensure_schema_migrations()
+
+    assert db.get(Application, lost_app.id) is not None
+    assert db.get(Application, opp_app.id) is not None
+
+
 
 
