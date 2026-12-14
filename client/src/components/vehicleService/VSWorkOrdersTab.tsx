@@ -441,6 +441,10 @@ import {
     useUpsertCustomFieldValuesForComplaintMutation,
     useUploadCustomFieldFileMutation,
   } from '@/api/vehicleServiceApi';
+import {
+  useGetVSWorkflowCaseQuery,
+  useSaveVSPDIRMutation,
+} from '@/api/vsWorkflowApi';
 import type {
   VSComplaint,
   VSComplaintCloseRequest,
@@ -502,6 +506,25 @@ const ISSUE_MATRIX_PICKER_COLUMN_WIDTHS: Record<string, number> = {
   'Root Cause Category': 180,
   'Issue Code': 150,
 };
+
+const PDI_CHECK_ITEMS = [
+  'Battery',
+  'BMS',
+  'Motor',
+  'Controller',
+  'Wiring',
+  'Fuse',
+  'MCB',
+  'Charger',
+  'Throttle',
+  'F/R Switch',
+  'Display',
+  'Key',
+  'Headlight',
+  'Tail Light',
+  'Indicators',
+  'Horn',
+] as const;
 
 export default function VSWorkOrdersTab() {
   const [search, setSearch] = useState('');
@@ -641,6 +664,10 @@ export default function VSWorkOrdersTab() {
   const [showManageChangelog, setShowManageChangelog] = useState(false);
   const [selectedComplaint, setSelectedComplaint] = useState<VSComplaint | null>(null);
   const [selectedWorkOrderTab, setSelectedWorkOrderTab] = useState(0);
+  const { data: selectedWorkflow } = useGetVSWorkflowCaseQuery(selectedComplaint?.id as number, {
+    skip: !selectedComplaint,
+  });
+  const [saveVSPDIR] = useSaveVSPDIRMutation();
   const [newCustomerVoice, setNewCustomerVoice] = useState('');
   const [newTechnicianVoice, setNewTechnicianVoice] = useState('');
   const customerVoiceInputRef = useRef<HTMLInputElement | null>(null);
@@ -773,6 +800,8 @@ export default function VSWorkOrdersTab() {
     const [pdiMotorCondition, setPdiMotorCondition] = useState('');
     const [pdiCharger, setPdiCharger] = useState('');
     const [pdiSaving, setPdiSaving] = useState(false);
+    const [pdiChecks, setPdiChecks] = useState<Record<string, boolean>>({});
+    const [pdiChecksSaving, setPdiChecksSaving] = useState(false);
     const [timerRunning, setTimerRunning] = useState(false);
     const [timerStartTime, setTimerStartTime] = useState<Date | null>(null);
     const [serviceHours, setServiceHours] = useState<number | null>(null);
@@ -1881,6 +1910,32 @@ export default function VSWorkOrdersTab() {
       showToast(err?.data?.detail || 'Failed to save complaint details.', 'error');
     } finally {
       setManageDetailsSaving(false);
+    }
+  };
+
+  React.useEffect(() => {
+    const checklist = selectedWorkflow?.pdir_check?.pdir_checklist || {};
+    const next: Record<string, boolean> = {};
+    for (const item of PDI_CHECK_ITEMS) {
+      next[item] = checklist[item] === true;
+    }
+    setPdiChecks(next);
+  }, [selectedWorkflow?.pdir_check?.pdir_checklist]);
+
+  const handleTogglePdiCheck = async (item: string, checked: boolean) => {
+    if (!selectedComplaint) return;
+    const merged = { ...pdiChecks, [item]: checked };
+    setPdiChecks(merged);
+    setPdiChecksSaving(true);
+    try {
+      await saveVSPDIR({
+        complaintId: selectedComplaint.id,
+        body: { pdir_checklist: merged },
+      }).unwrap();
+    } catch (err: any) {
+      showToast(err?.data?.detail || 'Failed to save PDI checklist.', 'error');
+    } finally {
+      setPdiChecksSaving(false);
     }
   };
 
@@ -4087,6 +4142,49 @@ export default function VSWorkOrdersTab() {
                        </Typography>
                      )}
                    </Grid>
+                 </Grid>
+                 <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mt: 2, mb: 1 }}>
+                   <Typography variant="subtitle2" fontWeight={800} color="#023020">
+                     PDI CHECKLIST (ALL REQUIRED)
+                   </Typography>
+                   <Typography variant="caption" color="text.secondary">
+                     {PDI_CHECK_ITEMS.filter((i) => pdiChecks[i]).length}/{PDI_CHECK_ITEMS.length} checked
+                   </Typography>
+                 </Box>
+                 <Grid container spacing={1}>
+                   {PDI_CHECK_ITEMS.map((item) => (
+                     <Grid item xs={6} sm={4} md={3} key={item}>
+                       <Box
+                         sx={{
+                           display: 'flex',
+                           alignItems: 'center',
+                           gap: 0.75,
+                           px: 1,
+                           py: 0.5,
+                           border: '1px solid',
+                           borderColor: pdiChecks[item] ? '#023020' : '#FCA5A5',
+                           borderRadius: 1,
+                           bgcolor: pdiChecks[item] ? '#F0FDF4' : '#FFF',
+                         }}
+                       >
+                         <input
+                           type="checkbox"
+                           checked={Boolean(pdiChecks[item])}
+                           disabled={pdiChecksSaving || !selectedComplaint.assigned_to_id}
+                           onChange={(e) => void handleTogglePdiCheck(item, e.target.checked)}
+                           style={{ width: 16, height: 16, accentColor: '#023020' }}
+                         />
+                         <Typography variant="body2" fontWeight={600} sx={{ flex: 1, minWidth: 0 }}>
+                           {item}
+                         </Typography>
+                         {!pdiChecks[item] && (
+                           <Typography variant="caption" color="error" fontWeight={700}>
+                             Required
+                           </Typography>
+                         )}
+                       </Box>
+                     </Grid>
+                   ))}
                  </Grid>
                </Box>}
                documentsPanel={<Box sx={{ p: 2 }}>
