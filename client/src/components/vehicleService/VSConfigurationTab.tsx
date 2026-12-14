@@ -65,7 +65,6 @@ import { useToast } from '@/components/ui/ToastHost';
 import { formatDate, formatDateTime } from '@/utils/format';
 import DropdownOptionsPanel from '@/features/configuration/DropdownOptionsPanel';
 import VSServicesConfigPanel from './VSServicesConfigPanel';
-import SmsGatewayConfigCard from '@/components/settings/SmsGatewayConfigCard';
 import WorkflowAdminSettingsSection from './workflow/WorkflowAdminSettingsSection';
 import {
   useCreateVSKitMutation,
@@ -817,9 +816,8 @@ export default function VSConfigurationTab() {
           <Tab value={0} label={`1. Kit Master (${kits.length})`} />
           <Tab value={2} label="2. QR Code Center" />
           <Tab value={5} label="3. Issue Matrix config" />
-          <Tab value={6} label="4. SMS Gateway" />
-          <Tab value={8} label="5. Breakdown SLAs & SOPs" />
-          <Tab value={4} label="6. Drop Down Menu" />
+          <Tab value={8} label="4. Breakdown SLAs & SOPs" />
+          <Tab value={4} label="5. Drop Down Menu" />
         </Tabs>
       </Box>
 
@@ -1515,15 +1513,6 @@ export default function VSConfigurationTab() {
                   </Typography>
                 </Box>
               )}
-            </Box>
-          )}
-
-          {/* =================================================================
-              SUB-TAB 6: SMS GATEWAY
-          ================================================================== */}
-          {activeTab === 6 && (
-            <Box sx={{ mt: 1 }}>
-              <SmsGatewayConfigCard />
             </Box>
           )}
 
