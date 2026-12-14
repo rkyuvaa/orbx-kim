@@ -100,13 +100,6 @@ export default function WorkOrderPrint({
 }: WorkOrderPrintProps) {
   const rowStyle: React.CSSProperties = { display: 'flex', flexWrap: 'wrap', margin: '0 -6px' };
 
-  const totalLines = adviceItems.length;
-  const completedLines = adviceItems.filter((a) => a.is_completed).length;
-  const completionPct =
-    totalLines > 0
-      ? Math.round((completedLines / totalLines) * 100)
-      : (complaint.complaints_completion_pct ?? 0);
-
   const pdiCheckedCount = PDI_CHECK_ITEMS.filter((item) => Boolean(pdiChecklist[item])).length;
 
   const activeIssues = spareIssues.filter((issue) => issue.status !== 'CANCELLED');
@@ -185,7 +178,7 @@ export default function WorkOrderPrint({
       {/* Complaints (Customer Voice / Technician Voice) */}
       <div style={{ marginBottom: 10 }}>
         <div style={{ fontSize: '0.7rem', fontWeight: 800, color: COLORS.accent, textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 4 }}>
-          Complaints ({completedLines}/{totalLines} Completed — {completionPct}%)
+          Complaints
         </div>
         <table style={{ width: '100%', borderCollapse: 'collapse', border: `1px solid ${COLORS.border}` }}>
           <thead>
@@ -248,10 +241,10 @@ export default function WorkOrderPrint({
         </div>
       )}
 
-      {/* PDI Checklist (from PDI Tab) */}
+      {/* Inspection Checklist (from PDI Tab) */}
       <div style={{ marginBottom: 10 }}>
         <div style={{ ...sectionHeadingStyle, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <span>PDI (Pre-Delivery Inspection) Checklist</span>
+          <span>Inspection Checklist</span>
           <span style={{ fontSize: '0.65rem', color: COLORS.secondary }}>
             {pdiCheckedCount}/{PDI_CHECK_ITEMS.length} Checked
           </span>
@@ -311,103 +304,109 @@ export default function WorkOrderPrint({
       <div style={{ marginBottom: 10 }}>
         <div style={sectionHeadingStyle}>SPARE &amp; SERVICE ESTIMATE</div>
 
-        {/* Spares Sub-table */}
-        <div style={{ fontSize: '0.66rem', fontWeight: 700, color: COLORS.secondary, textTransform: 'uppercase', marginBottom: 3 }}>
-          Spares
-        </div>
-        <table style={{ width: '100%', borderCollapse: 'collapse', border: `1px solid ${COLORS.border}`, marginBottom: 8 }}>
-          <thead>
-            <tr>
-              <th style={thStyle({ width: 32, textAlign: 'center' })}>#</th>
-              <th style={thStyle()}>Spare Part</th>
-              <th style={thStyle({ width: 55, textAlign: 'right' })}>Qty</th>
-              <th style={thStyle({ width: 85, textAlign: 'right' })}>Unit Cost</th>
-              <th style={thStyle({ width: 95, textAlign: 'right' })}>Line Total</th>
-            </tr>
-          </thead>
-          <tbody>
-            {spareRows.length === 0 ? (
-              <tr>
-                <td colSpan={5} style={tdStyle({ textAlign: 'center', color: COLORS.secondary })}>
-                  No spare parts recorded.
-                </td>
-              </tr>
-            ) : (
-              <>
-                {spareRows.map((row, idx) => (
-                  <tr key={row.key}>
-                    <td style={tdStyle({ textAlign: 'center', fontWeight: 700 })}>{idx + 1}</td>
-                    <td style={tdStyle()}>{row.itemName}</td>
-                    <td style={tdStyle({ textAlign: 'right' })}>{row.qty}</td>
-                    <td style={tdStyle({ textAlign: 'right' })}>{money(row.unitCost)}</td>
-                    <td style={tdStyle({ textAlign: 'right', fontWeight: 600 })}>{money(row.lineTotal)}</td>
-                  </tr>
-                ))}
+        <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start', marginBottom: 6 }}>
+          {/* Left Half: Spares */}
+          <div style={{ width: 'calc(50% - 5px)', boxSizing: 'border-box' }}>
+            <div style={{ fontSize: '0.66rem', fontWeight: 700, color: COLORS.secondary, textTransform: 'uppercase', marginBottom: 3 }}>
+              Spares
+            </div>
+            <table style={{ width: '100%', borderCollapse: 'collapse', border: `1px solid ${COLORS.border}`, tableLayout: 'fixed' }}>
+              <thead>
                 <tr>
-                  <td colSpan={2} style={tdStyle({ textAlign: 'right', fontWeight: 700, backgroundColor: COLORS.lightBg })}>
-                    Spares Total
-                  </td>
-                  <td style={tdStyle({ textAlign: 'right', fontWeight: 800, backgroundColor: COLORS.lightBg })}>
-                    {sparesTotalQty}
-                  </td>
-                  <td style={tdStyle({ backgroundColor: COLORS.lightBg })} />
-                  <td style={tdStyle({ textAlign: 'right', fontWeight: 800, backgroundColor: COLORS.lightBg })}>
-                    {money(sparesTotal)}
-                  </td>
+                  <th style={thStyle({ width: 24, textAlign: 'center' })}>#</th>
+                  <th style={thStyle()}>Spare Part</th>
+                  <th style={thStyle({ width: 34, textAlign: 'right' })}>Qty</th>
+                  <th style={thStyle({ width: 62, textAlign: 'right' })}>Unit Cost</th>
+                  <th style={thStyle({ width: 68, textAlign: 'right' })}>Line Total</th>
                 </tr>
-              </>
-            )}
-          </tbody>
-        </table>
+              </thead>
+              <tbody>
+                {spareRows.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} style={tdStyle({ textAlign: 'center', color: COLORS.secondary })}>
+                      No spare parts recorded.
+                    </td>
+                  </tr>
+                ) : (
+                  <>
+                    {spareRows.map((row, idx) => (
+                      <tr key={row.key}>
+                        <td style={tdStyle({ textAlign: 'center', fontWeight: 700 })}>{idx + 1}</td>
+                        <td style={tdStyle({ overflowWrap: 'anywhere' })}>{row.itemName}</td>
+                        <td style={tdStyle({ textAlign: 'right' })}>{row.qty}</td>
+                        <td style={tdStyle({ textAlign: 'right' })}>{money(row.unitCost)}</td>
+                        <td style={tdStyle({ textAlign: 'right', fontWeight: 600 })}>{money(row.lineTotal)}</td>
+                      </tr>
+                    ))}
+                    <tr>
+                      <td colSpan={2} style={tdStyle({ textAlign: 'right', fontWeight: 700, backgroundColor: COLORS.lightBg })}>
+                        Spares Total
+                      </td>
+                      <td style={tdStyle({ textAlign: 'right', fontWeight: 800, backgroundColor: COLORS.lightBg })}>
+                        {sparesTotalQty}
+                      </td>
+                      <td style={tdStyle({ backgroundColor: COLORS.lightBg })} />
+                      <td style={tdStyle({ textAlign: 'right', fontWeight: 800, backgroundColor: COLORS.lightBg })}>
+                        {money(sparesTotal)}
+                      </td>
+                    </tr>
+                  </>
+                )}
+              </tbody>
+            </table>
+          </div>
 
-        {/* Services Sub-table */}
-        <div style={{ fontSize: '0.66rem', fontWeight: 700, color: COLORS.secondary, textTransform: 'uppercase', marginBottom: 3 }}>
-          Services
-        </div>
-        <table style={{ width: '100%', borderCollapse: 'collapse', border: `1px solid ${COLORS.border}`, marginBottom: 6 }}>
-          <thead>
-            <tr>
-              <th style={thStyle({ width: 32, textAlign: 'center' })}>#</th>
-              <th style={thStyle()}>Service</th>
-              <th style={thStyle({ width: 55, textAlign: 'right' })}>Qty</th>
-              <th style={thStyle({ width: 85, textAlign: 'right' })}>Rate</th>
-              <th style={thStyle({ width: 95, textAlign: 'right' })}>Line Total</th>
-            </tr>
-          </thead>
-          <tbody>
-            {serviceRows.length === 0 ? (
-              <tr>
-                <td colSpan={5} style={tdStyle({ textAlign: 'center', color: COLORS.secondary })}>
-                  No services recorded.
-                </td>
-              </tr>
-            ) : (
-              <>
-                {serviceRows.map((srv, idx) => (
-                  <tr key={srv.id}>
-                    <td style={tdStyle({ textAlign: 'center', fontWeight: 700 })}>{idx + 1}</td>
-                    <td style={tdStyle({ fontWeight: 600 })}>{srv.item_name}</td>
-                    <td style={tdStyle({ textAlign: 'right' })}>{srv.quantity}</td>
-                    <td style={tdStyle({ textAlign: 'right' })}>{money(Number(srv.unit_price || 0))}</td>
-                    <td style={tdStyle({ textAlign: 'right', fontWeight: 600 })}>{money(Number(srv.total_price || 0))}</td>
-                  </tr>
-                ))}
+          {/* Right Half: Services */}
+          <div style={{ width: 'calc(50% - 5px)', boxSizing: 'border-box' }}>
+            <div style={{ fontSize: '0.66rem', fontWeight: 700, color: COLORS.secondary, textTransform: 'uppercase', marginBottom: 3 }}>
+              Services
+            </div>
+            <table style={{ width: '100%', borderCollapse: 'collapse', border: `1px solid ${COLORS.border}`, tableLayout: 'fixed' }}>
+              <thead>
                 <tr>
-                  <td colSpan={2} style={tdStyle({ textAlign: 'right', fontWeight: 700, backgroundColor: COLORS.lightBg })}>
-                    Services Total
-                  </td>
-                  <td style={tdStyle({ textAlign: 'right', fontWeight: 800, backgroundColor: COLORS.lightBg })}>
-                    {servicesTotalQty}
-                  </td>
-                  <td style={tdStyle({ backgroundColor: COLORS.lightBg })} />
-                  <td style={tdStyle({ textAlign: 'right', fontWeight: 800, backgroundColor: COLORS.lightBg })}>
-                    {money(servicesTotal)}
-                  </td>
+                  <th style={thStyle({ width: 24, textAlign: 'center' })}>#</th>
+                  <th style={thStyle()}>Service</th>
+                  <th style={thStyle({ width: 34, textAlign: 'right' })}>Qty</th>
+                  <th style={thStyle({ width: 62, textAlign: 'right' })}>Rate</th>
+                  <th style={thStyle({ width: 68, textAlign: 'right' })}>Line Total</th>
                 </tr>
-              </>
-            )}
-          </tbody>
-        </table>
+              </thead>
+              <tbody>
+                {serviceRows.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} style={tdStyle({ textAlign: 'center', color: COLORS.secondary })}>
+                      No services recorded.
+                    </td>
+                  </tr>
+                ) : (
+                  <>
+                    {serviceRows.map((srv, idx) => (
+                      <tr key={srv.id}>
+                        <td style={tdStyle({ textAlign: 'center', fontWeight: 700 })}>{idx + 1}</td>
+                        <td style={tdStyle({ fontWeight: 600, overflowWrap: 'anywhere' })}>{srv.item_name}</td>
+                        <td style={tdStyle({ textAlign: 'right' })}>{srv.quantity}</td>
+                        <td style={tdStyle({ textAlign: 'right' })}>{money(Number(srv.unit_price || 0))}</td>
+                        <td style={tdStyle({ textAlign: 'right', fontWeight: 600 })}>{money(Number(srv.total_price || 0))}</td>
+                      </tr>
+                    ))}
+                    <tr>
+                      <td colSpan={2} style={tdStyle({ textAlign: 'right', fontWeight: 700, backgroundColor: COLORS.lightBg })}>
+                        Services Total
+                      </td>
+                      <td style={tdStyle({ textAlign: 'right', fontWeight: 800, backgroundColor: COLORS.lightBg })}>
+                        {servicesTotalQty}
+                      </td>
+                      <td style={tdStyle({ backgroundColor: COLORS.lightBg })} />
+                      <td style={tdStyle({ textAlign: 'right', fontWeight: 800, backgroundColor: COLORS.lightBg })}>
+                        {money(servicesTotal)}
+                      </td>
+                    </tr>
+                  </>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
 
         {/* Combined Estimate Totals */}
         <div
