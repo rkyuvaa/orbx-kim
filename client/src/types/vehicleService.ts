@@ -652,6 +652,8 @@ export interface VSComplaint {
   timer_ended_at: string | null;
   service_hours: number | null;
   service_type: ServiceType;
+  pdi_motor_condition: string | null;
+  pdi_charger: string | null;
   complaints_total?: number;
   complaints_completed?: number;
   complaints_completion_pct?: number;

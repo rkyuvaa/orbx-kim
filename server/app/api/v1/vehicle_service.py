@@ -371,6 +371,8 @@ def _format_complaint_out(c: VSComplaint) -> VSComplaintOut:
         timer_ended_at=c.timer_ended_at,
         service_hours=c.service_hours,
         service_type=getattr(c.service_type, "value", c.service_type) or "GENERAL",
+        pdi_motor_condition=c.pdi_motor_condition,
+        pdi_charger=c.pdi_charger,
         complaints_total=complaints_total,
         complaints_completed=complaints_completed,
         complaints_completion_pct=complaints_completion_pct,
@@ -1909,6 +1911,8 @@ def update_complaint(
         "timer_ended_at",
         "service_hours",
         "service_type",
+        "pdi_motor_condition",
+        "pdi_charger",
     )
     for field in workflow_fields:
         if field in payload.model_fields_set:

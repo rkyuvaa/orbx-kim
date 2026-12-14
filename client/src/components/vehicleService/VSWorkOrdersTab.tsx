@@ -770,6 +770,9 @@ export default function VSWorkOrdersTab() {
     const [manageDescription, setManageDescription] = useState('');
     const [manageSeverity, setManageSeverity] = useState('MEDIUM');
     const [manageDetailsSaving, setManageDetailsSaving] = useState(false);
+    const [pdiMotorCondition, setPdiMotorCondition] = useState('');
+    const [pdiCharger, setPdiCharger] = useState('');
+    const [pdiSaving, setPdiSaving] = useState(false);
     const [timerRunning, setTimerRunning] = useState(false);
     const [timerStartTime, setTimerStartTime] = useState<Date | null>(null);
     const [serviceHours, setServiceHours] = useState<number | null>(null);
@@ -1800,6 +1803,8 @@ export default function VSWorkOrdersTab() {
       setManageCategory(selectedComplaint.category || '');
       setManageDescription(selectedComplaint.description || '');
       setManageSeverity(selectedComplaint.severity || 'MEDIUM');
+      setPdiMotorCondition(selectedComplaint.pdi_motor_condition || '');
+      setPdiCharger(selectedComplaint.pdi_charger || '');
       setTimerRunning(!!selectedComplaint.timer_started_at && !selectedComplaint.timer_ended_at);
       setServiceHours(selectedComplaint.service_hours ?? null);
       setInitialChecklistFile(null);
@@ -1823,6 +1828,8 @@ export default function VSWorkOrdersTab() {
       setManageCategory('');
       setManageDescription('');
       setManageSeverity('MEDIUM');
+      setPdiMotorCondition('');
+      setPdiCharger('');
       setTimerRunning(false);
       setTimerStartTime(null);
       setServiceHours(null);
@@ -1874,6 +1881,27 @@ export default function VSWorkOrdersTab() {
       showToast(err?.data?.detail || 'Failed to save complaint details.', 'error');
     } finally {
       setManageDetailsSaving(false);
+    }
+  };
+
+  const handleSavePdi = async (field: 'pdi_motor_condition' | 'pdi_charger', value: string) => {
+    if (!selectedComplaint) return;
+    if (!value) {
+      showToast('This PDI field is required.', 'error');
+      return;
+    }
+    setPdiSaving(true);
+    try {
+      const updated = await updateComplaint({
+        id: selectedComplaint.id,
+        body: { [field]: value } as any,
+      }).unwrap();
+      setSelectedComplaint(updated);
+      showToast('PDI details saved.', 'success');
+    } catch (err: any) {
+      showToast(err?.data?.detail || 'Failed to save PDI details.', 'error');
+    } finally {
+      setPdiSaving(false);
     }
   };
 
@@ -2718,8 +2746,8 @@ export default function VSWorkOrdersTab() {
               categoryDisabled={isComplaintCategoriesLoading || isComplaintCategoriesError || !complaintCategories.length}
               description={newDescription}
               onDescriptionChange={setNewDescription}
-              tabs={[{ label: 'Complaints' }, { label: 'Issue Matrix', disabled: true }, { label: 'Spares', disabled: true }, { label: 'Documents', disabled: true }]}
-              tabValue={newWorkOrderTab}
+               tabs={[{ label: 'Complaints' }, { label: 'Issue Matrix', disabled: true }, { label: 'Spares', disabled: true }, { label: 'PDI', disabled: true }, { label: 'Documents', disabled: true }]}
+               tabValue={newWorkOrderTab}
               onTabChange={setNewWorkOrderTab}
               technicianAdvicePanel={
                 <Box role="tabpanel" id="create-work-order-panel-0" sx={{ p: 2 }}>
@@ -3355,9 +3383,9 @@ export default function VSWorkOrdersTab() {
               onDescriptionChange={setManageDescription}
               descriptionDisabled={!selectedComplaint.assigned_to_id}
               saveDetails={<Button size="small" variant="contained" onClick={handleSaveIntakeDetails} disabled={manageDetailsSaving || !selectedComplaint.assigned_to_id} sx={{ textTransform: 'none', fontWeight: 700 }}>{manageDetailsSaving ? 'Saving...' : 'Save Details'}</Button>}
-              tabs={[{ label: 'Complaints' }, { label: 'Issue Matrix' }, { label: 'Spares' }, { label: 'Documents' }]}
-              tabValue={selectedWorkOrderTab}
-              onTabChange={setSelectedWorkOrderTab}
+               tabs={[{ label: 'Complaints' }, { label: 'Issue Matrix' }, { label: 'Spares' }, { label: 'PDI' }, { label: 'Documents' }]}
+               tabValue={selectedWorkOrderTab}
+               onTabChange={setSelectedWorkOrderTab}
               fieldsetDisabled={!selectedComplaint.assigned_to_id}
               workflowChildren={
                 <OdooFieldRow label="CAN Data Collected">
@@ -3994,16 +4022,74 @@ export default function VSWorkOrdersTab() {
                     </DialogActions>
                   </Dialog>
                 </Box>}
-              componentsPanel={
-                <ComponentsPanel
-                  complaintId={selectedComplaint.id}
-                  costs={selectedComplaint.costs || []}
-                  onCostsUpdated={(nextCosts) =>
-                    setSelectedComplaint((prev) => (prev ? { ...prev, costs: nextCosts } : prev))
-                  }
-                />
-              }
-              documentsPanel={<Box sx={{ p: 2 }}>
+               componentsPanel={
+                 <ComponentsPanel
+                   complaintId={selectedComplaint.id}
+                   costs={selectedComplaint.costs || []}
+                   onCostsUpdated={(nextCosts) =>
+                     setSelectedComplaint((prev) => (prev ? { ...prev, costs: nextCosts } : prev))
+                   }
+                 />
+               }
+               pdiPanel={<Box role="tabpanel" id="work-order-panel-3" aria-labelledby="work-order-tab-3" sx={{ p: 2 }}>
+                 <OdooSectionHeader title="PDI (PRE-DELIVERY INSPECTION)" />
+                 <Grid container spacing={2} sx={{ mt: 0.5 }}>
+                   <Grid item xs={12} sm={6}>
+                     <OdooFieldRow label="Motor Condition" labelWidth={130}>
+                       <AppDropdown
+                         variant="standard"
+                         hideLabel
+                         value={pdiMotorCondition}
+                         placeholder="Select (required)"
+                         options={[
+                           { value: 'GOOD', label: 'Good' },
+                           { value: 'AVERAGE', label: 'Average' },
+                           { value: 'BAD', label: 'Bad' },
+                         ]}
+                         onChange={(val) => {
+                           const v = String(val);
+                           setPdiMotorCondition(v);
+                           void handleSavePdi('pdi_motor_condition', v);
+                         }}
+                         disabled={pdiSaving || !selectedComplaint.assigned_to_id}
+                         size="small"
+                       />
+                     </OdooFieldRow>
+                     {!pdiMotorCondition && (
+                       <Typography variant="caption" color="error" sx={{ display: 'block', mt: 0.25 }}>
+                         Required
+                       </Typography>
+                     )}
+                   </Grid>
+                   <Grid item xs={12} sm={6}>
+                     <OdooFieldRow label="Charger" labelWidth={130}>
+                       <AppDropdown
+                         variant="standard"
+                         hideLabel
+                         value={pdiCharger}
+                         placeholder="Select (required)"
+                         options={[
+                           { value: 'YES', label: 'Yes' },
+                           { value: 'NO', label: 'No' },
+                         ]}
+                         onChange={(val) => {
+                           const v = String(val);
+                           setPdiCharger(v);
+                           void handleSavePdi('pdi_charger', v);
+                         }}
+                         disabled={pdiSaving || !selectedComplaint.assigned_to_id}
+                         size="small"
+                       />
+                     </OdooFieldRow>
+                     {!pdiCharger && (
+                       <Typography variant="caption" color="error" sx={{ display: 'block', mt: 0.25 }}>
+                         Required
+                       </Typography>
+                     )}
+                   </Grid>
+                 </Grid>
+               </Box>}
+               documentsPanel={<Box sx={{ p: 2 }}>
                 <OdooSectionHeader title="DOCUMENTS & REPORTS" />
                 <Grid container spacing={2}>
                                 {/* Initial Checklist */}

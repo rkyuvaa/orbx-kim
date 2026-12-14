@@ -140,6 +140,7 @@ export interface WorkOrderFormProps {
   issueMatrixPanel?: ReactNode;
   technicianAdvicePanel?: ReactNode;
   componentsPanel?: ReactNode;
+  pdiPanel?: ReactNode;
   documentsPanel?: ReactNode;
   leftServiceFields?: ReactNode;
   rightServiceFields?: (sourceControl: ReactNode) => ReactNode;
@@ -188,6 +189,7 @@ export default function WorkOrderForm(props: WorkOrderFormProps) {
     issueMatrixPanel,
     technicianAdvicePanel,
     componentsPanel,
+    pdiPanel,
     documentsPanel,
     leftServiceFields,
     rightServiceFields,
@@ -224,8 +226,10 @@ export default function WorkOrderForm(props: WorkOrderFormProps) {
         : tabValue === 2
           ? componentsPanel
           : tabValue === 3
-            ? documentsPanel
-            : technicianAdvicePanel;
+            ? pdiPanel
+            : tabValue === 4
+              ? documentsPanel
+              : technicianAdvicePanel;
 
   const tabsArea = (
     <Paper

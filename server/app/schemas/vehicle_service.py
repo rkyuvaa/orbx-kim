@@ -404,6 +404,8 @@ class VSComplaintUpdate(BaseModel):
     timer_ended_at: Optional[datetime] = None
     service_hours: Optional[float] = Field(None, ge=0)
     service_type: Optional[Literal["FREE", "GENERAL", "PAID"]] = None
+    pdi_motor_condition: Optional[Literal["GOOD", "AVERAGE", "BAD"]] = None
+    pdi_charger: Optional[Literal["YES", "NO"]] = None
     reopen: Optional[bool] = None
 
 
@@ -506,6 +508,8 @@ class VSComplaintOut(BaseModel):
     timer_ended_at: Optional[datetime] = None
     service_hours: Optional[float] = None
     service_type: str = "GENERAL"
+    pdi_motor_condition: Optional[str] = None
+    pdi_charger: Optional[str] = None
     complaints_total: int = 0
     complaints_completed: int = 0
     complaints_completion_pct: int = 0
