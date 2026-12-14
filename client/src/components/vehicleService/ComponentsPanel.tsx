@@ -15,6 +15,7 @@ import { Package, Plus, Trash2, Wrench } from 'lucide-react';
 
 import { useToast } from '@/components/ui/ToastHost';
 import {
+  useCancelIssueMutation,
   useCreateIssueMutation,
   useListItemsQuery,
   useListIssuesQuery,
@@ -51,6 +52,7 @@ export default function ComponentsPanel({
   const { data: catalogServices = [] } = useGetVSServicesQuery({ is_active: true });
   const [createIssue] = useCreateIssueMutation();
   const [submitIssue] = useSubmitIssueMutation();
+  const [cancelIssue] = useCancelIssueMutation();
   const [addServiceCost] = useAddVSServiceCostMutation();
   const [deleteServiceCost] = useDeleteVSServiceCostMutation();
 
@@ -64,7 +66,9 @@ export default function ComponentsPanel({
   );
 
   const [drafts, setDrafts] = useState<DraftLine[]>([{ item_id: '', qty: 1, search: '', open: false }]);
+  const [savingDraft, setSavingDraft] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [submittingIssueId, setSubmittingIssueId] = useState<number | null>(null);
 
   const [serviceDrafts, setServiceDrafts] = useState<DraftServiceLine[]>([
     { service_id: '', service_name: '', qty: 1, rate: 0, tax_pct: 0 },
@@ -82,35 +86,87 @@ export default function ComponentsPanel({
   const removeDraft = (idx: number) =>
     setDrafts((prev) => (prev.length === 1 ? prev : prev.filter((_, i) => i !== idx)));
 
-  const indent = async () => {
+  const buildIssueLines = (valid: DraftLine[]) =>
+    valid.map((d) => {
+      const item = itemMap[d.item_id as number];
+      return {
+        item_id: Number(d.item_id),
+        qty: Number(d.qty),
+        unit_cost: Number(item?.purchase_price ?? 0),
+        batch_no: '',
+        serial_no: '',
+      };
+    });
+
+  const saveDraftSpares = async () => {
     const valid = drafts.filter((d) => d.item_id !== '' && Number(d.qty) > 0);
     if (valid.length === 0) {
-      showToast('Add at least one spare.', 'error');
+      showToast('Add at least one spare to save.', 'error');
+      return;
+    }
+    setSavingDraft(true);
+    try {
+      await createIssue({
+        complaint_id: complaintId,
+        issue_date: new Date().toISOString().slice(0, 10),
+        lines: buildIssueLines(valid),
+      }).unwrap();
+      showToast('Spares saved as draft.', 'success');
+      setDrafts([{ item_id: '', qty: 1, search: '', open: false }]);
+    } catch (e: any) {
+      showToast(e?.data?.detail || 'Failed to save draft spares.', 'error');
+    } finally {
+      setSavingDraft(false);
+    }
+  };
+
+  const indent = async () => {
+    const valid = drafts.filter((d) => d.item_id !== '' && Number(d.qty) > 0);
+    const draftIssues = issues.filter((i) => i.status === 'DRAFT');
+    if (valid.length === 0 && draftIssues.length === 0) {
+      showToast('Add or save at least one spare.', 'error');
       return;
     }
     setSaving(true);
     try {
-      const created = await createIssue({
-        complaint_id: complaintId,
-        issue_date: new Date().toISOString().slice(0, 10),
-        lines: valid.map((d) => {
-          const item = itemMap[d.item_id as number];
-          return {
-            item_id: Number(d.item_id),
-            qty: Number(d.qty),
-            unit_cost: Number(item?.purchase_price ?? 0),
-            batch_no: '',
-            serial_no: '',
-          };
-        }),
-      }).unwrap();
-      await submitIssue(created.id).unwrap();
+      for (const draftIssue of draftIssues) {
+        await submitIssue(draftIssue.id).unwrap();
+      }
+      if (valid.length > 0) {
+        const created = await createIssue({
+          complaint_id: complaintId,
+          issue_date: new Date().toISOString().slice(0, 10),
+          lines: buildIssueLines(valid),
+        }).unwrap();
+        await submitIssue(created.id).unwrap();
+        setDrafts([{ item_id: '', qty: 1, search: '', open: false }]);
+      }
       showToast('Spares indent sent to inventory.', 'success');
-      setDrafts([{ item_id: '', qty: 1, search: '', open: false }]);
     } catch (e: any) {
       showToast(e?.data?.detail || 'Failed to indent spares.', 'error');
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleSubmitSingleDraft = async (issueId: number) => {
+    setSubmittingIssueId(issueId);
+    try {
+      await submitIssue(issueId).unwrap();
+      showToast('Spares indent sent to inventory.', 'success');
+    } catch (e: any) {
+      showToast(e?.data?.detail || 'Failed to indent spares.', 'error');
+    } finally {
+      setSubmittingIssueId(null);
+    }
+  };
+
+  const handleCancelDraft = async (issueId: number) => {
+    try {
+      await cancelIssue(issueId).unwrap();
+      showToast('Draft spares removed.', 'success');
+    } catch (e: any) {
+      showToast(e?.data?.detail || 'Failed to remove draft spares.', 'error');
     }
   };
 
@@ -209,7 +265,14 @@ export default function ComponentsPanel({
         {activeIssues.length > 0 && (
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, mb: 2 }}>
             {activeIssues.map((issue) => (
-              <IssueBlock key={issue.id} issue={issue} itemMap={itemMap} />
+              <IssueBlock
+                key={issue.id}
+                issue={issue}
+                itemMap={itemMap}
+                submitting={submittingIssueId === issue.id}
+                onSubmitDraft={handleSubmitSingleDraft}
+                onCancelDraft={handleCancelDraft}
+              />
             ))}
           </Box>
         )}
@@ -288,14 +351,24 @@ export default function ComponentsPanel({
             <Button size="small" startIcon={<Plus size={14} />} onClick={addDraft}>
               Add Line
             </Button>
-            <Button
-              variant="contained"
-              disabled={saving}
-              onClick={indent}
-              sx={{ textTransform: 'none', fontWeight: 700, bgcolor: '#023020' }}
-            >
-              {saving ? 'Sending...' : 'Indent to Inventory'}
-            </Button>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <Button
+                variant="outlined"
+                disabled={savingDraft || saving}
+                onClick={saveDraftSpares}
+                sx={{ textTransform: 'none', fontWeight: 700, borderColor: '#023020', color: '#023020' }}
+              >
+                {savingDraft ? 'Saving...' : 'Save'}
+              </Button>
+              <Button
+                variant="contained"
+                disabled={saving || savingDraft}
+                onClick={indent}
+                sx={{ textTransform: 'none', fontWeight: 700, bgcolor: '#023020' }}
+              >
+                {saving ? 'Sending...' : 'Indent to Inventory'}
+              </Button>
+            </Box>
           </Box>
         </Box>
       </Paper>
@@ -410,30 +483,57 @@ export default function ComponentsPanel({
 function IssueBlock({
   issue,
   itemMap,
+  submitting,
+  onSubmitDraft,
+  onCancelDraft,
 }: {
   issue: InvIssue;
   itemMap: Record<number, { name: string; internal_reference?: string | null }>;
+  submitting?: boolean;
+  onSubmitDraft?: (issueId: number) => void;
+  onCancelDraft?: (issueId: number) => void;
 }) {
   const total = issue.lines.reduce((s, l) => s + Number(l.unit_cost) * Number(l.qty), 0);
+  const isDraft = issue.status === 'DRAFT';
   return (
-    <Box sx={{ border: '1px solid #EEF2F0', borderRadius: 2, p: 1.5 }}>
+    <Box sx={{ border: '1px solid #EEF2F0', borderRadius: 2, p: 1.5, bgcolor: isDraft ? '#FAFCFA' : 'transparent' }}>
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
-        <Typography variant="subtitle2" fontWeight={700}>
-          {issue.issue_number}
-        </Typography>
-        <Chip
-          size="small"
-          label={issue.status.replace('_', ' ')}
-          sx={{
-            height: 20,
-            fontSize: 11,
-            fontWeight: 700,
-            bgcolor:
-              issue.status === 'APPROVED' ? '#E7F7EF' : issue.status === 'PENDING_APPROVAL' ? '#FEF3E7' : '#EEF2F0',
-            color:
-              issue.status === 'APPROVED' ? '#067647' : issue.status === 'PENDING_APPROVAL' ? '#B54708' : '#667085',
-          }}
-        />
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          <Typography variant="subtitle2" fontWeight={700}>
+            {issue.issue_number}
+          </Typography>
+          <Chip
+            size="small"
+            label={issue.status.replace('_', ' ')}
+            sx={{
+              height: 20,
+              fontSize: 11,
+              fontWeight: 700,
+              bgcolor:
+                issue.status === 'APPROVED' ? '#E7F7EF' : issue.status === 'PENDING_APPROVAL' ? '#FEF3E7' : '#EEF2F0',
+              color:
+                issue.status === 'APPROVED' ? '#067647' : issue.status === 'PENDING_APPROVAL' ? '#B54708' : '#667085',
+            }}
+          />
+        </Box>
+        {isDraft && (
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
+            <Button
+              size="small"
+              variant="contained"
+              disabled={submitting}
+              onClick={() => onSubmitDraft?.(issue.id)}
+              sx={{ textTransform: 'none', fontWeight: 700, fontSize: 11.5, py: 0.25, px: 1.25, bgcolor: '#023020' }}
+            >
+              {submitting ? 'Sending...' : 'Indent to Inventory'}
+            </Button>
+            <Tooltip title="Remove draft">
+              <IconButton size="small" color="error" onClick={() => onCancelDraft?.(issue.id)}>
+                <Trash2 size={14} />
+              </IconButton>
+            </Tooltip>
+          </Box>
+        )}
       </Box>
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
         {issue.lines.map((l) => (
