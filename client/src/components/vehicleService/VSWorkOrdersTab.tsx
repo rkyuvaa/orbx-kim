@@ -1913,18 +1913,27 @@ export default function VSWorkOrdersTab() {
     }
   };
 
+  const pdiChecksRef = useRef<Record<string, boolean>>({});
+  pdiChecksRef.current = pdiChecks;
+
   React.useEffect(() => {
     const checklist = selectedWorkflow?.pdir_check?.pdir_checklist || {};
     const next: Record<string, boolean> = {};
     for (const item of PDI_CHECK_ITEMS) {
       next[item] = checklist[item] === true;
     }
-    setPdiChecks(next);
-  }, [selectedWorkflow?.pdir_check?.pdir_checklist]);
+    const current = pdiChecksRef.current;
+    const same =
+      PDI_CHECK_ITEMS.every((item) => (current[item] ?? false) === next[item]) &&
+      Object.keys(current).every((k) => k in next);
+    if (!same) {
+      setPdiChecks(next);
+    }
+  }, [selectedComplaint?.id, selectedWorkflow?.pdir_check?.pdir_checklist]);
 
   const handleTogglePdiCheck = async (item: string, checked: boolean) => {
     if (!selectedComplaint) return;
-    const merged = { ...pdiChecks, [item]: checked };
+    const merged = { ...pdiChecksRef.current, [item]: checked };
     setPdiChecks(merged);
     setPdiChecksSaving(true);
     try {
@@ -1941,10 +1950,6 @@ export default function VSWorkOrdersTab() {
 
   const handleSavePdi = async (field: 'pdi_motor_condition' | 'pdi_charger', value: string) => {
     if (!selectedComplaint) return;
-    if (!value) {
-      showToast('This PDI field is required.', 'error');
-      return;
-    }
     setPdiSaving(true);
     try {
       const updated = await updateComplaint({
@@ -4095,7 +4100,7 @@ export default function VSWorkOrdersTab() {
                          variant="standard"
                          hideLabel
                          value={pdiMotorCondition}
-                         placeholder="Select (required)"
+                         placeholder="Select"
                          options={[
                            { value: 'GOOD', label: 'Good' },
                            { value: 'AVERAGE', label: 'Average' },
@@ -4110,11 +4115,6 @@ export default function VSWorkOrdersTab() {
                          size="small"
                        />
                      </OdooFieldRow>
-                     {!pdiMotorCondition && (
-                       <Typography variant="caption" color="error" sx={{ display: 'block', mt: 0.25 }}>
-                         Required
-                       </Typography>
-                     )}
                    </Grid>
                    <Grid item xs={12} sm={6}>
                      <OdooFieldRow label="Charger" labelWidth={130}>
@@ -4122,7 +4122,7 @@ export default function VSWorkOrdersTab() {
                          variant="standard"
                          hideLabel
                          value={pdiCharger}
-                         placeholder="Select (required)"
+                         placeholder="Select"
                          options={[
                            { value: 'YES', label: 'Yes' },
                            { value: 'NO', label: 'No' },
@@ -4136,20 +4136,18 @@ export default function VSWorkOrdersTab() {
                          size="small"
                        />
                      </OdooFieldRow>
-                     {!pdiCharger && (
-                       <Typography variant="caption" color="error" sx={{ display: 'block', mt: 0.25 }}>
-                         Required
-                       </Typography>
-                     )}
                    </Grid>
                  </Grid>
                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mt: 2, mb: 1 }}>
                    <Typography variant="subtitle2" fontWeight={800} color="#023020">
-                     PDI CHECKLIST (ALL REQUIRED)
+                     PDI CHECKLIST
                    </Typography>
-                   <Typography variant="caption" color="text.secondary">
-                     {PDI_CHECK_ITEMS.filter((i) => pdiChecks[i]).length}/{PDI_CHECK_ITEMS.length} checked
-                   </Typography>
+                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                     {pdiChecksSaving && <CircularProgress size={13} />}
+                     <Typography variant="caption" color="text.secondary">
+                       {PDI_CHECK_ITEMS.filter((i) => pdiChecks[i]).length}/{PDI_CHECK_ITEMS.length} checked
+                     </Typography>
+                   </Box>
                  </Box>
                  <Grid container spacing={1}>
                    {PDI_CHECK_ITEMS.map((item) => (
@@ -4162,26 +4160,22 @@ export default function VSWorkOrdersTab() {
                            px: 1,
                            py: 0.5,
                            border: '1px solid',
-                           borderColor: pdiChecks[item] ? '#023020' : '#FCA5A5',
+                           borderColor: pdiChecks[item] ? '#023020' : '#E4EBE1',
                            borderRadius: 1,
                            bgcolor: pdiChecks[item] ? '#F0FDF4' : '#FFF',
+                           transition: 'background-color 120ms ease, border-color 120ms ease',
                          }}
                        >
                          <input
                            type="checkbox"
                            checked={Boolean(pdiChecks[item])}
-                           disabled={pdiChecksSaving || !selectedComplaint.assigned_to_id}
+                           disabled={!selectedComplaint.assigned_to_id}
                            onChange={(e) => void handleTogglePdiCheck(item, e.target.checked)}
                            style={{ width: 16, height: 16, accentColor: '#023020' }}
                          />
                          <Typography variant="body2" fontWeight={600} sx={{ flex: 1, minWidth: 0 }}>
                            {item}
                          </Typography>
-                         {!pdiChecks[item] && (
-                           <Typography variant="caption" color="error" fontWeight={700}>
-                             Required
-                           </Typography>
-                         )}
                        </Box>
                      </Grid>
                    ))}
