@@ -87,6 +87,8 @@ import { useDropdownOptionsQuery, useUsersQuery } from '@/api/mastersApi';
 import { AppDropdown } from '@/components/ui/AppDropdown';
 import WorkOrderForm, { OdooFieldRow, OdooSectionHeader, odooStandardInputSx } from './WorkOrderForm';
 import ComponentsPanel from './ComponentsPanel';
+import { PDI_CHECK_ITEMS } from './pdiConstants';
+import { inventoryApi } from '@/api/inventoryApi';
 import { LocationDisplay, formatNoteLocation, useResolvedAddress } from '@/utils/geolocation';
 import { formatDate, formatDateTime } from '@/utils/format';
 
@@ -442,6 +444,7 @@ import {
     useUploadCustomFieldFileMutation,
   } from '@/api/vehicleServiceApi';
 import {
+  vsWorkflowApi,
   useGetVSWorkflowCaseQuery,
   useSaveVSPDIRMutation,
 } from '@/api/vsWorkflowApi';
@@ -506,25 +509,6 @@ const ISSUE_MATRIX_PICKER_COLUMN_WIDTHS: Record<string, number> = {
   'Root Cause Category': 180,
   'Issue Code': 150,
 };
-
-const PDI_CHECK_ITEMS = [
-  'Battery',
-  'BMS',
-  'Motor',
-  'Controller',
-  'Wiring',
-  'Fuse',
-  'MCB',
-  'Charger',
-  'Throttle',
-  'F/R Switch',
-  'Display',
-  'Key',
-  'Headlight',
-  'Tail Light',
-  'Indicators',
-  'Horn',
-] as const;
 
 export default function VSWorkOrdersTab() {
   const [search, setSearch] = useState('');
@@ -625,18 +609,65 @@ export default function VSWorkOrdersTab() {
 
   const handlePrintWorkOrder = async (complaint: VSComplaint) => {
     try {
-      const [adviceRes, matrixRes] = await Promise.all([
+      const [adviceRes, matrixRes, workflowRes, issuesRes, itemsRes] = await Promise.all([
         dispatch(
           vehicleServiceApi.endpoints.getVSTechnicianAdvice.initiate(complaint.id, { forceRefetch: true }),
         ),
         dispatch(
           vehicleServiceApi.endpoints.getVSComplaintIssueMatrixItems.initiate(complaint.id, { forceRefetch: true }),
         ),
+        dispatch(
+          vsWorkflowApi.endpoints.getVSWorkflowCase.initiate(complaint.id, { forceRefetch: true }),
+        ),
+        dispatch(
+          inventoryApi.endpoints.listIssues.initiate({ complaint_id: complaint.id }, { forceRefetch: true }),
+        ),
+        dispatch(
+          inventoryApi.endpoints.listItems.initiate({ is_active: true }),
+        ),
       ]);
+
+      const vehicle = vehicles.find((v) => v.id === complaint.vehicle_id);
+      const kit =
+        (vehicle?.kit_id ? kits.find((k) => k.id === vehicle.kit_id) : undefined) ||
+        (vehicle?.kit_number ? kits.find((k) => k.kit_number === vehicle.kit_number) : undefined) ||
+        (complaint.vehicle_number
+          ? kits.find((k) => (k.vehicle_number || '').toUpperCase() === complaint.vehicle_number!.toUpperCase())
+          : undefined);
+
+      const getComponentSerial = (type: string) => {
+        const fromKit = kit?.component_types?.find(
+          (c) => c.component_type.toUpperCase() === type || c.label.toUpperCase().includes(type),
+        )?.serial_number;
+        if (fromKit) return fromKit;
+        return vehicle?.components?.find(
+          (c) => c.component_type.toUpperCase() === type || c.component_label.toUpperCase().includes(type),
+        )?.serial_number;
+      };
+
+      const kitDetails = {
+        kitNo: kit?.kit_number || vehicle?.kit_number || undefined,
+        motorNo: getComponentSerial('MOTOR') || undefined,
+        batteryNo: getComponentSerial('BATTERY') || undefined,
+        controllerNo: getComponentSerial('CONTROLLER') || undefined,
+      };
+
+      const rawChecklist = workflowRes.data?.pdir_check?.pdir_checklist || {};
+      const pdiChecklist: Record<string, boolean> = {};
+      for (const item of PDI_CHECK_ITEMS) {
+        pdiChecklist[item] = rawChecklist[item] === true;
+      }
+
+      const spareItemMap = Object.fromEntries((itemsRes.data ?? []).map((item) => [item.id, item]));
+
       await printWorkOrder({
         complaint,
         adviceItems: adviceRes.data ?? [],
         issueMatrixItems: matrixRes.data ?? [],
+        kitDetails,
+        pdiChecklist,
+        spareIssues: issuesRes.data ?? [],
+        spareItemMap,
       });
     } catch {
       showToast('Failed to prepare print view.', 'error');

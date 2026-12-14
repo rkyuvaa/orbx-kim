@@ -3,7 +3,7 @@ import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import MaterialRequisitionPrint from './MaterialRequisitionPrint';
 import ITRequirementPrint from './ITRequirementPrint';
-import WorkOrderPrint from './WorkOrderPrint';
+import WorkOrderPrint, { type WorkOrderKitDetails } from './WorkOrderPrint';
 import TaxInvoicePrint from './TaxInvoicePrint';
 import SalesQuotationPrint from './SalesQuotationPrint';
 import type { SalesQuotation } from '@/types/sales';
@@ -353,11 +353,19 @@ export async function printWorkOrder({
   complaint,
   adviceItems = [],
   issueMatrixItems = [],
+  kitDetails,
+  pdiChecklist = {},
+  spareIssues = [],
+  spareItemMap = {},
   onPrintComplete,
 }: {
   complaint: VSComplaint;
   adviceItems?: VSTechnicianAdvice[];
   issueMatrixItems?: VSComplaintIssueMatrixItem[];
+  kitDetails?: WorkOrderKitDetails;
+  pdiChecklist?: Record<string, boolean>;
+  spareIssues?: InvIssue[];
+  spareItemMap?: Record<number, InvItem>;
   onPrintComplete?: () => void;
 }) {
   const [companyConfig, declaration] = await Promise.all([
@@ -369,6 +377,10 @@ export async function printWorkOrder({
       complaint,
       adviceItems,
       issueMatrixItems,
+      kitDetails,
+      pdiChecklist,
+      spareIssues,
+      spareItemMap,
       companyConfig,
       declaration,
     });

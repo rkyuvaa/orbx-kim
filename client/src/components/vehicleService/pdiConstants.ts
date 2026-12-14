@@ -1,0 +1,18 @@
+export const PDI_CHECK_ITEMS = [
+  'Battery',
+  'BMS',
+  'Motor',
+  'Controller',
+  'Wiring',
+  'Fuse',
+  'MCB',
+  'Charger',
+  'Throttle',
+  'F/R Switch',
+  'Display',
+  'Key',
+  'Headlight',
+  'Tail Light',
+  'Indicators',
+  'Horn',
+] as const;

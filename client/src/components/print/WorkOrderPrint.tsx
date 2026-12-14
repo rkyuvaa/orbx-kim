@@ -6,12 +6,25 @@ import type {
   VSComplaintIssueMatrixItem,
   VSTechnicianAdvice,
 } from '@/types/vehicleService';
-import { formatDate, formatDateTime } from '@/utils/format';
+import type { InvIssue, InvItem } from '@/types/inventory';
+import { PDI_CHECK_ITEMS } from '@/components/vehicleService/pdiConstants';
+import { formatDate } from '@/utils/format';
+
+export interface WorkOrderKitDetails {
+  kitNo?: string;
+  motorNo?: string;
+  batteryNo?: string;
+  controllerNo?: string;
+}
 
 export interface WorkOrderPrintProps {
   complaint: VSComplaint;
   adviceItems?: VSTechnicianAdvice[];
   issueMatrixItems?: VSComplaintIssueMatrixItem[];
+  kitDetails?: WorkOrderKitDetails;
+  pdiChecklist?: Record<string, boolean>;
+  spareIssues?: InvIssue[];
+  spareItemMap?: Record<number, InvItem>;
   companyConfig?: CompanyConfig;
   declaration?: string;
 }
@@ -25,6 +38,9 @@ const COLORS = {
   headerBg: '#f0f4f0',
 };
 
+const money = (v: number) =>
+  `₹${v.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
 function InfoCell({ label, value, xs = 3 }: { label: string; value?: React.ReactNode; xs?: number }) {
   return (
     <div style={{ width: `${(xs / 12) * 100}%`, padding: '0 8px', boxSizing: 'border-box', marginBottom: 8 }}>
@@ -37,6 +53,17 @@ function InfoCell({ label, value, xs = 3 }: { label: string; value?: React.React
     </div>
   );
 }
+
+const sectionHeadingStyle: React.CSSProperties = {
+  fontSize: '0.72rem',
+  fontWeight: 800,
+  color: COLORS.accent,
+  textTransform: 'uppercase',
+  letterSpacing: '0.05em',
+  borderBottom: `1px solid ${COLORS.border}`,
+  paddingBottom: 4,
+  marginBottom: 10,
+};
 
 const thStyle = (extra: React.CSSProperties = {}): React.CSSProperties => ({
   fontWeight: 700,
@@ -62,6 +89,10 @@ export default function WorkOrderPrint({
   complaint,
   adviceItems = [],
   issueMatrixItems = [],
+  kitDetails,
+  pdiChecklist = {},
+  spareIssues = [],
+  spareItemMap = {},
   companyConfig,
   declaration,
 }: WorkOrderPrintProps) {
@@ -74,12 +105,34 @@ export default function WorkOrderPrint({
       ? Math.round((completedLines / totalLines) * 100)
       : (complaint.complaints_completion_pct ?? 0);
 
-  const serviceHoursText =
-    complaint.service_hours != null
-      ? `${complaint.service_hours.toFixed(2)} hrs`
-      : complaint.timer_started_at && !complaint.timer_ended_at
-        ? 'In Progress'
-        : '—';
+  const pdiCheckedCount = PDI_CHECK_ITEMS.filter((item) => Boolean(pdiChecklist[item])).length;
+
+  const activeIssues = spareIssues.filter((issue) => issue.status !== 'CANCELLED');
+  const spareRows = activeIssues.flatMap((issue) =>
+    (issue.lines || []).map((line) => {
+      const item = spareItemMap[line.item_id];
+      const itemName = item
+        ? item.internal_reference?.trim()
+          ? `${item.internal_reference.trim()} - ${item.name}`
+          : item.name
+        : `Item #${line.item_id}`;
+      const qty = Number(line.qty || 0);
+      const unitCost = Number(line.unit_cost || 0);
+      return {
+        key: `${issue.id}-${line.id}`,
+        issueNumber: issue.issue_number,
+        issueStatus: issue.status.replace(/_/g, ' '),
+        itemName,
+        qty,
+        unitCost,
+        lineTotal: qty * unitCost,
+      };
+    }),
+  );
+  const sparesTotal = spareRows.reduce((sum, r) => sum + r.lineTotal, 0);
+
+  const serviceRows = complaint.costs || [];
+  const servicesTotal = serviceRows.reduce((sum, c) => sum + Number(c.total_price || 0), 0);
 
   return (
     <PrintLayout
@@ -91,9 +144,7 @@ export default function WorkOrderPrint({
     >
       {/* Vehicle & Customer Details */}
       <div style={{ marginBottom: 14 }}>
-        <div style={{ fontSize: '0.72rem', fontWeight: 800, color: COLORS.accent, textTransform: 'uppercase', letterSpacing: '0.05em', borderBottom: `1px solid ${COLORS.border}`, paddingBottom: 4, marginBottom: 10 }}>
-          Vehicle &amp; Customer Details
-        </div>
+        <div style={sectionHeadingStyle}>Vehicle &amp; Customer Details</div>
         <div style={rowStyle}>
           <InfoCell label="Vehicle No" value={complaint.vehicle_number || `Vehicle #${complaint.vehicle_id}`} xs={3} />
           <InfoCell label="Owner" value={complaint.owner_name} xs={3} />
@@ -106,11 +157,9 @@ export default function WorkOrderPrint({
         </div>
       </div>
 
-      {/* Assignment & Service Details */}
+      {/* Service & EV Kit Details */}
       <div style={{ marginBottom: 16 }}>
-        <div style={{ fontSize: '0.72rem', fontWeight: 800, color: COLORS.accent, textTransform: 'uppercase', letterSpacing: '0.05em', borderBottom: `1px solid ${COLORS.border}`, paddingBottom: 4, marginBottom: 10 }}>
-          Service &amp; Timing Details
-        </div>
+        <div style={sectionHeadingStyle}>Service &amp; EV Kit Details</div>
         <div style={rowStyle}>
           <InfoCell label="Assigned Technician" value={complaint.assigned_to_name || 'Unassigned'} xs={3} />
           <InfoCell label="Job Work Assigned To" value={complaint.job_work_assigned_to_name} xs={3} />
@@ -118,8 +167,10 @@ export default function WorkOrderPrint({
           <InfoCell label="Est. Delivery Date" value={complaint.est_delivery_date ? formatDate(complaint.est_delivery_date) : undefined} xs={3} />
           <InfoCell label="Service Type" value={complaint.service_type} xs={3} />
           <InfoCell label="CAN Data Collected" value={complaint.can_data_collected ? 'Yes' : 'No'} xs={3} />
-          <InfoCell label="Start Time" value={complaint.timer_started_at ? formatDateTime(complaint.timer_started_at) : 'Not started'} xs={3} />
-          <InfoCell label="End Time / Duration" value={complaint.timer_ended_at ? `${formatDateTime(complaint.timer_ended_at)} (${serviceHoursText})` : serviceHoursText} xs={3} />
+          <InfoCell label="KIT No" value={kitDetails?.kitNo} xs={3} />
+          <InfoCell label="Motor No" value={kitDetails?.motorNo} xs={3} />
+          <InfoCell label="Battery No" value={kitDetails?.batteryNo} xs={3} />
+          <InfoCell label="Controller No" value={kitDetails?.controllerNo} xs={3} />
           {complaint.technician_remarks && (
             <InfoCell label="Technician's Notes" value={complaint.technician_remarks} xs={12} />
           )}
@@ -191,6 +242,166 @@ export default function WorkOrderPrint({
           </table>
         </div>
       )}
+
+      {/* PDI Checklist (from PDI Tab) */}
+      <div style={{ marginBottom: 16 }}>
+        <div style={{ ...sectionHeadingStyle, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <span>PDI (Pre-Delivery Inspection) Checklist</span>
+          <span style={{ fontSize: '0.68rem', color: COLORS.secondary }}>
+            {pdiCheckedCount}/{PDI_CHECK_ITEMS.length} Checked
+          </span>
+        </div>
+        <div style={{ ...rowStyle, marginBottom: 6 }}>
+          <InfoCell label="Motor Condition" value={complaint.pdi_motor_condition || '—'} xs={3} />
+          <InfoCell label="Charger" value={complaint.pdi_charger || '—'} xs={3} />
+        </div>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+          {PDI_CHECK_ITEMS.map((item) => {
+            const checked = Boolean(pdiChecklist[item]);
+            return (
+              <div
+                key={item}
+                style={{
+                  width: 'calc(25% - 5px)',
+                  boxSizing: 'border-box',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  padding: '5px 8px',
+                  border: `1px solid ${checked ? COLORS.accent : COLORS.border}`,
+                  borderRadius: 4,
+                  backgroundColor: checked ? '#f0fdf4' : '#ffffff',
+                  fontSize: '0.72rem',
+                  fontWeight: 600,
+                  color: COLORS.primary,
+                }}
+              >
+                <span
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    width: 13,
+                    height: 13,
+                    borderRadius: 2,
+                    border: `1px solid ${checked ? COLORS.accent : '#94a3b8'}`,
+                    backgroundColor: checked ? COLORS.accent : '#fff',
+                    color: '#fff',
+                    fontSize: '0.65rem',
+                    lineHeight: 1,
+                    flexShrink: 0,
+                  }}
+                >
+                  {checked ? '✓' : ''}
+                </span>
+                <span>{item}</span>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Spare & Service List */}
+      <div style={{ marginBottom: 16 }}>
+        <div style={sectionHeadingStyle}>Spare &amp; Service List</div>
+
+        {/* Spares Sub-table */}
+        <div style={{ fontSize: '0.68rem', fontWeight: 700, color: COLORS.secondary, textTransform: 'uppercase', marginBottom: 4 }}>
+          Spares ({spareRows.length})
+        </div>
+        <table style={{ width: '100%', borderCollapse: 'collapse', border: `1px solid ${COLORS.border}`, marginBottom: 12 }}>
+          <thead>
+            <tr>
+              <th style={thStyle({ width: 32, textAlign: 'center' })}>#</th>
+              <th style={thStyle({ width: 120 })}>Issue No</th>
+              <th style={thStyle()}>Spare Part</th>
+              <th style={thStyle({ width: 55, textAlign: 'right' })}>Qty</th>
+              <th style={thStyle({ width: 85, textAlign: 'right' })}>Unit Cost</th>
+              <th style={thStyle({ width: 95, textAlign: 'right' })}>Line Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            {spareRows.length === 0 ? (
+              <tr>
+                <td colSpan={6} style={tdStyle({ textAlign: 'center', color: COLORS.secondary })}>
+                  No spare parts recorded.
+                </td>
+              </tr>
+            ) : (
+              <>
+                {spareRows.map((row, idx) => (
+                  <tr key={row.key}>
+                    <td style={tdStyle({ textAlign: 'center', fontWeight: 700 })}>{idx + 1}</td>
+                    <td style={tdStyle()}>
+                      <div style={{ fontWeight: 600 }}>{row.issueNumber}</div>
+                      <div style={{ fontSize: '0.65rem', color: COLORS.secondary }}>{row.issueStatus}</div>
+                    </td>
+                    <td style={tdStyle()}>{row.itemName}</td>
+                    <td style={tdStyle({ textAlign: 'right' })}>{row.qty}</td>
+                    <td style={tdStyle({ textAlign: 'right' })}>{money(row.unitCost)}</td>
+                    <td style={tdStyle({ textAlign: 'right', fontWeight: 600 })}>{money(row.lineTotal)}</td>
+                  </tr>
+                ))}
+                <tr>
+                  <td colSpan={5} style={tdStyle({ textAlign: 'right', fontWeight: 700, backgroundColor: COLORS.lightBg })}>
+                    Spares Total
+                  </td>
+                  <td style={tdStyle({ textAlign: 'right', fontWeight: 800, backgroundColor: COLORS.lightBg })}>
+                    {money(sparesTotal)}
+                  </td>
+                </tr>
+              </>
+            )}
+          </tbody>
+        </table>
+
+        {/* Services Sub-table */}
+        <div style={{ fontSize: '0.68rem', fontWeight: 700, color: COLORS.secondary, textTransform: 'uppercase', marginBottom: 4 }}>
+          Services ({serviceRows.length})
+        </div>
+        <table style={{ width: '100%', borderCollapse: 'collapse', border: `1px solid ${COLORS.border}` }}>
+          <thead>
+            <tr>
+              <th style={thStyle({ width: 32, textAlign: 'center' })}>#</th>
+              <th style={thStyle()}>Service</th>
+              <th style={thStyle({ width: 55, textAlign: 'right' })}>Qty</th>
+              <th style={thStyle({ width: 85, textAlign: 'right' })}>Rate</th>
+              <th style={thStyle({ width: 65, textAlign: 'right' })}>Tax %</th>
+              <th style={thStyle({ width: 95, textAlign: 'right' })}>Line Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            {serviceRows.length === 0 ? (
+              <tr>
+                <td colSpan={6} style={tdStyle({ textAlign: 'center', color: COLORS.secondary })}>
+                  No services recorded.
+                </td>
+              </tr>
+            ) : (
+              <>
+                {serviceRows.map((srv, idx) => (
+                  <tr key={srv.id}>
+                    <td style={tdStyle({ textAlign: 'center', fontWeight: 700 })}>{idx + 1}</td>
+                    <td style={tdStyle({ fontWeight: 600 })}>{srv.item_name}</td>
+                    <td style={tdStyle({ textAlign: 'right' })}>{srv.quantity}</td>
+                    <td style={tdStyle({ textAlign: 'right' })}>{money(Number(srv.unit_price || 0))}</td>
+                    <td style={tdStyle({ textAlign: 'right' })}>{Number(srv.tax_pct ?? 0)}%</td>
+                    <td style={tdStyle({ textAlign: 'right', fontWeight: 600 })}>{money(Number(srv.total_price || 0))}</td>
+                  </tr>
+                ))}
+                <tr>
+                  <td colSpan={5} style={tdStyle({ textAlign: 'right', fontWeight: 700, backgroundColor: COLORS.lightBg })}>
+                    Services Total
+                  </td>
+                  <td style={tdStyle({ textAlign: 'right', fontWeight: 800, backgroundColor: COLORS.lightBg })}>
+                    {money(servicesTotal)}
+                  </td>
+                </tr>
+              </>
+            )}
+          </tbody>
+        </table>
+      </div>
 
       <DeclarationBlock declaration={declaration} />
 
