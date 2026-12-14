@@ -43,11 +43,11 @@ const money = (v: number) =>
 
 function InfoCell({ label, value, xs = 3 }: { label: string; value?: React.ReactNode; xs?: number }) {
   return (
-    <div style={{ width: `${(xs / 12) * 100}%`, padding: '0 8px', boxSizing: 'border-box', marginBottom: 8 }}>
-      <div style={{ fontSize: '0.65rem', fontWeight: 600, textTransform: 'uppercase', color: COLORS.secondary, marginBottom: 2 }}>
+    <div style={{ width: `${(xs / 12) * 100}%`, padding: '0 6px', boxSizing: 'border-box', marginBottom: 4 }}>
+      <div style={{ fontSize: '0.62rem', fontWeight: 600, textTransform: 'uppercase', color: COLORS.secondary, marginBottom: 1 }}>
         {label}
       </div>
-      <div style={{ fontSize: '0.8rem', fontWeight: 600, color: COLORS.primary, overflowWrap: 'anywhere' }}>
+      <div style={{ fontSize: '0.76rem', fontWeight: 600, color: COLORS.primary, overflowWrap: 'anywhere', lineHeight: 1.25 }}>
         {value || '—'}
       </div>
     </div>
@@ -55,33 +55,35 @@ function InfoCell({ label, value, xs = 3 }: { label: string; value?: React.React
 }
 
 const sectionHeadingStyle: React.CSSProperties = {
-  fontSize: '0.72rem',
+  fontSize: '0.7rem',
   fontWeight: 800,
   color: COLORS.accent,
   textTransform: 'uppercase',
   letterSpacing: '0.05em',
   borderBottom: `1px solid ${COLORS.border}`,
-  paddingBottom: 4,
-  marginBottom: 10,
+  paddingBottom: 3,
+  marginBottom: 6,
 };
 
 const thStyle = (extra: React.CSSProperties = {}): React.CSSProperties => ({
   fontWeight: 700,
   color: COLORS.primary,
   borderBottom: `2px solid ${COLORS.accent}`,
-  padding: '7px 6px',
-  fontSize: '0.7rem',
+  padding: '4px 5px',
+  fontSize: '0.68rem',
   backgroundColor: COLORS.headerBg,
   textAlign: 'left',
+  lineHeight: 1.2,
   ...extra,
 });
 
 const tdStyle = (extra: React.CSSProperties = {}): React.CSSProperties => ({
   borderBottom: `1px solid ${COLORS.border}`,
-  padding: '6px',
-  fontSize: '0.75rem',
+  padding: '3.5px 5px',
+  fontSize: '0.72rem',
   color: COLORS.primary,
   verticalAlign: 'top',
+  lineHeight: 1.25,
   ...extra,
 });
 
@@ -96,7 +98,7 @@ export default function WorkOrderPrint({
   companyConfig,
   declaration,
 }: WorkOrderPrintProps) {
-  const rowStyle: React.CSSProperties = { display: 'flex', flexWrap: 'wrap', margin: '0 -8px' };
+  const rowStyle: React.CSSProperties = { display: 'flex', flexWrap: 'wrap', margin: '0 -6px' };
 
   const totalLines = adviceItems.length;
   const completedLines = adviceItems.filter((a) => a.is_completed).length;
@@ -120,8 +122,6 @@ export default function WorkOrderPrint({
       const unitCost = Number(line.unit_cost || 0);
       return {
         key: `${issue.id}-${line.id}`,
-        issueNumber: issue.issue_number,
-        issueStatus: issue.status.replace(/_/g, ' '),
         itemName,
         qty,
         unitCost,
@@ -129,10 +129,15 @@ export default function WorkOrderPrint({
       };
     }),
   );
+  const sparesTotalQty = spareRows.reduce((sum, r) => sum + r.qty, 0);
   const sparesTotal = spareRows.reduce((sum, r) => sum + r.lineTotal, 0);
 
   const serviceRows = complaint.costs || [];
+  const servicesTotalQty = serviceRows.reduce((sum, c) => sum + Number(c.quantity || 0), 0);
   const servicesTotal = serviceRows.reduce((sum, c) => sum + Number(c.total_price || 0), 0);
+
+  const combinedTotalQty = sparesTotalQty + servicesTotalQty;
+  const combinedTotalAmount = sparesTotal + servicesTotal;
 
   return (
     <PrintLayout
@@ -143,7 +148,7 @@ export default function WorkOrderPrint({
       companyConfig={companyConfig}
     >
       {/* Vehicle & Customer Details */}
-      <div style={{ marginBottom: 14 }}>
+      <div style={{ marginBottom: 9 }}>
         <div style={sectionHeadingStyle}>Vehicle &amp; Customer Details</div>
         <div style={rowStyle}>
           <InfoCell label="Vehicle No" value={complaint.vehicle_number || `Vehicle #${complaint.vehicle_id}`} xs={3} />
@@ -158,7 +163,7 @@ export default function WorkOrderPrint({
       </div>
 
       {/* Service & EV Kit Details */}
-      <div style={{ marginBottom: 16 }}>
+      <div style={{ marginBottom: 10 }}>
         <div style={sectionHeadingStyle}>Service &amp; EV Kit Details</div>
         <div style={rowStyle}>
           <InfoCell label="Assigned Technician" value={complaint.assigned_to_name || 'Unassigned'} xs={3} />
@@ -178,17 +183,17 @@ export default function WorkOrderPrint({
       </div>
 
       {/* Complaints (Customer Voice / Technician Voice) */}
-      <div style={{ marginBottom: 16 }}>
-        <div style={{ fontSize: '0.72rem', fontWeight: 800, color: COLORS.accent, textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 6 }}>
+      <div style={{ marginBottom: 10 }}>
+        <div style={{ fontSize: '0.7rem', fontWeight: 800, color: COLORS.accent, textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 4 }}>
           Complaints ({completedLines}/{totalLines} Completed — {completionPct}%)
         </div>
         <table style={{ width: '100%', borderCollapse: 'collapse', border: `1px solid ${COLORS.border}` }}>
           <thead>
             <tr>
-              <th style={thStyle({ width: 36, textAlign: 'center' })}>#</th>
+              <th style={thStyle({ width: 32, textAlign: 'center' })}>#</th>
               <th style={thStyle()}>Customer Voice</th>
               <th style={thStyle()}>Technician Voice</th>
-              <th style={thStyle({ width: 90, textAlign: 'center' })}>Status</th>
+              <th style={thStyle({ width: 80, textAlign: 'center' })}>Status</th>
             </tr>
           </thead>
           <tbody>
@@ -216,15 +221,15 @@ export default function WorkOrderPrint({
 
       {/* Issue Matrix Items (if any) */}
       {issueMatrixItems.length > 0 && (
-        <div style={{ marginBottom: 16 }}>
-          <div style={{ fontSize: '0.72rem', fontWeight: 800, color: COLORS.accent, textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 6 }}>
+        <div style={{ marginBottom: 10 }}>
+          <div style={{ fontSize: '0.7rem', fontWeight: 800, color: COLORS.accent, textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 4 }}>
             Issue Matrix ({issueMatrixItems.length})
           </div>
           <table style={{ width: '100%', borderCollapse: 'collapse', border: `1px solid ${COLORS.border}` }}>
             <thead>
               <tr>
-                <th style={thStyle({ width: 36, textAlign: 'center' })}>#</th>
-                <th style={thStyle({ width: 110 })}>Code</th>
+                <th style={thStyle({ width: 32, textAlign: 'center' })}>#</th>
+                <th style={thStyle({ width: 100 })}>Code</th>
                 <th style={thStyle()}>Issue Details</th>
               </tr>
             </thead>
@@ -244,36 +249,37 @@ export default function WorkOrderPrint({
       )}
 
       {/* PDI Checklist (from PDI Tab) */}
-      <div style={{ marginBottom: 16 }}>
+      <div style={{ marginBottom: 10 }}>
         <div style={{ ...sectionHeadingStyle, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <span>PDI (Pre-Delivery Inspection) Checklist</span>
-          <span style={{ fontSize: '0.68rem', color: COLORS.secondary }}>
+          <span style={{ fontSize: '0.65rem', color: COLORS.secondary }}>
             {pdiCheckedCount}/{PDI_CHECK_ITEMS.length} Checked
           </span>
         </div>
-        <div style={{ ...rowStyle, marginBottom: 6 }}>
+        <div style={{ ...rowStyle, marginBottom: 4 }}>
           <InfoCell label="Motor Condition" value={complaint.pdi_motor_condition || '—'} xs={3} />
           <InfoCell label="Charger" value={complaint.pdi_charger || '—'} xs={3} />
         </div>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
           {PDI_CHECK_ITEMS.map((item) => {
             const checked = Boolean(pdiChecklist[item]);
             return (
               <div
                 key={item}
                 style={{
-                  width: 'calc(25% - 5px)',
+                  width: 'calc(25% - 3px)',
                   boxSizing: 'border-box',
                   display: 'flex',
                   alignItems: 'center',
-                  gap: 6,
-                  padding: '5px 8px',
+                  gap: 5,
+                  padding: '3px 6px',
                   border: `1px solid ${checked ? COLORS.accent : COLORS.border}`,
-                  borderRadius: 4,
+                  borderRadius: 3,
                   backgroundColor: checked ? '#f0fdf4' : '#ffffff',
-                  fontSize: '0.72rem',
+                  fontSize: '0.68rem',
                   fontWeight: 600,
                   color: COLORS.primary,
+                  lineHeight: 1.2,
                 }}
               >
                 <span
@@ -281,13 +287,13 @@ export default function WorkOrderPrint({
                     display: 'inline-flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    width: 13,
-                    height: 13,
+                    width: 11,
+                    height: 11,
                     borderRadius: 2,
                     border: `1px solid ${checked ? COLORS.accent : '#94a3b8'}`,
                     backgroundColor: checked ? COLORS.accent : '#fff',
                     color: '#fff',
-                    fontSize: '0.65rem',
+                    fontSize: '0.6rem',
                     lineHeight: 1,
                     flexShrink: 0,
                   }}
@@ -301,19 +307,18 @@ export default function WorkOrderPrint({
         </div>
       </div>
 
-      {/* Spare & Service List */}
-      <div style={{ marginBottom: 16 }}>
-        <div style={sectionHeadingStyle}>Spare &amp; Service List</div>
+      {/* Spare & Service Estimate */}
+      <div style={{ marginBottom: 10 }}>
+        <div style={sectionHeadingStyle}>SPARE &amp; SERVICE ESTIMATE</div>
 
         {/* Spares Sub-table */}
-        <div style={{ fontSize: '0.68rem', fontWeight: 700, color: COLORS.secondary, textTransform: 'uppercase', marginBottom: 4 }}>
-          Spares ({spareRows.length})
+        <div style={{ fontSize: '0.66rem', fontWeight: 700, color: COLORS.secondary, textTransform: 'uppercase', marginBottom: 3 }}>
+          Spares
         </div>
-        <table style={{ width: '100%', borderCollapse: 'collapse', border: `1px solid ${COLORS.border}`, marginBottom: 12 }}>
+        <table style={{ width: '100%', borderCollapse: 'collapse', border: `1px solid ${COLORS.border}`, marginBottom: 8 }}>
           <thead>
             <tr>
               <th style={thStyle({ width: 32, textAlign: 'center' })}>#</th>
-              <th style={thStyle({ width: 120 })}>Issue No</th>
               <th style={thStyle()}>Spare Part</th>
               <th style={thStyle({ width: 55, textAlign: 'right' })}>Qty</th>
               <th style={thStyle({ width: 85, textAlign: 'right' })}>Unit Cost</th>
@@ -323,7 +328,7 @@ export default function WorkOrderPrint({
           <tbody>
             {spareRows.length === 0 ? (
               <tr>
-                <td colSpan={6} style={tdStyle({ textAlign: 'center', color: COLORS.secondary })}>
+                <td colSpan={5} style={tdStyle({ textAlign: 'center', color: COLORS.secondary })}>
                   No spare parts recorded.
                 </td>
               </tr>
@@ -332,10 +337,6 @@ export default function WorkOrderPrint({
                 {spareRows.map((row, idx) => (
                   <tr key={row.key}>
                     <td style={tdStyle({ textAlign: 'center', fontWeight: 700 })}>{idx + 1}</td>
-                    <td style={tdStyle()}>
-                      <div style={{ fontWeight: 600 }}>{row.issueNumber}</div>
-                      <div style={{ fontSize: '0.65rem', color: COLORS.secondary }}>{row.issueStatus}</div>
-                    </td>
                     <td style={tdStyle()}>{row.itemName}</td>
                     <td style={tdStyle({ textAlign: 'right' })}>{row.qty}</td>
                     <td style={tdStyle({ textAlign: 'right' })}>{money(row.unitCost)}</td>
@@ -343,9 +344,13 @@ export default function WorkOrderPrint({
                   </tr>
                 ))}
                 <tr>
-                  <td colSpan={5} style={tdStyle({ textAlign: 'right', fontWeight: 700, backgroundColor: COLORS.lightBg })}>
+                  <td colSpan={2} style={tdStyle({ textAlign: 'right', fontWeight: 700, backgroundColor: COLORS.lightBg })}>
                     Spares Total
                   </td>
+                  <td style={tdStyle({ textAlign: 'right', fontWeight: 800, backgroundColor: COLORS.lightBg })}>
+                    {sparesTotalQty}
+                  </td>
+                  <td style={tdStyle({ backgroundColor: COLORS.lightBg })} />
                   <td style={tdStyle({ textAlign: 'right', fontWeight: 800, backgroundColor: COLORS.lightBg })}>
                     {money(sparesTotal)}
                   </td>
@@ -356,24 +361,23 @@ export default function WorkOrderPrint({
         </table>
 
         {/* Services Sub-table */}
-        <div style={{ fontSize: '0.68rem', fontWeight: 700, color: COLORS.secondary, textTransform: 'uppercase', marginBottom: 4 }}>
-          Services ({serviceRows.length})
+        <div style={{ fontSize: '0.66rem', fontWeight: 700, color: COLORS.secondary, textTransform: 'uppercase', marginBottom: 3 }}>
+          Services
         </div>
-        <table style={{ width: '100%', borderCollapse: 'collapse', border: `1px solid ${COLORS.border}` }}>
+        <table style={{ width: '100%', borderCollapse: 'collapse', border: `1px solid ${COLORS.border}`, marginBottom: 6 }}>
           <thead>
             <tr>
               <th style={thStyle({ width: 32, textAlign: 'center' })}>#</th>
               <th style={thStyle()}>Service</th>
               <th style={thStyle({ width: 55, textAlign: 'right' })}>Qty</th>
               <th style={thStyle({ width: 85, textAlign: 'right' })}>Rate</th>
-              <th style={thStyle({ width: 65, textAlign: 'right' })}>Tax %</th>
               <th style={thStyle({ width: 95, textAlign: 'right' })}>Line Total</th>
             </tr>
           </thead>
           <tbody>
             {serviceRows.length === 0 ? (
               <tr>
-                <td colSpan={6} style={tdStyle({ textAlign: 'center', color: COLORS.secondary })}>
+                <td colSpan={5} style={tdStyle({ textAlign: 'center', color: COLORS.secondary })}>
                   No services recorded.
                 </td>
               </tr>
@@ -385,14 +389,17 @@ export default function WorkOrderPrint({
                     <td style={tdStyle({ fontWeight: 600 })}>{srv.item_name}</td>
                     <td style={tdStyle({ textAlign: 'right' })}>{srv.quantity}</td>
                     <td style={tdStyle({ textAlign: 'right' })}>{money(Number(srv.unit_price || 0))}</td>
-                    <td style={tdStyle({ textAlign: 'right' })}>{Number(srv.tax_pct ?? 0)}%</td>
                     <td style={tdStyle({ textAlign: 'right', fontWeight: 600 })}>{money(Number(srv.total_price || 0))}</td>
                   </tr>
                 ))}
                 <tr>
-                  <td colSpan={5} style={tdStyle({ textAlign: 'right', fontWeight: 700, backgroundColor: COLORS.lightBg })}>
+                  <td colSpan={2} style={tdStyle({ textAlign: 'right', fontWeight: 700, backgroundColor: COLORS.lightBg })}>
                     Services Total
                   </td>
+                  <td style={tdStyle({ textAlign: 'right', fontWeight: 800, backgroundColor: COLORS.lightBg })}>
+                    {servicesTotalQty}
+                  </td>
+                  <td style={tdStyle({ backgroundColor: COLORS.lightBg })} />
                   <td style={tdStyle({ textAlign: 'right', fontWeight: 800, backgroundColor: COLORS.lightBg })}>
                     {money(servicesTotal)}
                   </td>
@@ -401,16 +408,37 @@ export default function WorkOrderPrint({
             )}
           </tbody>
         </table>
+
+        {/* Combined Estimate Totals */}
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'flex-end',
+            alignItems: 'center',
+            gap: 20,
+            padding: '5px 8px',
+            backgroundColor: COLORS.headerBg,
+            border: `1px solid ${COLORS.border}`,
+            fontSize: '0.74rem',
+            fontWeight: 700,
+            color: COLORS.primary,
+          }}
+        >
+          <span>Total Qty: {combinedTotalQty}</span>
+          <span style={{ color: COLORS.accent, fontWeight: 800 }}>
+            Estimate Total (Incl. Tax): {money(combinedTotalAmount)}
+          </span>
+        </div>
       </div>
 
       <DeclarationBlock declaration={declaration} />
 
       {/* Signatures */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 28, paddingTop: 12 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 16, paddingTop: 8 }}>
         {['Customer Signature', 'Technician Signature', 'Authorized Signatory'].map((label) => (
           <div key={label} style={{ width: '30%', textAlign: 'center' }}>
-            <div style={{ borderBottom: `1px solid ${COLORS.secondary}`, height: 34, marginBottom: 6 }} />
-            <div style={{ fontSize: '0.7rem', fontWeight: 600, color: COLORS.secondary }}>{label}</div>
+            <div style={{ borderBottom: `1px solid ${COLORS.secondary}`, height: 24, marginBottom: 4 }} />
+            <div style={{ fontSize: '0.68rem', fontWeight: 600, color: COLORS.secondary }}>{label}</div>
           </div>
         ))}
       </div>
