@@ -432,3 +432,56 @@ def test_kit_vehicle_number_overrides_stale_test_vehicle_number(client, db):
     assert created.json()["vehicle_number"] == "KA05AH8444"
     db.expire_all()
     assert db.get(VSVehicle, old_test_vehicle.id).vehicle_number == "KA05AH8444"
+
+
+def test_create_draft_spare_issue_from_work_order(client, db):
+    from datetime import date
+    from app.models.inventory import InvItem, InvLocation, InvStore
+
+    admin = make_user("spare-draft@kim.com", UserRole.ADMIN)
+    store = InvStore(name="Main Store", code="MAIN-SPARE")
+    db.add_all([admin, store])
+    db.flush()
+    loc = InvLocation(store_id=store.id, name="Default Bin", code="DEF-SPARE", is_default=True)
+    item = InvItem(sku="SPARE-001", name="Brake Pad")
+    vehicle = VSVehicle(
+        vehicle_number="KA01SP0001",
+        owner_name="Spare Owner",
+        owner_phone="9999999999",
+        qr_token=uuid.uuid4().hex,
+    )
+    db.add_all([loc, item, vehicle])
+    db.flush()
+    complaint = VSComplaint(
+        complaint_no="VS-SPARE-001",
+        vehicle_id=vehicle.id,
+        reported_by="Spare Owner",
+        reported_phone="9999999999",
+        description="Brake pad replacement",
+    )
+    db.add(complaint)
+    db.commit()
+
+    headers = auth_headers(login(client, email=admin.email))
+    res = client.post(
+        "/api/v1/inventory/issues",
+        json={
+            "complaint_id": complaint.id,
+            "issue_date": date.today().isoformat(),
+            "lines": [
+                {
+                    "item_id": item.id,
+                    "qty": 1,
+                    "unit_cost": 150.0,
+                    "batch_no": "",
+                    "serial_no": "",
+                }
+            ],
+        },
+        headers=headers,
+    )
+    assert res.status_code == 201, res.text
+    data = res.json()
+    assert data["status"] == "DRAFT"
+    assert len(data["lines"]) == 1
+    assert data["lines"][0]["item_id"] == item.id
