@@ -238,11 +238,11 @@ export default function LeadsPage() {
       if (appStatusUpper === stageStatusUpper) return true;
     }
 
-    if (idx === 0) {
-      if (!isOpportunity && (appStatusUpper === 'LEAD' || appStageKeyLower === 'new' || appStageKeyLower === 'leads' || !appStageKeyLower)) {
+    if (idx === 0 && !appStageKeyLower) {
+      if (!isOpportunity && appStatusUpper === 'LEAD') {
         return true;
       }
-      if (isOpportunity && (appStatusUpper === 'APPLICATION' || appStageKeyLower === 'applications' || appStageKeyLower === 'new_opportunity' || !appStageKeyLower)) {
+      if (isOpportunity && appStatusUpper === 'APPLICATION') {
         return true;
       }
     }
