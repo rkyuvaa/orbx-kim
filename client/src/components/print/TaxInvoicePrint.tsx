@@ -90,6 +90,17 @@ export default function TaxInvoicePrint({
   declaration,
 }: TaxInvoicePrintProps) {
   const itemMap = new Map<number, InvItem>(items.map((it) => [it.id, it]));
+  const itemByNameMap = new Map<string, InvItem>();
+  items.forEach((it) => {
+    const nameKey = it.name?.trim().toLowerCase();
+    if (nameKey) {
+      itemByNameMap.set(nameKey, it);
+    }
+    const ref = it.internal_reference?.trim();
+    if (ref && nameKey) {
+      itemByNameMap.set(`${ref.toLowerCase()} - ${nameKey}`, it);
+    }
+  });
 
   const spareRows: InvoiceRow[] = [];
   issues
@@ -125,17 +136,20 @@ export default function TaxInvoicePrint({
       });
     });
 
-  const serviceRows: InvoiceRow[] = (complaint.costs || []).map((cost) => {
+  const serviceRows: InvoiceRow[] = [];
+  (complaint.costs || []).forEach((cost) => {
     const qty = Number(cost.quantity || 0);
     const rate = Number(cost.unit_price || 0);
     const taxPct = Number(cost.tax_pct ?? 0);
     const taxable = qty * rate;
     const taxAmt = taxable * (taxPct / 100);
     const total = Number(cost.total_price ?? taxable + taxAmt);
-    return {
-      type: 'Service',
+    const matchedItem = itemByNameMap.get((cost.item_name || '').trim().toLowerCase());
+
+    const row: InvoiceRow = {
+      type: matchedItem ? 'Spare' : 'Service',
       description: cost.item_name,
-      hsnSac: '—',
+      hsnSac: matchedItem?.hsn_sac_code?.trim() || '—',
       qty,
       rate,
       taxPct,
@@ -143,8 +157,15 @@ export default function TaxInvoicePrint({
       taxAmt,
       total,
     };
+
+    if (row.type === 'Spare') {
+      spareRows.push(row);
+    } else {
+      serviceRows.push(row);
+    }
   });
 
+  // Spares first, then Services
   const rows: InvoiceRow[] = [...spareRows, ...serviceRows];
 
   const subtotalTaxable = rows.reduce((sum, r) => sum + r.taxable, 0);
