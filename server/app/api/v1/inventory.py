@@ -1660,16 +1660,6 @@ def mark_done_issue(
         raise HTTPException(status_code=400, detail="Document already approved")
     if not any(not ln.is_done for ln in obj.lines):
         raise HTTPException(status_code=400, detail="No pending lines to mark done")
-    resolved_bin_id = payload.bin_id
-    if not resolved_bin_id and payload.location_id:
-        existing_bin = db.query(InvBin).filter(InvBin.location_id == payload.location_id).first()
-        if existing_bin:
-            resolved_bin_id = existing_bin.id
-        else:
-            default_bin = InvBin(location_id=payload.location_id, name="Default", code="DEF")
-            db.add(default_bin)
-            db.flush()
-            resolved_bin_id = default_bin.id
     try:
         inventory_service.post_issue_lines(
             db,
@@ -1678,7 +1668,6 @@ def mark_done_issue(
             line_ids=payload.line_ids,
             store_id=payload.store_id,
             location_id=payload.location_id,
-            bin_id=resolved_bin_id,
         )
     except ValueError as exc:
         db.rollback()

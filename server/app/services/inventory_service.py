@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from app.models.inventory import (
     InvAdjustment,
+    InvBin,
     InvDocStatus,
     InvGoodsReceipt,
     InvIssue,
@@ -92,6 +93,16 @@ def apply_delta(
     outward -> current weighted-average cost). Raises ValueError on
     insufficient stock for outward moves.
     """
+
+    if not bin_id:
+        existing_bin = db.query(InvBin).filter(InvBin.location_id == location_id).first()
+        if existing_bin:
+            bin_id = existing_bin.id
+        else:
+            default_bin = InvBin(location_id=location_id, name="Default", code="DEF")
+            db.add(default_bin)
+            db.flush()
+            bin_id = default_bin.id
 
     bal = _lock_balance(
         db, item_id, store_id, location_id, batch_no, serial_no, expiry_date
