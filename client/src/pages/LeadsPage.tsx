@@ -1636,6 +1636,7 @@ export default function LeadsPage() {
             { key: 'assigned_to', label: 'Responsible' },
             { key: 'lost_reason', label: 'Lost Reason' },
             { key: 'lost_remarks', label: 'Lost Remarks' },
+            { key: 'user_log', label: 'Change Log' },
             { key: 'notes', label: 'Notes' },
             { key: 'stage_key', label: 'Stage' },
           ];
@@ -1739,6 +1740,7 @@ export default function LeadsPage() {
                 assigned_to: matchedUser?.id ?? null,
                 lost_reason: resolvedLostReason,
                 lost_remarks: row.lost_remarks?.trim() || null,
+                user_log: row.user_log?.trim() || null,
                 notes: row.notes?.trim() || null,
                 stage_key: resolvedStageKey,
                 status: resolvedStatus,

@@ -880,5 +880,33 @@ def test_startup_does_not_delete_lost_or_opportunity_records(seeded_client, db):
     assert db.get(Application, opp_app.id) is not None
 
 
+def test_create_application_with_user_log(seeded_client, db):
+    """Creating/importing a lead with user_log records an initial User Log in Change Log."""
+    headers = auth_headers(login(seeded_client, "sales@kim.com"))
+    resp = seeded_client.post(
+        "/api/v1/applications",
+        headers=headers,
+        json={
+            "customer_name": "Imported Log Lead",
+            "customer_phone": "9888889999",
+            "vehicle": "Konwert EV Auto",
+            "status": "REJECTED",
+            "stage_key": "lost",
+            "lost_reason": "price_too_high",
+            "user_log": "Initial call from JustDial import",
+        },
+    )
+    assert resp.status_code == 201
+    app_id = resp.json()["id"]
+
+    logs_resp = seeded_client.get(f"/api/v1/applications/{app_id}/activity", headers=headers)
+    assert logs_resp.status_code == 200
+    logs = logs_resp.json()
+    assert len(logs) == 1
+    assert logs[0]["field_name"] == "User Log"
+    assert logs[0]["new_value"] == "Initial call from JustDial import"
+
+
+
 
 

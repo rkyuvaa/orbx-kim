@@ -611,6 +611,16 @@ def create_application(
                 action=f"Created application {app.app_no}",
             )
         )
+        if payload.user_log and payload.user_log.strip():
+            db.add(
+                ActivityLog(
+                    application_id=app.id,
+                    actor_id=user.id,
+                    field_name="User Log",
+                    old_value=None,
+                    new_value=payload.user_log.strip(),
+                )
+            )
         db.commit()
         db.refresh(app)
         if app.status != ApplicationStatus.LEAD:

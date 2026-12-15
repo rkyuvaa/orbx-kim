@@ -30,7 +30,7 @@ class ApplicationBase(BaseModel):
 
 
 class ApplicationCreate(ApplicationBase):
-    pass
+    user_log: str | None = Field(default=None, max_length=2000)
 
 
 class ApplicationUpdate(BaseModel):
