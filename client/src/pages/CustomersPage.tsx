@@ -87,6 +87,7 @@ export default function CustomersPage() {
   const [dateTo, setDateTo] = useState('');
   const [selectedAssignees, setSelectedAssignees] = useState<string[]>([]);
   const [selectedSources, setSelectedSources] = useState<string[]>([]);
+  const [selectedCustomerStatuses, setSelectedCustomerStatuses] = useState<string[]>([]);
 
   const [filterAnchorEl, setFilterAnchorEl] = useState<null | HTMLElement>(null);
   const [draftDateField, setDraftDateField] = useState<'created_at' | 'updated_at'>('created_at');
@@ -94,12 +95,13 @@ export default function CustomersPage() {
   const [draftDateTo, setDraftDateTo] = useState('');
   const [draftAssignees, setDraftAssignees] = useState<string[]>([]);
   const [draftSources, setDraftSources] = useState<string[]>([]);
+  const [draftCustomerStatuses, setDraftCustomerStatuses] = useState<string[]>([]);
 
   const [menuFor, setMenuFor] = useState<ApplicationItem | null>(null);
   const [menuAnchor, setMenuAnchor] = useState<null | HTMLElement>(null);
 
   const hasDateFilter = Boolean(dateFrom || dateTo);
-  const hasCustomFilter = hasDateFilter || selectedAssignees.length > 0 || selectedSources.length > 0;
+  const hasCustomFilter = hasDateFilter || selectedAssignees.length > 0 || selectedSources.length > 0 || selectedCustomerStatuses.length > 0;
   const dateFromIso = dateFrom ? new Date(`${dateFrom}T00:00:00`).toISOString() : undefined;
   const dateToIso = dateTo ? new Date(`${dateTo}T23:59:59.999`).toISOString() : undefined;
 
@@ -107,6 +109,7 @@ export default function CustomersPage() {
     ...(hasDateFilter ? { date_field: dateField, date_from: dateFromIso, date_to: dateToIso } : {}),
     ...(selectedAssignees.length > 0 ? { assigned_to_ids: selectedAssignees.join(',') } : {}),
     ...(selectedSources.length > 0 ? { lead_sources: selectedSources.join(',') } : {}),
+    ...(selectedCustomerStatuses.length > 0 ? { customer_statuses: selectedCustomerStatuses.join(',') } : {}),
   };
 
   const { data, isFetching, isError, refetch } = useApplicationsQuery({
@@ -338,6 +341,7 @@ export default function CustomersPage() {
               setDraftDateTo(dateTo);
               setDraftAssignees(selectedAssignees);
               setDraftSources(selectedSources);
+              setDraftCustomerStatuses(selectedCustomerStatuses);
               setFilterAnchorEl(e.currentTarget);
             }}
             sx={{ textTransform: 'none', fontWeight: 600, fontSize: 12, height: 38, px: 1.75, flexShrink: 0, whiteSpace: 'nowrap', borderRadius: '8px' }}
@@ -380,6 +384,16 @@ export default function CustomersPage() {
               label={`Source: ${selectedSources.length} selected`}
               size="small"
               onDelete={() => { setSelectedSources([]); setPage(0); setSelectedIds(new Set()); }}
+              color="primary"
+              variant="outlined"
+              sx={{ fontSize: 11, fontWeight: 600, borderRadius: '6px' }}
+            />
+          )}
+          {selectedCustomerStatuses.length > 0 && (
+            <Chip
+              label={`Customer Status: ${selectedCustomerStatuses.length} selected`}
+              size="small"
+              onDelete={() => { setSelectedCustomerStatuses([]); setPage(0); setSelectedIds(new Set()); }}
               color="primary"
               variant="outlined"
               sx={{ fontSize: 11, fontWeight: 600, borderRadius: '6px' }}
@@ -520,6 +534,29 @@ export default function CustomersPage() {
               </MenuItem>
             ))}
           </TextField>
+          <TextField
+            select
+            fullWidth
+            size="small"
+            label="Customer Status"
+            value={draftCustomerStatuses}
+            SelectProps={{
+              multiple: true,
+              onChange: (e) => setDraftCustomerStatuses(typeof e.target.value === 'string' ? e.target.value.split(',') : (e.target.value as string[])),
+              renderValue: (selected) => {
+                const vals = selected as string[];
+                if (vals.length === 0) return 'All';
+                return vals.map((v) => resolveDropdownLabel(v, customerStatuses) || v).join(', ');
+              },
+            }}
+          >
+            {customerStatuses.map((cs) => (
+              <MenuItem key={cs.id} value={cs.value}>
+                <Checkbox size="small" checked={draftCustomerStatuses.includes(cs.value)} />
+                {cs.label}
+              </MenuItem>
+            ))}
+          </TextField>
           <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, marginTop: 4 }}>
             <Button
               size="small"
@@ -529,11 +566,13 @@ export default function CustomersPage() {
                 setDraftDateTo('');
                 setDraftAssignees([]);
                 setDraftSources([]);
+                setDraftCustomerStatuses([]);
                 setDateField('created_at');
                 setDateFrom('');
                 setDateTo('');
                 setSelectedAssignees([]);
                 setSelectedSources([]);
+                setSelectedCustomerStatuses([]);
                 setPage(0);
                 setSelectedIds(new Set());
                 setFilterAnchorEl(null);
@@ -551,6 +590,7 @@ export default function CustomersPage() {
                 setDateTo(draftDateTo);
                 setSelectedAssignees(draftAssignees);
                 setSelectedSources(draftSources);
+                setSelectedCustomerStatuses(draftCustomerStatuses);
                 setPage(0);
                 setSelectedIds(new Set());
                 setFilterAnchorEl(null);

@@ -27,6 +27,7 @@ export interface ApplicationFilters {
   assigned_to_ids?: string;
   lead_sources?: string;
   stage_keys?: string;
+  customer_statuses?: string;
   module?: string;
 }
 

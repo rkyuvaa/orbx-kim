@@ -133,16 +133,19 @@ export default function LeadsPage() {
   const [selectedAssignees, setSelectedAssignees] = useState<string[]>([]);
   const [selectedSources, setSelectedSources] = useState<string[]>([]);
   const [selectedStagesFilter, setSelectedStagesFilter] = useState<string[]>([]);
+  const [selectedCustomerStatuses, setSelectedCustomerStatuses] = useState<string[]>([]);
   const [draftAssignees, setDraftAssignees] = useState<string[]>([]);
   const [draftSources, setDraftSources] = useState<string[]>([]);
   const [draftStagesFilter, setDraftStagesFilter] = useState<string[]>([]);
+  const [draftCustomerStatuses, setDraftCustomerStatuses] = useState<string[]>([]);
 
   const hasDateFilter = Boolean(dateFrom || dateTo);
   const hasCustomFilter =
     hasDateFilter ||
     selectedAssignees.length > 0 ||
     selectedSources.length > 0 ||
-    selectedStagesFilter.length > 0;
+    selectedStagesFilter.length > 0 ||
+    selectedCustomerStatuses.length > 0;
   const dateFromIso = dateFrom ? new Date(`${dateFrom}T00:00:00`).toISOString() : undefined;
   const dateToIso = dateTo ? new Date(`${dateTo}T23:59:59.999`).toISOString() : undefined;
 
@@ -151,6 +154,7 @@ export default function LeadsPage() {
     ...(selectedAssignees.length > 0 ? { assigned_to_ids: selectedAssignees.join(',') } : {}),
     ...(selectedSources.length > 0 ? { lead_sources: selectedSources.join(',') } : {}),
     ...(selectedStagesFilter.length > 0 ? { stage_keys: selectedStagesFilter.join(',') } : {}),
+    ...(selectedCustomerStatuses.length > 0 ? { customer_statuses: selectedCustomerStatuses.join(',') } : {}),
   };
 
   const queryParams = {
@@ -664,6 +668,7 @@ export default function LeadsPage() {
               setDraftAssignees(selectedAssignees);
               setDraftSources(selectedSources);
               setDraftStagesFilter(selectedStagesFilter);
+              setDraftCustomerStatuses(selectedCustomerStatuses);
               setRangeAnchorEl(e.currentTarget);
             }}
             sx={{
@@ -728,6 +733,20 @@ export default function LeadsPage() {
               size="small"
               onDelete={() => {
                 setSelectedStagesFilter([]);
+                setPage(0);
+                setSelectedIds(new Set());
+              }}
+              color="primary"
+              variant="outlined"
+              sx={{ fontSize: 11, fontWeight: 600, borderRadius: '6px' }}
+            />
+          )}
+          {selectedCustomerStatuses.length > 0 && (
+            <Chip
+              label={`Customer Status: ${selectedCustomerStatuses.length} selected`}
+              size="small"
+              onDelete={() => {
+                setSelectedCustomerStatuses([]);
                 setPage(0);
                 setSelectedIds(new Set());
               }}
@@ -855,6 +874,29 @@ export default function LeadsPage() {
                   </MenuItem>
                 ))}
               </TextField>
+              <TextField
+                select
+                fullWidth
+                size="small"
+                label="Customer Status"
+                value={draftCustomerStatuses}
+                SelectProps={{
+                  multiple: true,
+                  onChange: (e) => setDraftCustomerStatuses(typeof e.target.value === 'string' ? e.target.value.split(',') : (e.target.value as string[])),
+                  renderValue: (selected) => {
+                    const vals = selected as string[];
+                    if (vals.length === 0) return 'All';
+                    return vals.map((v) => resolveDropdownLabel(v, customerStatuses) || v).join(', ');
+                  },
+                }}
+              >
+                {customerStatuses.map((cs) => (
+                  <MenuItem key={cs.id} value={cs.value}>
+                    <Checkbox size="small" checked={draftCustomerStatuses.includes(cs.value)} />
+                    {cs.label}
+                  </MenuItem>
+                ))}
+              </TextField>
               <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, marginTop: 4 }}>
                 <Button
                   size="small"
@@ -865,12 +907,14 @@ export default function LeadsPage() {
                     setDraftAssignees([]);
                     setDraftSources([]);
                     setDraftStagesFilter([]);
+                    setDraftCustomerStatuses([]);
                     setDateField('created_at');
                     setDateFrom('');
                     setDateTo('');
                     setSelectedAssignees([]);
                     setSelectedSources([]);
                     setSelectedStagesFilter([]);
+                    setSelectedCustomerStatuses([]);
                     setPage(0);
                     setSelectedIds(new Set());
                     setRangeAnchorEl(null);
@@ -889,6 +933,7 @@ export default function LeadsPage() {
                     setSelectedAssignees(draftAssignees);
                     setSelectedSources(draftSources);
                     setSelectedStagesFilter(draftStagesFilter);
+                    setSelectedCustomerStatuses(draftCustomerStatuses);
                     setPage(0);
                     setSelectedIds(new Set());
                     setRangeAnchorEl(null);

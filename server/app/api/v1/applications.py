@@ -205,6 +205,7 @@ def _filtered_query(
     assigned_to_ids: str | None = None,
     lead_sources: str | None = None,
     stage_keys: str | None = None,
+    customer_statuses: str | None = None,
 ):
     query = db.query(Application)
 
@@ -328,6 +329,10 @@ def _filtered_query(
             if "new" in sk_vals:
                 sk_conds.append(Application.stage_key.is_(None))
             query = query.filter(or_(*sk_conds))
+    if customer_statuses:
+        cs_vals = [s.strip().lower() for s in customer_statuses.split(",") if s.strip()]
+        if cs_vals:
+            query = query.filter(func.lower(Application.customer_status).in_(cs_vals))
     if stage_key:
         sk_lower = stage_key.lower().strip()
         if module and module.upper() == "CUSTOMER" and sk_lower in ("won", "lost", "archived"):
@@ -376,11 +381,13 @@ def _stage_counts(
     assigned_to_ids: str | None = None,
     lead_sources: str | None = None,
     stage_keys: str | None = None,
+    customer_statuses: str | None = None,
 ) -> dict[str, int]:
     base_query = _filtered_query(
         db, user, scope, tab, q, status_filter=None, finance_company_id=finance_company_id,
         date_from=date_from, date_to=date_to, stage_key=None, module=module, date_field=date_field,
         assigned_to_ids=assigned_to_ids, lead_sources=lead_sources, stage_keys=stage_keys,
+        customer_statuses=customer_statuses,
     )
 
     if module and module.upper() == "CUSTOMER":
@@ -420,13 +427,14 @@ def list_applications(
     assigned_to_ids: str | None = None,
     lead_sources: str | None = None,
     stage_keys: str | None = None,
+    customer_statuses: str | None = None,
     module: str | None = None,
     db: Session = Depends(get_db),
     user: User = Depends(_require_module_view),
 ):
     query = _filtered_query(
         db, user, scope, tab, q, status, finance_company_id, date_from, date_to, stage_key, module, date_field,
-        assigned_to_ids, lead_sources, stage_keys,
+        assigned_to_ids, lead_sources, stage_keys, customer_statuses,
     )
     total = query.count()
     items = (
@@ -443,7 +451,7 @@ def list_applications(
         tab_counts=_tab_counts(db, user, scope),
         stage_counts=_stage_counts(
             db, user, scope, tab, q, finance_company_id, date_from, date_to, module, date_field,
-            assigned_to_ids, lead_sources, stage_keys,
+            assigned_to_ids, lead_sources, stage_keys, customer_statuses,
         ),
     )
 
@@ -462,6 +470,7 @@ def list_matching_application_ids(
     assigned_to_ids: str | None = None,
     lead_sources: str | None = None,
     stage_keys: str | None = None,
+    customer_statuses: str | None = None,
     module: str | None = None,
     db: Session = Depends(get_db),
     user: User = Depends(_require_module_view),
@@ -469,7 +478,7 @@ def list_matching_application_ids(
     """Return all matching application IDs across all pages for Select All."""
     query = _filtered_query(
         db, user, scope, tab, q, status, finance_company_id, date_from, date_to, stage_key, module, date_field,
-        assigned_to_ids, lead_sources, stage_keys,
+        assigned_to_ids, lead_sources, stage_keys, customer_statuses,
     )
     rows = query.with_entities(Application.id).order_by(Application.created_at.desc()).all()
     ids = [r[0] for r in rows]
