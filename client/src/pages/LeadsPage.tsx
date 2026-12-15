@@ -265,6 +265,15 @@ export default function LeadsPage() {
       }) as any;
     }
 
+    if (currentModule === 'OPPORTUNITY') {
+      stagesForModule = stagesForModule.filter((s) => {
+        const k = (s.key || '').toLowerCase().trim();
+        const lbl = (s.label || '').toLowerCase().trim();
+        const st = (s.status ? String(s.status) : '').toUpperCase().trim();
+        return k !== 'leads' && k !== 'lead' && lbl !== 'leads' && st !== 'LEAD';
+      });
+    }
+
     return stagesForModule.map((s, idx) => {
       const keyLower = s.key?.toLowerCase().trim() || '';
       const statusLower = (s.status ? String(s.status) : '').toLowerCase().trim();
