@@ -1635,6 +1635,7 @@ export default function LeadsPage() {
             { key: 'coupon_code', label: 'Coupon Code' },
             { key: 'assigned_to', label: 'Responsible' },
             { key: 'lost_reason', label: 'Lost Reason' },
+            { key: 'lost_remarks', label: 'Lost Remarks' },
             { key: 'notes', label: 'Notes' },
             { key: 'stage_key', label: 'Stage' },
           ];
@@ -1705,13 +1706,23 @@ export default function LeadsPage() {
               ? moduleStages.find((s) => s.key.toLowerCase() === stageRaw.toLowerCase() || s.label.toLowerCase() === stageRaw.toLowerCase())
               : undefined;
 
+            const resolvedStageKeyRaw =
+              matchedStage?.key ?? (stageRaw ? stageRaw.toLowerCase() : isOpportunityRoute ? 'applications' : 'new');
+            const resolvedLostReason = resolveOption(row.lost_reason, lostReasons);
+            const isLostImport =
+              resolvedStageKeyRaw.toLowerCase() === 'lost' ||
+              resolvedStageKeyRaw.toLowerCase() === 'rejected';
+
             const rawStatus = row.status?.trim().toUpperCase() as ApplicationStatus | undefined;
             const resolvedStatus: ApplicationStatus =
               rawStatus && validStatuses.includes(rawStatus)
                 ? rawStatus
+                : isLostImport
+                ? 'REJECTED'
                 : isOpportunityRoute
                 ? 'APPLICATION'
                 : 'LEAD';
+            const resolvedStageKey = isLostImport ? 'lost' : resolvedStageKeyRaw;
 
             try {
               await createApplication({
@@ -1726,9 +1737,10 @@ export default function LeadsPage() {
                 lead_source: resolveOption(row.lead_source, leadSources),
                 coupon_code: row.coupon_code?.trim() || null,
                 assigned_to: matchedUser?.id ?? null,
-                lost_reason: resolveOption(row.lost_reason, lostReasons),
+                lost_reason: resolvedLostReason,
+                lost_remarks: row.lost_remarks?.trim() || null,
                 notes: row.notes?.trim() || null,
-                stage_key: matchedStage?.key ?? (stageRaw ? stageRaw.toLowerCase() : isOpportunityRoute ? 'applications' : 'new'),
+                stage_key: resolvedStageKey,
                 status: resolvedStatus,
                 vehicle_price: parseNum(row.vehicle_price),
                 down_payment: parseNum(row.down_payment),

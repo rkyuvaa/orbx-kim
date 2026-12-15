@@ -212,6 +212,8 @@ def _filtered_query(
         if mod_upper == "LEAD":
             query = query.filter(
                 (Application.is_archived == False)
+                & (Application.status != ApplicationStatus.REJECTED)
+                & (~func.lower(func.coalesce(Application.stage_key, "")).in_(("lost", "rejected")))
                 & (
                     (Application.status == ApplicationStatus.LEAD)
                     | (func.lower(Application.stage_key).in_(LEAD_STAGE_KEYS))
