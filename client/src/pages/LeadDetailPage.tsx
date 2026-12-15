@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import {
+  Autocomplete,
   Box,
   Button,
   Chip,
@@ -80,7 +81,7 @@ type PlanForm = z.infer<typeof planSchema>;
 
 const lostSchema = z.object({
   lost_reason: z.string().trim().min(1, 'Please select a lost reason'),
-  lost_remarks: z.string().trim().min(1, 'Please enter lost remarks'),
+  lost_remarks: z.string().optional().default(''),
 });
 
 type LostForm = z.infer<typeof lostSchema>;
@@ -367,7 +368,7 @@ export default function LeadDetailPage() {
           status: 'REJECTED',
           stage_key: 'lost',
           lost_reason: values.lost_reason,
-          lost_remarks: values.lost_remarks.trim(),
+          lost_remarks: values.lost_remarks?.trim() || null,
         },
       }).unwrap();
       showToast(`${lead.app_no} marked as Lost`, 'success');
@@ -1160,36 +1161,39 @@ export default function LeadDetailPage() {
         <DialogTitle sx={{ fontWeight: 700 }}>Mark {entityLabel} as Lost</DialogTitle>
         <form onSubmit={handleSubmitLost(onLostSubmit)}>
           <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: 1 }}>
-            <TextField
-              select
-              fullWidth
+            <Autocomplete
               size="small"
-              label="Lost Reason *"
-              value={watchLost('lost_reason') || ''}
-              error={Boolean(lostErrors.lost_reason)}
-              helperText={lostErrors.lost_reason?.message}
-              onChange={(e) => setLostValue('lost_reason', String(e.target.value), { shouldValidate: true })}
-            >
-              <MenuItem value="">
-                <span style={{ color: '#7A8B80' }}>Select lost reason</span>
-              </MenuItem>
-              {lostReasons.length === 0 && (
-                <MenuItem disabled>No lost reasons configured — add in Configuration</MenuItem>
+              fullWidth
+              options={lostReasons}
+              getOptionLabel={(option) => option.label}
+              isOptionEqualToValue={(option, val) => option.value === val.value}
+              value={lostReasons.find((r) => r.value === watchLost('lost_reason')) || null}
+              onChange={(_, newValue) => {
+                setLostValue('lost_reason', newValue ? newValue.value : '', { shouldValidate: true });
+              }}
+              noOptionsText={
+                lostReasons.length === 0
+                  ? 'No lost reasons configured — add in Configuration'
+                  : 'No matching lost reason'
+              }
+              renderInput={(params) => (
+                <TextField
+                  {...params}
+                  label="Lost Reason *"
+                  placeholder="Type to search lost reason..."
+                  error={Boolean(lostErrors.lost_reason)}
+                  helperText={lostErrors.lost_reason?.message}
+                />
               )}
-              {lostReasons.map((r) => (
-                <MenuItem key={r.id} value={r.value}>
-                  {r.label}
-                </MenuItem>
-              ))}
-            </TextField>
+            />
 
             <ControlledTextField
               name="lost_remarks"
               control={lostControl}
               fullWidth
               size="small"
-              label="Lost Remarks *"
-              placeholder="Enter reason details..."
+              label="Lost Remarks"
+              placeholder="Enter reason details (optional)..."
               multiline
               rows={3}
               error={Boolean(lostErrors.lost_remarks)}
