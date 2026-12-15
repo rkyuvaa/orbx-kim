@@ -907,6 +907,68 @@ def test_create_application_with_user_log(seeded_client, db):
     assert logs[0]["new_value"] == "Initial call from JustDial import"
 
 
+def test_duplicate_mobile_number_not_allowed(seeded_client, db):
+    """Duplicate mobile numbers (including +91/spaces formatting) are rejected with 409 across CRM."""
+    headers = auth_headers(login(seeded_client, "sales@kim.com"))
+
+    r1 = seeded_client.post(
+        "/api/v1/applications",
+        headers=headers,
+        json={
+            "customer_name": "First Customer",
+            "customer_phone": "9876501234",
+            "vehicle": "Konwert EV Auto",
+            "status": "LEAD",
+        },
+    )
+    assert r1.status_code == 201
+    first_id = r1.json()["id"]
+
+    # Duplicate on create (with +91 and spaces) is rejected
+    dup_create = seeded_client.post(
+        "/api/v1/applications",
+        headers=headers,
+        json={
+            "customer_name": "Duplicate Customer",
+            "customer_phone": "+91 98765 01234",
+            "vehicle": "Konwert EV Auto",
+            "status": "APPLICATION",
+        },
+    )
+    assert dup_create.status_code == 409
+    assert "already exists" in dup_create.json()["detail"]
+
+    # Create a second record with a distinct phone, then try updating its phone to the first's
+    r2 = seeded_client.post(
+        "/api/v1/applications",
+        headers=headers,
+        json={
+            "customer_name": "Second Customer",
+            "customer_phone": "9876509999",
+            "vehicle": "Konwert EV Auto",
+            "status": "LEAD",
+        },
+    )
+    assert r2.status_code == 201
+    second_id = r2.json()["id"]
+
+    dup_patch = seeded_client.patch(
+        f"/api/v1/applications/{second_id}",
+        headers=headers,
+        json={"customer_phone": "9876501234"},
+    )
+    assert dup_patch.status_code == 409
+
+    # Updating the first record with its own phone succeeds
+    own_patch = seeded_client.patch(
+        f"/api/v1/applications/{first_id}",
+        headers=headers,
+        json={"customer_phone": "9876501234", "customer_name": "First Customer Edited"},
+    )
+    assert own_patch.status_code == 200
+
+
+
 
 
 

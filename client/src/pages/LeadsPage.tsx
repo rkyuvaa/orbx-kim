@@ -1671,6 +1671,7 @@ export default function LeadsPage() {
           ];
 
           let successCount = 0;
+          let duplicateCount = 0;
           let failedCount = 0;
 
           for (const row of mappedRows) {
@@ -1750,14 +1751,21 @@ export default function LeadsPage() {
                 finance_company_id: matchedCompany?.id ?? null,
               }).unwrap();
               successCount += 1;
-            } catch {
-              failedCount += 1;
+            } catch (err: any) {
+              if (err?.status === 409) {
+                duplicateCount += 1;
+              } else {
+                failedCount += 1;
+              }
             }
           }
 
           refetch();
-          if (successCount === 0 && failedCount > 0) {
+          if (successCount === 0 && failedCount > 0 && duplicateCount === 0) {
             throw new Error(`Could not import records (${failedCount} invalid or failed rows)`);
+          }
+          if (duplicateCount > 0) {
+            showToast(`${duplicateCount} duplicate mobile number(s) skipped`, 'info');
           }
           if (failedCount > 0) {
             showToast(`${failedCount} row(s) skipped due to validation errors`, 'error');

@@ -1,4 +1,5 @@
 import logging
+import re
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
@@ -558,12 +559,41 @@ def create_application_activity(
     return _activity_log_to_out(log)
 
 
+def _normalize_phone(phone: str | None) -> str:
+    digits = re.sub(r"\D", "", phone or "")
+    return digits[-10:] if len(digits) >= 10 else digits
+
+
+def _find_duplicate_phone(
+    db: Session,
+    phone: str | None,
+    exclude_id: int | None = None,
+) -> Application | None:
+    norm = _normalize_phone(phone)
+    if not norm:
+        return None
+    suffix = norm[-4:] if len(norm) >= 4 else norm
+    q = db.query(Application).filter(Application.customer_phone.like(f"%{suffix}%"))
+    if exclude_id is not None:
+        q = q.filter(Application.id != exclude_id)
+    for candidate in q.all():
+        if _normalize_phone(candidate.customer_phone) == norm:
+            return candidate
+    return None
+
+
 @router.post("", response_model=ApplicationOut, status_code=status.HTTP_201_CREATED)
 def create_application(
     payload: ApplicationCreate,
     db: Session = Depends(get_db),
     user: User = Depends(require_permission("create", "leads")),
 ):
+    dup = _find_duplicate_phone(db, payload.customer_phone)
+    if dup is not None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"A CRM record with mobile number {payload.customer_phone} already exists ({dup.app_no} - {dup.customer_name})",
+        )
     try:
         app_number = next_app_no(db)
         app_status = payload.status or ApplicationStatus.LEAD
@@ -643,6 +673,15 @@ def update_application(
     user: User = Depends(require_permission("edit", "leads")),
 ):
     data = payload.model_dump(exclude_unset=True)
+
+    if "customer_phone" in data and data["customer_phone"]:
+        if _normalize_phone(data["customer_phone"]) != _normalize_phone(app.customer_phone):
+            dup = _find_duplicate_phone(db, data["customer_phone"], exclude_id=app.id)
+            if dup is not None:
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail=f"A CRM record with mobile number {data['customer_phone']} already exists ({dup.app_no} - {dup.customer_name})",
+                )
 
     # Track field changes for activity log
     field_mapping = {
