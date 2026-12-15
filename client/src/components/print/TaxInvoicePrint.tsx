@@ -64,6 +64,12 @@ const tdStyle = (extra: React.CSSProperties = {}): React.CSSProperties => ({
   ...extra,
 });
 
+const itemThStyle = (extra: React.CSSProperties = {}): React.CSSProperties =>
+  thStyle({ padding: '5px 5px', fontSize: '0.68rem', lineHeight: 1.2, ...extra });
+
+const itemTdStyle = (extra: React.CSSProperties = {}): React.CSSProperties =>
+  tdStyle({ padding: '3px 5px', fontSize: '0.72rem', lineHeight: 1.25, ...extra });
+
 interface InvoiceRow {
   type: 'Spare' | 'Service';
   description: string;
@@ -204,38 +210,38 @@ export default function TaxInvoicePrint({
           <table style={{ width: '100%', borderCollapse: 'collapse' }}>
             <thead>
               <tr>
-                <th style={thStyle({ width: 32 })}>#</th>
-                <th style={thStyle({ width: 64 })}>Type</th>
-                <th style={thStyle()}>Description</th>
-                <th style={thStyle({ width: 72 })}>HSN/SAC</th>
-                <th style={thStyle({ width: 48, textAlign: 'right' })}>Qty</th>
-                <th style={thStyle({ width: 78, textAlign: 'right' })}>Rate</th>
-                <th style={thStyle({ width: 52, textAlign: 'right' })}>Tax %</th>
-                <th style={thStyle({ width: 78, textAlign: 'right' })}>Tax Amt</th>
-                <th style={thStyle({ width: 92, textAlign: 'right' })}>Amount</th>
+                <th style={itemThStyle({ width: 24 })}>#</th>
+                <th style={itemThStyle({ width: 48 })}>Type</th>
+                <th style={itemThStyle()}>Description</th>
+                <th style={itemThStyle({ width: 62 })}>HSN/SAC</th>
+                <th style={itemThStyle({ width: 34, textAlign: 'right' })}>Qty</th>
+                <th style={itemThStyle({ width: 64, textAlign: 'right' })}>Rate</th>
+                <th style={itemThStyle({ width: 44, textAlign: 'right' })}>Tax %</th>
+                <th style={itemThStyle({ width: 64, textAlign: 'right' })}>Tax Amt</th>
+                <th style={itemThStyle({ width: 74, textAlign: 'right' })}>Amount</th>
               </tr>
             </thead>
             <tbody>
               {rows.length === 0 ? (
                 <tr>
-                  <td colSpan={9} style={tdStyle({ textAlign: 'center', color: COLORS.secondary, padding: 14 })}>
+                  <td colSpan={9} style={itemTdStyle({ textAlign: 'center', color: COLORS.secondary, padding: 10 })}>
                     No spares or services recorded for this job card.
                   </td>
                 </tr>
               ) : (
                 rows.map((row, idx) => (
                   <tr key={`${row.type}-${idx}`}>
-                    <td style={tdStyle()}>{idx + 1}</td>
-                    <td style={tdStyle({ fontWeight: 600, color: row.type === 'Spare' ? '#1e3a8a' : COLORS.accent })}>
+                    <td style={itemTdStyle()}>{idx + 1}</td>
+                    <td style={itemTdStyle({ fontWeight: 600, color: row.type === 'Spare' ? '#1e3a8a' : COLORS.accent })}>
                       {row.type}
                     </td>
-                    <td style={tdStyle({ fontWeight: 600 })}>{row.description}</td>
-                    <td style={tdStyle()}>{row.hsnSac}</td>
-                    <td style={tdStyle({ textAlign: 'right' })}>{row.qty}</td>
-                    <td style={tdStyle({ textAlign: 'right' })}>{money(row.rate)}</td>
-                    <td style={tdStyle({ textAlign: 'right' })}>{row.taxPct}%</td>
-                    <td style={tdStyle({ textAlign: 'right' })}>{money(row.taxAmt)}</td>
-                    <td style={tdStyle({ textAlign: 'right', fontWeight: 700 })}>{money(row.total)}</td>
+                    <td style={itemTdStyle({ fontWeight: 600 })}>{row.description}</td>
+                    <td style={itemTdStyle()}>{row.hsnSac}</td>
+                    <td style={itemTdStyle({ textAlign: 'right' })}>{row.qty}</td>
+                    <td style={itemTdStyle({ textAlign: 'right' })}>{money(row.rate)}</td>
+                    <td style={itemTdStyle({ textAlign: 'right' })}>{row.taxPct}%</td>
+                    <td style={itemTdStyle({ textAlign: 'right' })}>{money(row.taxAmt)}</td>
+                    <td style={itemTdStyle({ textAlign: 'right', fontWeight: 700 })}>{money(row.total)}</td>
                   </tr>
                 ))
               )}
