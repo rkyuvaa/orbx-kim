@@ -75,8 +75,15 @@ export default function ComponentsPanel({
   ]);
   const [savingServices, setSavingServices] = useState(false);
 
+  const getSpareUnitPrice = (item?: { sales_price?: number; purchase_price?: number } | null) => {
+    if (!item) return 0;
+    const salesPrice = Number(item.sales_price ?? 0);
+    if (salesPrice > 0) return salesPrice;
+    return Number(item.purchase_price ?? 0);
+  };
+
   const draftTotal = drafts.reduce((sum, d) => {
-    const price = d.item_id ? Number(itemMap[d.item_id as number]?.purchase_price ?? 0) : 0;
+    const price = d.item_id ? getSpareUnitPrice(itemMap[d.item_id as number]) : 0;
     return sum + price * Number(d.qty || 0);
   }, 0);
 
@@ -92,7 +99,7 @@ export default function ComponentsPanel({
       return {
         item_id: Number(d.item_id),
         qty: Number(d.qty),
-        unit_cost: Number(item?.purchase_price ?? 0),
+        unit_cost: getSpareUnitPrice(item),
         batch_no: '',
         serial_no: '',
       };
@@ -282,7 +289,7 @@ export default function ComponentsPanel({
             ADD SPARES
           </Typography>
           {drafts.map((d, idx) => {
-            const price = d.item_id ? Number(itemMap[d.item_id as number]?.purchase_price ?? 0) : 0;
+            const price = d.item_id ? getSpareUnitPrice(itemMap[d.item_id as number]) : 0;
             const selectedItem = d.item_id ? (itemMap[d.item_id as number] ?? null) : null;
             return (
               <Box key={idx} sx={{ display: 'grid', gridTemplateColumns: '3fr 1fr 1.2fr 1.2fr auto', gap: 1.5, alignItems: 'center', mb: 1.5 }}>
