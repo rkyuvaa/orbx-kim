@@ -6,7 +6,6 @@ import {
   Chip,
   IconButton,
   MenuItem,
-  Paper,
   TextField,
   Tooltip,
   Typography,
@@ -26,7 +25,6 @@ import {
   useDeleteVSServiceCostMutation,
   useGetVSServicesQuery,
 } from '@/api/vehicleServiceApi';
-import type { InvIssue } from '@/types/inventory';
 import type { VSServiceCost } from '@/types/vehicleService';
 
 const money = (v: number) => `₹${v.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
@@ -34,14 +32,26 @@ const money = (v: number) => `₹${v.toLocaleString('en-IN', { maximumFractionDi
 const formatSpareLabel = (item: { name: string; internal_reference?: string | null }) =>
   item.internal_reference?.trim() ? `${item.internal_reference.trim()} - ${item.name}` : item.name;
 
+const standardInputSx = {
+  '& .MuiInputBase-root': { fontSize: 13 },
+  '& .MuiInput-underline:before': { borderBottomColor: '#CBD5E1' },
+  '& .MuiInput-underline:hover:not(.Mui-disabled):before': { borderBottomColor: '#023020' },
+  '& .MuiInput-underline:after': { borderBottomColor: '#023020' },
+};
+
+const SPARE_GRID_COLS = '136px minmax(200px, 1fr) 68px 96px 104px 124px';
+const SERVICE_GRID_COLS = '32px minmax(200px, 1fr) 68px 96px 80px 104px 40px';
+
 type DraftLine = { item_id: number | ''; qty: number; search?: string; open?: boolean };
 type DraftServiceLine = { service_id: number | ''; service_name: string; qty: number; rate: number; tax_pct: number };
 
 export default function ComponentsPanel({
+  mode = 'all',
   complaintId,
   costs = [],
   onCostsUpdated,
 }: {
+  mode?: 'spares' | 'services' | 'all';
   complaintId: number;
   costs?: VSServiceCost[];
   onCostsUpdated?: (nextCosts: VSServiceCost[]) => void;
@@ -252,114 +262,257 @@ export default function ComponentsPanel({
   if (isLoading) return null;
 
   const activeIssues = issues.filter((i) => i.status !== 'CANCELLED');
+  const savedSparesTotal = activeIssues.reduce(
+    (sum, issue) =>
+      sum + issue.lines.reduce((lineSum, l) => lineSum + Number(l.unit_cost) * Number(l.qty), 0),
+    0,
+  );
+  const showSpares = mode !== 'services';
+  const showServices = mode !== 'spares';
 
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-      {/* SPARES SECTION */}
-      <Paper variant="outlined" sx={{ p: 2, borderRadius: 2, border: '1px solid #E4EBE1' }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: activeIssues.length > 0 ? 1.5 : 1 }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            <Package size={16} color="#023020" />
-            <Typography variant="subtitle2" fontWeight={800} color="#023020">
-              SPARES
+    <Box sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 3 }}>
+      {showSpares && (
+        <Box>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1.25 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
+              <Package size={15} color="#023020" />
+              <Typography variant="subtitle2" fontWeight={800} color="#023020">
+                SPARES
+              </Typography>
+            </Box>
+            <Typography variant="caption" color="text.secondary" fontWeight={600}>
+              Spares total: {money(savedSparesTotal + draftTotal)}
             </Typography>
           </Box>
-          <Typography variant="caption" color="text.secondary">
-            Indent total: {money(draftTotal)}
-          </Typography>
-        </Box>
 
-        {activeIssues.length > 0 && (
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, mb: 2 }}>
-            {activeIssues.map((issue) => (
-              <IssueBlock
-                key={issue.id}
-                issue={issue}
-                itemMap={itemMap}
-                submitting={submittingIssueId === issue.id}
-                onSubmitDraft={handleSubmitSingleDraft}
-                onCancelDraft={handleCancelDraft}
-              />
-            ))}
-          </Box>
-        )}
-
-        <Box sx={{ borderTop: activeIssues.length > 0 ? '1px solid #EEF2F0' : 'none', pt: activeIssues.length > 0 ? 2 : 0.5 }}>
-          <Typography variant="caption" fontWeight={700} color="text.secondary" display="block" gutterBottom>
-            ADD SPARES
-          </Typography>
-          {drafts.map((d, idx) => {
-            const price = d.item_id ? getSpareUnitPrice(itemMap[d.item_id as number]) : 0;
-            const selectedItem = d.item_id ? (itemMap[d.item_id as number] ?? null) : null;
-            return (
-              <Box key={idx} sx={{ display: 'grid', gridTemplateColumns: '3fr 1fr 1.2fr 1.2fr auto', gap: 1.5, alignItems: 'center', mb: 1.5 }}>
-                <Autocomplete
-                  size="small"
-                  options={items}
-                  value={selectedItem}
-                  inputValue={d.search ?? (selectedItem ? formatSpareLabel(selectedItem) : '')}
-                  open={Boolean(d.open && (d.search || '').trim().length > 0)}
-                  openOnFocus={false}
-                  getOptionLabel={(opt) => formatSpareLabel(opt)}
-                  isOptionEqualToValue={(opt, val) => opt.id === val.id}
-                  filterOptions={(opts, { inputValue }) => {
-                    const q = inputValue.trim().toLowerCase();
-                    if (!q) return [];
-                    return opts.filter(
-                      (o) =>
-                        o.name.toLowerCase().includes(q) ||
-                        (o.internal_reference || '').toLowerCase().includes(q),
-                    );
-                  }}
-                  onInputChange={(_, newInput, reason) => {
-                    if (reason === 'input') {
-                      updateDraft(idx, {
-                        search: newInput,
-                        item_id: '',
-                        open: newInput.trim().length > 0,
-                      });
-                    } else if (reason === 'clear') {
-                      updateDraft(idx, { search: '', item_id: '', open: false });
-                    }
-                  }}
-                  onChange={(_, selected) => {
-                    updateDraft(idx, {
-                      item_id: selected ? selected.id : '',
-                      search: selected ? formatSpareLabel(selected) : '',
-                      open: false,
-                    });
-                  }}
-                  onClose={() => updateDraft(idx, { open: false })}
-                  noOptionsText="No matching spares"
-                  renderInput={(params) => (
-                    <TextField
-                      {...params}
-                      label="Spare"
-                      placeholder="Type to search spare..."
-                    />
-                  )}
-                />
-                <TextField
-                  size="small"
-                  label="Qty"
-                  type="number"
-                  value={d.qty}
-                  onChange={(e) => updateDraft(idx, { qty: Number(e.target.value) })}
-                />
-                <TextField size="small" label="Unit Cost" value={money(price)} disabled />
-                <TextField size="small" label="Line Total" value={money(price * Number(d.qty || 0))} disabled />
-                <Button size="small" color="error" onClick={() => removeDraft(idx)}>
-                  <Trash2 size={15} />
-                </Button>
+          <Box sx={{ overflowX: 'auto' }}>
+            <Box sx={{ minWidth: 680 }}>
+              <Box
+                sx={{
+                  display: 'grid',
+                  gridTemplateColumns: SPARE_GRID_COLS,
+                  gap: 1.5,
+                  alignItems: 'center',
+                  pb: 0.75,
+                  borderBottom: '1px solid #DCE3DC',
+                }}
+              >
+                <Typography variant="caption" sx={{ fontWeight: 800, color: '#023020', textTransform: 'uppercase' }}>
+                  Indent
+                </Typography>
+                <Typography variant="caption" sx={{ fontWeight: 800, color: '#023020', textTransform: 'uppercase' }}>
+                  Spare
+                </Typography>
+                <Typography variant="caption" sx={{ fontWeight: 800, color: '#023020', textTransform: 'uppercase', textAlign: 'right' }}>
+                  Qty
+                </Typography>
+                <Typography variant="caption" sx={{ fontWeight: 800, color: '#023020', textTransform: 'uppercase', textAlign: 'right' }}>
+                  Unit Cost
+                </Typography>
+                <Typography variant="caption" sx={{ fontWeight: 800, color: '#023020', textTransform: 'uppercase', textAlign: 'right' }}>
+                  Line Total
+                </Typography>
+                <Typography variant="caption" sx={{ fontWeight: 800, color: '#023020', textTransform: 'uppercase', textAlign: 'right' }}>
+                  Action
+                </Typography>
               </Box>
-            );
-          })}
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mt: 1 }}>
-            <Button size="small" startIcon={<Plus size={14} />} onClick={addDraft}>
+
+              {activeIssues.map((issue) => {
+                const isDraft = issue.status === 'DRAFT';
+                return issue.lines.map((l, lineIdx) => (
+                  <Box
+                    key={`${issue.id}-${l.id}`}
+                    sx={{
+                      display: 'grid',
+                      gridTemplateColumns: SPARE_GRID_COLS,
+                      gap: 1.5,
+                      alignItems: 'center',
+                      py: 0.75,
+                      borderBottom: '1px solid #F1F5F9',
+                      bgcolor: isDraft ? '#FAFCFA' : 'transparent',
+                    }}
+                  >
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, minWidth: 0 }}>
+                      {lineIdx === 0 ? (
+                        <>
+                          <Typography variant="body2" sx={{ fontSize: 12.5, fontWeight: 700, color: '#1E293B' }}>
+                            {issue.issue_number}
+                          </Typography>
+                          <Chip
+                            size="small"
+                            label={issue.status === 'PENDING_APPROVAL' ? 'PENDING' : issue.status.replace('_', ' ')}
+                            sx={{
+                              height: 18,
+                              fontSize: 10,
+                              fontWeight: 700,
+                              bgcolor:
+                                issue.status === 'APPROVED'
+                                  ? '#E7F7EF'
+                                  : issue.status === 'PENDING_APPROVAL'
+                                    ? '#FEF3E7'
+                                    : '#EEF2F0',
+                              color:
+                                issue.status === 'APPROVED'
+                                  ? '#067647'
+                                  : issue.status === 'PENDING_APPROVAL'
+                                    ? '#B54708'
+                                    : '#667085',
+                            }}
+                          />
+                        </>
+                      ) : (
+                        <Typography variant="caption" color="text.disabled">
+                          ↳
+                        </Typography>
+                      )}
+                    </Box>
+
+                    <Typography variant="body2" sx={{ fontSize: 13, color: '#1E293B', overflowWrap: 'anywhere' }}>
+                      {itemMap[l.item_id] ? formatSpareLabel(itemMap[l.item_id]) : l.item_id}
+                    </Typography>
+
+                    <Typography variant="body2" sx={{ fontSize: 13, textAlign: 'right', color: '#475569' }}>
+                      {l.qty}
+                    </Typography>
+
+                    <Typography variant="body2" sx={{ fontSize: 13, textAlign: 'right', color: '#475569' }}>
+                      {money(Number(l.unit_cost))}
+                    </Typography>
+
+                    <Typography variant="body2" sx={{ fontSize: 13, fontWeight: 700, textAlign: 'right', color: '#0F172A' }}>
+                      {money(Number(l.unit_cost) * Number(l.qty))}
+                    </Typography>
+
+                    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 0.5 }}>
+                      {isDraft && lineIdx === 0 ? (
+                        <>
+                          <Button
+                            size="small"
+                            variant="text"
+                            disabled={submittingIssueId === issue.id}
+                            onClick={() => handleSubmitSingleDraft(issue.id)}
+                            sx={{ textTransform: 'none', fontWeight: 700, fontSize: 11.5, py: 0.25, px: 0.75, color: '#023020', minWidth: 0 }}
+                          >
+                            {submittingIssueId === issue.id ? 'Sending...' : 'Indent'}
+                          </Button>
+                          <Tooltip title="Remove draft">
+                            <IconButton size="small" color="error" onClick={() => handleCancelDraft(issue.id)}>
+                              <Trash2 size={14} />
+                            </IconButton>
+                          </Tooltip>
+                        </>
+                      ) : l.is_done ? (
+                        <Chip size="small" label="Done" sx={{ height: 18, fontSize: 10, fontWeight: 700, bgcolor: '#E7F7EF', color: '#067647' }} />
+                      ) : null}
+                    </Box>
+                  </Box>
+                ));
+              })}
+
+              {drafts.map((d, idx) => {
+                const price = d.item_id ? getSpareUnitPrice(itemMap[d.item_id as number]) : 0;
+                const selectedItem = d.item_id ? (itemMap[d.item_id as number] ?? null) : null;
+                return (
+                  <Box
+                    key={`draft-${idx}`}
+                    sx={{
+                      display: 'grid',
+                      gridTemplateColumns: SPARE_GRID_COLS,
+                      gap: 1.5,
+                      alignItems: 'center',
+                      py: 0.65,
+                      borderBottom: '1px solid #F1F5F9',
+                    }}
+                  >
+                    <Typography variant="caption" sx={{ color: '#94A3B8', fontWeight: 600 }}>
+                      New
+                    </Typography>
+
+                    <Autocomplete
+                      size="small"
+                      options={items}
+                      value={selectedItem}
+                      inputValue={d.search ?? (selectedItem ? formatSpareLabel(selectedItem) : '')}
+                      open={Boolean(d.open && (d.search || '').trim().length > 0)}
+                      openOnFocus={false}
+                      getOptionLabel={(opt) => formatSpareLabel(opt)}
+                      isOptionEqualToValue={(opt, val) => opt.id === val.id}
+                      filterOptions={(opts, { inputValue }) => {
+                        const q = inputValue.trim().toLowerCase();
+                        if (!q) return [];
+                        return opts.filter(
+                          (o) =>
+                            o.name.toLowerCase().includes(q) ||
+                            (o.internal_reference || '').toLowerCase().includes(q),
+                        );
+                      }}
+                      onInputChange={(_, newInput, reason) => {
+                        if (reason === 'input') {
+                          updateDraft(idx, {
+                            search: newInput,
+                            item_id: '',
+                            open: newInput.trim().length > 0,
+                          });
+                        } else if (reason === 'clear') {
+                          updateDraft(idx, { search: '', item_id: '', open: false });
+                        }
+                      }}
+                      onChange={(_, selected) => {
+                        updateDraft(idx, {
+                          item_id: selected ? selected.id : '',
+                          search: selected ? formatSpareLabel(selected) : '',
+                          open: false,
+                        });
+                      }}
+                      onClose={() => updateDraft(idx, { open: false })}
+                      noOptionsText="No matching spares"
+                      renderInput={(params) => (
+                        <TextField
+                          {...params}
+                          variant="standard"
+                          placeholder="Type to search spare..."
+                          sx={standardInputSx}
+                        />
+                      )}
+                    />
+
+                    <TextField
+                      variant="standard"
+                      size="small"
+                      type="number"
+                      value={d.qty}
+                      onChange={(e) => updateDraft(idx, { qty: Number(e.target.value) })}
+                      inputProps={{ min: 1, style: { textAlign: 'right' } }}
+                      sx={standardInputSx}
+                    />
+
+                    <Typography variant="body2" sx={{ fontSize: 13, textAlign: 'right', color: '#475569' }}>
+                      {money(price)}
+                    </Typography>
+
+                    <Typography variant="body2" sx={{ fontSize: 13, fontWeight: 700, textAlign: 'right', color: '#0F172A' }}>
+                      {money(price * Number(d.qty || 0))}
+                    </Typography>
+
+                    <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
+                      <IconButton size="small" color="error" onClick={() => removeDraft(idx)}>
+                        <Trash2 size={14} />
+                      </IconButton>
+                    </Box>
+                  </Box>
+                );
+              })}
+            </Box>
+          </Box>
+
+          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mt: 1.5 }}>
+            <Button size="small" startIcon={<Plus size={14} />} onClick={addDraft} sx={{ textTransform: 'none', fontWeight: 700, color: '#023020' }}>
               Add Line
             </Button>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
               <Button
+                size="small"
                 variant="outlined"
                 disabled={savingDraft || saving}
                 onClick={saveDraftSpares}
@@ -368,6 +521,7 @@ export default function ComponentsPanel({
                 {savingDraft ? 'Saving...' : 'Save'}
               </Button>
               <Button
+                size="small"
                 variant="contained"
                 disabled={saving || savingDraft}
                 onClick={indent}
@@ -378,101 +532,176 @@ export default function ComponentsPanel({
             </Box>
           </Box>
         </Box>
-      </Paper>
+      )}
 
-      {/* SERVICES SECTION */}
-      <Paper variant="outlined" sx={{ p: 2, borderRadius: 2, border: '1px solid #E4EBE1' }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: costs.length > 0 ? 1.5 : 1 }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            <Wrench size={16} color="#023020" />
-            <Typography variant="subtitle2" fontWeight={800} color="#023020">
-              SERVICES
+      {showServices && (
+        <Box>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1.25 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
+              <Wrench size={15} color="#023020" />
+              <Typography variant="subtitle2" fontWeight={800} color="#023020">
+                SERVICES
+              </Typography>
+            </Box>
+            <Typography variant="caption" color="text.secondary" fontWeight={600}>
+              Services total: {money(savedServicesTotal + serviceDraftTotal)}
             </Typography>
           </Box>
-          <Typography variant="caption" color="text.secondary">
-            Services total: {money(savedServicesTotal + serviceDraftTotal)}
-          </Typography>
-        </Box>
 
-        {costs.length > 0 && (
-          <Box sx={{ border: '1px solid #EEF2F0', borderRadius: 2, p: 1.5, mb: 2, display: 'flex', flexDirection: 'column', gap: 0.75 }}>
-            {costs.map((c) => (
-              <Box key={c.id} sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1 }}>
-                <Typography variant="body2" sx={{ fontSize: 12.5, fontWeight: 600 }}>
-                  {c.item_name}
-                  <Typography component="span" variant="caption" color="text.secondary" sx={{ ml: 1 }}>
-                    × {c.quantity}
-                  </Typography>
+          <Box sx={{ overflowX: 'auto' }}>
+            <Box sx={{ minWidth: 680 }}>
+              <Box
+                sx={{
+                  display: 'grid',
+                  gridTemplateColumns: SERVICE_GRID_COLS,
+                  gap: 1.5,
+                  alignItems: 'center',
+                  pb: 0.75,
+                  borderBottom: '1px solid #DCE3DC',
+                }}
+              >
+                <Typography variant="caption" sx={{ fontWeight: 800, color: '#475569' }}>
+                  #
                 </Typography>
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                  <Typography variant="caption" color="text.secondary">
-                    Rate: {money(Number(c.unit_price || 0))} • Tax: {Number(c.tax_pct ?? 0)}%
+                <Typography variant="caption" sx={{ fontWeight: 800, color: '#023020', textTransform: 'uppercase' }}>
+                  Service
+                </Typography>
+                <Typography variant="caption" sx={{ fontWeight: 800, color: '#023020', textTransform: 'uppercase', textAlign: 'right' }}>
+                  Qty
+                </Typography>
+                <Typography variant="caption" sx={{ fontWeight: 800, color: '#023020', textTransform: 'uppercase', textAlign: 'right' }}>
+                  Rate
+                </Typography>
+                <Typography variant="caption" sx={{ fontWeight: 800, color: '#023020', textTransform: 'uppercase', textAlign: 'right' }}>
+                  Tax (%)
+                </Typography>
+                <Typography variant="caption" sx={{ fontWeight: 800, color: '#023020', textTransform: 'uppercase', textAlign: 'right' }}>
+                  Line Total
+                </Typography>
+                <Box />
+              </Box>
+
+              {costs.map((c, index) => (
+                <Box
+                  key={c.id}
+                  sx={{
+                    display: 'grid',
+                    gridTemplateColumns: SERVICE_GRID_COLS,
+                    gap: 1.5,
+                    alignItems: 'center',
+                    py: 0.75,
+                    borderBottom: '1px solid #F1F5F9',
+                  }}
+                >
+                  <Typography variant="body2" sx={{ fontSize: 12.5, fontWeight: 700, color: 'text.secondary' }}>
+                    {index + 1}.
                   </Typography>
-                  <Typography variant="body2" sx={{ fontSize: 12.5, fontWeight: 700 }}>
+                  <Typography variant="body2" sx={{ fontSize: 13, color: '#1E293B', overflowWrap: 'anywhere' }}>
+                    {c.item_name}
+                  </Typography>
+                  <Typography variant="body2" sx={{ fontSize: 13, textAlign: 'right', color: '#475569' }}>
+                    {c.quantity}
+                  </Typography>
+                  <Typography variant="body2" sx={{ fontSize: 13, textAlign: 'right', color: '#475569' }}>
+                    {money(Number(c.unit_price || 0))}
+                  </Typography>
+                  <Typography variant="body2" sx={{ fontSize: 13, textAlign: 'right', color: '#475569' }}>
+                    {Number(c.tax_pct ?? 0)}%
+                  </Typography>
+                  <Typography variant="body2" sx={{ fontSize: 13, fontWeight: 700, textAlign: 'right', color: '#0F172A' }}>
                     {money(Number(c.total_price || 0))}
                   </Typography>
-                  <Tooltip title="Remove service">
-                    <IconButton size="small" color="error" onClick={() => void handleDeleteSavedService(c.id)}>
-                      <Trash2 size={14} />
-                    </IconButton>
-                  </Tooltip>
+                  <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
+                    <Tooltip title="Remove service">
+                      <IconButton size="small" color="error" onClick={() => void handleDeleteSavedService(c.id)}>
+                        <Trash2 size={14} />
+                      </IconButton>
+                    </Tooltip>
+                  </Box>
                 </Box>
-              </Box>
-            ))}
-          </Box>
-        )}
+              ))}
 
-        <Box sx={{ borderTop: costs.length > 0 ? '1px solid #EEF2F0' : 'none', pt: costs.length > 0 ? 2 : 0.5 }}>
-          <Typography variant="caption" fontWeight={700} color="text.secondary" display="block" gutterBottom>
-            ADD SERVICES
-          </Typography>
-          {serviceDrafts.map((d, idx) => {
-            const lineTotal = Number(d.qty || 0) * Number(d.rate || 0) * (1 + Number(d.tax_pct || 0) / 100);
-            return (
-              <Box key={idx} sx={{ display: 'grid', gridTemplateColumns: '2.6fr 0.8fr 1fr 0.9fr 1.1fr auto', gap: 1.5, alignItems: 'center', mb: 1.5 }}>
-                <TextField
-                  select
-                  size="small"
-                  label="Service"
-                  value={d.service_id}
-                  onChange={(e) => handleSelectService(idx, e.target.value)}
-                >
-                  <MenuItem value="">Select service</MenuItem>
-                  {catalogServices.map((s) => (
-                    <MenuItem key={s.id} value={s.id}>
-                      {s.name}
-                    </MenuItem>
-                  ))}
-                </TextField>
-                <TextField
-                  size="small"
-                  label="Qty"
-                  type="number"
-                  value={d.qty}
-                  onChange={(e) => updateServiceDraft(idx, { qty: Number(e.target.value) })}
-                  inputProps={{ min: 1 }}
-                />
-                <TextField size="small" label="Rate" value={money(Number(d.rate || 0))} disabled />
-                <TextField
-                  size="small"
-                  label="Tax (%)"
-                  type="number"
-                  value={d.tax_pct}
-                  onChange={(e) => updateServiceDraft(idx, { tax_pct: Number(e.target.value) })}
-                  inputProps={{ min: 0, max: 100, step: 'any' }}
-                />
-                <TextField size="small" label="Line Total" value={money(lineTotal)} disabled />
-                <Button size="small" color="error" onClick={() => removeServiceDraft(idx)}>
-                  <Trash2 size={15} />
-                </Button>
-              </Box>
-            );
-          })}
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mt: 1 }}>
-            <Button size="small" startIcon={<Plus size={14} />} onClick={addServiceDraft}>
+              {serviceDrafts.map((d, idx) => {
+                const lineTotal = Number(d.qty || 0) * Number(d.rate || 0) * (1 + Number(d.tax_pct || 0) / 100);
+                return (
+                  <Box
+                    key={`svc-draft-${idx}`}
+                    sx={{
+                      display: 'grid',
+                      gridTemplateColumns: SERVICE_GRID_COLS,
+                      gap: 1.5,
+                      alignItems: 'center',
+                      py: 0.65,
+                      borderBottom: '1px solid #F1F5F9',
+                    }}
+                  >
+                    <Typography variant="caption" sx={{ color: '#94A3B8', fontWeight: 600 }}>
+                      {costs.length + idx + 1}.
+                    </Typography>
+
+                    <TextField
+                      select
+                      variant="standard"
+                      size="small"
+                      fullWidth
+                      value={d.service_id}
+                      onChange={(e) => handleSelectService(idx, e.target.value)}
+                      SelectProps={{ displayEmpty: true }}
+                      sx={standardInputSx}
+                    >
+                      <MenuItem value="">Select service</MenuItem>
+                      {catalogServices.map((s) => (
+                        <MenuItem key={s.id} value={s.id}>
+                          {s.name}
+                        </MenuItem>
+                      ))}
+                    </TextField>
+
+                    <TextField
+                      variant="standard"
+                      size="small"
+                      type="number"
+                      value={d.qty}
+                      onChange={(e) => updateServiceDraft(idx, { qty: Number(e.target.value) })}
+                      inputProps={{ min: 1, style: { textAlign: 'right' } }}
+                      sx={standardInputSx}
+                    />
+
+                    <Typography variant="body2" sx={{ fontSize: 13, textAlign: 'right', color: '#475569' }}>
+                      {money(Number(d.rate || 0))}
+                    </Typography>
+
+                    <TextField
+                      variant="standard"
+                      size="small"
+                      type="number"
+                      value={d.tax_pct}
+                      onChange={(e) => updateServiceDraft(idx, { tax_pct: Number(e.target.value) })}
+                      inputProps={{ min: 0, max: 100, step: 'any', style: { textAlign: 'right' } }}
+                      sx={standardInputSx}
+                    />
+
+                    <Typography variant="body2" sx={{ fontSize: 13, fontWeight: 700, textAlign: 'right', color: '#0F172A' }}>
+                      {money(lineTotal)}
+                    </Typography>
+
+                    <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
+                      <IconButton size="small" color="error" onClick={() => removeServiceDraft(idx)}>
+                        <Trash2 size={14} />
+                      </IconButton>
+                    </Box>
+                  </Box>
+                );
+              })}
+            </Box>
+          </Box>
+
+          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mt: 1.5 }}>
+            <Button size="small" startIcon={<Plus size={14} />} onClick={addServiceDraft} sx={{ textTransform: 'none', fontWeight: 700, color: '#023020' }}>
               Add Line
             </Button>
             <Button
+              size="small"
               variant="contained"
               disabled={savingServices}
               onClick={() => void handleSaveServices()}
@@ -482,91 +711,7 @@ export default function ComponentsPanel({
             </Button>
           </Box>
         </Box>
-      </Paper>
-    </Box>
-  );
-}
-
-function IssueBlock({
-  issue,
-  itemMap,
-  submitting,
-  onSubmitDraft,
-  onCancelDraft,
-}: {
-  issue: InvIssue;
-  itemMap: Record<number, { name: string; internal_reference?: string | null }>;
-  submitting?: boolean;
-  onSubmitDraft?: (issueId: number) => void;
-  onCancelDraft?: (issueId: number) => void;
-}) {
-  const total = issue.lines.reduce((s, l) => s + Number(l.unit_cost) * Number(l.qty), 0);
-  const isDraft = issue.status === 'DRAFT';
-  return (
-    <Box sx={{ border: '1px solid #EEF2F0', borderRadius: 2, p: 1.5, bgcolor: isDraft ? '#FAFCFA' : 'transparent' }}>
-      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-          <Typography variant="subtitle2" fontWeight={700}>
-            {issue.issue_number}
-          </Typography>
-          <Chip
-            size="small"
-            label={issue.status.replace('_', ' ')}
-            sx={{
-              height: 20,
-              fontSize: 11,
-              fontWeight: 700,
-              bgcolor:
-                issue.status === 'APPROVED' ? '#E7F7EF' : issue.status === 'PENDING_APPROVAL' ? '#FEF3E7' : '#EEF2F0',
-              color:
-                issue.status === 'APPROVED' ? '#067647' : issue.status === 'PENDING_APPROVAL' ? '#B54708' : '#667085',
-            }}
-          />
-        </Box>
-        {isDraft && (
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-            <Button
-              size="small"
-              variant="contained"
-              disabled={submitting}
-              onClick={() => onSubmitDraft?.(issue.id)}
-              sx={{ textTransform: 'none', fontWeight: 700, fontSize: 11.5, py: 0.25, px: 1.25, bgcolor: '#023020' }}
-            >
-              {submitting ? 'Sending...' : 'Indent to Inventory'}
-            </Button>
-            <Tooltip title="Remove draft">
-              <IconButton size="small" color="error" onClick={() => onCancelDraft?.(issue.id)}>
-                <Trash2 size={14} />
-              </IconButton>
-            </Tooltip>
-          </Box>
-        )}
-      </Box>
-      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
-        {issue.lines.map((l) => (
-          <Box key={l.id} sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <Typography variant="body2" sx={{ fontSize: 12.5 }}>
-              {itemMap[l.item_id] ? formatSpareLabel(itemMap[l.item_id]) : l.item_id}
-              <Typography component="span" variant="caption" color="text.secondary" sx={{ ml: 1 }}>
-                × {l.qty}
-              </Typography>
-            </Typography>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              {l.is_done && (
-                <Chip size="small" label="Done" sx={{ height: 16, fontSize: 10, bgcolor: '#E7F7EF', color: '#067647' }} />
-              )}
-              <Typography variant="body2" sx={{ fontSize: 12.5, fontWeight: 600 }}>
-                {money(Number(l.unit_cost) * Number(l.qty))}
-              </Typography>
-            </Box>
-          </Box>
-        ))}
-      </Box>
-      <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 1 }}>
-        <Typography variant="caption" fontWeight={700}>
-          Total: {money(total)}
-        </Typography>
-      </Box>
+      )}
     </Box>
   );
 }

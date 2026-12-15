@@ -2837,7 +2837,7 @@ export default function VSWorkOrdersTab() {
               categoryDisabled={isComplaintCategoriesLoading || isComplaintCategoriesError || !complaintCategories.length}
               description={newDescription}
               onDescriptionChange={setNewDescription}
-               tabs={[{ label: 'Complaints' }, { label: 'Issue Matrix', disabled: true }, { label: 'Spares', disabled: true }, { label: 'PDI', disabled: true }, { label: 'Documents', disabled: true }]}
+               tabs={[{ label: 'Complaints' }, { label: 'Issue Matrix', disabled: true }, { label: 'Spares', disabled: true }, { label: 'Services', disabled: true }, { label: 'PDI', disabled: true }, { label: 'Documents', disabled: true }]}
                tabValue={newWorkOrderTab}
               onTabChange={setNewWorkOrderTab}
               technicianAdvicePanel={
@@ -3474,7 +3474,7 @@ export default function VSWorkOrdersTab() {
               onDescriptionChange={setManageDescription}
               descriptionDisabled={!selectedComplaint.assigned_to_id}
               saveDetails={<Button size="small" variant="contained" onClick={handleSaveIntakeDetails} disabled={manageDetailsSaving || !selectedComplaint.assigned_to_id} sx={{ textTransform: 'none', fontWeight: 700 }}>{manageDetailsSaving ? 'Saving...' : 'Save Details'}</Button>}
-               tabs={[{ label: 'Complaints' }, { label: 'Issue Matrix' }, { label: 'Spares' }, { label: 'PDI' }, { label: 'Documents' }]}
+               tabs={[{ label: 'Complaints' }, { label: 'Issue Matrix' }, { label: 'Spares' }, { label: 'Services' }, { label: 'PDI' }, { label: 'Documents' }]}
                tabValue={selectedWorkOrderTab}
                onTabChange={setSelectedWorkOrderTab}
               fieldsetDisabled={!selectedComplaint.assigned_to_id}
@@ -4115,6 +4115,17 @@ export default function VSWorkOrdersTab() {
                 </Box>}
                componentsPanel={
                  <ComponentsPanel
+                   mode="spares"
+                   complaintId={selectedComplaint.id}
+                   costs={selectedComplaint.costs || []}
+                   onCostsUpdated={(nextCosts) =>
+                     setSelectedComplaint((prev) => (prev ? { ...prev, costs: nextCosts } : prev))
+                   }
+                 />
+               }
+               servicesPanel={
+                 <ComponentsPanel
+                   mode="services"
                    complaintId={selectedComplaint.id}
                    costs={selectedComplaint.costs || []}
                    onCostsUpdated={(nextCosts) =>
