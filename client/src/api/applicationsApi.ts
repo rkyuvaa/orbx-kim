@@ -238,6 +238,7 @@ export const {
   useBulkAssignLeadsMutation,
   useBulkChangeStatusMutation,
   useBulkDeleteLeadsMutation,
+  useMatchingApplicationIdsQuery,
   useLazyMatchingApplicationIdsQuery,
   useExportApplicationsMutation,
 } = applicationsApi;

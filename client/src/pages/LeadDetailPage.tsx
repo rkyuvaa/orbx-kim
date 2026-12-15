@@ -19,7 +19,7 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import { Archive, ArrowLeft, CheckCircle2, ChevronDown, Clock, Plus, Save, Sparkles, XCircle } from 'lucide-react';
+import { Archive, ArrowLeft, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Clock, Plus, Save, Sparkles, XCircle } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -33,6 +33,7 @@ import {
   useCreatePlannedActivityMutation,
   useUpdatePlannedActivityMutation,
   useVerificationDocumentsQuery,
+  useMatchingApplicationIdsQuery,
 } from '@/api/applicationsApi';
 import {
   useActivityTypesQuery,
@@ -129,6 +130,15 @@ export default function LeadDetailPage() {
   const backLabel = isCustomerUrl ? 'Back to Customers' : (isOpportunity || isOppUrl) ? 'Back to Opportunities' : 'Back to Leads';
   const entityLabel = isCustomerUrl ? 'Customer' : (isOpportunity || isOppUrl) ? 'Opportunity' : 'Lead';
   const detailTitle = `${entityLabel} Details`;
+  const listModule = isCustomerUrl ? 'CUSTOMER' : (isOpportunity || isOppUrl) ? 'OPPORTUNITY' : 'LEAD';
+  const { data: matchingIdsData } = useMatchingApplicationIdsQuery(
+    { module: listModule },
+    { skip: !appId },
+  );
+  const navIds = matchingIdsData?.ids ?? [];
+  const currentNavIdx = navIds.indexOf(appId);
+  const prevId = currentNavIdx > 0 ? navIds[currentNavIdx - 1] : null;
+  const nextId = currentNavIdx >= 0 && currentNavIdx < navIds.length - 1 ? navIds[currentNavIdx + 1] : null;
 
   const { data: crmTabs = [] } = useTabsByModuleQuery(targetModule);
   const { data: moduleStages = [] } = useStagesByModuleQuery(targetModule);
@@ -414,7 +424,7 @@ export default function LeadDetailPage() {
 
   return (
     <div>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 20 }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 20, flexWrap: 'wrap' }}>
         <Button
           startIcon={<ArrowLeft size={16} />}
           onClick={() => navigate(backTarget)}
@@ -422,6 +432,48 @@ export default function LeadDetailPage() {
         >
           {backLabel}
         </Button>
+
+        {navIds.length > 0 && currentNavIdx !== -1 && (
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
+            <Typography variant="caption" sx={{ color: '#7A8B80', fontWeight: 600, mr: 0.5 }}>
+              {currentNavIdx + 1} / {navIds.length}
+            </Typography>
+            <Button
+              size="small"
+              variant="outlined"
+              disabled={!prevId}
+              onClick={() => prevId && navigate(`${backTarget}/${prevId}`)}
+              title="Previous"
+              sx={{
+                minWidth: 34,
+                px: 1,
+                borderRadius: '8px',
+                borderColor: '#D6E2D1',
+                color: '#16231B',
+                background: '#FFFFFF',
+              }}
+            >
+              <ChevronLeft size={16} />
+            </Button>
+            <Button
+              size="small"
+              variant="outlined"
+              disabled={!nextId}
+              onClick={() => nextId && navigate(`${backTarget}/${nextId}`)}
+              title="Next"
+              sx={{
+                minWidth: 34,
+                px: 1,
+                borderRadius: '8px',
+                borderColor: '#D6E2D1',
+                color: '#16231B',
+                background: '#FFFFFF',
+              }}
+            >
+              <ChevronRight size={16} />
+            </Button>
+          </Box>
+        )}
       </div>
 
       <div className="two-col" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(300px, 360px)', gap: 20, alignItems: 'start', maxWidth: '100%' }}>
