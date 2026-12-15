@@ -774,9 +774,11 @@ def test_move_lead_to_lost_with_remarks_and_archive(seeded_client, db):
     assert get_lost.status_code == 200
     assert get_lost.json()["lost_remarks"] == "Customer found a lower quote from competitor."
 
-    # Verify excluded from active LEAD list and present in CUSTOMER -> lost bucket
+    # Verify excluded from active LEAD and OPPORTUNITY lists, and present in CUSTOMER -> lost bucket
     active_leads = seeded_client.get("/api/v1/applications?module=LEAD", headers=headers).json()["items"]
     assert lead_for_lost.id not in {item["id"] for item in active_leads}
+    active_opps = seeded_client.get("/api/v1/applications?module=OPPORTUNITY", headers=headers).json()["items"]
+    assert lead_for_lost.id not in {item["id"] for item in active_opps}
     lost_customers = seeded_client.get("/api/v1/applications?module=CUSTOMER&stage_key=lost", headers=headers).json()["items"]
     assert lead_for_lost.id in {item["id"] for item in lost_customers}
 

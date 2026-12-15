@@ -221,7 +221,9 @@ def _filtered_query(
             query = query.filter(
                 (Application.is_archived == False)
                 & (Application.status != ApplicationStatus.LEAD)
-                & (~func.lower(Application.stage_key).in_(LEAD_STAGE_KEYS))
+                & (Application.status != ApplicationStatus.REJECTED)
+                & (~func.lower(func.coalesce(Application.stage_key, "")).in_(LEAD_STAGE_KEYS + ("lost", "rejected")))
+                & ((Application.lost_reason.is_(None)) | (Application.lost_reason == ""))
             )
         elif mod_upper == "CUSTOMER":
             query = query.filter(
