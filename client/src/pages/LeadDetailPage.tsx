@@ -32,6 +32,7 @@ import {
   usePlannedActivitiesQuery,
   useCreatePlannedActivityMutation,
   useUpdatePlannedActivityMutation,
+  useVerificationDocumentsQuery,
 } from '@/api/applicationsApi';
 import {
   useActivityTypesQuery,
@@ -114,6 +115,15 @@ export default function LeadDetailPage() {
   const isOpportunity = lead?.status ? lead.status.toUpperCase() !== 'LEAD' : false;
   const isOppUrl = location.pathname.startsWith('/opportunities');
   const isCustomerUrl = location.pathname.startsWith('/customers');
+  const { data: verificationDocs = [] } = useVerificationDocumentsQuery(appId, {
+    skip: !appId || !(isOpportunity || isOppUrl),
+  });
+  const avgOcrScore = verificationDocs.length
+    ? Math.round(
+        verificationDocs.reduce((acc, d) => acc + (d.quality_score || 0), 0) /
+          verificationDocs.length,
+      )
+    : 0;
   const targetModule = (isOpportunity || isOppUrl) ? 'OPPORTUNITY' : 'LEAD';
   const backTarget = isCustomerUrl ? '/customers' : (isOpportunity || isOppUrl) ? '/opportunities' : '/leads';
   const backLabel = isCustomerUrl ? 'Back to Customers' : (isOpportunity || isOppUrl) ? 'Back to Opportunities' : 'Back to Leads';
@@ -508,10 +518,35 @@ export default function LeadDetailPage() {
               ))}
             </Box>
 
-            <TextField
-              select
-              size="small"
-              label="Status"
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
+              {(isOpportunity || isOppUrl) && (
+                <Paper
+                  elevation={0}
+                  sx={{
+                    px: 1.5,
+                    py: 0.7,
+                    border: '1px solid #E4EBE1',
+                    borderRadius: '10px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 1,
+                    background: '#F8FAF8',
+                  }}
+                >
+                  <Typography variant="caption" sx={{ color: '#7A8B80', fontWeight: 600 }}>
+                    Avg OCR Quality Score
+                  </Typography>
+                  <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#16231B' }}>
+                    {avgOcrScore}/100
+                  </Typography>
+                  <Sparkles size={14} color="#16C47F" />
+                </Paper>
+              )}
+
+              <TextField
+                select
+                size="small"
+                label="Status"
               disabled={isUpdating}
               value={(() => {
                 const enabled = moduleStages.filter((s) => s.enabled);
@@ -550,7 +585,8 @@ export default function LeadDetailPage() {
                     {stg.label}
                   </MenuItem>
                 ))}
-            </TextField>
+              </TextField>
+            </Box>
           </Box>
 
           {activeLeadTabCode === 'general' ? (

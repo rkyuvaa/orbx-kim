@@ -19,8 +19,6 @@ import {
   Eye,
   FileText,
   ShieldCheck,
-  Sparkles,
-  Info,
 } from 'lucide-react';
 
 import {
@@ -101,69 +99,14 @@ export default function DocumentVerificationPanel({ applicationId }: Props) {
     return <Typography sx={{ p: 4, textAlign: 'center', color: '#7A8B80' }}>Loading verification documents...</Typography>;
   }
 
-  const totalCount = documents.length;
-  const verifiedCount = documents.filter((d) => d.is_verified).length;
-  const pendingCount = totalCount - verifiedCount;
-  const avgScore = totalCount > 0
-    ? Math.round(documents.reduce((acc, d) => acc + (d.quality_score || 0), 0) / totalCount)
-    : 0;
-
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
-      {/* Business Rule Banner */}
-      <Paper
-        sx={{
-          p: 2,
-          background: '#F4F9F2',
-          border: '1px solid #C9E0C6',
-          borderRadius: '12px',
-          display: 'flex',
-          alignItems: 'flex-start',
-          gap: 1.5,
-        }}
-      >
-        <Info size={20} color="#16C47F" style={{ marginTop: 2, flexShrink: 0 }} />
-        <div>
-          <div style={{ fontSize: 13, fontWeight: 700, color: '#023020' }}>
-            Document Synchronization & Verification System
-          </div>
-          <div style={{ fontSize: 12, color: '#44584C', marginTop: 2 }}>
-            Every document uploaded under <b>Documents Upload</b> appears here automatically with an AI OCR Quality Score (0–100/100).
-            <b> Note:</b> High OCR scores do not auto-verify documents. Users must manually review and turn the <b>Verified Toggle ON</b>.
-          </div>
-        </div>
-      </Paper>
-
-      {/* Summary KPI Counters */}
-      <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 1.5 }}>
-        <Paper sx={{ p: 1.8, border: '1px solid #E4EBE1', borderRadius: '10px' }}>
-          <Typography variant="caption" sx={{ color: '#7A8B80', fontWeight: 600 }}>Total Synchronized Documents</Typography>
-          <Typography variant="h5" sx={{ fontWeight: 800, color: '#16231B', mt: 0.5 }}>{totalCount}</Typography>
-        </Paper>
-        <Paper sx={{ p: 1.8, border: '1px solid #E4EBE1', borderRadius: '10px', background: '#F4F9F2' }}>
-          <Typography variant="caption" sx={{ color: '#16C47F', fontWeight: 600 }}>Verified (OFF → ON)</Typography>
-          <Typography variant="h5" sx={{ fontWeight: 800, color: '#04552B', mt: 0.5 }}>{verifiedCount} / {totalCount}</Typography>
-        </Paper>
-        <Paper sx={{ p: 1.8, border: '1px solid #E4EBE1', borderRadius: '10px', background: '#FFFDF5' }}>
-          <Typography variant="caption" sx={{ color: '#B45309', fontWeight: 600 }}>Pending Verification</Typography>
-          <Typography variant="h5" sx={{ fontWeight: 800, color: '#92400E', mt: 0.5 }}>{pendingCount}</Typography>
-        </Paper>
-        <Paper sx={{ p: 1.8, border: '1px solid #E4EBE1', borderRadius: '10px' }}>
-          <Typography variant="caption" sx={{ color: '#7A8B80', fontWeight: 600 }}>Avg OCR Quality Score</Typography>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 0.5 }}>
-            <Typography variant="h5" sx={{ fontWeight: 800, color: '#16231B' }}>{avgScore}/100</Typography>
-            <Sparkles size={16} color="#16C47F" />
-          </Box>
-        </Paper>
-      </Box>
-
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
       {/* Verification Document List */}
       {documents.length === 0 ? (
-        <Paper sx={{ p: 5, textAlign: 'center', background: '#F8FAF8', border: '1px dashed #C9E0C6', borderRadius: 3 }}>
-          <ShieldCheck size={40} color="#16C47F" style={{ margin: '0 auto 12px' }} />
-          <Typography variant="h6" sx={{ fontWeight: 700, color: '#16231B' }}>No Documents Uploaded Yet</Typography>
-          <Typography variant="body2" sx={{ color: '#7A8B80', mt: 0.5 }}>
-            Upload Aadhaar, PAN Card, or Bank Statements in the <b>Documents Upload</b> tab. They will automatically synchronize here for quality scoring and manual verification.
+        <Paper sx={{ p: 3, textAlign: 'center', background: '#F8FAF8', border: '1px dashed #C9E0C6', borderRadius: 3 }}>
+          <ShieldCheck size={32} color="#16C47F" style={{ margin: '0 auto 8px' }} />
+          <Typography variant="body2" sx={{ fontWeight: 600, color: '#7A8B80' }}>
+            No documents uploaded yet.
           </Typography>
         </Paper>
       ) : (
