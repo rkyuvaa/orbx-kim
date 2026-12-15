@@ -212,6 +212,7 @@ export const applicationsApi = baseApi.injectEndpoints({
         url: '/applications/export',
         method: 'POST',
         body,
+        timeout: 60000,
       }),
     }),
   }),

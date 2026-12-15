@@ -480,16 +480,60 @@ def list_matching_application_ids(
 def export_selected_applications(
     payload: BulkExportRequest,
     db: Session = Depends(get_db),
-    user: User = Depends(require_permission("export", "leads")),
+    user: User = Depends(get_current_user),
 ):
     """Return full details for the selected application IDs for export."""
+    from sqlalchemy.orm import joinedload
+    from app.models.rbac import DataScopeType
+    from app.services.rbac_service import can_user, get_user_active_roles, get_user_data_scope
+
+    if not any(can_user(db, user, "export", res) for res in ("leads", "opportunities", "customers")):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Permission denied: require export permission",
+        )
+
     apps = (
         db.query(Application)
+        .options(joinedload(Application.assigned_user), joinedload(Application.finance_company))
         .filter(Application.id.in_(payload.application_ids))
         .order_by(Application.created_at.desc())
         .all()
     )
-    accessible = [a for a in apps if can_access_application(user, a, db)]
+
+    active_roles = get_user_active_roles(db, user)
+    active_role_codes = {r.code.lower() for r in active_roles if r and r.code}
+    is_unrestricted = any(c in ("super_admin", "admin", "sales_manager") for c in active_role_codes) or (
+        not active_role_codes and user.role == UserRole.ADMIN
+    )
+    if is_unrestricted:
+        return [_to_out(a) for a in apps]
+
+    # Pre-resolve scopes & permissions once to avoid N+1 RBAC queries per exported row
+    can_export_res = {res: (can_user(db, user, "view", res) or can_user(db, user, "edit", res)) for res in ("leads", "opportunities", "customers")}
+    scope_by_res = {res: get_user_data_scope(db, user, res, "view") for res in ("leads", "opportunities", "customers")}
+    is_fin = "finance_officer" in active_role_codes or (not active_role_codes and user.role == UserRole.FINANCE_OFFICER)
+    is_del = "delivery_team" in active_role_codes or (not active_role_codes and user.role == UserRole.DELIVERY_TEAM)
+
+    accessible: list[Application] = []
+    for a in apps:
+        sk = (getattr(a, "stage_key", None) or "").lower().strip()
+        if a.status == ApplicationStatus.LEAD or sk in LEAD_STAGE_KEYS:
+            res = "leads"
+        elif getattr(a, "is_archived", False) or a.status in (ApplicationStatus.COMPLETED, ApplicationStatus.REJECTED) or sk in ("won", "lost", "archived"):
+            res = "customers"
+        else:
+            res = "opportunities"
+
+        if can_export_res[res]:
+            if scope_by_res[res] == DataScopeType.ALL or a.assigned_to is None or a.assigned_to == user.id:
+                accessible.append(a)
+                continue
+        if is_fin and a.status in (ApplicationStatus.FINANCE, ApplicationStatus.QUERY, ApplicationStatus.SANCTIONED):
+            accessible.append(a)
+        elif is_del and a.status in (ApplicationStatus.DELIVERY, ApplicationStatus.DISBURSEMENT, ApplicationStatus.COMPLETED):
+            accessible.append(a)
+
     return [_to_out(a) for a in accessible]
 
 
