@@ -10,6 +10,7 @@ import {
   MenuItem,
   Paper,
   Tab,
+  TablePagination,
   Tabs,
   TextField,
   Typography,
@@ -43,6 +44,7 @@ import {
   useCreateReturnMutation,
   useCreateTransferMutation,
   useListAdjustmentsQuery,
+  useListBalancesQuery,
   useListGoodsReceiptsQuery,
   useListIssuesQuery,
   useListItemsQuery,
@@ -661,12 +663,23 @@ function CreateDocDialog({ tab, initialDoc, onClose }: { tab: TabKey; initialDoc
 function PartsIssuesPanel({ data }: { data: InvIssue[] }) {
   const { showToast } = useToast();
   const { data: items = [] } = useListItemsQuery({ is_active: true });
+  const { data: balances = [] } = useListBalancesQuery();
   const { data: stores = [] } = useListStoresQuery();
   const { data: locations = [] } = useListLocationsQuery();
   const [markDone] = useMarkDoneIssueMutation();
 
   const itemMap = useMemo(() => Object.fromEntries(items.map((i) => [i.id, i])), [items]);
+  const stockMap = useMemo(() => {
+    const m: Record<number, number> = {};
+    balances.forEach((b) => {
+      m[b.item_id] = (m[b.item_id] || 0) + Number(b.qty || 0);
+    });
+    return m;
+  }, [balances]);
+
   const [search, setSearch] = useState('');
+  const [page, setPage] = useState(0);
+  const [selectedIssueId, setSelectedIssueId] = useState<number | null>(null);
   const [busyLine, setBusyLine] = useState<number | null>(null);
 
   if (data.length === 0) {
@@ -674,6 +687,7 @@ function PartsIssuesPanel({ data }: { data: InvIssue[] }) {
   }
 
   const defaultLoc = locations.find((l) => l.is_default) || locations[0];
+  const selectedIssue = selectedIssueId != null ? data.find((d) => d.id === selectedIssueId) || null : null;
 
   const markLineDone = async (issue: InvIssue, line: any) => {
     const storeId = line.store_id || defaultLoc?.store_id || stores[0]?.id;
@@ -700,79 +714,201 @@ function PartsIssuesPanel({ data }: { data: InvIssue[] }) {
     }
   };
 
+  const issueStatusLabel = (status: InvDocStatus) => {
+    if (status === 'APPROVED') return 'Issued';
+    if (status === 'CANCELLED') return 'Cancelled';
+    return 'Pending';
+  };
+
+  const issueStatusStyle = (status: InvDocStatus) => {
+    if (status === 'APPROVED') return { background: '#E7F7EF', color: '#067647' };
+    if (status === 'CANCELLED') return { background: '#FDECEC', color: '#B42318' };
+    return { background: '#FEF3E7', color: '#B54708' };
+  };
+
+  const formatDateTime = (iso?: string | null, fallbackDate?: string) => {
+    if (!iso) return fallbackDate || '-';
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return fallbackDate || iso;
+    return d.toLocaleString(undefined, {
+      year: 'numeric',
+      month: 'short',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+  };
+
+  const lineSalesAmount = (line: any) => {
+    const item = itemMap[line.item_id];
+    const unitPrice = item && Number(item.sales_price) > 0 ? Number(item.sales_price) : Number(line.unit_cost || 0);
+    return unitPrice * Number(line.qty || 0);
+  };
+
   const q = search.trim().toLowerCase();
-  const rows = data.flatMap((issue) =>
-    issue.lines.map((l) => ({
-      issue,
-      line: l,
-      itemName: itemMap[l.item_id]?.name ?? String(l.item_id),
-    }))
-  ).filter(({ issue, itemName }) => {
+  const filtered = data.filter((issue) => {
     if (!q) return true;
+    const wo = (issue.work_order_number || `Job #${issue.complaint_id}`).toLowerCase();
+    const raisedBy = (issue.raised_by_name || '').toLowerCase();
     return (
       issue.issue_number.toLowerCase().includes(q) ||
-      `job #${issue.complaint_id}`.toLowerCase().includes(q) ||
+      wo.includes(q) ||
       String(issue.complaint_id).includes(q) ||
-      itemName.toLowerCase().includes(q)
+      raisedBy.includes(q)
     );
   });
+
+  const rowsPerPage = 25;
+  const paged = filtered.slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage);
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
       <TextField
         size="small"
-        placeholder="Search by Issue #, Job #, or Item..."
+        placeholder="Search by Issue Ref, Work Order #, or Raised by..."
         value={search}
-        onChange={(e) => setSearch(e.target.value)}
-        sx={{ maxWidth: 360, background: '#fff' }}
+        onChange={(e) => {
+          setSearch(e.target.value);
+          setPage(0);
+        }}
+        sx={{ maxWidth: 380, background: '#fff' }}
       />
 
       <Paper variant="outlined" sx={{ borderColor: '#E4EBE1', borderRadius: 2, overflowX: 'auto' }}>
         <table style={{ width: '100%', borderCollapse: 'collapse' }}>
           <thead>
             <tr style={{ background: '#F7FAF6' }}>
-              {['Issue #', 'Job #', 'Date', 'Item', 'Qty', 'Amount', 'Status', 'Actions'].map((h) => (
-                <th key={h} style={{ textAlign: h === 'Actions' ? 'right' : 'left', padding: '10px 16px', fontSize: 11, color: '#7A8B80', textTransform: 'uppercase' }}>{h}</th>
+              {['Issue Ref', 'Work Order Number', 'Indent Date (Time)', 'Raised by', 'Item Qty', 'Amount (Sales Value)', 'Status'].map((h) => (
+                <th key={h} style={{ textAlign: 'left', padding: '10px 16px', fontSize: 11, color: '#7A8B80', textTransform: 'uppercase' }}>{h}</th>
               ))}
             </tr>
           </thead>
           <tbody>
-            {rows.length === 0 ? (
+            {paged.length === 0 ? (
               <tr>
-                <td colSpan={8} style={{ padding: '24px 16px', textAlign: 'center', fontSize: 13, color: '#7A8B80' }}>
+                <td colSpan={7} style={{ padding: '24px 16px', textAlign: 'center', fontSize: 13, color: '#7A8B80' }}>
                   No matching parts issues found.
                 </td>
               </tr>
             ) : (
-              rows.map(({ issue, line, itemName }) => (
-                <tr key={line.id} style={{ borderTop: '1px solid #F0F4EE' }}>
-                  <td style={{ padding: '10px 16px', fontSize: 13, fontWeight: 700, color: '#023020' }}>{issue.issue_number}</td>
-                  <td style={{ padding: '10px 16px', fontSize: 13 }}>Job #{issue.complaint_id}</td>
-                  <td style={{ padding: '10px 16px', fontSize: 13 }}>{issue.issue_date}</td>
-                  <td style={{ padding: '10px 16px', fontSize: 13 }}>{itemName}</td>
-                  <td style={{ padding: '10px 16px', fontSize: 13 }}>{line.qty}</td>
-                  <td style={{ padding: '10px 16px', fontSize: 13 }}>{money(Number(line.unit_cost) * Number(line.qty))}</td>
-                  <td style={{ padding: '10px 16px', fontSize: 13 }}>
-                    <StatusChip status={line.is_done ? 'APPROVED' : issue.status} />
-                  </td>
-                  <td style={{ padding: '10px 16px', textAlign: 'right' }}>
-                    {!line.is_done && (
-                      <Button
-                        size="small"
-                        variant="contained"
-                        disabled={busyLine === line.id}
-                        onClick={() => markLineDone(issue, line)}
-                      >
-                        Mark Done
-                      </Button>
-                    )}
-                  </td>
-                </tr>
-              ))
+              paged.map((issue) => {
+                const totalQty = issue.lines.reduce((s, l) => s + Number(l.qty || 0), 0);
+                const totalAmount = issue.lines.reduce((s, l) => s + lineSalesAmount(l), 0);
+                const st = issueStatusStyle(issue.status);
+                return (
+                  <tr
+                    key={issue.id}
+                    onClick={() => setSelectedIssueId(issue.id)}
+                    style={{ borderTop: '1px solid #F0F4EE', cursor: 'pointer' }}
+                    onMouseEnter={(e) => { e.currentTarget.style.background = '#F7FAF6'; }}
+                    onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}
+                  >
+                    <td style={{ padding: '10px 16px', fontSize: 13, fontWeight: 700, color: '#023020' }}>{issue.issue_number}</td>
+                    <td style={{ padding: '10px 16px', fontSize: 13 }}>{issue.work_order_number || `Job #${issue.complaint_id}`}</td>
+                    <td style={{ padding: '10px 16px', fontSize: 13 }}>{formatDateTime(issue.created_at, issue.issue_date)}</td>
+                    <td style={{ padding: '10px 16px', fontSize: 13 }}>{issue.raised_by_name || '-'}</td>
+                    <td style={{ padding: '10px 16px', fontSize: 13 }}>{totalQty}</td>
+                    <td style={{ padding: '10px 16px', fontSize: 13 }}>{money(totalAmount)}</td>
+                    <td style={{ padding: '10px 16px', fontSize: 13 }}>
+                      <span style={{ fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 10, ...st }}>
+                        {issueStatusLabel(issue.status)}
+                      </span>
+                    </td>
+                  </tr>
+                );
+              })
             )}
           </tbody>
         </table>
+        <TablePagination
+          component="div"
+          count={filtered.length}
+          page={page}
+          onPageChange={(_, newPage) => setPage(newPage)}
+          rowsPerPage={rowsPerPage}
+          rowsPerPageOptions={[25]}
+        />
       </Paper>
+
+      <Dialog open={Boolean(selectedIssue)} onClose={() => setSelectedIssueId(null)} fullWidth maxWidth="md">
+        {selectedIssue && (
+          <>
+            <DialogTitle sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <span>Parts Issue · {selectedIssue.issue_number}</span>
+              <span style={{ fontSize: 11, fontWeight: 700, padding: '3px 10px', borderRadius: 10, ...issueStatusStyle(selectedIssue.status) }}>
+                {issueStatusLabel(selectedIssue.status)}
+              </span>
+            </DialogTitle>
+            <DialogContent dividers>
+              <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 2, mb: 2, p: 1.5, bgcolor: '#F7FAF6', borderRadius: 1.5 }}>
+                <div>
+                  <Typography variant="caption" color="text.secondary">Work Order Number</Typography>
+                  <Typography variant="body2" fontWeight={700}>{selectedIssue.work_order_number || `Job #${selectedIssue.complaint_id}`}</Typography>
+                </div>
+                <div>
+                  <Typography variant="caption" color="text.secondary">Indent Date (Time)</Typography>
+                  <Typography variant="body2" fontWeight={700}>{formatDateTime(selectedIssue.created_at, selectedIssue.issue_date)}</Typography>
+                </div>
+                <div>
+                  <Typography variant="caption" color="text.secondary">Raised by</Typography>
+                  <Typography variant="body2" fontWeight={700}>{selectedIssue.raised_by_name || '-'}</Typography>
+                </div>
+              </Box>
+
+              <Box sx={{ overflowX: 'auto' }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                  <thead>
+                    <tr style={{ background: '#F7FAF6' }}>
+                      {['Item', 'Requested Qty', 'Available Stock', 'Sales Value', 'Status', 'Action'].map((h) => (
+                        <th key={h} style={{ textAlign: h === 'Action' ? 'right' : 'left', padding: '8px 12px', fontSize: 11, color: '#7A8B80', textTransform: 'uppercase' }}>{h}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {selectedIssue.lines.map((line) => {
+                      const item = itemMap[line.item_id];
+                      const avail = stockMap[line.item_id] ?? 0;
+                      const sufficient = avail >= Number(line.qty || 0);
+                      return (
+                        <tr key={line.id} style={{ borderTop: '1px solid #F0F4EE' }}>
+                          <td style={{ padding: '8px 12px', fontSize: 13 }}>
+                            {item ? `${item.name} (${item.sku})` : `Item #${line.item_id}`}
+                          </td>
+                          <td style={{ padding: '8px 12px', fontSize: 13 }}>{line.qty}</td>
+                          <td style={{ padding: '8px 12px', fontSize: 13, fontWeight: 700, color: sufficient ? '#067647' : '#B42318' }}>
+                            {avail} {sufficient ? '(In Stock)' : '(Low Stock)'}
+                          </td>
+                          <td style={{ padding: '8px 12px', fontSize: 13 }}>{money(lineSalesAmount(line))}</td>
+                          <td style={{ padding: '8px 12px', fontSize: 13 }}>
+                            <span style={{ fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 10, background: line.is_done ? '#E7F7EF' : '#FEF3E7', color: line.is_done ? '#067647' : '#B54708' }}>
+                              {line.is_done ? 'Issued' : 'Pending'}
+                            </span>
+                          </td>
+                          <td style={{ padding: '8px 12px', textAlign: 'right' }}>
+                            {!line.is_done && (
+                              <Button
+                                size="small"
+                                variant="contained"
+                                disabled={busyLine === line.id}
+                                onClick={() => markLineDone(selectedIssue, line)}
+                              >
+                                Mark Done
+                              </Button>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </Box>
+            </DialogContent>
+            <DialogActions>
+              <Button onClick={() => setSelectedIssueId(null)}>Close</Button>
+            </DialogActions>
+          </>
+        )}
+      </Dialog>
     </Box>
   );
 }

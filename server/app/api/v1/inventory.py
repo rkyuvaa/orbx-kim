@@ -1507,7 +1507,29 @@ def list_issues(
         q = q.filter(InvIssue.status == status_filter)
     if complaint_id is not None:
         q = q.filter(InvIssue.complaint_id == complaint_id)
-    return q.order_by(InvIssue.id.desc()).all()
+    issues = q.order_by(InvIssue.id.desc()).all()
+
+    complaint_ids = {i.complaint_id for i in issues if i.complaint_id}
+    user_ids = {i.issued_by_id for i in issues if i.issued_by_id}
+
+    comp_map = {}
+    if complaint_ids:
+        for cid, cno in db.query(VSComplaint.id, VSComplaint.complaint_no).filter(VSComplaint.id.in_(complaint_ids)).all():
+            comp_map[cid] = cno
+
+    user_map = {}
+    if user_ids:
+        for uid, full_name, email in db.query(User.id, User.full_name, User.email).filter(User.id.in_(user_ids)).all():
+            user_map[uid] = full_name or email
+
+    out = []
+    for iss in issues:
+        item = InvIssueOut.model_validate(iss)
+        item.work_order_number = comp_map.get(iss.complaint_id)
+        if iss.issued_by_id:
+            item.raised_by_name = user_map.get(iss.issued_by_id)
+        out.append(item)
+    return out
 
 
 def _default_issue_store_location(db: Session) -> tuple[int, int]:

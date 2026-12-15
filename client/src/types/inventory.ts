@@ -263,10 +263,12 @@ export interface InvIssue {
   id: number;
   issue_number: string;
   complaint_id: number;
+  work_order_number?: string | null;
   vehicle_id: number | null;
   status: InvDocStatus;
   issue_date: string;
   issued_by_id: number | null;
+  raised_by_name?: string | null;
   approved_by_id: number | null;
   approved_at: string | null;
   notes: string | null;

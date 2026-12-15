@@ -563,10 +563,12 @@ class InvIssueOut(ORMModel):
     id: int
     issue_number: str
     complaint_id: int
+    work_order_number: Optional[str] = None
     vehicle_id: Optional[int] = None
     status: InvDocStatus
     issue_date: date
     issued_by_id: Optional[int] = None
+    raised_by_name: Optional[str] = None
     approved_by_id: Optional[int] = None
     approved_at: Optional[datetime] = None
     notes: Optional[str] = None
