@@ -4,6 +4,7 @@ from typing import Any
 import jwt
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.core.security import decode_token
@@ -50,6 +51,52 @@ def is_lead_application(app: Application, db: Session | None = None) -> bool:
         if matched:
             return True
     return False
+
+
+def active_opportunity_filter():
+    """SQLAlchemy filter matching non-archived, active (non-lead, non-lost) Opportunity rows."""
+    return (
+        (Application.is_archived == False)
+        & (Application.status != ApplicationStatus.LEAD)
+        & (Application.status != ApplicationStatus.REJECTED)
+        & (~func.lower(func.coalesce(Application.stage_key, "")).in_(LEAD_STAGE_KEYS + ("lost", "rejected")))
+        & ((Application.lost_reason.is_(None)) | (Application.lost_reason == ""))
+    )
+
+
+def is_active_opportunity_record(app: Application, db: Session | None = None) -> bool:
+    """Return True when an Application record is an active, non-lead, non-lost Opportunity."""
+    if is_lead_application(app, db):
+        return False
+    if getattr(app, "is_archived", False):
+        return False
+    if app.status == ApplicationStatus.REJECTED:
+        return False
+    stage_key = (getattr(app, "stage_key", None) or "").lower().strip()
+    if stage_key in ("lost", "rejected"):
+        return False
+    if (getattr(app, "lost_reason", None) or "").strip():
+        return False
+    return True
+
+
+def get_financier_company_scope(db: Session | None, user: User) -> int | None:
+    """Return assigned finance_company_id when a non-admin user is restricted to a single Financier."""
+    fin_id = getattr(user, "finance_company_id", None)
+    if not fin_id:
+        return None
+    if db is not None:
+        from app.services.rbac_service import get_user_active_roles
+
+        active_roles = get_user_active_roles(db, user)
+        active_role_codes = {r.code.lower() for r in active_roles if r and r.code}
+        if any(c in ("super_admin", "admin") for c in active_role_codes):
+            return None
+        if not active_role_codes and user.role == UserRole.ADMIN:
+            return None
+    elif user.role == UserRole.ADMIN:
+        return None
+    return int(fin_id)
 
 
 def get_application_resource(app: Application, db: Session | None = None) -> str:
@@ -159,7 +206,23 @@ def require_permission(action: str, resource: str) -> Callable:
 
 
 def can_access_application(user: User, app: Application, db: Session | None = None) -> bool:
-    """Check if user can access a specific application based on RBAC permissions, data scope, and role."""
+    """Check if user can access a specific application based on RBAC permissions, data scope, and Financier binding."""
+    financier_id = get_financier_company_scope(db, user)
+    if financier_id is not None:
+        if app.finance_company_id != financier_id or not is_active_opportunity_record(app, db):
+            return False
+        if db is not None:
+            from app.services.rbac_service import can_user, get_user_active_roles
+
+            active_roles = get_user_active_roles(db, user)
+            active_role_codes = {r.code.lower() for r in active_roles if r and r.code}
+            if can_user(db, user, "view", "opportunities") or can_user(db, user, "edit", "opportunities"):
+                return True
+            if "finance_officer" in active_role_codes or (not active_role_codes and user.role == UserRole.FINANCE_OFFICER):
+                return True
+            return False
+        return True
+
     if db is not None:
         from app.services.rbac_service import can_user, get_user_active_roles
 

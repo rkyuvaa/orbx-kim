@@ -35,4 +35,4 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 
 EXPOSE 8000
 
-CMD ["sh", "-c", "alembic stamp head; alembic upgrade head; python -m scripts.seed; exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers ${WEB_CONCURRENCY:-4} --proxy-headers --forwarded-allow-ips='*'"]
+CMD ["sh", "-c", "alembic current 2>/dev/null | grep -q '[0-9]' || alembic stamp head; alembic upgrade head; python -m scripts.seed; exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers ${WEB_CONCURRENCY:-4} --proxy-headers --forwarded-allow-ips='*'"]

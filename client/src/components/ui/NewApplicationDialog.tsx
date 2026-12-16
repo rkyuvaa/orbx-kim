@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import {
+  Autocomplete,
   Button,
   Dialog,
   DialogActions,
@@ -15,8 +16,10 @@ import { z } from 'zod';
 
 import { useAppSelector } from '@/app/hooks';
 import { useCreateApplicationMutation } from '@/api/applicationsApi';
+import { usePermission } from '@/context/AuthPermissionContext';
 import {
   useDropdownOptionsQuery,
+  useFinanceCompaniesQuery,
   useUsersQuery,
   useVehicleModelsQuery,
 } from '@/api/mastersApi';
@@ -35,6 +38,7 @@ export const createSchema = z.object({
   lead_source: z.string().optional(),
   coupon_code: z.string().optional(),
   assigned_to: z.string().optional(),
+  finance_company_id: z.string().optional(),
   notes: z.string().optional(),
 });
 
@@ -56,9 +60,12 @@ export default function NewApplicationDialog({
   initialStatus = 'LEAD',
 }: NewApplicationDialogProps) {
   const currentUser = useAppSelector((state) => state.auth.user);
+  const { isAdmin } = usePermission();
+  const isFinancierLocked = Boolean(currentUser?.finance_company_id && !isAdmin);
   const [createApplication, { isLoading }] = useCreateApplicationMutation();
 
   const { data: models = [], isFetching: loadingModels } = useVehicleModelsQuery();
+  const { data: financeCompanies = [] } = useFinanceCompaniesQuery();
   const { data: fuelTypes = [] } = useDropdownOptionsQuery('fuel_type');
   const { data: customerStatuses = [] } = useDropdownOptionsQuery('customer_status');
   const { data: sources = [] } = useDropdownOptionsQuery('lead_source');
@@ -85,6 +92,7 @@ export default function NewApplicationDialog({
       lead_source: '',
       coupon_code: '',
       assigned_to: '',
+      finance_company_id: '',
       notes: '',
     },
   });
@@ -94,6 +102,7 @@ export default function NewApplicationDialog({
   const selectedCustomerStatus = watch('customer_status');
   const selectedSource = watch('lead_source');
   const selectedAssignedTo = watch('assigned_to');
+  const selectedFinanceCompanyId = watch('finance_company_id');
 
   useEffect(() => {
     if (open) {
@@ -108,10 +117,11 @@ export default function NewApplicationDialog({
         lead_source: '',
         coupon_code: '',
         assigned_to: currentUser?.id ? String(currentUser.id) : '',
+        finance_company_id: isFinancierLocked && currentUser?.finance_company_id ? String(currentUser.finance_company_id) : '',
         notes: '',
       });
     }
-  }, [open, currentUser, reset]);
+  }, [open, currentUser, isFinancierLocked, reset]);
 
   const onSubmit = async (values: CreateForm) => {
     try {
@@ -128,6 +138,7 @@ export default function NewApplicationDialog({
         lead_source: values.lead_source || null,
         coupon_code: values.coupon_code?.trim() || null,
         assigned_to: values.assigned_to ? Number(values.assigned_to) : (currentUser?.id ?? null),
+        finance_company_id: values.finance_company_id ? Number(values.finance_company_id) : null,
         notes: values.notes?.trim() || null,
         status: initialStatus,
         amount: 0,
@@ -319,6 +330,27 @@ export default function NewApplicationDialog({
                 ))}
               </TextField>
             </div>
+
+            {/* Financier (when creating Opportunity) */}
+            {initialStatus !== 'LEAD' && (
+              <Autocomplete
+                size="small"
+                options={financeCompanies}
+                getOptionLabel={(opt) => opt.name}
+                isOptionEqualToValue={(opt, val) => opt.id === val.id}
+                value={financeCompanies.find((fc) => String(fc.id) === (selectedFinanceCompanyId || '')) ?? null}
+                onChange={(_e, newVal) => setValue('finance_company_id', newVal ? String(newVal.id) : '')}
+                disabled={isFinancierLocked}
+                noOptionsText="No Financiers configured"
+                renderInput={(params) => (
+                  <TextField
+                    {...params}
+                    label="Financier (Optional)"
+                    placeholder="Search & select financier..."
+                  />
+                )}
+              />
+            )}
 
             {/* Created on & Last updated on (Auto-captured, non-editable) */}
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>

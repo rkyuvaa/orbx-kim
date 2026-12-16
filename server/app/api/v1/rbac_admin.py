@@ -25,6 +25,7 @@ from app.models.rbac import (
     DataScopeType,
 )
 from app.models.enums import UserRole
+from app.models.finance_company import FinanceCompany
 from app.models.user import User, UserStatus
 from app.schemas.rbac import (
     ActionOut,
@@ -59,6 +60,58 @@ from app.services.rbac_service import (
 router = APIRouter()
 
 
+def _resolve_finance_company_id(db: Session, finance_company_id: int | None) -> int | None:
+    if not finance_company_id:
+        return None
+    fc = db.get(FinanceCompany, finance_company_id)
+    if not fc:
+        raise HTTPException(status_code=400, detail="Invalid finance company")
+    return fc.id
+
+
+def _user_to_detail_out(u: User) -> UserDetailOut:
+    assigned_roles = [ur.role for ur in u.user_roles if ur.role]
+    departments = [du.department for du in u.department_users if du.department]
+    primary_dept = next(
+        (d for d in departments if any(du.is_primary for du in u.department_users if du.department_id == d.id)),
+        departments[0] if departments else None,
+    )
+    manager_name = u.reporting_manager.full_name if u.reporting_manager else None
+    financier = getattr(u, "finance_company", None)
+
+    prim_role = next((ur.role for ur in u.user_roles if ur.is_primary and ur.role), None)
+    if not prim_role and assigned_roles:
+        prim_role = assigned_roles[0]
+    role_display = prim_role.name if prim_role else (u.role.value if hasattr(u.role, "value") else str(u.role))
+
+    return UserDetailOut(
+        id=u.id,
+        email=u.email,
+        full_name=u.full_name,
+        username=u.username,
+        mobile=u.mobile,
+        employee_id=u.employee_id,
+        designation=u.designation,
+        role=role_display,
+        status=u.status,
+        force_password_change=u.force_password_change,
+        last_login_at=u.last_login_at,
+        failed_login_attempts=u.failed_login_attempts,
+        locked_until=u.locked_until,
+        profile_photo=u.profile_photo,
+        reporting_manager_id=u.reporting_manager_id,
+        reporting_manager_name=manager_name,
+        finance_company_id=getattr(u, "finance_company_id", None),
+        finance_company_name=financier.name if financier else None,
+        created_at=u.created_at,
+        updated_at=u.updated_at,
+        assigned_roles=[RoleOut.model_validate(r) for r in assigned_roles],
+        departments=[DepartmentOut.model_validate(d) for d in departments],
+        primary_department_id=primary_dept.id if primary_dept else None,
+        primary_department_name=primary_dept.name if primary_dept else None,
+    )
+
+
 # ---------------------------------------------------------------------------
 # 1. USER MANAGEMENT ENDPOINTS
 # ---------------------------------------------------------------------------
@@ -72,6 +125,7 @@ def list_users(
     role_code: str | None = None,
     user_status: UserStatus | None = None,
     designation: str | None = None,
+    finance_company_id: int | None = None,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -105,49 +159,14 @@ def list_users(
     if department_id:
         query = query.join(User.department_users).filter(DepartmentUser.department_id == department_id)
 
+    if finance_company_id is not None:
+        query = query.filter(User.finance_company_id == finance_company_id)
+
     total = query.count()
     pages = (total + page_size - 1) // page_size
     items = query.order_by(User.id.asc()).offset((page - 1) * page_size).limit(page_size).all()
 
-    # Format user output
-    result_items = []
-    for u in items:
-        assigned_roles = [ur.role for ur in u.user_roles if ur.role]
-        departments = [du.department for du in u.department_users if du.department]
-        primary_dept = next((d for d in departments if any(du.is_primary for du in u.department_users if du.department_id == d.id)), departments[0] if departments else None)
-        manager_name = u.reporting_manager.full_name if u.reporting_manager else None
-
-        prim_role = next((ur.role for ur in u.user_roles if ur.is_primary and ur.role), None)
-        if not prim_role and assigned_roles:
-            prim_role = assigned_roles[0]
-        role_display = prim_role.name if prim_role else (u.role.value if hasattr(u.role, 'value') else str(u.role))
-
-        result_items.append(
-            UserDetailOut(
-                id=u.id,
-                email=u.email,
-                full_name=u.full_name,
-                username=u.username,
-                mobile=u.mobile,
-                employee_id=u.employee_id,
-                designation=u.designation,
-                role=role_display,
-                status=u.status,
-                force_password_change=u.force_password_change,
-                last_login_at=u.last_login_at,
-                failed_login_attempts=u.failed_login_attempts,
-                locked_until=u.locked_until,
-                profile_photo=u.profile_photo,
-                reporting_manager_id=u.reporting_manager_id,
-                reporting_manager_name=manager_name,
-                created_at=u.created_at,
-                updated_at=u.updated_at,
-                assigned_roles=[RoleOut.model_validate(r) for r in assigned_roles],
-                departments=[DepartmentOut.model_validate(d) for d in departments],
-                primary_department_id=primary_dept.id if primary_dept else None,
-                primary_department_name=primary_dept.name if primary_dept else None,
-            ).model_dump()
-        )
+    result_items = [_user_to_detail_out(u).model_dump() for u in items]
 
     return PaginatedResponse(items=result_items, total=total, page=page, page_size=page_size, pages=pages)
 
@@ -192,6 +211,8 @@ def create_user_admin(
         if matching_enum_role:
             base_role = UserRole[matching_enum_role.code.upper()]
 
+    resolved_fc_id = _resolve_finance_company_id(db, payload.finance_company_id)
+
     user = User(
         email=email_clean,
         username=username_clean,
@@ -204,6 +225,7 @@ def create_user_admin(
         status=payload.status,
         force_password_change=payload.force_password_change,
         reporting_manager_id=payload.reporting_manager_id,
+        finance_company_id=resolved_fc_id,
     )
     db.add(user)
     db.flush()
@@ -234,7 +256,12 @@ def create_user_admin(
         module="administration",
         resource="users",
         record_id=str(user.id),
-        new_value={"email": user.email, "full_name": user.full_name, "role": user.role},
+        new_value={
+            "email": user.email,
+            "full_name": user.full_name,
+            "role": user.role,
+            "finance_company_id": user.finance_company_id,
+        },
         req=req,
     )
 
@@ -255,40 +282,7 @@ def get_user_detail(
     if not u:
         raise HTTPException(status_code=404, detail="User not found")
 
-    assigned_roles = [ur.role for ur in u.user_roles if ur.role]
-    departments = [du.department for du in u.department_users if du.department]
-    primary_dept = next((d for d in departments if any(du.is_primary for du in u.department_users if du.department_id == d.id)), departments[0] if departments else None)
-    manager_name = u.reporting_manager.full_name if u.reporting_manager else None
-
-    prim_role = next((ur.role for ur in u.user_roles if ur.is_primary and ur.role), None)
-    if not prim_role and assigned_roles:
-        prim_role = assigned_roles[0]
-    role_display = prim_role.name if prim_role else (u.role.value if hasattr(u.role, 'value') else str(u.role))
-
-    return UserDetailOut(
-        id=u.id,
-        email=u.email,
-        full_name=u.full_name,
-        username=u.username,
-        mobile=u.mobile,
-        employee_id=u.employee_id,
-        designation=u.designation,
-        role=role_display,
-        status=u.status,
-        force_password_change=u.force_password_change,
-        last_login_at=u.last_login_at,
-        failed_login_attempts=u.failed_login_attempts,
-        locked_until=u.locked_until,
-        profile_photo=u.profile_photo,
-        reporting_manager_id=u.reporting_manager_id,
-        reporting_manager_name=manager_name,
-        created_at=u.created_at,
-        updated_at=u.updated_at,
-        assigned_roles=[RoleOut.model_validate(r) for r in assigned_roles],
-        departments=[DepartmentOut.model_validate(d) for d in departments],
-        primary_department_id=primary_dept.id if primary_dept else None,
-        primary_department_name=primary_dept.name if primary_dept else None,
-    )
+    return _user_to_detail_out(u)
 
 
 @router.patch("/users/{user_id}", response_model=UserDetailOut)
@@ -307,7 +301,13 @@ def update_user_admin(
     if not u:
         raise HTTPException(status_code=404, detail="User not found")
 
-    old_data = {"email": u.email, "full_name": u.full_name, "status": u.status, "role": u.role}
+    old_data = {
+        "email": u.email,
+        "full_name": u.full_name,
+        "status": u.status,
+        "role": u.role,
+        "finance_company_id": getattr(u, "finance_company_id", None),
+    }
 
     if payload.email is not None:
         clean_email = str(payload.email).lower().strip()
@@ -351,6 +351,9 @@ def update_user_admin(
 
     if payload.reporting_manager_id is not None:
         u.reporting_manager_id = payload.reporting_manager_id if payload.reporting_manager_id != 0 else None
+
+    if "finance_company_id" in payload.model_fields_set:
+        u.finance_company_id = _resolve_finance_company_id(db, payload.finance_company_id)
 
     if payload.password and payload.password.strip():
         u.password_hash = hash_password(payload.password.strip())
@@ -436,7 +439,13 @@ def update_user_admin(
             resource="users",
             record_id=str(u.id),
             previous_value=old_data,
-            new_value={"email": u.email, "full_name": u.full_name, "status": u.status, "role": u.role},
+            new_value={
+                "email": u.email,
+                "full_name": u.full_name,
+                "status": u.status,
+                "role": u.role,
+                "finance_company_id": getattr(u, "finance_company_id", None),
+            },
             req=req,
         )
     except Exception:

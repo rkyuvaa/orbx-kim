@@ -10,6 +10,7 @@ from app.models.enums import UserRole
 
 if TYPE_CHECKING:
     from app.models.branch import Branch
+    from app.models.finance_company import FinanceCompany
     from app.models.notification import Notification
     from app.models.push_subscription import PushSubscription
     from app.models.rbac import DepartmentUser, UserPermission, UserRole
@@ -47,6 +48,9 @@ class User(Base):
     reporting_manager_id: Mapped[int | None] = mapped_column(
         ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
+    finance_company_id: Mapped[int | None] = mapped_column(
+        ForeignKey("finance_companies.id", ondelete="SET NULL"), nullable=True, index=True
+    )
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
@@ -72,6 +76,9 @@ class User(Base):
     )
     branch: Mapped["Branch | None"] = relationship(
         "Branch", foreign_keys=[branch_id], lazy="joined"
+    )
+    finance_company: Mapped["FinanceCompany | None"] = relationship(
+        "FinanceCompany", foreign_keys=[finance_company_id], lazy="joined"
     )
     subordinates: Mapped[list["User"]] = relationship(
         "User", back_populates="reporting_manager", lazy="selectin"

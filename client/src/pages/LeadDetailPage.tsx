@@ -45,6 +45,8 @@ import {
   useUsersQuery,
 } from '@/api/mastersApi';
 import ControlledTextField from '@/components/ui/ControlledTextField';
+import { useAppSelector } from '@/app/hooks';
+import { usePermission } from '@/context/AuthPermissionContext';
 import { useToast } from '@/components/ui/ToastHost';
 import DynamicFieldEngine from '@/components/fields/DynamicFieldEngine';
 import DocumentVerificationPanel from '@/components/fields/DocumentVerificationPanel';
@@ -92,6 +94,9 @@ export default function LeadDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { showToast } = useToast();
+  const { isAdmin } = usePermission();
+  const currentUser = useAppSelector((state) => state.auth.user);
+  const isFinancierLocked = Boolean(currentUser?.finance_company_id && !isAdmin);
   const appId = Number(id);
 
   const { data: lead, isFetching, error: leadError } = useGetApplicationQuery(appId, { skip: !appId });
@@ -229,6 +234,7 @@ export default function LeadDetailPage() {
   const selectedCustomerStatus = watch('customer_status');
   const selectedSource = watch('lead_source');
   const selectedAssignedTo = watch('assigned_to');
+  const selectedFinanceCompanyId = watch('finance_company_id');
 
   useEffect(() => {
     if (lead) {
@@ -277,7 +283,7 @@ export default function LeadDetailPage() {
           status: lead.status,
           vehicle_price: lead.vehicle_price ?? 0,
           down_payment: lead.down_payment ?? 0,
-          finance_company_id: lead.finance_company_id ?? null,
+          finance_company_id: values.finance_company_id ? Number(values.finance_company_id) : null,
         } as any,
       }).unwrap();
       showToast(`${entityLabel} ${lead.app_no} updated`, 'success');
@@ -356,7 +362,13 @@ export default function LeadDetailPage() {
       const validOppStage = oppStages.find((s) => s.enabled && String(s.status).toUpperCase() !== 'LEAD')?.key || 'applications';
       await updateApplication({
         id: lead.id,
-        body: { status: 'APPLICATION', stage_key: validOppStage } as any,
+        body: {
+          status: 'APPLICATION',
+          stage_key: validOppStage,
+          ...(selectedFinanceCompanyId
+            ? { finance_company_id: Number(selectedFinanceCompanyId) }
+            : {}),
+        } as any,
       }).unwrap();
       showToast(`${lead.app_no} moved to Opportunity (${validOppStage.toUpperCase()})`, 'success');
       navigate('/opportunities');
@@ -801,6 +813,38 @@ export default function LeadDetailPage() {
                   </TextField>
                 </div>
 
+                {/* Financier Allocation (Opportunities) */}
+                {(isOpportunity || isOppUrl) && (
+                  <div>
+                    <Autocomplete
+                      size="small"
+                      options={companies}
+                      getOptionLabel={(opt) => opt.name}
+                      isOptionEqualToValue={(opt, val) => opt.id === val.id}
+                      value={companies.find((fc) => String(fc.id) === (selectedFinanceCompanyId || '')) ?? null}
+                      onChange={(_e, newVal) =>
+                        setValue('finance_company_id', newVal ? String(newVal.id) : '', { shouldDirty: true })
+                      }
+                      disabled={isFinancierLocked}
+                      noOptionsText="No Financiers configured — add in CRM > Configuration > Finance Companies"
+                      renderInput={(params) => (
+                        <TextField
+                          {...params}
+                          label="Financier (Allocate Opportunity)"
+                          placeholder="Search & select financier..."
+                          helperText={
+                            isFinancierLocked
+                              ? 'Locked to your assigned Financier'
+                              : companies.length === 0
+                              ? 'Add Financiers under CRM > Configuration > Finance Companies'
+                              : undefined
+                          }
+                        />
+                      )}
+                    />
+                  </div>
+                )}
+
                 {/* Created on & Last updated on (Auto-captured, non-editable) */}
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 14 }}>
                   <TextField
@@ -964,6 +1008,7 @@ export default function LeadDetailPage() {
                 applicationId={lead.id}
                 customerName={lead.customer_name}
                 currentStageKey={lead.status}
+                defaultFinancierName={lead.finance_company_name}
                 hideIfEmpty
               />
               <DocumentVerificationPanel applicationId={lead.id} />
@@ -975,6 +1020,7 @@ export default function LeadDetailPage() {
               applicationId={lead.id}
               customerName={lead.customer_name}
               currentStageKey={lead.status}
+              defaultFinancierName={lead.finance_company_name}
             />
           )}
         </Paper>

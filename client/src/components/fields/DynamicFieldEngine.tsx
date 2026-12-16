@@ -13,10 +13,11 @@ import {
 } from '@mui/material';
 import { Save, Upload, FileText, Download, Eye, Camera } from 'lucide-react';
 
-import { useTabFieldsQuery } from '@/api/mastersApi';
+import { useFinanceCompaniesQuery, useTabFieldsQuery } from '@/api/mastersApi';
 import { useCustomFieldValuesQuery, useSaveCustomFieldValuesMutation } from '@/api/applicationsApi';
 import { useToast } from '@/components/ui/ToastHost';
 import { useAppSelector } from '@/app/hooks';
+import { usePermission } from '@/context/AuthPermissionContext';
 import DocumentPreviewDialog, { type PreviewFileMeta } from '@/components/ui/DocumentPreviewDialog';
 import { AppDropdown } from '@/components/ui/AppDropdown';
 import { compressImageFile } from '@/utils/imageCompressor';
@@ -28,7 +29,16 @@ interface Props {
   applicationId: number;
   customerName?: string;
   currentStageKey: string;
+  defaultFinancierName?: string | null;
   hideIfEmpty?: boolean;
+}
+
+function isFinancierCustomField(f: CrmTabFieldConfig): boolean {
+  if (!['dropdown', 'text'].includes((f.field_type || '').toLowerCase())) return false;
+  const text = `${f.name || ''} ${f.label || ''}`.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const excluded = ['document', 'remark', 'note', 'status', 'date', 'amount', 'score', 'email', 'phone', 'comment'];
+  if (excluded.some((tok) => text.includes(tok))) return false;
+  return ['financier', 'finance company', 'finance partner'].some((tok) => text.includes(tok));
 }
 
 export default function DynamicFieldEngine({
@@ -37,12 +47,16 @@ export default function DynamicFieldEngine({
   applicationId,
   customerName: _customerName,
   currentStageKey,
+  defaultFinancierName,
   hideIfEmpty = false,
 }: Props) {
   const { showToast } = useToast();
+  const { isAdmin } = usePermission();
   const user = useAppSelector((state) => state.auth.user);
+  const isFinancierLocked = Boolean(user?.finance_company_id && !isAdmin);
 
   const { data: fields = [], isLoading: loadingFields } = useTabFieldsQuery(tabId, { skip: !tabId });
+  const { data: financeCompanies = [] } = useFinanceCompaniesQuery();
   const { data: storedValues = [], isLoading: loadingValues } = useCustomFieldValuesQuery(applicationId, { skip: !applicationId });
   const [saveValues, { isLoading: isSaving }] = useSaveCustomFieldValuesMutation();
 
@@ -51,9 +65,9 @@ export default function DynamicFieldEngine({
   const [previewFile, setPreviewFile] = useState<PreviewFileMeta | null>(null);
 
   useEffect(() => {
+    const vals: Record<number, string> = {};
+    const files: Record<number, any> = {};
     if (storedValues && storedValues.length > 0) {
-      const vals: Record<number, string> = {};
-      const files: Record<number, any> = {};
       storedValues.forEach((item) => {
         if (item.value !== null && item.value !== undefined) {
           vals[item.field_id] = item.value;
@@ -62,10 +76,23 @@ export default function DynamicFieldEngine({
           files[item.field_id] = item.file_metadata;
         }
       });
-      setFormState(vals);
-      setFileMetadataState(files);
     }
-  }, [storedValues]);
+    if (defaultFinancierName && fields.length > 0) {
+      const defNorm = defaultFinancierName.trim().toLowerCase();
+      for (const f of fields) {
+        if (isFinancierCustomField(f) && !vals[f.id]) {
+          const matchedOpt = (f.options || []).find(
+            (o) =>
+              o.label.trim().toLowerCase() === defNorm ||
+              String(o.value).trim().toLowerCase() === defNorm,
+          );
+          vals[f.id] = matchedOpt ? matchedOpt.value : defaultFinancierName;
+        }
+      }
+    }
+    setFormState(vals);
+    setFileMetadataState(files);
+  }, [storedValues, fields, defaultFinancierName]);
 
   const handleTextChange = (fieldId: number, val: string) => {
     setFormState((prev) => ({ ...prev, [fieldId]: val }));
@@ -192,9 +219,25 @@ export default function DynamicFieldEngine({
         {visibleFields.map((f) => {
           const stageRule = f.stage_rules?.[currentStageKey] || {};
           const isReq = stageRule.required !== undefined ? stageRule.required : f.is_required;
-          const isReadonly = stageRule.readonly !== undefined ? stageRule.readonly : f.is_readonly;
+          const isFinancierField = isFinancierCustomField(f);
+          const isReadonly = (stageRule.readonly !== undefined ? stageRule.readonly : f.is_readonly) || (isFinancierField && isFinancierLocked);
           const val = formState[f.id] || f.default_value || '';
           const fileMeta = fileMetadataState[f.id];
+          const dropdownOptions = (() => {
+            const base = (f.options || []).map((o) => ({ value: o.value, label: o.label }));
+            if (!isFinancierField || financeCompanies.length === 0) return base;
+            const seenLabels = new Set(base.map((o) => o.label.trim().toLowerCase()));
+            const seenValues = new Set(base.map((o) => String(o.value).trim().toLowerCase()));
+            const merged = [...base];
+            for (const fc of financeCompanies) {
+              const nameNorm = fc.name.trim().toLowerCase();
+              if (!seenLabels.has(nameNorm) && !seenValues.has(nameNorm)) {
+                merged.push({ value: fc.name, label: fc.name });
+                seenLabels.add(nameNorm);
+              }
+            }
+            return merged;
+          })();
 
           return (
             <Paper key={f.id} sx={{ p: 2, border: '1px solid #E4EBE1', borderRadius: '10px', background: '#FFFFFF', minWidth: 0, overflow: 'hidden' }}>
@@ -279,10 +322,7 @@ export default function DynamicFieldEngine({
                   value={val}
                   disabled={isReadonly}
                   placeholder="Select option"
-                  options={(f.options || []).map((o) => ({
-                    value: o.value,
-                    label: o.label,
-                  }))}
+                  options={dropdownOptions}
                   onChange={(newVal) => handleTextChange(f.id, String(newVal))}
                 />
               )}

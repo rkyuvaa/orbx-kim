@@ -134,10 +134,12 @@ export default function LeadsPage() {
   const [selectedSources, setSelectedSources] = useState<string[]>([]);
   const [selectedStagesFilter, setSelectedStagesFilter] = useState<string[]>([]);
   const [selectedCustomerStatuses, setSelectedCustomerStatuses] = useState<string[]>([]);
+  const [selectedFinanceCompanyId, setSelectedFinanceCompanyId] = useState<string>('');
   const [draftAssignees, setDraftAssignees] = useState<string[]>([]);
   const [draftSources, setDraftSources] = useState<string[]>([]);
   const [draftStagesFilter, setDraftStagesFilter] = useState<string[]>([]);
   const [draftCustomerStatuses, setDraftCustomerStatuses] = useState<string[]>([]);
+  const [draftFinanceCompanyId, setDraftFinanceCompanyId] = useState<string>('');
 
   const hasDateFilter = Boolean(dateFrom || dateTo);
   const hasCustomFilter =
@@ -145,7 +147,8 @@ export default function LeadsPage() {
     selectedAssignees.length > 0 ||
     selectedSources.length > 0 ||
     selectedStagesFilter.length > 0 ||
-    selectedCustomerStatuses.length > 0;
+    selectedCustomerStatuses.length > 0 ||
+    Boolean(isOpportunityRoute && selectedFinanceCompanyId);
   const dateFromIso = dateFrom ? new Date(`${dateFrom}T00:00:00`).toISOString() : undefined;
   const dateToIso = dateTo ? new Date(`${dateTo}T23:59:59.999`).toISOString() : undefined;
 
@@ -155,6 +158,9 @@ export default function LeadsPage() {
     ...(selectedSources.length > 0 ? { lead_sources: selectedSources.join(',') } : {}),
     ...(selectedStagesFilter.length > 0 ? { stage_keys: selectedStagesFilter.join(',') } : {}),
     ...(selectedCustomerStatuses.length > 0 ? { customer_statuses: selectedCustomerStatuses.join(',') } : {}),
+    ...(isOpportunityRoute && selectedFinanceCompanyId
+      ? { finance_company_id: Number(selectedFinanceCompanyId) }
+      : {}),
   };
 
   const queryParams = {
@@ -669,6 +675,7 @@ export default function LeadsPage() {
               setDraftSources(selectedSources);
               setDraftStagesFilter(selectedStagesFilter);
               setDraftCustomerStatuses(selectedCustomerStatuses);
+              setDraftFinanceCompanyId(selectedFinanceCompanyId);
               setRangeAnchorEl(e.currentTarget);
             }}
             sx={{
@@ -747,6 +754,23 @@ export default function LeadsPage() {
               size="small"
               onDelete={() => {
                 setSelectedCustomerStatuses([]);
+                setPage(0);
+                setSelectedIds(new Set());
+              }}
+              color="primary"
+              variant="outlined"
+              sx={{ fontSize: 11, fontWeight: 600, borderRadius: '6px' }}
+            />
+          )}
+          {isOpportunityRoute && selectedFinanceCompanyId && (
+            <Chip
+              label={`Financier: ${
+                financeCompanies.find((fc) => String(fc.id) === selectedFinanceCompanyId)?.name ||
+                selectedFinanceCompanyId
+              }`}
+              size="small"
+              onDelete={() => {
+                setSelectedFinanceCompanyId('');
                 setPage(0);
                 setSelectedIds(new Set());
               }}
@@ -897,6 +921,23 @@ export default function LeadsPage() {
                   </MenuItem>
                 ))}
               </TextField>
+              {isOpportunityRoute && (
+                <TextField
+                  select
+                  fullWidth
+                  size="small"
+                  label="Financier"
+                  value={draftFinanceCompanyId}
+                  onChange={(e) => setDraftFinanceCompanyId(e.target.value)}
+                >
+                  <MenuItem value="">All Financiers</MenuItem>
+                  {financeCompanies.map((fc) => (
+                    <MenuItem key={fc.id} value={String(fc.id)}>
+                      {fc.name}
+                    </MenuItem>
+                  ))}
+                </TextField>
+              )}
               <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, marginTop: 4 }}>
                 <Button
                   size="small"
@@ -908,6 +949,7 @@ export default function LeadsPage() {
                     setDraftSources([]);
                     setDraftStagesFilter([]);
                     setDraftCustomerStatuses([]);
+                    setDraftFinanceCompanyId('');
                     setDateField('created_at');
                     setDateFrom('');
                     setDateTo('');
@@ -915,6 +957,7 @@ export default function LeadsPage() {
                     setSelectedSources([]);
                     setSelectedStagesFilter([]);
                     setSelectedCustomerStatuses([]);
+                    setSelectedFinanceCompanyId('');
                     setPage(0);
                     setSelectedIds(new Set());
                     setRangeAnchorEl(null);
@@ -934,6 +977,7 @@ export default function LeadsPage() {
                     setSelectedSources(draftSources);
                     setSelectedStagesFilter(draftStagesFilter);
                     setSelectedCustomerStatuses(draftCustomerStatuses);
+                    setSelectedFinanceCompanyId(draftFinanceCompanyId);
                     setPage(0);
                     setSelectedIds(new Set());
                     setRangeAnchorEl(null);

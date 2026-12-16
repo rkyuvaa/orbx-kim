@@ -140,6 +140,8 @@ export interface UserDetail {
   profile_photo: string | null;
   reporting_manager_id: number | null;
   reporting_manager_name: string | null;
+  finance_company_id?: number | null;
+  finance_company_name?: string | null;
   created_at: string;
   updated_at: string;
   assigned_roles: Role[];

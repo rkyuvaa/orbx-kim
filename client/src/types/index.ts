@@ -25,6 +25,8 @@ export interface User {
   primary_department_name: string | null;
   reporting_manager_name: string | null;
   reporting_manager_id: number | null;
+  finance_company_id?: number | null;
+  finance_company_name?: string | null;
 }
 
 export interface UserBrief {

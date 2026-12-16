@@ -62,6 +62,7 @@ def _to_user_out(user: User) -> UserOut:
         departments[0] if departments else None,
     )
     manager = user.reporting_manager
+    financier = getattr(user, "finance_company", None)
     return UserOut.model_validate(
         {
             **user.__dict__,
@@ -69,6 +70,8 @@ def _to_user_out(user: User) -> UserOut:
             "primary_department_name": primary_dept.name if primary_dept else None,
             "reporting_manager_id": user.reporting_manager_id,
             "reporting_manager_name": manager.full_name if manager else None,
+            "finance_company_id": getattr(user, "finance_company_id", None),
+            "finance_company_name": financier.name if financier else None,
         }
     )
 

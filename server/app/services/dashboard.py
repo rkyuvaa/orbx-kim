@@ -36,6 +36,7 @@ from app.schemas.dashboard import (
     RecentApplication,
     WaitingItem,
 )
+from app.core.deps import active_opportunity_filter, get_financier_company_scope
 from app.services.aging import (
     aging_tone,
     db_now,
@@ -64,12 +65,15 @@ RECENT_WINDOW = 50
 RECENT_PAGE_SIZE = 6
 
 
-def _status_counts(db: Session) -> dict[ApplicationStatus, int]:
-    rows = (
-        db.query(Application.status, func.count(Application.id))
-        .group_by(Application.status)
-        .all()
-    )
+def _apply_financier_app_filter(query, financier_id: int | None):
+    if financier_id is None:
+        return query
+    return query.filter((Application.finance_company_id == financier_id) & active_opportunity_filter())
+
+
+def _status_counts(db: Session, financier_id: int | None = None) -> dict[ApplicationStatus, int]:
+    q = _apply_financier_app_filter(db.query(Application.status, func.count(Application.id)), financier_id)
+    rows = q.group_by(Application.status).all()
     return {status: count for status, count in rows}
 
 
@@ -132,22 +136,24 @@ def _build_pipeline(db: Session, counts: dict[ApplicationStatus, int]) -> list[P
     return stages
 
 
-def _build_kpis(db: Session, counts: dict[ApplicationStatus, int]) -> dict:
-    total = db.query(func.count(Application.id)).scalar() or 0
-    doc_pending = (
-        db.query(func.count(Document.id)).filter(Document.status == DocStatus.PENDING).scalar() or 0
-    )
-    verif_pending = (
-        db.query(func.count(Verification.id))
-        .filter(Verification.status == VerificationStatus.PENDING)
-        .scalar()
-        or 0
-    )
+def _build_kpis(db: Session, counts: dict[ApplicationStatus, int], financier_id: int | None = None) -> dict:
+    total = _apply_financier_app_filter(db.query(func.count(Application.id)), financier_id).scalar() or 0
+    doc_q = db.query(func.count(Document.id)).filter(Document.status == DocStatus.PENDING)
+    if financier_id is not None:
+        doc_q = _apply_financier_app_filter(doc_q.join(Application, Document.application_id == Application.id), financier_id)
+    doc_pending = doc_q.scalar() or 0
+
+    verif_q = db.query(func.count(Verification.id)).filter(Verification.status == VerificationStatus.PENDING)
+    if financier_id is not None:
+        verif_q = _apply_financier_app_filter(verif_q.join(Application, Verification.application_id == Application.id), financier_id)
+    verif_pending = verif_q.scalar() or 0
+
     today_start = db_now().replace(hour=0, minute=0, second=0, microsecond=0)
     created_today = (
-        db.query(func.count(Application.id))
-        .filter(Application.created_at >= today_start)
-        .scalar()
+        _apply_financier_app_filter(
+            db.query(func.count(Application.id)).filter(Application.created_at >= today_start),
+            financier_id,
+        ).scalar()
         or 0
     )
     return {
@@ -162,17 +168,20 @@ def _build_kpis(db: Session, counts: dict[ApplicationStatus, int]) -> dict:
     }
 
 
-def _attention_candidates(db: Session) -> list[dict]:
+def _attention_candidates(db: Session, financier_id: int | None = None) -> list[dict]:
     now = utcnow()
     items: list[dict] = []
 
     query_apps = (
-        db.query(Application, FinanceSubmission)
-        .join(FinanceSubmission, FinanceSubmission.application_id == Application.id)
-        .filter(
-            Application.status == ApplicationStatus.QUERY,
-            FinanceSubmission.status == FinanceStatus.QUERY,
-            FinanceSubmission.query_note.isnot(None),
+        _apply_financier_app_filter(
+            db.query(Application, FinanceSubmission)
+            .join(FinanceSubmission, FinanceSubmission.application_id == Application.id)
+            .filter(
+                Application.status == ApplicationStatus.QUERY,
+                FinanceSubmission.status == FinanceStatus.QUERY,
+                FinanceSubmission.query_note.isnot(None),
+            ),
+            financier_id,
         )
         .order_by(Application.updated_at.desc())
         .limit(20)
@@ -196,11 +205,14 @@ def _attention_candidates(db: Session) -> list[dict]:
         )
 
     disb_apps = (
-        db.query(Application, Disbursement)
-        .join(Disbursement, Disbursement.application_id == Application.id)
-        .filter(
-            Application.status == ApplicationStatus.DISBURSEMENT,
-            Disbursement.status == DisbursementStatus.PENDING_UTR,
+        _apply_financier_app_filter(
+            db.query(Application, Disbursement)
+            .join(Disbursement, Disbursement.application_id == Application.id)
+            .filter(
+                Application.status == ApplicationStatus.DISBURSEMENT,
+                Disbursement.status == DisbursementStatus.PENDING_UTR,
+            ),
+            financier_id,
         )
         .order_by(Application.updated_at.desc())
         .limit(20)
@@ -226,17 +238,20 @@ def _attention_candidates(db: Session) -> list[dict]:
     return items
 
 
-def _waiting_candidates(db: Session) -> list[dict]:
+def _waiting_candidates(db: Session, financier_id: int | None = None) -> list[dict]:
     now = utcnow()
     items: list[dict] = []
 
     fin_apps = (
-        db.query(Application, FinanceSubmission)
-        .options(joinedload(Application.finance_company))
-        .join(FinanceSubmission, FinanceSubmission.application_id == Application.id)
-        .filter(
-            Application.status == ApplicationStatus.FINANCE,
-            FinanceSubmission.status == FinanceStatus.PROCESSING,
+        _apply_financier_app_filter(
+            db.query(Application, FinanceSubmission)
+            .options(joinedload(Application.finance_company))
+            .join(FinanceSubmission, FinanceSubmission.application_id == Application.id)
+            .filter(
+                Application.status == ApplicationStatus.FINANCE,
+                FinanceSubmission.status == FinanceStatus.PROCESSING,
+            ),
+            financier_id,
         )
         .order_by(Application.updated_at.desc())
         .limit(20)
@@ -258,12 +273,15 @@ def _waiting_candidates(db: Session) -> list[dict]:
         )
 
     verif_apps = (
-        db.query(Application)
-        .options(
-            selectinload(Application.verifications),
-            selectinload(Application.documents),
+        _apply_financier_app_filter(
+            db.query(Application)
+            .options(
+                selectinload(Application.verifications),
+                selectinload(Application.documents),
+            )
+            .filter(Application.status == ApplicationStatus.VERIFICATION),
+            financier_id,
         )
-        .filter(Application.status == ApplicationStatus.VERIFICATION)
         .order_by(Application.updated_at.desc())
         .limit(20)
         .all()
@@ -293,8 +311,11 @@ def _waiting_candidates(db: Session) -> list[dict]:
     return items
 
 
-def _build_finance_companies(db: Session) -> list[FinanceCompanyOut]:
-    companies = db.query(FinanceCompany).all()
+def _build_finance_companies(db: Session, financier_id: int | None = None) -> list[FinanceCompanyOut]:
+    q = db.query(FinanceCompany)
+    if financier_id is not None:
+        q = q.filter(FinanceCompany.id == financier_id)
+    companies = q.all()
     max_approved = max((c.approved for c in companies), default=1) or 1
     out = []
     for c in companies:
@@ -313,13 +334,14 @@ def _build_finance_companies(db: Session) -> list[FinanceCompanyOut]:
     return out
 
 
-def _build_activities(db: Session, limit: int = 5) -> list[ActivityOut]:
-    rows = (
-        db.query(Activity)
-        .order_by(Activity.created_at.desc())
-        .limit(limit)
-        .all()
-    )
+def _build_activities(db: Session, limit: int = 5, financier_id: int | None = None) -> list[ActivityOut]:
+    q = db.query(Activity)
+    if financier_id is not None:
+        q = _apply_financier_app_filter(
+            q.join(Application, Activity.application_id == Application.id),
+            financier_id,
+        )
+    rows = q.order_by(Activity.created_at.desc()).limit(limit).all()
     out = []
     for act in rows:
         actor_name = act.actor.full_name if act.actor else "System"
@@ -335,7 +357,9 @@ def _build_activities(db: Session, limit: int = 5) -> list[ActivityOut]:
     return out
 
 
-def _build_nav_counts(db: Session, user: User, counts: dict[ApplicationStatus, int]) -> NavCounts:
+def _build_nav_counts(
+    db: Session, user: User, counts: dict[ApplicationStatus, int], financier_id: int | None = None
+) -> NavCounts:
     thirty_days = db_now() - timedelta(days=30)
     configured = (
         db.query(PipelineStageModel)
@@ -344,47 +368,51 @@ def _build_nav_counts(db: Session, user: User, counts: dict[ApplicationStatus, i
         .all()
     )
     lead_unassigned = (
-        db.query(func.count(Application.id))
-        .filter(
-            Application.status == ApplicationStatus.LEAD,
-            Application.assigned_to.is_(None),
+        0
+        if financier_id is not None
+        else (
+            db.query(func.count(Application.id))
+            .filter(
+                Application.status == ApplicationStatus.LEAD,
+                Application.assigned_to.is_(None),
+            )
+            .scalar()
+            or 0
         )
-        .scalar()
-        or 0
     )
     applications_badge = (
-        db.query(func.count(Application.id))
-        .filter(Application.created_at >= thirty_days)
-        .scalar()
+        _apply_financier_app_filter(
+            db.query(func.count(Application.id)).filter(Application.created_at >= thirty_days),
+            financier_id,
+        ).scalar()
         or 0
     )
-    doc_pending = (
-        db.query(func.count(Document.id)).filter(Document.status == DocStatus.PENDING).scalar() or 0
-    )
-    verif_pending = (
-        db.query(func.count(Verification.id))
-        .filter(Verification.status == VerificationStatus.PENDING)
-        .scalar()
-        or 0
-    )
+    doc_q = db.query(func.count(Document.id)).filter(Document.status == DocStatus.PENDING)
+    if financier_id is not None:
+        doc_q = _apply_financier_app_filter(doc_q.join(Application, Document.application_id == Application.id), financier_id)
+    doc_pending = doc_q.scalar() or 0
+
+    verif_q = db.query(func.count(Verification.id)).filter(Verification.status == VerificationStatus.PENDING)
+    if financier_id is not None:
+        verif_q = _apply_financier_app_filter(verif_q.join(Application, Verification.application_id == Application.id), financier_id)
+    verif_pending = verif_q.scalar() or 0
+
     finance = (
-        db.query(func.count(Application.id))
-        .filter(Application.status == ApplicationStatus.QUERY)
-        .scalar()
+        _apply_financier_app_filter(
+            db.query(func.count(Application.id)).filter(Application.status == ApplicationStatus.QUERY),
+            financier_id,
+        ).scalar()
         or 0
     )
-    delivery = (
-        db.query(func.count(Delivery.id))
-        .filter(Delivery.status == DeliveryStatus.PENDING)
-        .scalar()
-        or 0
-    )
-    disbursement = (
-        db.query(func.count(Disbursement.id))
-        .filter(Disbursement.status == DisbursementStatus.PENDING_UTR)
-        .scalar()
-        or 0
-    )
+    deliv_q = db.query(func.count(Delivery.id)).filter(Delivery.status == DeliveryStatus.PENDING)
+    if financier_id is not None:
+        deliv_q = _apply_financier_app_filter(deliv_q.join(Application, Delivery.application_id == Application.id), financier_id)
+    delivery = deliv_q.scalar() or 0
+
+    disb_q = db.query(func.count(Disbursement.id)).filter(Disbursement.status == DisbursementStatus.PENDING_UTR)
+    if financier_id is not None:
+        disb_q = _apply_financier_app_filter(disb_q.join(Application, Disbursement.application_id == Application.id), financier_id)
+    disbursement = disb_q.scalar() or 0
     # Count unread notifications + planned activities due today/overdue
     today = date_type.today()
     notifications = (
@@ -418,11 +446,14 @@ def _build_nav_counts(db: Session, user: User, counts: dict[ApplicationStatus, i
 
 
 def get_dashboard(db: Session, user: User) -> dict:
-    counts = _status_counts(db)
+    financier_id = get_financier_company_scope(db, user)
+    counts = _status_counts(db, financier_id)
 
     recent = (
-        db.query(Application)
-        .filter(Application.status != ApplicationStatus.LEAD)
+        _apply_financier_app_filter(
+            db.query(Application).filter(Application.status != ApplicationStatus.LEAD),
+            financier_id,
+        )
         .order_by(Application.created_at.desc())
         .limit(RECENT_WINDOW)
         .all()
@@ -430,8 +461,8 @@ def get_dashboard(db: Session, user: User) -> dict:
     recent_total = len(recent)
     mine_total = sum(1 for a in recent if a.assigned_to == user.id)
 
-    attention = sorted(_attention_candidates(db), key=lambda i: i["sort"], reverse=True)
-    waiting = sorted(_waiting_candidates(db), key=lambda i: i["sort"], reverse=True)
+    attention = sorted(_attention_candidates(db, financier_id), key=lambda i: i["sort"], reverse=True)
+    waiting = sorted(_waiting_candidates(db, financier_id), key=lambda i: i["sort"], reverse=True)
 
     tab_counts = {
         "all": recent_total,
@@ -440,7 +471,7 @@ def get_dashboard(db: Session, user: User) -> dict:
     }
 
     return {
-        "kpis": _build_kpis(db, counts),
+        "kpis": _build_kpis(db, counts, financier_id),
         "pipeline": _build_pipeline(db, counts),
         "recent_applications": [
             RecentApplication(
@@ -468,7 +499,7 @@ def get_dashboard(db: Session, user: User) -> dict:
             for i in waiting[:3]
         ],
         "waiting_on_total": len(waiting),
-        "finance_companies": _build_finance_companies(db),
-        "activities": _build_activities(db),
-        "nav_counts": _build_nav_counts(db, user, counts),
+        "finance_companies": _build_finance_companies(db, financier_id),
+        "activities": _build_activities(db, financier_id=financier_id),
+        "nav_counts": _build_nav_counts(db, user, counts, financier_id),
     }

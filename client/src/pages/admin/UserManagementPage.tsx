@@ -23,6 +23,7 @@ import {
   useGetRolesQuery,
   useGetDepartmentsQuery,
 } from '../../api/rbacApi';
+import { useFinanceCompaniesQuery } from '../../api/mastersApi';
 import type { UserDetail } from '../../types/rbac';
 import EffectiveAccessModal from './EffectiveAccessModal';
 import { formatDateTime, initialsOf } from '../../utils/format';
@@ -79,6 +80,7 @@ export default function UserManagementPage() {
       primary_role_id: primaryRole?.id || assignedRoleIds[0],
       primary_department_id: u.primary_department_id || undefined,
       reporting_manager_id: u.reporting_manager_id || undefined,
+      finance_company_id: u.finance_company_id ?? null,
       force_password_change: u.force_password_change || false,
       role_ids: assignedRoleIds,
       department_ids: u.departments?.map((d) => d.id) || [],
@@ -116,6 +118,7 @@ export default function UserManagementPage() {
 
   const { data: rolesList } = useGetRolesQuery();
   const { data: deptsList } = useGetDepartmentsQuery();
+  const { data: financeCompanies = [] } = useFinanceCompaniesQuery();
 
   const [createUser] = useCreateUserMutation();
   const [updateUser] = useUpdateUserMutation();
@@ -133,6 +136,7 @@ export default function UserManagementPage() {
     department_ids: [] as number[],
     primary_department_id: undefined as number | undefined,
     reporting_manager_id: undefined as number | undefined,
+    finance_company_id: undefined as number | null | undefined,
     status: 'ACTIVE' as const,
     force_password_change: false,
   });
@@ -155,6 +159,7 @@ export default function UserManagementPage() {
         role_ids: createForm.role_ids.filter((id) => Boolean(id) && !isNaN(id)),
         primary_department_id: createForm.primary_department_id || undefined,
         reporting_manager_id: createForm.reporting_manager_id || undefined,
+        finance_company_id: createForm.finance_company_id || null,
       };
 
       await createUser(payload as any).unwrap();
@@ -170,6 +175,7 @@ export default function UserManagementPage() {
         department_ids: [],
         primary_department_id: undefined,
         reporting_manager_id: undefined,
+        finance_company_id: undefined,
         status: 'ACTIVE',
         force_password_change: false,
       });
@@ -195,6 +201,7 @@ export default function UserManagementPage() {
         primary_role: primaryRoleObj?.code || primaryRoleObj?.name || undefined,
         primary_department_id: editForm.primary_department_id || undefined,
         reporting_manager_id: editForm.reporting_manager_id || undefined,
+        finance_company_id: editForm.finance_company_id ?? null,
         force_password_change: editForm.force_password_change ?? false,
         department_ids: editForm.department_ids?.filter((id) => Boolean(id) && !isNaN(id)),
         role_ids: editForm.role_ids?.filter((id) => Boolean(id) && !isNaN(id)),
@@ -323,6 +330,7 @@ export default function UserManagementPage() {
               <th style={{ padding: '12px 16px' }}>User</th>
               <th style={{ padding: '12px 16px' }}>Department</th>
               <th style={{ padding: '12px 16px' }}>Manager</th>
+              <th style={{ padding: '12px 16px' }}>Financier</th>
               <th style={{ padding: '12px 16px' }}>Designation</th>
               <th style={{ padding: '12px 16px' }}>Roles</th>
               <th style={{ padding: '12px 16px' }}>Status</th>
@@ -333,13 +341,13 @@ export default function UserManagementPage() {
           <tbody>
             {isLoading ? (
               <tr>
-                <td colSpan={7} style={{ padding: 32, textAlign: 'center', color: '#7A8B80' }}>
+                <td colSpan={9} style={{ padding: 32, textAlign: 'center', color: '#7A8B80' }}>
                   Loading users...
                 </td>
               </tr>
             ) : !usersData?.items || usersData.items.length === 0 ? (
               <tr>
-                <td colSpan={7} style={{ padding: 32, textAlign: 'center', color: '#7A8B80' }}>
+                <td colSpan={9} style={{ padding: 32, textAlign: 'center', color: '#7A8B80' }}>
                   No users found matching filter criteria.
                 </td>
               </tr>
@@ -373,6 +381,25 @@ export default function UserManagementPage() {
                   
                   <td style={{ padding: '12px 16px', color: '#04552B', fontWeight: 600 }}>{u.primary_department_name || '-'}</td>
                   <td style={{ padding: '12px 16px', color: '#44584C' }}>{u.reporting_manager_name || '-'}</td>
+                  <td style={{ padding: '12px 16px', color: '#44584C' }}>
+                    {u.finance_company_name ? (
+                      <span
+                        style={{
+                          padding: '3px 9px',
+                          borderRadius: 14,
+                          fontSize: 11,
+                          fontWeight: 700,
+                          background: '#EFF6FF',
+                          color: '#1D4ED8',
+                          border: '1px solid #BFDBFE',
+                        }}
+                      >
+                        {u.finance_company_name}
+                      </span>
+                    ) : (
+                      '-'
+                    )}
+                  </td>
                   <td style={{ padding: '12px 16px', color: '#44584C' }}>{u.designation || '-'}</td>
                   <td style={{ padding: '12px 16px' }}>
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
@@ -745,6 +772,34 @@ export default function UserManagementPage() {
                 </select>
               </div>
 
+              <div>
+                <label style={{ fontSize: 12, fontWeight: 700, color: '#44584C' }}>
+                  Financier (Optional — locks user to only this Financier&apos;s Opportunities)
+                </label>
+                <select
+                  value={createForm.finance_company_id ?? ''}
+                  onChange={(e) =>
+                    setCreateForm({
+                      ...createForm,
+                      finance_company_id: e.target.value ? Number(e.target.value) : null,
+                    })
+                  }
+                  style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1px solid #D8E2D5', fontSize: 13 }}
+                >
+                  <option value="">None (Internal / All Financiers)</option>
+                  {financeCompanies.map((fc) => (
+                    <option key={fc.id} value={fc.id}>
+                      {fc.name}
+                    </option>
+                  ))}
+                </select>
+                {financeCompanies.length === 0 && (
+                  <div style={{ fontSize: 11, color: '#7A8B80', marginTop: 4 }}>
+                    No Financiers configured yet. Add them under CRM &gt; Configuration &gt; Finance Companies.
+                  </div>
+                )}
+              </div>
+
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 20 }}>
                 <button type="button" onClick={() => setIsCreateOpen(false)} style={{ padding: '8px 16px', borderRadius: 8, border: '1px solid #D8E2D5', background: '#FFF' }}>
                   Cancel
@@ -847,6 +902,29 @@ export default function UserManagementPage() {
                           ))}
                       </select>
                     </div>
+                  </div>
+
+                  <div>
+                    <label style={{ fontSize: 12, fontWeight: 700, color: '#44584C' }}>
+                      Financier (Optional — restricts user to only this Financier&apos;s Opportunities)
+                    </label>
+                    <select
+                      value={editForm.finance_company_id ?? ''}
+                      onChange={(e) =>
+                        setEditForm({
+                          ...editForm,
+                          finance_company_id: e.target.value ? Number(e.target.value) : null,
+                        })
+                      }
+                      style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1px solid #D8E2D5', fontSize: 13 }}
+                    >
+                      <option value="">None (Internal / All Financiers)</option>
+                      {financeCompanies.map((fc) => (
+                        <option key={fc.id} value={fc.id}>
+                          {fc.name}
+                        </option>
+                      ))}
+                    </select>
                   </div>
                 </>
               )}

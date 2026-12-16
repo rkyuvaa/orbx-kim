@@ -31,6 +31,8 @@ class UserOut(BaseModel):
     primary_department_name: str | None = None
     reporting_manager_id: int | None = None
     reporting_manager_name: str | None = None
+    finance_company_id: int | None = None
+    finance_company_name: str | None = None
 
     model_config = {"from_attributes": True}
 

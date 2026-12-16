@@ -201,6 +201,7 @@ class UserCreateAdmin(BaseModel):
     department_ids: list[int] = []
     primary_department_id: int | None = None
     reporting_manager_id: int | None = None
+    finance_company_id: int | None = None
     status: UserStatus = UserStatus.ACTIVE
     force_password_change: bool = False
 
@@ -217,6 +218,7 @@ class UserUpdateAdmin(BaseModel):
     department_ids: list[int] | None = None
     primary_department_id: int | None = None
     reporting_manager_id: int | None = None
+    finance_company_id: int | None = None
     status: UserStatus | None = None
     force_password_change: bool | None = None
     password: str | None = None
@@ -245,6 +247,8 @@ class UserDetailOut(BaseModel):
     profile_photo: str | None = None
     reporting_manager_id: int | None = None
     reporting_manager_name: str | None = None
+    finance_company_id: int | None = None
+    finance_company_name: str | None = None
     created_at: datetime
     updated_at: datetime
     assigned_roles: list[RoleOut] = []

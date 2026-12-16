@@ -10,8 +10,13 @@ logger = logging.getLogger(__name__)
 
 from app.core.deps import (
     LEAD_STAGE_KEYS,
+    active_opportunity_filter,
     can_access_application,
+    get_application_resource,
     get_current_user,
+    get_financier_company_scope,
+    is_active_opportunity_record,
+    is_lead_application,
     require_application_access,
     require_permission,
 )
@@ -127,8 +132,111 @@ def _recent_ids(db: Session) -> list[int]:
     ]
 
 
+def _is_financier_tab_field(field: CrmTabField | None) -> bool:
+    """Identify whether a custom tab field represents Financier selection."""
+    if not field or getattr(field, "is_archived", False):
+        return False
+    if (getattr(field, "field_type", "") or "").lower() not in ("dropdown", "text"):
+        return False
+    text = f"{field.name or ''} {field.label or ''}".lower()
+    text_norm = re.sub(r"[^a-z0-9]+", " ", text).strip()
+    excluded = ("document", "remark", "note", "status", "date", "amount", "score", "email", "phone", "comment")
+    if any(tok in text_norm for tok in excluded):
+        return False
+    return any(tok in text_norm for tok in ("financier", "finance company", "finance partner"))
+
+
+def _resolve_finance_company_from_value(
+    db: Session,
+    raw_val: str | None,
+    field: CrmTabField | None = None,
+) -> FinanceCompany | None:
+    """Resolve a FinanceCompany by numeric ID, option label mapping, or case-insensitive name."""
+    if not raw_val or not raw_val.strip():
+        return None
+    val_clean = raw_val.strip()
+    if val_clean.isdigit():
+        fc = db.get(FinanceCompany, int(val_clean))
+        if fc:
+            return fc
+
+    candidate_names = [val_clean]
+    if field and getattr(field, "options", None):
+        for opt in field.options or []:
+            if not isinstance(opt, dict):
+                continue
+            ov = str(opt.get("value") or "").strip()
+            ol = str(opt.get("label") or "").strip()
+            if ov.lower() == val_clean.lower() and ol:
+                candidate_names.append(ol)
+            if ol.lower() == val_clean.lower() and ov.isdigit():
+                fc = db.get(FinanceCompany, int(ov))
+                if fc:
+                    return fc
+
+    for cand in candidate_names:
+        fc = (
+            db.query(FinanceCompany)
+            .filter(func.lower(func.trim(FinanceCompany.name)) == cand.lower())
+            .first()
+        )
+        if fc:
+            return fc
+    return None
+
+
+def _sync_financier_custom_fields(db: Session, app: Application) -> None:
+    """Mirror Application.finance_company_id into any active Financier custom tab fields."""
+    financier_fields = [
+        f
+        for f in db.query(CrmTabField).filter(CrmTabField.is_archived == False).all()
+        if _is_financier_tab_field(f)
+    ]
+    if not financier_fields:
+        return
+
+    fc = db.get(FinanceCompany, app.finance_company_id) if app.finance_company_id else None
+    for f in financier_fields:
+        sync_val = ""
+        if fc:
+            sync_val = fc.name
+            for opt in f.options or []:
+                if not isinstance(opt, dict):
+                    continue
+                ov = str(opt.get("value") or "").strip()
+                ol = str(opt.get("label") or "").strip()
+                if ov == str(fc.id) or ol.lower() == fc.name.strip().lower() or ov.lower() == fc.name.strip().lower():
+                    sync_val = ov or ol
+                    break
+        existing = (
+            db.query(CrmLeadCustomFieldValue)
+            .filter(
+                CrmLeadCustomFieldValue.application_id == app.id,
+                CrmLeadCustomFieldValue.field_id == f.id,
+            )
+            .first()
+        )
+        if existing:
+            existing.value = sync_val
+        elif sync_val:
+            db.add(
+                CrmLeadCustomFieldValue(
+                    application_id=app.id,
+                    field_id=f.id,
+                    value=sync_val,
+                    file_metadata=None,
+                    is_verified=False,
+                )
+            )
+
+
 def _tab_counts(db: Session, user: User, scope: str) -> TabCounts:
     base = db.query(Application)
+    financier_id = get_financier_company_scope(db, user)
+    if financier_id is not None:
+        base = base.filter(
+            (Application.finance_company_id == financier_id) & active_opportunity_filter()
+        )
     if scope == "recent":
         recent_ids = _recent_ids(db)
         if recent_ids:
@@ -222,13 +330,7 @@ def _filtered_query(
                 )
             )
         elif mod_upper == "OPPORTUNITY":
-            query = query.filter(
-                (Application.is_archived == False)
-                & (Application.status != ApplicationStatus.LEAD)
-                & (Application.status != ApplicationStatus.REJECTED)
-                & (~func.lower(func.coalesce(Application.stage_key, "")).in_(LEAD_STAGE_KEYS + ("lost", "rejected")))
-                & ((Application.lost_reason.is_(None)) | (Application.lost_reason == ""))
-            )
+            query = query.filter(active_opportunity_filter())
         elif mod_upper == "CUSTOMER":
             query = query.filter(
                 or_(
@@ -238,40 +340,47 @@ def _filtered_query(
                 )
             )
 
-    # Apply RBAC role & data-scope filtering (consistent with can_access_application)
-    from app.models.rbac import DataScopeType
-    from app.services.rbac_service import get_user_active_roles, get_user_data_scope
-
-    active_roles = get_user_active_roles(db, user)
-    active_role_codes = {r.code.lower() for r in active_roles if r and r.code}
-
-    if any(c in ("super_admin", "admin", "sales_manager") for c in active_role_codes) or (
-        not active_role_codes and user.role == UserRole.ADMIN
-    ):
-        pass
-    elif "finance_officer" in active_role_codes or (not active_role_codes and user.role == UserRole.FINANCE_OFFICER):
-        # Finance officers see applications in finance-related stages
-        finance_stages = [
-            ApplicationStatus.FINANCE,
-            ApplicationStatus.QUERY,
-            ApplicationStatus.SANCTIONED,
-        ]
-        query = query.filter(Application.status.in_(finance_stages))
-    elif "delivery_team" in active_role_codes or (not active_role_codes and user.role == UserRole.DELIVERY_TEAM):
-        # Delivery team sees applications in delivery/disbursement stages
-        delivery_stages = [
-            ApplicationStatus.DELIVERY,
-            ApplicationStatus.DISBURSEMENT,
-            ApplicationStatus.COMPLETED,
-        ]
-        query = query.filter(Application.status.in_(delivery_stages))
+    # Apply Financier-scoped user isolation (takes precedence across all Opportunity stages)
+    financier_scope_id = get_financier_company_scope(db, user)
+    if financier_scope_id is not None:
+        query = query.filter(
+            (Application.finance_company_id == financier_scope_id) & active_opportunity_filter()
+        )
     else:
-        target_resource = _module_resource(module)
-        scope_type = get_user_data_scope(db, user, target_resource, "view")
-        if scope_type in (DataScopeType.OWN, DataScopeType.ASSIGNED):
-            query = query.filter(
-                (Application.assigned_to == user.id) | (Application.assigned_to.is_(None))
-            )
+        # Apply RBAC role & data-scope filtering (consistent with can_access_application)
+        from app.models.rbac import DataScopeType
+        from app.services.rbac_service import get_user_active_roles, get_user_data_scope
+
+        active_roles = get_user_active_roles(db, user)
+        active_role_codes = {r.code.lower() for r in active_roles if r and r.code}
+
+        if any(c in ("super_admin", "admin", "sales_manager") for c in active_role_codes) or (
+            not active_role_codes and user.role == UserRole.ADMIN
+        ):
+            pass
+        elif "finance_officer" in active_role_codes or (not active_role_codes and user.role == UserRole.FINANCE_OFFICER):
+            # Finance officers see applications in finance-related stages
+            finance_stages = [
+                ApplicationStatus.FINANCE,
+                ApplicationStatus.QUERY,
+                ApplicationStatus.SANCTIONED,
+            ]
+            query = query.filter(Application.status.in_(finance_stages))
+        elif "delivery_team" in active_role_codes or (not active_role_codes and user.role == UserRole.DELIVERY_TEAM):
+            # Delivery team sees applications in delivery/disbursement stages
+            delivery_stages = [
+                ApplicationStatus.DELIVERY,
+                ApplicationStatus.DISBURSEMENT,
+                ApplicationStatus.COMPLETED,
+            ]
+            query = query.filter(Application.status.in_(delivery_stages))
+        else:
+            target_resource = _module_resource(module)
+            scope_type = get_user_data_scope(db, user, target_resource, "view")
+            if scope_type in (DataScopeType.OWN, DataScopeType.ASSIGNED):
+                query = query.filter(
+                    (Application.assigned_to == user.id) | (Application.assigned_to.is_(None))
+                )
 
     if scope == "recent":
         recent_ids = _recent_ids(db)
@@ -512,6 +621,15 @@ def export_selected_applications(
 
     active_roles = get_user_active_roles(db, user)
     active_role_codes = {r.code.lower() for r in active_roles if r and r.code}
+    financier_scope_id = get_financier_company_scope(db, user)
+    if financier_scope_id is not None:
+        accessible = [
+            a
+            for a in apps
+            if a.finance_company_id == financier_scope_id and is_active_opportunity_record(a, db)
+        ]
+        return [_to_out(a) for a in accessible]
+
     is_unrestricted = any(c in ("super_admin", "admin", "sales_manager") for c in active_role_codes) or (
         not active_role_codes and user.role == UserRole.ADMIN
     )
@@ -639,8 +757,25 @@ def _find_duplicate_phone(
 def create_application(
     payload: ApplicationCreate,
     db: Session = Depends(get_db),
-    user: User = Depends(require_permission("create", "leads")),
+    user: User = Depends(get_current_user),
 ):
+    from app.services.rbac_service import can_user
+
+    app_status = payload.status or ApplicationStatus.LEAD
+    target_resource = "leads" if app_status == ApplicationStatus.LEAD else "opportunities"
+    if not (can_user(db, user, "create", target_resource) or can_user(db, user, "create", "leads")):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f"Permission denied: require {target_resource}:create",
+        )
+
+    financier_scope_id = get_financier_company_scope(db, user)
+    if financier_scope_id is not None and app_status == ApplicationStatus.LEAD:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Financier-assigned users cannot create Leads",
+        )
+
     dup = _find_duplicate_phone(db, payload.customer_phone)
     if dup is not None:
         raise HTTPException(
@@ -661,6 +796,11 @@ def create_application(
                 vehicle_name = vm.name
 
         assigned_to_id = payload.assigned_to if payload.assigned_to else user.id
+        resolved_finance_company_id = (
+            financier_scope_id if financier_scope_id is not None else payload.finance_company_id
+        )
+        if resolved_finance_company_id is not None and not db.get(FinanceCompany, resolved_finance_company_id):
+            raise HTTPException(status_code=400, detail="Invalid finance company")
 
         app = Application(
             app_no=app_number,
@@ -679,7 +819,7 @@ def create_application(
             status=app_status,
             stage_key=stg_key,
             lead_source=payload.lead_source,
-            finance_company_id=payload.finance_company_id,
+            finance_company_id=resolved_finance_company_id,
             vehicle_model_id=payload.vehicle_model_id,
             vehicle_price=payload.vehicle_price,
             down_payment=payload.down_payment,
@@ -687,6 +827,8 @@ def create_application(
         )
         db.add(app)
         db.flush()
+        if resolved_finance_company_id is not None:
+            _sync_financier_custom_fields(db, app)
         db.add(
             Activity(
                 application_id=app.id,
@@ -723,9 +865,37 @@ def update_application(
     payload: ApplicationUpdate,
     app: Application = Depends(require_application_access),
     db: Session = Depends(get_db),
-    user: User = Depends(require_permission("edit", "leads")),
+    user: User = Depends(get_current_user),
 ):
+    from app.services.rbac_service import can_user
+
+    financier_scope_id = get_financier_company_scope(db, user)
+    target_resource = get_application_resource(app, db)
+    scope_record = app if financier_scope_id is None else None
+    if not (
+        can_user(db, user, "edit", target_resource, scope_record)
+        or can_user(db, user, "edit", "leads", scope_record)
+        or (
+            financier_scope_id is not None
+            and app.finance_company_id == financier_scope_id
+            and user.role == UserRole.FINANCE_OFFICER
+        )
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f"Permission denied: require {target_resource}:edit",
+        )
+
     data = payload.model_dump(exclude_unset=True)
+
+    if financier_scope_id is not None and "finance_company_id" in data:
+        if data["finance_company_id"] != financier_scope_id:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Financier-assigned users cannot reassign the Financier of an Opportunity",
+            )
+    if data.get("finance_company_id") is not None and not db.get(FinanceCompany, data["finance_company_id"]):
+        raise HTTPException(status_code=400, detail="Invalid finance company")
 
     if "customer_phone" in data and data["customer_phone"]:
         if _normalize_phone(data["customer_phone"]) != _normalize_phone(app.customer_phone):
@@ -825,6 +995,9 @@ def update_application(
             )
         setattr(app, field, value)
 
+    if "finance_company_id" in data:
+        _sync_financier_custom_fields(db, app)
+
     touch_application(db, app)
     db.add(
         Activity(
@@ -889,8 +1062,10 @@ def save_custom_field_values(
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
+    financier_scope_id = get_financier_company_scope(db, user)
     saved_list = []
     for item in payload:
+        field_obj = db.query(CrmTabField).filter(CrmTabField.id == item.field_id).first()
         score = None
         breakdown = None
         if item.file_metadata:
@@ -898,9 +1073,31 @@ def save_custom_field_values(
             mtype = item.file_metadata.get("mime_type", "")
             fsize = item.file_metadata.get("file_size", 0)
             fpath = item.file_metadata.get("file_path", "")
-            field_obj = db.query(CrmTabField).filter(CrmTabField.id == item.field_id).first()
             flabel = field_obj.label if field_obj else fname
             score, breakdown = analyze_document_quality(fname, mtype, fsize, fpath, flabel)
+
+        if _is_financier_tab_field(field_obj):
+            raw_stripped = (item.value or "").strip()
+            matched_fc = _resolve_finance_company_from_value(db, raw_stripped, field_obj)
+            new_fc_id = matched_fc.id if matched_fc else (None if raw_stripped == "" else app.finance_company_id)
+            if financier_scope_id is not None and new_fc_id != financier_scope_id:
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail="Financier-assigned users cannot reassign the Financier of an Opportunity",
+                )
+            if new_fc_id != app.finance_company_id:
+                fc_old = db.get(FinanceCompany, app.finance_company_id) if app.finance_company_id else None
+                fc_new = db.get(FinanceCompany, new_fc_id) if new_fc_id else None
+                db.add(
+                    ActivityLog(
+                        application_id=app.id,
+                        actor_id=user.id,
+                        field_name="Finance Company",
+                        old_value=fc_old.name if fc_old else "None",
+                        new_value=fc_new.name if fc_new else "None",
+                    )
+                )
+                app.finance_company_id = new_fc_id
 
         existing = (
             db.query(CrmLeadCustomFieldValue)
@@ -1071,6 +1268,9 @@ def bulk_assign_leads(
     """Bulk assign multiple leads to a user."""
     from app.schemas.application import BulkAssignRequest
 
+    if get_financier_company_scope(db, user) is not None:
+        raise HTTPException(status_code=403, detail="Financier-assigned users cannot bulk assign leads")
+
     applications = (
         db.query(Application)
         .filter(
@@ -1109,6 +1309,9 @@ def bulk_change_status(
 ):
     """Bulk change status of multiple leads."""
     from app.schemas.application import BulkStatusChangeRequest
+
+    if get_financier_company_scope(db, user) is not None:
+        raise HTTPException(status_code=403, detail="Financier-assigned users cannot bulk modify leads")
 
     applications = (
         db.query(Application)
