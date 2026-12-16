@@ -994,35 +994,50 @@ export default function LeadDetailPage() {
                 </div>
               </div>
             </form>
-          ) : activeLeadTabCode === 'final_submission' || crmTabs.find((t) => t.code === activeLeadTabCode)?.name.toLowerCase().includes('final submission') ? (
-            <FinalSubmissionPanel applicationId={lead.id} />
-          ) : activeLeadTabCode === 'document_verification' ||
-              activeLeadTabCode === 'verification' ||
-              activeLeadTabCode === 'document_upload' ||
-              crmTabs.find((t) => t.code === activeLeadTabCode)?.name.toLowerCase().includes('verification') ||
-              crmTabs.find((t) => t.code === activeLeadTabCode)?.name.toLowerCase().includes('document') ? (
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+          ) : (() => {
+            const activeTabObj = crmTabs.find((t) => t.code === activeLeadTabCode);
+            const activeTabName = (activeTabObj?.name || '').toLowerCase().trim();
+            const activeCodeNorm = (activeLeadTabCode || '').toLowerCase().trim();
+            const isFinalSubTab =
+              activeCodeNorm === 'final_submission' || activeTabName.includes('final submission');
+            const isFinanceDocsTab =
+              ['documents__finance', 'finance_documents', 'document_verification', 'verification', 'document_upload'].includes(activeCodeNorm) ||
+              activeTabName.includes('finance document') ||
+              activeTabName.includes('documents & finance') ||
+              activeTabName.includes('document verification') ||
+              activeTabName.includes('document upload') ||
+              activeTabName === 'verification';
+
+            if (isFinalSubTab) {
+              return <FinalSubmissionPanel applicationId={lead.id} />;
+            }
+            if (isFinanceDocsTab) {
+              return (
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+                  <DynamicFieldEngine
+                    tabId={activeTabObj?.id || 0}
+                    tabCode={activeLeadTabCode}
+                    applicationId={lead.id}
+                    customerName={lead.customer_name}
+                    currentStageKey={lead.status}
+                    defaultFinancierName={lead.finance_company_name}
+                    hideIfEmpty
+                  />
+                  <DocumentVerificationPanel applicationId={lead.id} customerName={lead.customer_name} />
+                </Box>
+              );
+            }
+            return (
               <DynamicFieldEngine
-                tabId={crmTabs.find((t) => t.code === activeLeadTabCode)?.id || 0}
+                tabId={activeTabObj?.id || 0}
                 tabCode={activeLeadTabCode}
                 applicationId={lead.id}
                 customerName={lead.customer_name}
                 currentStageKey={lead.status}
                 defaultFinancierName={lead.finance_company_name}
-                hideIfEmpty
               />
-              <DocumentVerificationPanel applicationId={lead.id} customerName={lead.customer_name} />
-            </Box>
-          ) : (
-            <DynamicFieldEngine
-              tabId={crmTabs.find((t) => t.code === activeLeadTabCode)?.id || 0}
-              tabCode={activeLeadTabCode}
-              applicationId={lead.id}
-              customerName={lead.customer_name}
-              currentStageKey={lead.status}
-              defaultFinancierName={lead.finance_company_name}
-            />
-          )}
+            );
+          })()}
         </Paper>
 
         <Paper sx={{ border: '1px solid #E4EBE1', borderRadius: '14px', p: 3, minWidth: 0, overflow: 'hidden' }}>
