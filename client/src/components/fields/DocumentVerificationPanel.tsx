@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import {
   Box,
+  Button,
   Chip,
+  CircularProgress,
   IconButton,
   Paper,
   Switch,
@@ -16,8 +18,10 @@ import {
 } from '@mui/material';
 import {
   CheckCircle2,
+  Download,
   Eye,
   FileText,
+  FolderArchive,
   ShieldCheck,
 } from 'lucide-react';
 
@@ -25,13 +29,16 @@ import {
   useVerificationDocumentsQuery,
   useToggleVerifyDocumentMutation,
 } from '@/api/applicationsApi';
+import { useAppSelector } from '@/app/hooks';
 import DocumentPreviewDialog, { type PreviewFileMeta } from '@/components/ui/DocumentPreviewDialog';
 import { useToast } from '@/components/ui/ToastHost';
+import { downloadCustomerDocumentsZip } from '@/utils/documentZipDownload';
 import { formatDate } from '@/utils/format';
 import type { VerificationDocument } from '@/types';
 
 interface Props {
   applicationId: number;
+  customerName?: string | null;
 }
 
 function MiniScoreGauge({ score }: { score: number }) {
@@ -66,14 +73,32 @@ function MiniScoreGauge({ score }: { score: number }) {
   );
 }
 
-export default function DocumentVerificationPanel({ applicationId }: Props) {
+export default function DocumentVerificationPanel({ applicationId, customerName }: Props) {
   const { showToast } = useToast();
+  const accessToken = useAppSelector((state) => state.auth.token);
   const { data: documents = [], isLoading, refetch } = useVerificationDocumentsQuery(applicationId, {
     skip: !applicationId,
   });
   const [toggleVerify, { isLoading: isToggling }] = useToggleVerifyDocumentMutation();
 
   const [previewFile, setPreviewFile] = useState<PreviewFileMeta | null>(null);
+  const [isDownloadingZip, setIsDownloadingZip] = useState(false);
+
+  const handleDownloadAllZip = async () => {
+    setIsDownloadingZip(true);
+    try {
+      const downloadedName = await downloadCustomerDocumentsZip({
+        appId: applicationId,
+        customerName,
+        accessToken,
+      });
+      showToast(`Downloaded ${downloadedName}`, 'success');
+    } catch (err: any) {
+      showToast(err?.message || 'Failed to download documents ZIP', 'error');
+    } finally {
+      setIsDownloadingZip(false);
+    }
+  };
 
   const handleToggle = async (doc: VerificationDocument, targetVerified: boolean) => {
     try {
@@ -110,7 +135,31 @@ export default function DocumentVerificationPanel({ applicationId }: Props) {
           </Typography>
         </Paper>
       ) : (
-        <TableContainer component={Paper} className="scroll-touch" sx={{ border: '1px solid #E4EBE1', borderRadius: '12px', overflowX: 'auto' }}>
+        <>
+          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <FolderArchive size={16} color="#16C47F" />
+              <Typography variant="subtitle2" sx={{ fontWeight: 700, color: '#023020' }}>
+                Synchronized Documents ({documents.length})
+              </Typography>
+            </Box>
+            <Tooltip title={`Download all uploaded documents as "${(customerName || 'Customer').trim()}.zip"`}>
+              <Button
+                variant="outlined"
+                size="small"
+                color="primary"
+                startIcon={
+                  isDownloadingZip ? <CircularProgress size={14} color="inherit" /> : <Download size={15} />
+                }
+                disabled={isDownloadingZip}
+                onClick={handleDownloadAllZip}
+                sx={{ textTransform: 'none', fontWeight: 700, borderRadius: '8px' }}
+              >
+                {isDownloadingZip ? 'Preparing ZIP...' : 'Download All (ZIP)'}
+              </Button>
+            </Tooltip>
+          </Box>
+          <TableContainer component={Paper} className="scroll-touch" sx={{ border: '1px solid #E4EBE1', borderRadius: '12px', overflowX: 'auto' }}>
           <Table size="small">
             <TableHead sx={{ background: '#F8FAF8' }}>
               <TableRow>
@@ -188,30 +237,51 @@ export default function DocumentVerificationPanel({ applicationId }: Props) {
                     </TableCell>
 
                     <TableCell align="right">
-                      <Tooltip title="Preview Document">
-                        <IconButton
-                          size="small"
-                          color="primary"
-                          onClick={() =>
-                            setPreviewFile({
-                              file_name: doc.file_name,
-                              file_path: doc.file_path,
-                              file_size: doc.file_size,
-                              mime_type: doc.mime_type,
-                              field_label: doc.field_label,
-                            })
-                          }
-                          sx={{
-                            border: '1px solid #C9E0C6',
-                            borderRadius: '8px',
-                            p: 0.7,
-                            color: '#16C47F',
-                            '&:hover': { background: '#EAF6E8', borderColor: '#16C47F' },
-                          }}
-                        >
-                          <Eye size={15} />
-                        </IconButton>
-                      </Tooltip>
+                      <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.75 }}>
+                        <Tooltip title="Preview Document">
+                          <IconButton
+                            size="small"
+                            color="primary"
+                            onClick={() =>
+                              setPreviewFile({
+                                file_name: doc.file_name,
+                                file_path: doc.file_path,
+                                file_size: doc.file_size,
+                                mime_type: doc.mime_type,
+                                field_label: doc.field_label,
+                              })
+                            }
+                            sx={{
+                              border: '1px solid #C9E0C6',
+                              borderRadius: '8px',
+                              p: 0.7,
+                              color: '#16C47F',
+                              '&:hover': { background: '#EAF6E8', borderColor: '#16C47F' },
+                            }}
+                          >
+                            <Eye size={15} />
+                          </IconButton>
+                        </Tooltip>
+                        <Tooltip title="Download Document">
+                          <IconButton
+                            size="small"
+                            component="a"
+                            href={doc.file_path}
+                            download={doc.file_name}
+                            target="_blank"
+                            rel="noreferrer"
+                            sx={{
+                              border: '1px solid #C9E0C6',
+                              borderRadius: '8px',
+                              p: 0.7,
+                              color: '#04552B',
+                              '&:hover': { background: '#EAF6E8', borderColor: '#16C47F' },
+                            }}
+                          >
+                            <Download size={15} />
+                          </IconButton>
+                        </Tooltip>
+                      </Box>
                     </TableCell>
                   </TableRow>
                 );
@@ -219,6 +289,7 @@ export default function DocumentVerificationPanel({ applicationId }: Props) {
             </TableBody>
           </Table>
         </TableContainer>
+        </>
       )}
 
       {previewFile && (

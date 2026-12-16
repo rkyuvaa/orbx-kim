@@ -1011,7 +1011,7 @@ export default function LeadDetailPage() {
                 defaultFinancierName={lead.finance_company_name}
                 hideIfEmpty
               />
-              <DocumentVerificationPanel applicationId={lead.id} />
+              <DocumentVerificationPanel applicationId={lead.id} customerName={lead.customer_name} />
             </Box>
           ) : (
             <DynamicFieldEngine

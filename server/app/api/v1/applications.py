@@ -1,6 +1,12 @@
+import base64
+import io
 import logging
+import mimetypes
 import re
+import zipfile
 from datetime import datetime, timezone
+from pathlib import Path
+from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy import func, or_
@@ -28,9 +34,11 @@ from app.models import (
     Application,
     ApplicationStatus,
     CrmLeadCustomFieldValue,
+    CrmTab,
     CrmTabField,
     Disbursement,
     DisbursementStatus,
+    Document,
     FinanceCompany,
     FinanceStatus,
     FinanceSubmission,
@@ -1133,6 +1141,140 @@ def save_custom_field_values(
         db.refresh(item)
     evaluate_automove_rules(db, app, user)
     return saved_list
+
+
+def _sanitize_archive_part(value: str | None, fallback: str) -> str:
+    cleaned = re.sub(r'[\\/:*?"<>|\r\n\t]+', "_", (value or "").strip()).strip(" .")
+    return cleaned or fallback
+
+
+def _extract_uploaded_file_bytes(file_path: str | None) -> bytes | None:
+    """Decode uploaded custom field or document content from Data URL or local /uploads storage."""
+    if not file_path or not isinstance(file_path, str):
+        return None
+    raw_path = file_path.strip()
+    if not raw_path:
+        return None
+
+    if raw_path.startswith("data:"):
+        try:
+            b64_part = raw_path.split(",", 1)[1] if "," in raw_path else raw_path
+            return base64.b64decode(b64_part.strip())
+        except Exception as exc:
+            logger.warning(f"Failed to decode base64 document data URL: {exc}")
+            return None
+
+    uploads_dir = Path(__file__).resolve().parents[3] / "uploads"
+    rel_str = raw_path.lstrip("/")
+    if rel_str.startswith("uploads/"):
+        rel_str = rel_str[len("uploads/"):]
+    try:
+        candidate = (uploads_dir / rel_str).resolve()
+        if candidate.is_relative_to(uploads_dir.resolve()) and candidate.is_file():
+            return candidate.read_bytes()
+    except Exception as exc:
+        logger.warning(f"Failed to read uploaded file path {raw_path}: {exc}")
+    return None
+
+
+@router.get("/{app_id}/documents/download-zip")
+def download_all_documents_zip(
+    tab_id: int | None = Query(None, description="Optional CRM tab ID to scope custom field files"),
+    app: Application = Depends(require_application_access),
+    db: Session = Depends(get_db),
+):
+    """Package all uploaded documents (including dynamically added custom file fields) into a ZIP named after the customer."""
+    q = (
+        db.query(CrmLeadCustomFieldValue, CrmTabField, CrmTab)
+        .join(CrmTabField, CrmLeadCustomFieldValue.field_id == CrmTabField.id)
+        .outerjoin(CrmTab, CrmTabField.tab_id == CrmTab.id)
+        .filter(
+            CrmLeadCustomFieldValue.application_id == app.id,
+            CrmTabField.is_archived == False,
+            CrmLeadCustomFieldValue.file_metadata.isnot(None),
+        )
+    )
+    if tab_id is not None:
+        q = q.filter(CrmTabField.tab_id == tab_id)
+
+    rows = q.order_by(CrmTab.display_order.asc(), CrmTabField.display_order.asc(), CrmLeadCustomFieldValue.id.asc()).all()
+
+    file_entries: list[tuple[str, bytes]] = []
+    used_names: set[str] = set()
+
+    def _unique_entry_name(preferred: str) -> str:
+        if preferred not in used_names:
+            used_names.add(preferred)
+            return preferred
+        stem, dot, ext = preferred.rpartition(".")
+        if not dot:
+            stem, ext = preferred, ""
+        else:
+            ext = f".{ext}"
+        idx = 2
+        while f"{stem} ({idx}){ext}" in used_names:
+            idx += 1
+        final_name = f"{stem} ({idx}){ext}"
+        used_names.add(final_name)
+        return final_name
+
+    for val, field_obj, _tab_obj in rows:
+        meta = val.file_metadata or {}
+        raw_bytes = _extract_uploaded_file_bytes(meta.get("file_path"))
+        if raw_bytes is None:
+            continue
+
+        orig_name = _sanitize_archive_part(meta.get("file_name"), "document")
+        if "." not in orig_name and meta.get("mime_type"):
+            guessed_ext = mimetypes.guess_extension(str(meta.get("mime_type")).split(";")[0].strip())
+            if guessed_ext:
+                orig_name = f"{orig_name}{guessed_ext}"
+
+        field_label = _sanitize_archive_part(field_obj.label or field_obj.name, "Document")
+        entry_name = _unique_entry_name(f"{field_label} - {orig_name}")
+        file_entries.append((entry_name, raw_bytes))
+
+    # Also include any legacy Document records referencing files in uploads storage
+    if tab_id is None:
+        legacy_docs = (
+            db.query(Document)
+            .filter(Document.application_id == app.id, Document.file_key.isnot(None))
+            .order_by(Document.id.asc())
+            .all()
+        )
+        for doc in legacy_docs:
+            raw_bytes = _extract_uploaded_file_bytes(doc.file_key)
+            if raw_bytes is None:
+                continue
+            orig_name = _sanitize_archive_part(Path(str(doc.file_key)).name, "document")
+            doc_label = _sanitize_archive_part(doc.doc_type, "Document")
+            entry_name = _unique_entry_name(f"{doc_label} - {orig_name}")
+            file_entries.append((entry_name, raw_bytes))
+
+    if not file_entries:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="No uploaded documents found for this customer",
+        )
+
+    zip_buf = io.BytesIO()
+    with zipfile.ZipFile(zip_buf, mode="w", compression=zipfile.ZIP_DEFLATED) as zf:
+        for entry_name, content_bytes in file_entries:
+            zf.writestr(entry_name, content_bytes)
+
+    customer_filename_base = _sanitize_archive_part(app.customer_name, app.app_no or f"customer_{app.id}")
+    zip_filename = f"{customer_filename_base}.zip"
+    ascii_fallback = re.sub(r"[^\x20-\x7E]", "_", zip_filename) or f"{app.app_no or app.id}.zip"
+    encoded_utf8 = quote(zip_filename)
+
+    return Response(
+        content=zip_buf.getvalue(),
+        media_type="application/zip",
+        headers={
+            "Content-Disposition": f'attachment; filename="{ascii_fallback}"; filename*=UTF-8\'\'{encoded_utf8}',
+            "Access-Control-Expose-Headers": "Content-Disposition",
+        },
+    )
 
 
 @router.get("/{app_id}/verification-documents", response_model=list[VerificationDocumentOut])

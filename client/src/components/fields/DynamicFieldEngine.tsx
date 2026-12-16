@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import {
   Box,
   Button,
+  CircularProgress,
   FormControlLabel,
   FormLabel,
   MenuItem,
@@ -9,9 +10,10 @@ import {
   Select,
   Switch,
   TextField,
+  Tooltip,
   Typography,
 } from '@mui/material';
-import { Save, Upload, FileText, Download, Eye, Camera } from 'lucide-react';
+import { Save, Upload, FileText, Download, Eye, Camera, FolderArchive } from 'lucide-react';
 
 import { useFinanceCompaniesQuery, useTabFieldsQuery } from '@/api/mastersApi';
 import { useCustomFieldValuesQuery, useSaveCustomFieldValuesMutation } from '@/api/applicationsApi';
@@ -21,6 +23,7 @@ import { usePermission } from '@/context/AuthPermissionContext';
 import DocumentPreviewDialog, { type PreviewFileMeta } from '@/components/ui/DocumentPreviewDialog';
 import { AppDropdown } from '@/components/ui/AppDropdown';
 import { compressImageFile } from '@/utils/imageCompressor';
+import { downloadCustomerDocumentsZip } from '@/utils/documentZipDownload';
 import type { CrmTabFieldConfig } from '@/types';
 
 interface Props {
@@ -45,7 +48,7 @@ export default function DynamicFieldEngine({
   tabId,
   tabCode: _tabCode,
   applicationId,
-  customerName: _customerName,
+  customerName,
   currentStageKey,
   defaultFinancierName,
   hideIfEmpty = false,
@@ -53,6 +56,7 @@ export default function DynamicFieldEngine({
   const { showToast } = useToast();
   const { isAdmin } = usePermission();
   const user = useAppSelector((state) => state.auth.user);
+  const accessToken = useAppSelector((state) => state.auth.token);
   const isFinancierLocked = Boolean(user?.finance_company_id && !isAdmin);
 
   const { data: fields = [], isLoading: loadingFields } = useTabFieldsQuery(tabId, { skip: !tabId });
@@ -63,6 +67,7 @@ export default function DynamicFieldEngine({
   const [formState, setFormState] = useState<Record<number, string>>({});
   const [fileMetadataState, setFileMetadataState] = useState<Record<number, any>>({});
   const [previewFile, setPreviewFile] = useState<PreviewFileMeta | null>(null);
+  const [isDownloadingZip, setIsDownloadingZip] = useState(false);
 
   useEffect(() => {
     const vals: Record<number, string> = {};
@@ -213,8 +218,113 @@ export default function DynamicFieldEngine({
     );
   }
 
+  const hasFileFields = fields.some((f) => !f.is_archived && f.field_type === 'file');
+  const totalUploadedDocs = (() => {
+    const fileFieldIds = new Set<number>(
+      storedValues.filter((v) => Boolean(v.file_metadata)).map((v) => v.field_id),
+    );
+    fields.forEach((f) => {
+      if (fileMetadataState[f.id]) fileFieldIds.add(f.id);
+      else if (f.field_type === 'file') fileFieldIds.delete(f.id);
+    });
+    return fileFieldIds.size;
+  })();
+
+  const handleDownloadAllZip = async () => {
+    setIsDownloadingZip(true);
+    try {
+      const hasDirtyFiles = fields.some((f) => {
+        const oldMeta = storedValues.find((v) => v.field_id === f.id)?.file_metadata ?? null;
+        const curMeta = fileMetadataState[f.id] ?? null;
+        return JSON.stringify(oldMeta) !== JSON.stringify(curMeta);
+      });
+      if (hasDirtyFiles) {
+        const hasMissingRequired = fields.some((f) => {
+          const stageRule = f.stage_rules?.[currentStageKey] || {};
+          const isReq = stageRule.required !== undefined ? stageRule.required : f.is_required;
+          const isVis = stageRule.visible !== undefined ? stageRule.visible : f.is_visible;
+          return isVis && isReq && (!formState[f.id] || formState[f.id].trim() === '');
+        });
+        if (!hasMissingRequired) {
+          const payload = fields.map((f) => ({
+            field_id: f.id,
+            value: formState[f.id] ?? null,
+            file_metadata: fileMetadataState[f.id] ?? null,
+          }));
+          await saveValues({ appId: applicationId, body: payload }).unwrap();
+        }
+      }
+      const downloadedName = await downloadCustomerDocumentsZip({
+        appId: applicationId,
+        customerName,
+        accessToken,
+      });
+      showToast(`Downloaded ${downloadedName}`, 'success');
+    } catch (err: any) {
+      showToast(err?.message || 'Failed to download documents ZIP', 'error');
+    } finally {
+      setIsDownloadingZip(false);
+    }
+  };
+
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
+      {(hasFileFields || totalUploadedDocs > 0) && (
+        <Paper
+          elevation={0}
+          sx={{
+            px: 2,
+            py: 1.25,
+            border: '1px solid #C9E0C6',
+            borderRadius: '10px',
+            background: '#F4FAF4',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: 1.5,
+          }}
+        >
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <FolderArchive size={18} color="#16C47F" />
+            <Typography variant="body2" sx={{ fontWeight: 700, color: '#023020' }}>
+              Uploaded Documents ({totalUploadedDocs})
+            </Typography>
+          </Box>
+          <Tooltip
+            title={
+              totalUploadedDocs > 0
+                ? `Download all uploaded documents as "${(customerName || 'Customer').trim()}.zip"`
+                : 'Upload documents first to download as ZIP'
+            }
+          >
+            <span>
+              <Button
+                variant="contained"
+                size="small"
+                color="primary"
+                startIcon={
+                  isDownloadingZip ? (
+                    <CircularProgress size={14} color="inherit" />
+                  ) : (
+                    <Download size={16} />
+                  )
+                }
+                onClick={handleDownloadAllZip}
+                disabled={isDownloadingZip || isSaving || totalUploadedDocs === 0}
+                sx={{
+                  textTransform: 'none',
+                  fontWeight: 700,
+                  borderRadius: '8px',
+                  boxShadow: 'none',
+                }}
+              >
+                {isDownloadingZip ? 'Preparing ZIP...' : 'Download All Docs (ZIP)'}
+              </Button>
+            </span>
+          </Tooltip>
+        </Paper>
+      )}
       <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', lg: '1fr 1fr' }, gap: 2 }}>
         {visibleFields.map((f) => {
           const stageRule = f.stage_rules?.[currentStageKey] || {};
