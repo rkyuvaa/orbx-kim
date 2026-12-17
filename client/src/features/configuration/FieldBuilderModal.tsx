@@ -8,10 +8,12 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
+  Divider,
   FormControl,
   FormControlLabel,
   FormLabel,
   IconButton,
+  ListSubheader,
   MenuItem,
   Paper,
   Select,
@@ -37,10 +39,13 @@ import {
   Eye,
   Settings2,
   Layers,
+  GitBranch,
 } from 'lucide-react';
 
 import {
   useTabFieldsQuery,
+  useAllTabFieldsQuery,
+  useFinanceCompaniesQuery,
   useCreateTabFieldMutation,
   useUpdateTabFieldMutation,
   useDeleteTabFieldMutation,
@@ -48,7 +53,15 @@ import {
   useStagesQuery,
 } from '@/api/mastersApi';
 import { useToast } from '@/components/ui/ToastHost';
-import type { CrmTabFieldConfig, CrmTabFieldOption } from '@/types';
+import { normalizeDependentRules } from '@/utils/conditionalFieldRules';
+import type {
+  CrmConditionalAction,
+  CrmConditionalCondition,
+  CrmConditionalRuleItem,
+  CrmDependentRulesConfig,
+  CrmTabFieldConfig,
+  CrmTabFieldOption,
+} from '@/types';
 
 const FIELD_TYPES = [
   { key: 'text', label: 'Single-line Text', icon: FileText, desc: 'Text input with optional character limit' },
@@ -77,6 +90,8 @@ interface Props {
 export default function FieldBuilderModal({ open, tabId, tabName, onClose }: Props) {
   const { showToast } = useToast();
   const { data: fields = [], isLoading } = useTabFieldsQuery(tabId, { skip: !open || !tabId });
+  const { data: allTabFields = [] } = useAllTabFieldsQuery(undefined, { skip: !open });
+  const { data: financeCompanies = [] } = useFinanceCompaniesQuery(undefined, { skip: !open });
   const { data: stages = [] } = useStagesQuery();
 
   const [createField] = useCreateTabFieldMutation();
@@ -121,6 +136,10 @@ export default function FieldBuilderModal({ open, tabId, tabName, onClose }: Pro
   // Stage Rules
   const [stageRules, setStageRules] = useState<Record<string, { visible?: boolean; required?: boolean; readonly?: boolean }>>({});
 
+  // Conditional Rules (dependent_rules)
+  const [conditionalEnabled, setConditionalEnabled] = useState(false);
+  const [conditionalRules, setConditionalRules] = useState<CrmConditionalRuleItem[]>([]);
+
   useEffect(() => {
     if (editingField) {
       setName(editingField.name);
@@ -142,12 +161,16 @@ export default function FieldBuilderModal({ open, tabId, tabName, onClose }: Pro
         DELIVERY_TEAM: { view: true, edit: true },
       });
       setStageRules((editingField.stage_rules as any) || {});
+      const normDep = normalizeDependentRules(editingField.dependent_rules);
+      setConditionalEnabled(normDep.enabled);
+      setConditionalRules(normDep.rules);
     } else {
       resetForm();
     }
   }, [editingField]);
 
   const resetForm = () => {
+    setActiveTab(0);
     setName('');
     setLabel('');
     setFieldType('text');
@@ -170,6 +193,8 @@ export default function FieldBuilderModal({ open, tabId, tabName, onClose }: Pro
       DELIVERY_TEAM: { view: true, edit: true },
     });
     setStageRules({});
+    setConditionalEnabled(false);
+    setConditionalRules([]);
   };
 
   const handleOpenAdd = () => {
@@ -179,14 +204,115 @@ export default function FieldBuilderModal({ open, tabId, tabName, onClose }: Pro
   };
 
   const handleEdit = (f: CrmTabFieldConfig) => {
+    setActiveTab(0);
     setEditingField(f);
     setIsFormOpen(true);
+  };
+
+  const currentTabTriggerFields = fields.filter((other) => other.id !== editingField?.id && !other.is_archived);
+  const otherTabTriggerFields = allTabFields.filter(
+    (other) => other.tab_id !== tabId && other.id !== editingField?.id && !other.is_archived,
+  );
+  const allTriggerFields = [...currentTabTriggerFields, ...otherTabTriggerFields];
+
+  const getTriggerOptions = (parentField?: CrmTabFieldConfig): CrmTabFieldOption[] => {
+    if (!parentField) return [];
+    if (parentField.field_type === 'boolean') {
+      return [
+        { label: 'Yes', value: 'Yes' },
+        { label: 'No', value: 'No' },
+      ];
+    }
+    if (parentField.field_type === 'toggle') {
+      return [
+        { label: 'ON', value: 'ON' },
+        { label: 'OFF', value: 'OFF' },
+      ];
+    }
+    if (parentField.field_type === 'dropdown') {
+      const base = parentField.options || [];
+      const text = `${parentField.name || ''} ${parentField.label || ''}`.toLowerCase();
+      if (base.length === 0 && (text.includes('financier') || text.includes('finance company'))) {
+        return financeCompanies.map((fc) => ({ label: fc.name, value: fc.name }));
+      }
+      return base;
+    }
+    return [];
+  };
+
+  const handleAddConditionalRule = () => {
+    const defaultTrigger = currentTabTriggerFields[0] || allTriggerFields[0];
+    setConditionalRules((prev) => [
+      ...prev,
+      {
+        depends_on_field_id: defaultTrigger?.id ?? null,
+        depends_on_field_name: defaultTrigger?.name ?? null,
+        condition: 'equals',
+        value: '',
+        values: [],
+        action: 'show_and_require',
+      },
+    ]);
+  };
+
+  const handleUpdateConditionalRule = (idx: number, patch: Partial<CrmConditionalRuleItem>) => {
+    setConditionalRules((prev) =>
+      prev.map((rule, i) => (i === idx ? { ...rule, ...patch } : rule)),
+    );
+  };
+
+  const handleRemoveConditionalRule = (idx: number) => {
+    setConditionalRules((prev) => prev.filter((_, i) => i !== idx));
   };
 
   const handleSaveField = async () => {
     if (!label.trim()) {
       showToast('Field Label is required', 'error');
       return;
+    }
+
+    let dependentRulesPayload: CrmDependentRulesConfig | null = null;
+    if (conditionalEnabled && conditionalRules.length > 0) {
+      for (let i = 0; i < conditionalRules.length; i += 1) {
+        const r = conditionalRules[i];
+        if (!r.depends_on_field_id) {
+          setActiveTab(4);
+          showToast(`Conditional Rule #${i + 1}: Please select a Trigger Field`, 'error');
+          return;
+        }
+        const cond = r.condition || 'equals';
+        const needsValue = !['is_filled', 'is_empty'].includes(cond);
+        const hasSingleVal = r.value !== undefined && r.value !== null && String(r.value).trim() !== '';
+        const hasMultiVals = Array.isArray(r.values) && r.values.length > 0;
+        if (needsValue && !hasSingleVal && !hasMultiVals) {
+          setActiveTab(4);
+          showToast(`Conditional Rule #${i + 1}: Please specify the condition value`, 'error');
+          return;
+        }
+      }
+
+      const normalizedRules: CrmConditionalRuleItem[] = conditionalRules.map((r) => {
+        const parent = allTriggerFields.find((tf) => tf.id === r.depends_on_field_id);
+        return {
+          depends_on_field_id: r.depends_on_field_id ?? null,
+          depends_on_field_name: parent?.name || r.depends_on_field_name || null,
+          condition: r.condition || 'equals',
+          value: r.value ?? null,
+          values: r.values ?? [],
+          action: r.action || 'show',
+        };
+      });
+      const firstRule = normalizedRules[0];
+      dependentRulesPayload = {
+        enabled: true,
+        depends_on_field_id: firstRule.depends_on_field_id,
+        depends_on_field_name: firstRule.depends_on_field_name,
+        condition: firstRule.condition,
+        value: firstRule.value,
+        values: firstRule.values,
+        action: firstRule.action,
+        rules: normalizedRules,
+      };
     }
 
     const fieldName = name.trim() || label.toLowerCase().replace(/\s+/g, '_').replace(/[^a-z0-9_-]/g, '');
@@ -212,6 +338,7 @@ export default function FieldBuilderModal({ open, tabId, tabName, onClose }: Pro
       } : undefined,
       field_permissions: rolePermissions,
       stage_rules: stageRules,
+      dependent_rules: dependentRulesPayload,
     };
 
     try {
@@ -319,10 +446,24 @@ export default function FieldBuilderModal({ open, tabId, tabName, onClose }: Pro
                           <IconComp size={20} />
                         </Box>
                         <div>
-                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
                             <span style={{ fontWeight: 700, fontSize: 14, color: '#16231B' }}>{f.label}</span>
                             <Chip label={f.field_type.toUpperCase()} size="small" sx={{ height: 18, fontSize: 9.5, fontWeight: 700 }} />
                             {f.is_required && <Chip label="Required" color="error" size="small" sx={{ height: 18, fontSize: 9.5 }} />}
+                            {normalizeDependentRules(f.dependent_rules).enabled && (
+                              <Chip
+                                icon={<GitBranch size={11} />}
+                                label="Conditional"
+                                size="small"
+                                sx={{
+                                  height: 18,
+                                  fontSize: 9.5,
+                                  fontWeight: 700,
+                                  background: '#EAF6E8',
+                                  color: '#04552B',
+                                }}
+                              />
+                            )}
                           </Box>
                           <span style={{ fontSize: 12, color: '#7A8B80' }}>Key: <code>{f.name}</code></span>
                         </div>
@@ -352,11 +493,18 @@ export default function FieldBuilderModal({ open, tabId, tabName, onClose }: Pro
           <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 340px', gap: 3 }}>
             <Box>
               <Box sx={{ borderBottom: 1, borderColor: '#E4EBE1', mb: 2 }}>
-                <Tabs value={activeTab} onChange={(_, v) => setActiveTab(v)}>
+                <Tabs value={activeTab} onChange={(_, v) => setActiveTab(v)} variant="scrollable" scrollButtons="auto">
                   <Tab label="1. Basic & Type" />
                   <Tab label="2. Dropdown / File Config" />
                   <Tab label="3. Permissions (RBAC)" />
                   <Tab label="4. Stage Rules" />
+                  <Tab
+                    label={
+                      conditionalEnabled && conditionalRules.length > 0
+                        ? `5. Conditional Rules (${conditionalRules.length})`
+                        : '5. Conditional Rules'
+                    }
+                  />
                 </Tabs>
               </Box>
 
@@ -509,6 +657,278 @@ export default function FieldBuilderModal({ open, tabId, tabName, onClose }: Pro
                 </Box>
               )}
 
+              {activeTab === 4 && (
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
+                    <div>
+                      <FormLabel sx={{ fontWeight: 700, color: '#16231B', display: 'block' }}>
+                        Conditional Visibility &amp; Mandatory Rules
+                      </FormLabel>
+                      <Typography variant="caption" sx={{ color: '#7A8B80' }}>
+                        Optionally show, hide, or require this field based on another field&apos;s selected value (e.g., show Rejection Reason &amp; make it mandatory when Finance Status = Rejected).
+                      </Typography>
+                    </div>
+                    <FormControlLabel
+                      control={
+                        <Switch
+                          checked={conditionalEnabled}
+                          onChange={(e) => {
+                            const checked = e.target.checked;
+                            setConditionalEnabled(checked);
+                            if (checked && conditionalRules.length === 0) {
+                              handleAddConditionalRule();
+                            }
+                          }}
+                        />
+                      }
+                      label={conditionalEnabled ? 'Enabled' : 'Disabled'}
+                    />
+                  </Box>
+
+                  {!conditionalEnabled ? (
+                    <Paper sx={{ p: 3, textAlign: 'center', background: '#F8FAF8', border: '1px dashed #C9E0C6', borderRadius: 2 }}>
+                      <GitBranch size={28} color="#7A8B80" style={{ margin: '0 auto 8px' }} />
+                      <Typography variant="body2" sx={{ fontWeight: 600, color: '#44584C' }}>
+                        Conditional Rules are OFF (Normal Flow)
+                      </Typography>
+                      <Typography variant="caption" sx={{ color: '#7A8B80', display: 'block', mt: 0.5 }}>
+                        Turn ON above to configure rules like &ldquo;If Finance Status is Rejected &rarr; Show &amp; Make Mandatory&rdquo;.
+                      </Typography>
+                    </Paper>
+                  ) : allTriggerFields.length === 0 ? (
+                    <Paper sx={{ p: 3, textAlign: 'center', background: '#FFFBEB', border: '1px solid #FDE68A', borderRadius: 2 }}>
+                      <Typography variant="body2" sx={{ fontWeight: 600, color: '#92400E' }}>
+                        Create a parent field first (such as a dropdown or Yes/No field) before adding conditional rules.
+                      </Typography>
+                    </Paper>
+                  ) : (
+                    <>
+                      {conditionalRules.map((rule, idx) => {
+                        const parentField = allTriggerFields.find((tf) => tf.id === rule.depends_on_field_id);
+                        const triggerOptions = getTriggerOptions(parentField);
+                        const cond = rule.condition || 'equals';
+                        const needsValue = !['is_filled', 'is_empty'].includes(cond);
+                        const isMultiCond = cond === 'in' || cond === 'not_in';
+                        const action = rule.action || 'show_and_require';
+                        const actionLabels: Record<string, string> = {
+                          show: 'Show Field',
+                          show_and_require: 'Show & Make Mandatory',
+                          require: 'Make Mandatory Only',
+                          hide: 'Hide Field',
+                        };
+                        const condLabels: Record<string, string> = {
+                          equals: 'equals',
+                          not_equals: 'does not equal',
+                          in: 'is any of',
+                          not_in: 'is none of',
+                          is_filled: 'is filled / uploaded',
+                          is_empty: 'is empty',
+                          greater_than: 'is greater than',
+                          less_than: 'is less than',
+                        };
+                        const valSummary = isMultiCond
+                          ? (rule.values || [])
+                              .map((v) => triggerOptions.find((o) => o.value === v)?.label || v)
+                              .join(', ')
+                          : triggerOptions.find((o) => o.value === rule.value)?.label || rule.value || '';
+
+                        return (
+                          <Paper
+                            key={idx}
+                            sx={{ p: 2, border: '1px solid #C9E0C6', borderRadius: '10px', background: '#FAFDF9', display: 'flex', flexDirection: 'column', gap: 1.5 }}
+                          >
+                            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                              <Typography variant="caption" sx={{ fontWeight: 800, color: '#04552B' }}>
+                                CONDITION RULE #{idx + 1}
+                              </Typography>
+                              <IconButton size="small" color="error" onClick={() => handleRemoveConditionalRule(idx)}>
+                                <Trash2 size={15} />
+                              </IconButton>
+                            </Box>
+
+                            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1.5 }}>
+                              <FormControl size="small" fullWidth>
+                                <FormLabel sx={{ fontSize: 11.5, fontWeight: 700, mb: 0.5 }}>If Field (Trigger)</FormLabel>
+                                <Select
+                                  value={rule.depends_on_field_id || ''}
+                                  onChange={(e) => {
+                                    const nextId = Number(e.target.value) || null;
+                                    const nextParent = allTriggerFields.find((tf) => tf.id === nextId);
+                                    handleUpdateConditionalRule(idx, {
+                                      depends_on_field_id: nextId,
+                                      depends_on_field_name: nextParent?.name || null,
+                                      value: '',
+                                      values: [],
+                                    });
+                                  }}
+                                >
+                                  {currentTabTriggerFields.length > 0 && (
+                                    <ListSubheader>Current Tab ({tabName})</ListSubheader>
+                                  )}
+                                  {currentTabTriggerFields.map((tf) => (
+                                    <MenuItem key={tf.id} value={tf.id}>
+                                      {tf.label} ({tf.field_type})
+                                    </MenuItem>
+                                  ))}
+                                  {otherTabTriggerFields.length > 0 && (
+                                    <ListSubheader>Other CRM Tabs</ListSubheader>
+                                  )}
+                                  {otherTabTriggerFields.map((tf) => (
+                                    <MenuItem key={tf.id} value={tf.id}>
+                                      [{tf.tab_name || `Tab ${tf.tab_id}`}] {tf.label} ({tf.field_type})
+                                    </MenuItem>
+                                  ))}
+                                </Select>
+                              </FormControl>
+
+                              <FormControl size="small" fullWidth>
+                                <FormLabel sx={{ fontSize: 11.5, fontWeight: 700, mb: 0.5 }}>Condition</FormLabel>
+                                <Select
+                                  value={cond}
+                                  onChange={(e) =>
+                                    handleUpdateConditionalRule(idx, {
+                                      condition: e.target.value as CrmConditionalCondition,
+                                    })
+                                  }
+                                >
+                                  <MenuItem value="equals">Equals</MenuItem>
+                                  <MenuItem value="not_equals">Does Not Equal</MenuItem>
+                                  <MenuItem value="in">Is Any Of (Multi)</MenuItem>
+                                  <MenuItem value="not_in">Is None Of (Multi)</MenuItem>
+                                  <MenuItem value="is_filled">Is Filled / Uploaded</MenuItem>
+                                  <MenuItem value="is_empty">Is Empty</MenuItem>
+                                  <MenuItem value="greater_than">Greater Than (&gt;)</MenuItem>
+                                  <MenuItem value="less_than">Less Than (&lt;)</MenuItem>
+                                </Select>
+                              </FormControl>
+                            </Box>
+
+                            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: needsValue ? '1fr 1fr' : '1fr' }, gap: 1.5 }}>
+                              {needsValue && (
+                                <FormControl size="small" fullWidth>
+                                  <FormLabel sx={{ fontSize: 11.5, fontWeight: 700, mb: 0.5 }}>
+                                    Target Value{isMultiCond ? 's' : ''}
+                                  </FormLabel>
+                                  {triggerOptions.length > 0 && isMultiCond ? (
+                                    <Select
+                                      multiple
+                                      value={rule.values || []}
+                                      onChange={(e) =>
+                                        handleUpdateConditionalRule(idx, {
+                                          values:
+                                            typeof e.target.value === 'string'
+                                              ? e.target.value.split(',')
+                                              : (e.target.value as string[]),
+                                        })
+                                      }
+                                      renderValue={(selected) =>
+                                        (selected as string[])
+                                          .map((v) => triggerOptions.find((o) => o.value === v)?.label || v)
+                                          .join(', ')
+                                      }
+                                    >
+                                      {triggerOptions.map((opt) => (
+                                        <MenuItem key={opt.value} value={opt.value}>
+                                          <Checkbox size="small" checked={(rule.values || []).includes(opt.value)} />
+                                          {opt.label}
+                                        </MenuItem>
+                                      ))}
+                                    </Select>
+                                  ) : triggerOptions.length > 0 ? (
+                                    <Select
+                                      value={rule.value || ''}
+                                      displayEmpty
+                                      onChange={(e) =>
+                                        handleUpdateConditionalRule(idx, { value: String(e.target.value) })
+                                      }
+                                    >
+                                      <MenuItem value="" disabled>
+                                        Select {parentField?.label || 'option'}
+                                      </MenuItem>
+                                      {triggerOptions.map((opt) => (
+                                        <MenuItem key={opt.value} value={opt.value}>
+                                          {opt.label}
+                                        </MenuItem>
+                                      ))}
+                                    </Select>
+                                  ) : isMultiCond ? (
+                                    <TextField
+                                      size="small"
+                                      placeholder="Comma-separated values (e.g. val1, val2)"
+                                      value={(rule.values || []).join(', ')}
+                                      onChange={(e) =>
+                                        handleUpdateConditionalRule(idx, {
+                                          values: e.target.value
+                                            .split(',')
+                                            .map((s) => s.trim())
+                                            .filter(Boolean),
+                                        })
+                                      }
+                                    />
+                                  ) : (
+                                    <TextField
+                                      size="small"
+                                      type={
+                                        parentField?.field_type === 'numeric'
+                                          ? 'number'
+                                          : parentField?.field_type === 'date'
+                                          ? 'date'
+                                          : 'text'
+                                      }
+                                      placeholder="Enter expected value..."
+                                      value={rule.value || ''}
+                                      onChange={(e) =>
+                                        handleUpdateConditionalRule(idx, { value: e.target.value })
+                                      }
+                                    />
+                                  )}
+                                </FormControl>
+                              )}
+
+                              <FormControl size="small" fullWidth>
+                                <FormLabel sx={{ fontSize: 11.5, fontWeight: 700, mb: 0.5 }}>
+                                  Then Behavior on &ldquo;{label || 'This Field'}&rdquo;
+                                </FormLabel>
+                                <Select
+                                  value={action}
+                                  onChange={(e) =>
+                                    handleUpdateConditionalRule(idx, {
+                                      action: e.target.value as CrmConditionalAction,
+                                    })
+                                  }
+                                >
+                                  <MenuItem value="show_and_require">Show Field &amp; Make Mandatory (*)</MenuItem>
+                                  <MenuItem value="show">Show Field (Visible when matched)</MenuItem>
+                                  <MenuItem value="require">Make Mandatory Only (*)</MenuItem>
+                                  <MenuItem value="hide">Hide Field</MenuItem>
+                                </Select>
+                              </FormControl>
+                            </Box>
+
+                            <Divider />
+                            <Typography variant="caption" sx={{ color: '#04552B', fontWeight: 600 }}>
+                              Rule Summary: When <b>{parentField?.label || '...'}</b> {condLabels[cond] || cond}{' '}
+                              {needsValue ? <b>{valSummary || '...'}</b> : null} &rarr;{' '}
+                              <b>{actionLabels[action] || action}</b>
+                            </Typography>
+                          </Paper>
+                        );
+                      })}
+
+                      <Button
+                        variant="outlined"
+                        size="small"
+                        startIcon={<Plus size={15} />}
+                        onClick={handleAddConditionalRule}
+                        sx={{ alignSelf: 'flex-start', textTransform: 'none', fontWeight: 700 }}
+                      >
+                        Add Another Condition
+                      </Button>
+                    </>
+                  )}
+                </Box>
+              )}
+
               {activeTab === 3 && (
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                   <FormLabel sx={{ fontWeight: 700, color: '#16231B' }}>Stage-Based Dynamic Field Rules</FormLabel>
@@ -546,6 +966,278 @@ export default function FieldBuilderModal({ open, tabId, tabName, onClose }: Pro
                       </Paper>
                     );
                   })}
+                </Box>
+              )}
+
+              {activeTab === 4 && (
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
+                    <div>
+                      <FormLabel sx={{ fontWeight: 700, color: '#16231B', display: 'block' }}>
+                        Conditional Visibility &amp; Mandatory Rules
+                      </FormLabel>
+                      <Typography variant="caption" sx={{ color: '#7A8B80' }}>
+                        Optionally show, hide, or require this field based on another field&apos;s selected value (e.g., show Rejection Reason &amp; make it mandatory when Finance Status = Rejected).
+                      </Typography>
+                    </div>
+                    <FormControlLabel
+                      control={
+                        <Switch
+                          checked={conditionalEnabled}
+                          onChange={(e) => {
+                            const checked = e.target.checked;
+                            setConditionalEnabled(checked);
+                            if (checked && conditionalRules.length === 0) {
+                              handleAddConditionalRule();
+                            }
+                          }}
+                        />
+                      }
+                      label={conditionalEnabled ? 'Enabled' : 'Disabled'}
+                    />
+                  </Box>
+
+                  {!conditionalEnabled ? (
+                    <Paper sx={{ p: 3, textAlign: 'center', background: '#F8FAF8', border: '1px dashed #C9E0C6', borderRadius: 2 }}>
+                      <GitBranch size={28} color="#7A8B80" style={{ margin: '0 auto 8px' }} />
+                      <Typography variant="body2" sx={{ fontWeight: 600, color: '#44584C' }}>
+                        Conditional Rules are OFF (Normal Flow)
+                      </Typography>
+                      <Typography variant="caption" sx={{ color: '#7A8B80', display: 'block', mt: 0.5 }}>
+                        Turn ON above to configure rules like &ldquo;If Finance Status is Rejected &rarr; Show &amp; Make Mandatory&rdquo;.
+                      </Typography>
+                    </Paper>
+                  ) : allTriggerFields.length === 0 ? (
+                    <Paper sx={{ p: 3, textAlign: 'center', background: '#FFFBEB', border: '1px solid #FDE68A', borderRadius: 2 }}>
+                      <Typography variant="body2" sx={{ fontWeight: 600, color: '#92400E' }}>
+                        Create a parent field first (such as a dropdown or Yes/No field) before adding conditional rules.
+                      </Typography>
+                    </Paper>
+                  ) : (
+                    <>
+                      {conditionalRules.map((rule, idx) => {
+                        const parentField = allTriggerFields.find((tf) => tf.id === rule.depends_on_field_id);
+                        const triggerOptions = getTriggerOptions(parentField);
+                        const cond = rule.condition || 'equals';
+                        const needsValue = !['is_filled', 'is_empty'].includes(cond);
+                        const isMultiCond = cond === 'in' || cond === 'not_in';
+                        const action = rule.action || 'show_and_require';
+                        const actionLabels: Record<string, string> = {
+                          show: 'Show Field',
+                          show_and_require: 'Show & Make Mandatory',
+                          require: 'Make Mandatory Only',
+                          hide: 'Hide Field',
+                        };
+                        const condLabels: Record<string, string> = {
+                          equals: 'equals',
+                          not_equals: 'does not equal',
+                          in: 'is any of',
+                          not_in: 'is none of',
+                          is_filled: 'is filled / uploaded',
+                          is_empty: 'is empty',
+                          greater_than: 'is greater than',
+                          less_than: 'is less than',
+                        };
+                        const valSummary = isMultiCond
+                          ? (rule.values || [])
+                              .map((v) => triggerOptions.find((o) => o.value === v)?.label || v)
+                              .join(', ')
+                          : triggerOptions.find((o) => o.value === rule.value)?.label || rule.value || '';
+
+                        return (
+                          <Paper
+                            key={idx}
+                            sx={{ p: 2, border: '1px solid #C9E0C6', borderRadius: '10px', background: '#FAFDF9', display: 'flex', flexDirection: 'column', gap: 1.5 }}
+                          >
+                            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                              <Typography variant="caption" sx={{ fontWeight: 800, color: '#04552B' }}>
+                                CONDITION RULE #{idx + 1}
+                              </Typography>
+                              <IconButton size="small" color="error" onClick={() => handleRemoveConditionalRule(idx)}>
+                                <Trash2 size={15} />
+                              </IconButton>
+                            </Box>
+
+                            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1.5 }}>
+                              <FormControl size="small" fullWidth>
+                                <FormLabel sx={{ fontSize: 11.5, fontWeight: 700, mb: 0.5 }}>If Field (Trigger)</FormLabel>
+                                <Select
+                                  value={rule.depends_on_field_id || ''}
+                                  onChange={(e) => {
+                                    const nextId = Number(e.target.value) || null;
+                                    const nextParent = allTriggerFields.find((tf) => tf.id === nextId);
+                                    handleUpdateConditionalRule(idx, {
+                                      depends_on_field_id: nextId,
+                                      depends_on_field_name: nextParent?.name || null,
+                                      value: '',
+                                      values: [],
+                                    });
+                                  }}
+                                >
+                                  {currentTabTriggerFields.length > 0 && (
+                                    <ListSubheader>Current Tab ({tabName})</ListSubheader>
+                                  )}
+                                  {currentTabTriggerFields.map((tf) => (
+                                    <MenuItem key={tf.id} value={tf.id}>
+                                      {tf.label} ({tf.field_type})
+                                    </MenuItem>
+                                  ))}
+                                  {otherTabTriggerFields.length > 0 && (
+                                    <ListSubheader>Other CRM Tabs</ListSubheader>
+                                  )}
+                                  {otherTabTriggerFields.map((tf) => (
+                                    <MenuItem key={tf.id} value={tf.id}>
+                                      [{tf.tab_name || `Tab ${tf.tab_id}`}] {tf.label} ({tf.field_type})
+                                    </MenuItem>
+                                  ))}
+                                </Select>
+                              </FormControl>
+
+                              <FormControl size="small" fullWidth>
+                                <FormLabel sx={{ fontSize: 11.5, fontWeight: 700, mb: 0.5 }}>Condition</FormLabel>
+                                <Select
+                                  value={cond}
+                                  onChange={(e) =>
+                                    handleUpdateConditionalRule(idx, {
+                                      condition: e.target.value as CrmConditionalCondition,
+                                    })
+                                  }
+                                >
+                                  <MenuItem value="equals">Equals</MenuItem>
+                                  <MenuItem value="not_equals">Does Not Equal</MenuItem>
+                                  <MenuItem value="in">Is Any Of (Multi)</MenuItem>
+                                  <MenuItem value="not_in">Is None Of (Multi)</MenuItem>
+                                  <MenuItem value="is_filled">Is Filled / Uploaded</MenuItem>
+                                  <MenuItem value="is_empty">Is Empty</MenuItem>
+                                  <MenuItem value="greater_than">Greater Than (&gt;)</MenuItem>
+                                  <MenuItem value="less_than">Less Than (&lt;)</MenuItem>
+                                </Select>
+                              </FormControl>
+                            </Box>
+
+                            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: needsValue ? '1fr 1fr' : '1fr' }, gap: 1.5 }}>
+                              {needsValue && (
+                                <FormControl size="small" fullWidth>
+                                  <FormLabel sx={{ fontSize: 11.5, fontWeight: 700, mb: 0.5 }}>
+                                    Target Value{isMultiCond ? 's' : ''}
+                                  </FormLabel>
+                                  {triggerOptions.length > 0 && isMultiCond ? (
+                                    <Select
+                                      multiple
+                                      value={rule.values || []}
+                                      onChange={(e) =>
+                                        handleUpdateConditionalRule(idx, {
+                                          values:
+                                            typeof e.target.value === 'string'
+                                              ? e.target.value.split(',')
+                                              : (e.target.value as string[]),
+                                        })
+                                      }
+                                      renderValue={(selected) =>
+                                        (selected as string[])
+                                          .map((v) => triggerOptions.find((o) => o.value === v)?.label || v)
+                                          .join(', ')
+                                      }
+                                    >
+                                      {triggerOptions.map((opt) => (
+                                        <MenuItem key={opt.value} value={opt.value}>
+                                          <Checkbox size="small" checked={(rule.values || []).includes(opt.value)} />
+                                          {opt.label}
+                                        </MenuItem>
+                                      ))}
+                                    </Select>
+                                  ) : triggerOptions.length > 0 ? (
+                                    <Select
+                                      value={rule.value || ''}
+                                      displayEmpty
+                                      onChange={(e) =>
+                                        handleUpdateConditionalRule(idx, { value: String(e.target.value) })
+                                      }
+                                    >
+                                      <MenuItem value="" disabled>
+                                        Select {parentField?.label || 'option'}
+                                      </MenuItem>
+                                      {triggerOptions.map((opt) => (
+                                        <MenuItem key={opt.value} value={opt.value}>
+                                          {opt.label}
+                                        </MenuItem>
+                                      ))}
+                                    </Select>
+                                  ) : isMultiCond ? (
+                                    <TextField
+                                      size="small"
+                                      placeholder="Comma-separated values (e.g. val1, val2)"
+                                      value={(rule.values || []).join(', ')}
+                                      onChange={(e) =>
+                                        handleUpdateConditionalRule(idx, {
+                                          values: e.target.value
+                                            .split(',')
+                                            .map((s) => s.trim())
+                                            .filter(Boolean),
+                                        })
+                                      }
+                                    />
+                                  ) : (
+                                    <TextField
+                                      size="small"
+                                      type={
+                                        parentField?.field_type === 'numeric'
+                                          ? 'number'
+                                          : parentField?.field_type === 'date'
+                                          ? 'date'
+                                          : 'text'
+                                      }
+                                      placeholder="Enter expected value..."
+                                      value={rule.value || ''}
+                                      onChange={(e) =>
+                                        handleUpdateConditionalRule(idx, { value: e.target.value })
+                                      }
+                                    />
+                                  )}
+                                </FormControl>
+                              )}
+
+                              <FormControl size="small" fullWidth>
+                                <FormLabel sx={{ fontSize: 11.5, fontWeight: 700, mb: 0.5 }}>
+                                  Then Behavior on &ldquo;{label || 'This Field'}&rdquo;
+                                </FormLabel>
+                                <Select
+                                  value={action}
+                                  onChange={(e) =>
+                                    handleUpdateConditionalRule(idx, {
+                                      action: e.target.value as CrmConditionalAction,
+                                    })
+                                  }
+                                >
+                                  <MenuItem value="show_and_require">Show Field &amp; Make Mandatory (*)</MenuItem>
+                                  <MenuItem value="show">Show Field (Visible when matched)</MenuItem>
+                                  <MenuItem value="require">Make Mandatory Only (*)</MenuItem>
+                                  <MenuItem value="hide">Hide Field</MenuItem>
+                                </Select>
+                              </FormControl>
+                            </Box>
+
+                            <Divider />
+                            <Typography variant="caption" sx={{ color: '#04552B', fontWeight: 600 }}>
+                              Rule Summary: When <b>{parentField?.label || '...'}</b> {condLabels[cond] || cond}{' '}
+                              {needsValue ? <b>{valSummary || '...'}</b> : null} &rarr;{' '}
+                              <b>{actionLabels[action] || action}</b>
+                            </Typography>
+                          </Paper>
+                        );
+                      })}
+
+                      <Button
+                        variant="outlined"
+                        size="small"
+                        startIcon={<Plus size={15} />}
+                        onClick={handleAddConditionalRule}
+                        sx={{ alignSelf: 'flex-start', textTransform: 'none', fontWeight: 700 }}
+                      >
+                        Add Another Condition
+                      </Button>
+                    </>
+                  )}
                 </Box>
               )}
             </Box>
@@ -587,6 +1279,20 @@ export default function FieldBuilderModal({ open, tabId, tabName, onClose }: Pro
                 )}
 
                 {helpText && <Typography variant="caption" sx={{ color: '#7A8B80' }}>{helpText}</Typography>}
+                {conditionalEnabled && conditionalRules.length > 0 && (
+                  <Chip
+                    icon={<GitBranch size={12} />}
+                    label={`Conditional Rules Active (${conditionalRules.length})`}
+                    size="small"
+                    sx={{
+                      alignSelf: 'flex-start',
+                      background: '#EAF6E8',
+                      color: '#04552B',
+                      fontWeight: 700,
+                      fontSize: 11,
+                    }}
+                  />
+                )}
               </Box>
             </Paper>
           </Box>

@@ -229,6 +229,7 @@ class CrmTabFieldUpdate(BaseModel):
 class CrmTabFieldOut(BaseModel):
     id: int
     tab_id: int
+    tab_name: str | None = None
     name: str
     label: str
     field_type: str

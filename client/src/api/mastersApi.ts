@@ -141,6 +141,10 @@ export const mastersApi = baseApi.injectEndpoints({
       query: (tabId) => ({ url: `/masters/tabs/${tabId}/fields` }),
       providesTags: ['Tabs'],
     }),
+    allTabFields: build.query<CrmTabFieldConfig[], void>({
+      query: () => ({ url: '/masters/tabs/fields/all' }),
+      providesTags: ['Tabs'],
+    }),
     createTabField: build.mutation<CrmTabFieldConfig, { tabId: number; body: CrmTabFieldInput }>({
       query: ({ tabId, body }) => ({ url: `/masters/tabs/${tabId}/fields`, method: 'POST', body }),
       invalidatesTags: ['Tabs'],
@@ -219,6 +223,7 @@ export const {
   useUpdateTabMutation,
   useDeleteTabMutation,
   useTabFieldsQuery,
+  useAllTabFieldsQuery,
   useCreateTabFieldMutation,
   useUpdateTabFieldMutation,
   useDeleteTabFieldMutation,

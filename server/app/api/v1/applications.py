@@ -1063,6 +1063,115 @@ def get_custom_field_values(
     return values
 
 
+def _normalize_dependent_rules(dep: dict | None) -> tuple[bool, list[dict]]:
+    if not dep or not isinstance(dep, dict):
+        return False, []
+    if dep.get("enabled") is False:
+        return False, []
+    explicit = [r for r in (dep.get("rules") or []) if isinstance(r, dict) and r.get("depends_on_field_id")]
+    if explicit:
+        return True, explicit
+    if dep.get("depends_on_field_id"):
+        return True, [dep]
+    return False, []
+
+
+def _resolve_option_equivalents(raw_val: str, parent_field: CrmTabField | None) -> set[str]:
+    norm = raw_val.strip().lower()
+    if not norm:
+        return set()
+    equivalents = {norm}
+    if parent_field and getattr(parent_field, "options", None):
+        for opt in parent_field.options or []:
+            if not isinstance(opt, dict):
+                continue
+            ov = str(opt.get("value") or "").strip().lower()
+            ol = str(opt.get("label") or "").strip().lower()
+            if norm in (ov, ol):
+                if ov:
+                    equivalents.add(ov)
+                if ol:
+                    equivalents.add(ol)
+    return equivalents
+
+
+def _matches_conditional_rule(
+    rule: dict,
+    parent_field: CrmTabField | None,
+    parent_val: str | None,
+    has_file_meta: bool,
+) -> bool:
+    cond = (rule.get("condition") or "equals").lower().strip()
+    raw_str = str(parent_val) if parent_val is not None else ""
+    trimmed = raw_str.strip()
+    is_filled = bool(has_file_meta or trimmed != "") if (parent_field and parent_field.field_type == "file") else (trimmed != "")
+
+    if cond == "is_filled":
+        return is_filled
+    if cond == "is_empty":
+        return not is_filled
+    if cond in ("greater_than", "less_than"):
+        if not trimmed:
+            return False
+        try:
+            actual_num = float(trimmed)
+            target_num = float(str(rule.get("value") or "").strip())
+            return actual_num > target_num if cond == "greater_than" else actual_num < target_num
+        except (TypeError, ValueError):
+            return False
+
+    targets: list[str] = []
+    if isinstance(rule.get("values"), list) and rule["values"]:
+        targets = [str(v or "") for v in rule["values"]]
+    elif rule.get("value") is not None and str(rule.get("value")).strip() != "":
+        targets = [str(rule["value"])]
+
+    actual_eq = _resolve_option_equivalents(raw_str, parent_field)
+    any_match = any(
+        bool(actual_eq.intersection(_resolve_option_equivalents(t, parent_field)))
+        for t in targets
+    )
+    if cond in ("equals", "in"):
+        return trimmed == "" if not targets else any_match
+    if cond in ("not_equals", "not_in"):
+        return trimmed != "" if not targets else not any_match
+    return False
+
+
+def _evaluate_field_dependent_state(
+    field_obj: CrmTabField,
+    all_fields_by_id: dict[int, CrmTabField],
+    effective_values: dict[int, tuple[str | None, dict | None]],
+) -> tuple[bool, bool]:
+    """Return (conditionally_hidden, conditionally_required) for a field based on dependent_rules."""
+    enabled, rules = _normalize_dependent_rules(getattr(field_obj, "dependent_rules", None))
+    if not enabled or not rules:
+        return False, False
+
+    show_rules = [r for r in rules if (r.get("action") or "show") in ("show", "show_and_require")]
+    evaluated: list[tuple[dict, bool]] = []
+    for r in rules:
+        pid = r.get("depends_on_field_id")
+        parent_field = all_fields_by_id.get(int(pid)) if pid is not None else None
+        p_val, p_meta = effective_values.get(int(pid), (None, None)) if pid is not None else (None, None)
+        if p_val is None and parent_field and parent_field.default_value is not None:
+            p_val = parent_field.default_value
+        evaluated.append((r, _matches_conditional_rule(r, parent_field, p_val, bool(p_meta))))
+
+    cond_hidden = False
+    if show_rules:
+        if not any(m and (r.get("action") or "show") in ("show", "show_and_require") for r, m in evaluated):
+            cond_hidden = True
+    if any(m and r.get("action") == "hide" for r, m in evaluated):
+        cond_hidden = True
+
+    if cond_hidden:
+        return True, False
+
+    cond_required = any(m and r.get("action") in ("require", "show_and_require") for r, m in evaluated)
+    return False, cond_required
+
+
 @router.post("/{app_id}/custom-fields", response_model=list[CrmLeadCustomFieldValueOut])
 def save_custom_field_values(
     payload: list[CrmLeadCustomFieldValueSave],
@@ -1071,21 +1180,70 @@ def save_custom_field_values(
     user: User = Depends(get_current_user),
 ):
     financier_scope_id = get_financier_company_scope(db, user)
+    all_fields_by_id: dict[int, CrmTabField] = {
+        f.id: f
+        for f in db.query(CrmTabField).filter(CrmTabField.is_archived == False).all()
+    }
+    existing_rows_by_field_id: dict[int, CrmLeadCustomFieldValue] = {
+        v.field_id: v
+        for v in db.query(CrmLeadCustomFieldValue)
+        .filter(CrmLeadCustomFieldValue.application_id == app.id)
+        .all()
+    }
+    effective_values: dict[int, tuple[str | None, dict | None]] = {
+        fid: (rec.value, rec.file_metadata)
+        for fid, rec in existing_rows_by_field_id.items()
+    }
+    touched_tab_ids: set[int] = set()
+    touched_field_ids: set[int] = set()
+    for item in payload:
+        f_obj = all_fields_by_id.get(item.field_id) or db.query(CrmTabField).filter(CrmTabField.id == item.field_id).first()
+        if f_obj:
+            all_fields_by_id[f_obj.id] = f_obj
+            touched_tab_ids.add(f_obj.tab_id)
+        touched_field_ids.add(item.field_id)
+        prev_val, prev_meta = effective_values.get(item.field_id, (None, None))
+        next_meta = (
+            item.file_metadata
+            if "file_metadata" in item.model_fields_set
+            else prev_meta
+        )
+        effective_values[item.field_id] = (item.value, next_meta)
+
+    hidden_field_ids: set[int] = set()
+    for fid, f_obj in all_fields_by_id.items():
+        if not getattr(f_obj, "dependent_rules", None):
+            continue
+        cond_hidden, cond_required = _evaluate_field_dependent_state(f_obj, all_fields_by_id, effective_values)
+        if cond_hidden:
+            hidden_field_ids.add(fid)
+            effective_values[fid] = (None, None)
+        elif cond_required and f_obj.tab_id in touched_tab_ids:
+            eff_val, eff_meta = effective_values.get(fid, (None, None))
+            has_value = bool(eff_meta) if f_obj.field_type == "file" else bool(str(eff_val or "").strip())
+            if not has_value:
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                    detail=f"Field '{f_obj.label}' is mandatory for the selected condition",
+                )
+
     saved_list = []
     for item in payload:
-        field_obj = db.query(CrmTabField).filter(CrmTabField.id == item.field_id).first()
+        field_obj = all_fields_by_id.get(item.field_id) or db.query(CrmTabField).filter(CrmTabField.id == item.field_id).first()
+        item_value = None if item.field_id in hidden_field_ids else item.value
+        item_file_meta = None if item.field_id in hidden_field_ids else item.file_metadata
         score = None
         breakdown = None
-        if item.file_metadata:
-            fname = item.file_metadata.get("file_name", "document")
-            mtype = item.file_metadata.get("mime_type", "")
-            fsize = item.file_metadata.get("file_size", 0)
-            fpath = item.file_metadata.get("file_path", "")
+        if item_file_meta:
+            fname = item_file_meta.get("file_name", "document")
+            mtype = item_file_meta.get("mime_type", "")
+            fsize = item_file_meta.get("file_size", 0)
+            fpath = item_file_meta.get("file_path", "")
             flabel = field_obj.label if field_obj else fname
             score, breakdown = analyze_document_quality(fname, mtype, fsize, fpath, flabel)
 
         if _is_financier_tab_field(field_obj):
-            raw_stripped = (item.value or "").strip()
+            raw_stripped = (item_value or "").strip()
             matched_fc = _resolve_finance_company_from_value(db, raw_stripped, field_obj)
             new_fc_id = matched_fc.id if matched_fc else (None if raw_stripped == "" else app.finance_company_id)
             if financier_scope_id is not None and new_fc_id != financier_scope_id:
@@ -1107,33 +1265,44 @@ def save_custom_field_values(
                 )
                 app.finance_company_id = new_fc_id
 
-        existing = (
-            db.query(CrmLeadCustomFieldValue)
-            .filter(
-                CrmLeadCustomFieldValue.application_id == app.id,
-                CrmLeadCustomFieldValue.field_id == item.field_id,
-            )
-            .first()
-        )
+        existing = existing_rows_by_field_id.get(item.field_id)
         if existing:
-            existing.value = item.value
-            if item.file_metadata is not None:
-                existing.file_metadata = item.file_metadata
+            existing.value = item_value
+            if item_file_meta is not None:
+                existing.file_metadata = item_file_meta
                 existing.quality_score = score
                 existing.quality_analysis = breakdown
+            elif item.field_id in hidden_field_ids or (
+                "file_metadata" in item.model_fields_set and item.file_metadata is None
+            ):
+                existing.file_metadata = None
+                existing.quality_score = None
+                existing.quality_analysis = None
+                existing.is_verified = False
             saved_list.append(existing)
         else:
             rec = CrmLeadCustomFieldValue(
                 application_id=app.id,
                 field_id=item.field_id,
-                value=item.value,
-                file_metadata=item.file_metadata,
+                value=item_value,
+                file_metadata=item_file_meta,
                 quality_score=score,
                 quality_analysis=breakdown,
                 is_verified=False,
             )
             db.add(rec)
             saved_list.append(rec)
+
+    # Also clear any cross-tab fields hidden by updated trigger values
+    for hidden_fid in hidden_field_ids:
+        if hidden_fid not in touched_field_ids:
+            existing_cross = existing_rows_by_field_id.get(hidden_fid)
+            if existing_cross:
+                existing_cross.value = None
+                existing_cross.file_metadata = None
+                existing_cross.quality_score = None
+                existing_cross.quality_analysis = None
+                existing_cross.is_verified = False
 
     touch_application(db, app)
     db.commit()

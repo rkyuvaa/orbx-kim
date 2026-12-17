@@ -631,6 +631,44 @@ def _ensure_unique(db: Session, model, column, value: str, exclude_id: int | Non
 
 # --- Dynamic Tab Field Management Endpoints ---
 
+def _validate_dependent_rules(dependent_rules: dict | None, field_id: int | None = None) -> None:
+    if not dependent_rules or dependent_rules.get("enabled") is False:
+        return
+    rules_to_check: list[dict] = []
+    if isinstance(dependent_rules.get("rules"), list) and dependent_rules["rules"]:
+        rules_to_check = [r for r in dependent_rules["rules"] if isinstance(r, dict)]
+    elif dependent_rules.get("depends_on_field_id") is not None:
+        rules_to_check = [dependent_rules]
+
+    for rule in rules_to_check:
+        dep_id = rule.get("depends_on_field_id")
+        if field_id is not None and dep_id is not None and int(dep_id) == field_id:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="A field cannot have a conditional rule depending on itself",
+            )
+
+
+@router.get("/tabs/fields/all", response_model=list[CrmTabFieldOut])
+def list_all_tab_fields(
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    rows = (
+        db.query(CrmTabField, CrmTab.name)
+        .join(CrmTab, CrmTabField.tab_id == CrmTab.id)
+        .filter(CrmTabField.is_archived == False, CrmTab.is_active == True)
+        .order_by(CrmTab.display_order.asc(), CrmTabField.display_order.asc(), CrmTabField.id.asc())
+        .all()
+    )
+    out: list[CrmTabFieldOut] = []
+    for f, tname in rows:
+        item = CrmTabFieldOut.model_validate(f)
+        item.tab_name = tname
+        out.append(item)
+    return out
+
+
 @router.get("/tabs/{tab_id}/fields", response_model=list[CrmTabFieldOut])
 def list_tab_fields(
     tab_id: int,
@@ -669,6 +707,9 @@ def create_tab_field(
     )
     if existing:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"Field with name '{payload.name}' already exists in this tab")
+
+    if payload.dependent_rules:
+        _validate_dependent_rules(payload.dependent_rules)
 
     field = CrmTabField(
         tab_id=tab_id,
@@ -710,6 +751,8 @@ def update_tab_field(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Field not found")
 
     data = payload.model_dump(exclude_unset=True)
+    if "dependent_rules" in data:
+        _validate_dependent_rules(data["dependent_rules"], field_id=field_id)
     if data.get("name") is not None and data["name"] != field.name:
         dup = (
             db.query(CrmTabField)

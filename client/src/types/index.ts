@@ -198,9 +198,42 @@ export interface CrmTabFieldOption {
   default?: boolean;
 }
 
+export type CrmConditionalCondition =
+  | 'equals'
+  | 'not_equals'
+  | 'in'
+  | 'not_in'
+  | 'is_filled'
+  | 'is_empty'
+  | 'greater_than'
+  | 'less_than';
+
+export type CrmConditionalAction = 'show' | 'show_and_require' | 'require' | 'hide' | 'enable' | 'disable';
+
+export interface CrmConditionalRuleItem {
+  depends_on_field_id?: number | null;
+  depends_on_field_name?: string | null;
+  condition?: CrmConditionalCondition;
+  value?: string | null;
+  values?: string[];
+  action?: CrmConditionalAction;
+}
+
+export interface CrmDependentRulesConfig {
+  enabled?: boolean;
+  depends_on_field_id?: number | null;
+  depends_on_field_name?: string | null;
+  condition?: CrmConditionalCondition;
+  value?: string | null;
+  values?: string[];
+  action?: CrmConditionalAction;
+  rules?: CrmConditionalRuleItem[];
+}
+
 export interface CrmTabFieldConfig {
   id: number;
   tab_id: number;
+  tab_name?: string | null;
   name: string;
   label: string;
   field_type: 'text' | 'numeric' | 'date' | 'boolean' | 'toggle' | 'dropdown' | 'file';
@@ -219,13 +252,7 @@ export interface CrmTabFieldConfig {
   file_config?: { allowed_extensions?: string[]; max_size_mb?: number } | null;
   field_permissions?: Record<string, { view?: boolean; edit?: boolean; required?: boolean; readonly?: boolean }> | null;
   stage_rules?: Record<string, { visible?: boolean; required?: boolean; readonly?: boolean }> | null;
-  dependent_rules?: {
-    depends_on_field_id?: number | null;
-    depends_on_field_name?: string | null;
-    condition?: 'equals' | 'not_equals' | 'is_filled' | 'is_empty' | 'greater_than' | 'less_than';
-    value?: string | null;
-    action?: 'show' | 'hide' | 'enable' | 'disable' | 'require';
-  } | null;
+  dependent_rules?: CrmDependentRulesConfig | null;
   created_at: string;
   updated_at: string;
 }
@@ -248,13 +275,7 @@ export interface CrmTabFieldInput {
   file_config?: { allowed_extensions?: string[]; max_size_mb?: number } | null;
   field_permissions?: Record<string, { view?: boolean; edit?: boolean; required?: boolean; readonly?: boolean }> | null;
   stage_rules?: Record<string, { visible?: boolean; required?: boolean; readonly?: boolean }> | null;
-  dependent_rules?: {
-    depends_on_field_id?: number | null;
-    depends_on_field_name?: string | null;
-    condition?: 'equals' | 'not_equals' | 'is_filled' | 'is_empty' | 'greater_than' | 'less_than';
-    value?: string | null;
-    action?: 'show' | 'hide' | 'enable' | 'disable' | 'require';
-  } | null;
+  dependent_rules?: CrmDependentRulesConfig | null;
 }
 
 export interface CrmLeadCustomFieldValue {

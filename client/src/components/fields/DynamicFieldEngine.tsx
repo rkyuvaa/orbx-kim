@@ -15,13 +15,14 @@ import {
 } from '@mui/material';
 import { Save, Upload, FileText, Download, Eye, Camera, FolderArchive } from 'lucide-react';
 
-import { useFinanceCompaniesQuery, useTabFieldsQuery } from '@/api/mastersApi';
+import { useAllTabFieldsQuery, useFinanceCompaniesQuery, useTabFieldsQuery } from '@/api/mastersApi';
 import { useCustomFieldValuesQuery, useSaveCustomFieldValuesMutation } from '@/api/applicationsApi';
 import { useToast } from '@/components/ui/ToastHost';
 import { useAppSelector } from '@/app/hooks';
 import { usePermission } from '@/context/AuthPermissionContext';
 import DocumentPreviewDialog, { type PreviewFileMeta } from '@/components/ui/DocumentPreviewDialog';
 import { AppDropdown } from '@/components/ui/AppDropdown';
+import { evaluateCustomFieldState } from '@/utils/conditionalFieldRules';
 import { compressImageFile } from '@/utils/imageCompressor';
 import { downloadCustomerDocumentsZip } from '@/utils/documentZipDownload';
 import type { CrmTabFieldConfig } from '@/types';
@@ -60,9 +61,11 @@ export default function DynamicFieldEngine({
   const isFinancierLocked = Boolean(user?.finance_company_id && !isAdmin);
 
   const { data: fields = [], isLoading: loadingFields } = useTabFieldsQuery(tabId, { skip: !tabId });
+  const { data: allTabFields = [] } = useAllTabFieldsQuery();
   const { data: financeCompanies = [] } = useFinanceCompaniesQuery();
   const { data: storedValues = [], isLoading: loadingValues } = useCustomFieldValuesQuery(applicationId, { skip: !applicationId });
   const [saveValues, { isLoading: isSaving }] = useSaveCustomFieldValuesMutation();
+  const evaluationFields = allTabFields.length > 0 ? allTabFields : fields;
 
   const [formState, setFormState] = useState<Record<number, string>>({});
   const [fileMetadataState, setFileMetadataState] = useState<Record<number, any>>({});
@@ -138,30 +141,69 @@ export default function DynamicFieldEngine({
     });
   };
 
-  const handleSave = async () => {
-    // Validate stage rules and required fields
-    for (const f of fields) {
-      const stageRule = f.stage_rules?.[currentStageKey] || {};
-      const isReq = stageRule.required !== undefined ? stageRule.required : f.is_required;
-      const isVis = stageRule.visible !== undefined ? stageRule.visible : f.is_visible;
+  const userRole = user?.role || 'ADMIN';
 
-      if (isVis && isReq && (!formState[f.id] || formState[f.id].trim() === '')) {
-        showToast(`Field '${f.label}' is required for stage '${currentStageKey}'`, 'error');
-        return;
+  const getFieldState = (f: CrmTabFieldConfig) =>
+    evaluateCustomFieldState(f, {
+      formState,
+      storedValues,
+      fileMetadataState,
+      currentStageKey,
+      userRole,
+      isFinancierLocked: isFinancierCustomField(f) && isFinancierLocked,
+      allFields: evaluationFields,
+    });
+
+  const handleSave = async () => {
+    const conditionallyHiddenIds = new Set<number>();
+
+    for (const f of fields) {
+      const state = getFieldState(f);
+      if (state.conditionallyHidden) {
+        conditionallyHiddenIds.add(f.id);
+      }
+      if (state.visible && state.required) {
+        const hasValue =
+          f.field_type === 'file'
+            ? Boolean(fileMetadataState[f.id])
+            : Boolean(formState[f.id] && formState[f.id].trim() !== '');
+        if (!hasValue) {
+          showToast(`Field '${f.label}' is mandatory`, 'error');
+          return;
+        }
       }
     }
 
-    const payload = fields.map((f) => ({
-      field_id: f.id,
-      value: formState[f.id] ?? null,
-      file_metadata: fileMetadataState[f.id] ?? null,
-    }));
+    // Clear values of fields hidden by conditional rules when saving
+    const payload = fields.map((f) => {
+      if (conditionallyHiddenIds.has(f.id)) {
+        return { field_id: f.id, value: null, file_metadata: null };
+      }
+      return {
+        field_id: f.id,
+        value: formState[f.id] ?? null,
+        file_metadata: fileMetadataState[f.id] ?? null,
+      };
+    });
 
     try {
       await saveValues({ appId: applicationId, body: payload }).unwrap();
+      if (conditionallyHiddenIds.size > 0) {
+        setFormState((prev) => {
+          const next = { ...prev };
+          conditionallyHiddenIds.forEach((fid) => delete next[fid]);
+          return next;
+        });
+        setFileMetadataState((prev) => {
+          const next = { ...prev };
+          conditionallyHiddenIds.forEach((fid) => delete next[fid]);
+          return next;
+        });
+      }
       showToast('Custom field values saved successfully', 'success');
     } catch (err: any) {
-      showToast('Failed to save field values', 'error');
+      const detail = err?.data?.detail;
+      showToast(typeof detail === 'string' ? detail : 'Failed to save field values', 'error');
     }
   };
 
@@ -169,50 +211,27 @@ export default function DynamicFieldEngine({
     return <Typography sx={{ p: 3, textAlign: 'center', color: '#7A8B80' }}>Loading dynamic fields...</Typography>;
   }
 
-  // Filter fields based on role, stage visibility, and dynamic dependent rules
-  const userRole = user?.role || 'ADMIN';
-  const visibleFields = fields.filter((f) => {
-    if (f.is_archived) return false;
-    const perm = f.field_permissions?.[userRole];
-    if (perm && perm.view === false) return false;
-
-    const stageRule = f.stage_rules?.[currentStageKey];
-    if (stageRule && stageRule.visible === false) return false;
-
-    // Check dynamic dependent rules
-    if (f.dependent_rules && f.dependent_rules.depends_on_field_id) {
-      const parentVal = formState[f.dependent_rules.depends_on_field_id];
-      const cond = f.dependent_rules.condition || 'equals';
-      const targetVal = f.dependent_rules.value;
-      const action = f.dependent_rules.action || 'show';
-
-      let isMet = false;
-      if (cond === 'is_filled') {
-        isMet = parentVal !== undefined && parentVal !== null && String(parentVal).trim() !== '';
-      } else if (cond === 'is_empty') {
-        isMet = parentVal === undefined || parentVal === null || String(parentVal).trim() === '';
-      } else if (cond === 'equals') {
-        isMet = String(parentVal) === String(targetVal);
-      } else if (cond === 'not_equals') {
-        isMet = String(parentVal) !== String(targetVal);
-      }
-
-      if (action === 'show' && !isMet) return false;
-      if (action === 'hide' && isMet) return false;
-    }
-
-    return f.is_visible;
-  });
+  // Filter fields based on role, stage visibility, and dynamic conditional rules
+  const visibleFields = fields.filter((f) => getFieldState(f).visible);
 
   if (visibleFields.length === 0) {
     if (hideIfEmpty) return null;
+    const hasConditionallyHidden = fields.some((f) => !f.is_archived && getFieldState(f).conditionallyHidden);
     return (
       <Paper sx={{ p: 4, textAlign: 'center', background: '#F8FAF8', border: '1px dashed #C9E0C6', borderRadius: 3 }}>
         <Typography variant="h6" sx={{ fontWeight: 700, color: '#16231B' }}>
-          No custom fields configured for this tab stage
+          {hasConditionallyHidden
+            ? 'No conditional fields apply for the current selection'
+            : 'No custom fields configured for this tab stage'}
         </Typography>
         <Typography variant="body2" sx={{ color: '#7A8B80', mt: 0.5 }}>
-          Admin can configure custom fields and stage rules in <b>Configuration &gt; Module Tabs &gt; Configure Fields</b>.
+          {hasConditionallyHidden
+            ? 'Fields on this tab will appear automatically when their trigger condition matches.'
+            : (
+              <>
+                Admin can configure custom fields and stage rules in <b>Configuration &gt; Module Tabs &gt; Configure Fields</b>.
+              </>
+            )}
         </Typography>
       </Paper>
     );
@@ -240,17 +259,24 @@ export default function DynamicFieldEngine({
       });
       if (hasDirtyFiles) {
         const hasMissingRequired = fields.some((f) => {
-          const stageRule = f.stage_rules?.[currentStageKey] || {};
-          const isReq = stageRule.required !== undefined ? stageRule.required : f.is_required;
-          const isVis = stageRule.visible !== undefined ? stageRule.visible : f.is_visible;
-          return isVis && isReq && (!formState[f.id] || formState[f.id].trim() === '');
+          const state = getFieldState(f);
+          if (!state.visible || !state.required) return false;
+          return f.field_type === 'file'
+            ? !fileMetadataState[f.id]
+            : !formState[f.id] || formState[f.id].trim() === '';
         });
         if (!hasMissingRequired) {
-          const payload = fields.map((f) => ({
-            field_id: f.id,
-            value: formState[f.id] ?? null,
-            file_metadata: fileMetadataState[f.id] ?? null,
-          }));
+          const payload = fields.map((f) => {
+            const state = getFieldState(f);
+            if (state.conditionallyHidden) {
+              return { field_id: f.id, value: null, file_metadata: null };
+            }
+            return {
+              field_id: f.id,
+              value: formState[f.id] ?? null,
+              file_metadata: fileMetadataState[f.id] ?? null,
+            };
+          });
           await saveValues({ appId: applicationId, body: payload }).unwrap();
         }
       }
@@ -327,11 +353,11 @@ export default function DynamicFieldEngine({
       )}
       <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', lg: '1fr 1fr' }, gap: 2 }}>
         {visibleFields.map((f) => {
-          const stageRule = f.stage_rules?.[currentStageKey] || {};
-          const isReq = stageRule.required !== undefined ? stageRule.required : f.is_required;
+          const fieldState = getFieldState(f);
+          const isReq = fieldState.required;
           const isFinancierField = isFinancierCustomField(f);
-          const isReadonly = (stageRule.readonly !== undefined ? stageRule.readonly : f.is_readonly) || (isFinancierField && isFinancierLocked);
-          const val = formState[f.id] || f.default_value || '';
+          const isReadonly = fieldState.readonly;
+          const val = formState[f.id] ?? f.default_value ?? '';
           const fileMeta = fileMetadataState[f.id];
           const dropdownOptions = (() => {
             const base = (f.options || []).map((o) => ({ value: o.value, label: o.label }));
