@@ -1008,7 +1008,8 @@ export default function VSWorkOrdersTab() {
       const hasInitialCustomFieldValues = Object.values(newCustomFieldValues).some(
         (value) => value !== undefined && value !== null && String(value).trim() !== '',
       );
-      if (!newAssignedTo && (newInitialNote.trim() || hasInitialCustomFieldValues || newDraftComplaints.length > 0)) {
+      const hasPendingDraftVoice = Boolean(draftCustomerVoice.trim() || draftTechnicianVoice.trim());
+      if (!newAssignedTo && (newInitialNote.trim() || hasInitialCustomFieldValues || newDraftComplaints.length > 0 || hasPendingDraftVoice)) {
         setCreateError('Assign a technician before saving intake notes, custom fields, or complaint lines.');
         return;
       }
@@ -1053,8 +1054,14 @@ export default function VSWorkOrdersTab() {
           }
         }
       
-        if (newDraftComplaints.length > 0) {
-          for (const line of newDraftComplaints) {
+        const voiceLinesToSave = [
+          ...newDraftComplaints,
+          ...(draftCustomerVoice.trim() || draftTechnicianVoice.trim()
+            ? [{ customer_voice: draftCustomerVoice.trim(), technician_voice: draftTechnicianVoice.trim() }]
+            : []),
+        ];
+        if (voiceLinesToSave.length > 0) {
+          for (const line of voiceLinesToSave) {
             try {
               await createTechnicianAdvice({
                 complaintId: created.id,
@@ -2909,13 +2916,9 @@ export default function VSWorkOrdersTab() {
                           placeholder="Enter customer voice..."
                           value={draftCustomerVoice}
                           onChange={(e) => setDraftCustomerVoice(e.target.value)}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter') {
-                              e.preventDefault();
-                              handleAddDraftComplaintLine();
-                            }
-                          }}
                           inputRef={draftCustomerVoiceRef}
+                          multiline
+                          minRows={2}
                           fullWidth
                           inputProps={{ maxLength: 2000 }}
                           sx={odooStandardInputSx}
@@ -2928,31 +2931,14 @@ export default function VSWorkOrdersTab() {
                           placeholder="Enter technician voice..."
                           value={draftTechnicianVoice}
                           onChange={(e) => setDraftTechnicianVoice(e.target.value)}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter') {
-                              e.preventDefault();
-                              handleAddDraftComplaintLine();
-                            }
-                          }}
+                          multiline
+                          minRows={2}
                           fullWidth
                           inputProps={{ maxLength: 2000 }}
                           sx={odooStandardInputSx}
                         />
                       </Grid>
                     </Grid>
-                    <Box sx={{ mt: 1 }}>
-                      <Button
-                        type="button"
-                        size="small"
-                        variant="text"
-                        startIcon={<Plus size={14} />}
-                        onClick={handleAddDraftComplaintLine}
-                        disabled={!draftCustomerVoice.trim() && !draftTechnicianVoice.trim()}
-                        sx={{ textTransform: 'none', fontWeight: 700, color: '#023020', px: 0.5 }}
-                      >
-                        Add Line
-                      </Button>
-                    </Box>
                   </Box>
                   {newDraftComplaints.length === 0 ? (
                     <Box sx={{ py: 1.5, color: 'text.secondary' }}>
@@ -3979,14 +3965,7 @@ export default function VSWorkOrdersTab() {
                   </Dialog>
                 </Box>}
               technicianAdvicePanel={<Box role="tabpanel" id="work-order-panel-0" aria-labelledby="work-order-tab-0" sx={{ p: 2 }}>
-                  <Box
-                    component="form"
-                    onSubmit={(event: React.FormEvent) => {
-                      event.preventDefault();
-                      void handleCreateAdvice();
-                    }}
-                    sx={{ mb: 2 }}
-                  >
+                  <Box sx={{ mb: 2 }}>
                     <Grid container spacing={2}>
                       <Grid item xs={12} md={6}>
                         <TextField
@@ -3996,6 +3975,8 @@ export default function VSWorkOrdersTab() {
                           value={newCustomerVoice}
                           onChange={(event) => setNewCustomerVoice(event.target.value)}
                           inputRef={customerVoiceInputRef}
+                          multiline
+                          minRows={2}
                           fullWidth
                           inputProps={{ maxLength: 2000 }}
                           InputProps={{ readOnly: isCreatingAdvice }}
@@ -4009,6 +3990,8 @@ export default function VSWorkOrdersTab() {
                           placeholder="Enter technician voice..."
                           value={newTechnicianVoice}
                           onChange={(event) => setNewTechnicianVoice(event.target.value)}
+                          multiline
+                          minRows={2}
                           fullWidth
                           inputProps={{ maxLength: 2000 }}
                           InputProps={{ readOnly: isCreatingAdvice }}
@@ -4016,18 +3999,6 @@ export default function VSWorkOrdersTab() {
                         />
                       </Grid>
                     </Grid>
-                    <Box sx={{ mt: 1 }}>
-                      <Button
-                        type="submit"
-                        size="small"
-                        variant="text"
-                        startIcon={isCreatingAdvice ? <CircularProgress size={14} /> : <Plus size={14} />}
-                        disabled={(!newCustomerVoice.trim() && !newTechnicianVoice.trim()) || isCreatingAdvice}
-                        sx={{ textTransform: 'none', fontWeight: 700, color: '#023020', px: 0.5 }}
-                      >
-                        Add Line
-                      </Button>
-                    </Box>
                   </Box>
                   {isAdviceError && (
                     <Alert severity="error" sx={{ mb: 2 }}>
@@ -4101,6 +4072,8 @@ export default function VSWorkOrdersTab() {
                                       placeholder="Customer Voice"
                                       value={editingCustomerVoice}
                                       onChange={(event) => setEditingCustomerVoice(event.target.value)}
+                                      multiline
+                                      minRows={2}
                                       fullWidth
                                       inputProps={{ maxLength: 2000 }}
                                       sx={odooStandardInputSx}
@@ -4109,6 +4082,7 @@ export default function VSWorkOrdersTab() {
                                     <Typography
                                       variant="body2"
                                       sx={{
+                                        whiteSpace: 'pre-line',
                                         overflowWrap: 'anywhere',
                                         color: customerText ? (advice.is_completed ? '#166534' : 'text.primary') : 'text.secondary',
                                       }}
@@ -4124,6 +4098,8 @@ export default function VSWorkOrdersTab() {
                                       placeholder="Technician Voice"
                                       value={editingTechnicianVoice}
                                       onChange={(event) => setEditingTechnicianVoice(event.target.value)}
+                                      multiline
+                                      minRows={2}
                                       fullWidth
                                       inputProps={{ maxLength: 2000 }}
                                       sx={odooStandardInputSx}
@@ -4132,6 +4108,7 @@ export default function VSWorkOrdersTab() {
                                     <Typography
                                       variant="body2"
                                       sx={{
+                                        whiteSpace: 'pre-line',
                                         overflowWrap: 'anywhere',
                                         color: technicianText ? (advice.is_completed ? '#166534' : 'text.primary') : 'text.secondary',
                                       }}
