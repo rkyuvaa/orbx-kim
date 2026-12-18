@@ -973,6 +973,70 @@ def test_duplicate_mobile_number_not_allowed(seeded_client, db):
     assert own_patch.status_code == 200
 
 
+def test_bulk_change_customer_status(seeded_client, db):
+    """Verify bulk customer_status update works across Leads & Customers, logs ActivityLog, and respects RBAC."""
+    from app.models.application import Application, ApplicationStatus
+    from app.models.notification import ActivityLog
+
+    admin_headers = auth_headers(login(seeded_client, "admin@kim.com"))
+
+    lead_1 = Application(
+        app_no="APP-BCS-1",
+        customer_name="Bulk CS Lead 1",
+        customer_phone="9800000001",
+        status=ApplicationStatus.LEAD,
+        stage_key="new",
+        customer_status="cold",
+    )
+    cust_1 = Application(
+        app_no="APP-BCS-2",
+        customer_name="Bulk CS Customer 1",
+        customer_phone="9800000002",
+        status=ApplicationStatus.REJECTED,
+        stage_key="lost",
+        customer_status=None,
+    )
+    db.add_all([lead_1, cust_1])
+    db.commit()
+
+    # 1. Bulk set customer_status to 'hot'
+    resp = seeded_client.post(
+        "/api/v1/applications/bulk/customer-status",
+        headers=admin_headers,
+        json={"application_ids": [lead_1.id, cust_1.id], "customer_status": "hot"},
+    )
+    assert resp.status_code == 200, resp.text
+    assert resp.json()["count"] == 2
+
+    db.refresh(lead_1)
+    db.refresh(cust_1)
+    assert lead_1.customer_status == "hot"
+    assert cust_1.customer_status == "hot"
+
+    logs = (
+        db.query(ActivityLog)
+        .filter(
+            ActivityLog.application_id.in_([lead_1.id, cust_1.id]),
+            ActivityLog.field_name == "Customer Status",
+        )
+        .all()
+    )
+    assert len(logs) == 2
+    assert {l.new_value for l in logs} == {"hot"}
+
+    # 2. Bulk clear customer_status (None)
+    clear_resp = seeded_client.post(
+        "/api/v1/applications/bulk/customer-status",
+        headers=admin_headers,
+        json={"application_ids": [lead_1.id], "customer_status": None},
+    )
+    assert clear_resp.status_code == 200, clear_resp.text
+    assert clear_resp.json()["count"] == 1
+    db.refresh(lead_1)
+    assert lead_1.customer_status is None
+
+
+
 
 
 

@@ -4,12 +4,17 @@ import {
   Button,
   Checkbox,
   Chip,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
   IconButton,
   InputAdornment,
   Menu,
   MenuItem,
   Paper,
   Popover,
+  Select,
   TablePagination,
   TextField,
   useMediaQuery,
@@ -33,6 +38,7 @@ import * as XLSX from 'xlsx';
 
 import {
   useApplicationsQuery,
+  useBulkChangeCustomerStatusMutation,
   useDeleteApplicationMutation,
   useExportApplicationsMutation,
   useLazyMatchingApplicationIdsQuery,
@@ -81,6 +87,8 @@ export default function CustomersPage() {
   const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(20);
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
+  const [bulkCustomerStatusOpen, setBulkCustomerStatusOpen] = useState(false);
+  const [bulkCustomerStatusValue, setBulkCustomerStatusValue] = useState('');
 
   const [dateField, setDateField] = useState<'created_at' | 'updated_at'>('created_at');
   const [dateFrom, setDateFrom] = useState('');
@@ -129,6 +137,7 @@ export default function CustomersPage() {
 
   const [updateApplication] = useUpdateApplicationMutation();
   const [deleteApplication] = useDeleteApplicationMutation();
+  const [bulkChangeCustomerStatus, { isLoading: changingCustomerStatus }] = useBulkChangeCustomerStatusMutation();
   const [fetchMatchingIds, { isFetching: selectingAllMatching }] = useLazyMatchingApplicationIdsQuery();
   const [exportApplications, { isLoading: exportingSelected }] = useExportApplicationsMutation();
 
@@ -425,18 +434,33 @@ export default function CustomersPage() {
           )}
         </div>
 
-        {selectedIds.size > 0 && can('export', 'customers') && (
-          <Button
-            size="small"
-            variant="outlined"
-            startIcon={<Download size={14} />}
-            disabled={exportingSelected}
-            onClick={handleExportSelected}
-            sx={{ textTransform: 'none', fontWeight: 600 }}
-          >
-            {exportingSelected ? 'Exporting...' : 'Export'}
-          </Button>
-        )}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          {selectedIds.size > 0 && can('edit', 'customers') && (
+            <Button
+              size="small"
+              variant="outlined"
+              onClick={() => {
+                setBulkCustomerStatusValue('');
+                setBulkCustomerStatusOpen(true);
+              }}
+              sx={{ textTransform: 'none', fontWeight: 600 }}
+            >
+              Customer Status
+            </Button>
+          )}
+          {selectedIds.size > 0 && can('export', 'customers') && (
+            <Button
+              size="small"
+              variant="outlined"
+              startIcon={<Download size={14} />}
+              disabled={exportingSelected}
+              onClick={handleExportSelected}
+              sx={{ textTransform: 'none', fontWeight: 600 }}
+            >
+              {exportingSelected ? 'Exporting...' : 'Export'}
+            </Button>
+          )}
+        </div>
       </div>
 
       {/* Custom Filter Popover */}
@@ -838,6 +862,70 @@ export default function CustomersPage() {
           </MenuItem>
         )}
       </Menu>
+
+      <Dialog open={bulkCustomerStatusOpen} onClose={() => setBulkCustomerStatusOpen(false)} maxWidth="sm" fullWidth>
+        <DialogTitle sx={{ fontWeight: 700, color: '#023020' }}>
+          Change Customer Status
+        </DialogTitle>
+        <DialogContent sx={{ pt: 2 }}>
+          <div style={{ fontSize: 13, color: '#44584C', marginBottom: 12, fontWeight: 600 }}>
+            Change customer status for {selectedIds.size} customer{selectedIds.size !== 1 ? 's' : ''} to:
+          </div>
+          <Select
+            fullWidth
+            displayEmpty
+            value={bulkCustomerStatusValue}
+            onChange={(e) => setBulkCustomerStatusValue(e.target.value)}
+            renderValue={(value) => {
+              if (!value) return 'Select customer status';
+              if (value === '__CLEAR__') return 'Clear Customer Status';
+              return customerStatuses.find((cs) => cs.value === value)?.label ?? value;
+            }}
+          >
+            <MenuItem value="">Select customer status</MenuItem>
+            {customerStatuses.map((cs) => (
+              <MenuItem key={cs.id} value={cs.value}>
+                {cs.label}
+              </MenuItem>
+            ))}
+            <MenuItem value="__CLEAR__" sx={{ color: 'text.secondary', fontStyle: 'italic' }}>
+              Clear Customer Status
+            </MenuItem>
+          </Select>
+        </DialogContent>
+        <DialogActions sx={{ p: 2, gap: 1 }}>
+          <Button
+            variant="outlined"
+            onClick={() => setBulkCustomerStatusOpen(false)}
+            sx={{ textTransform: 'none', fontWeight: 600 }}
+          >
+            Cancel
+          </Button>
+          <Button
+            variant="contained"
+            disabled={!bulkCustomerStatusValue || changingCustomerStatus}
+            onClick={async () => {
+              const ids = Array.from(selectedIds);
+              if (ids.length === 0 || !bulkCustomerStatusValue) return;
+              try {
+                const nextCustomerStatus = bulkCustomerStatusValue === '__CLEAR__' ? null : bulkCustomerStatusValue;
+                await bulkChangeCustomerStatus({ application_ids: ids, customer_status: nextCustomerStatus }).unwrap();
+                showToast(`Updated customer status for ${ids.length} customer${ids.length !== 1 ? 's' : ''}`, 'success');
+                setSelectedIds(new Set());
+                setBulkCustomerStatusOpen(false);
+                setBulkCustomerStatusValue('');
+                refetch();
+              } catch (err) {
+                const errMsg = (err as { data?: { detail?: string } })?.data?.detail || 'Bulk operation failed';
+                showToast(errMsg, 'error');
+              }
+            }}
+            sx={{ textTransform: 'none', fontWeight: 600 }}
+          >
+            {changingCustomerStatus ? 'Processing...' : 'Confirm'}
+          </Button>
+        </DialogActions>
+      </Dialog>
     </div>
   );
 }

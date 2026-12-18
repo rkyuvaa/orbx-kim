@@ -54,6 +54,7 @@ import {
   useUpdateApplicationMutation,
   useBulkAssignLeadsMutation,
   useBulkChangeStatusMutation,
+  useBulkChangeCustomerStatusMutation,
   useBulkDeleteLeadsMutation,
   useLazyMatchingApplicationIdsQuery,
   useExportApplicationsMutation,
@@ -120,9 +121,10 @@ export default function LeadsPage() {
   const [draggedAppId, setDraggedAppId] = useState<number | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
   const [bulkActionDialogOpen, setBulkActionDialogOpen] = useState(false);
-  const [bulkActionType, setBulkActionType] = useState<'assign' | 'status' | 'delete' | null>(null);
+  const [bulkActionType, setBulkActionType] = useState<'assign' | 'status' | 'customer_status' | 'delete' | null>(null);
   const [bulkAssigneeId, setBulkAssigneeId] = useState<number | null>(null);
   const [bulkStatusValue, setBulkStatusValue] = useState<string>('');
+  const [bulkCustomerStatusValue, setBulkCustomerStatusValue] = useState<string>('');
   const [dateField, setDateField] = useState<'created_at' | 'updated_at'>('created_at');
   const [dateFrom, setDateFrom] = useState<string>('');
   const [dateTo, setDateTo] = useState<string>('');
@@ -192,6 +194,7 @@ export default function LeadsPage() {
   const [updateApplication] = useUpdateApplicationMutation();
   const [bulkAssignLeads, { isLoading: assigningLeads }] = useBulkAssignLeadsMutation();
   const [bulkChangeStatus, { isLoading: changingStatus }] = useBulkChangeStatusMutation();
+  const [bulkChangeCustomerStatus, { isLoading: changingCustomerStatus }] = useBulkChangeCustomerStatusMutation();
   const [bulkDeleteLeads, { isLoading: deletingLeads }] = useBulkDeleteLeadsMutation();
   const [fetchMatchingIds, { isFetching: selectingAllMatching }] = useLazyMatchingApplicationIdsQuery();
   const [exportApplications, { isLoading: exportingSelected }] = useExportApplicationsMutation();
@@ -541,6 +544,10 @@ export default function LeadsPage() {
       } else if (bulkActionType === 'status' && bulkStatusValue) {
         await bulkChangeStatus({ application_ids: ids, status: bulkStatusValue }).unwrap();
         showToast(`Updated status for ${ids.length} leads`, 'success');
+      } else if (bulkActionType === 'customer_status' && bulkCustomerStatusValue) {
+        const nextCustomerStatus = bulkCustomerStatusValue === '__CLEAR__' ? null : bulkCustomerStatusValue;
+        await bulkChangeCustomerStatus({ application_ids: ids, customer_status: nextCustomerStatus }).unwrap();
+        showToast(`Updated customer status for ${ids.length} lead${ids.length !== 1 ? 's' : ''}`, 'success');
       } else if (bulkActionType === 'delete') {
         await bulkDeleteLeads({ application_ids: ids }).unwrap();
         showToast(`Deleted ${ids.length} leads`, 'success');
@@ -548,6 +555,7 @@ export default function LeadsPage() {
       setSelectedIds(new Set());
       setBulkActionDialogOpen(false);
       setBulkActionType(null);
+      setBulkCustomerStatusValue('');
       refetch();
     } catch (err) {
       const errMsg = (err as { data?: { detail?: string } })?.data?.detail || 'Bulk operation failed';
@@ -1019,6 +1027,20 @@ export default function LeadsPage() {
                   sx={{ textTransform: 'none', fontWeight: 600 }}
                 >
                   Change Status
+                </Button>
+              )}
+              {can('edit', currentResource) && (
+                <Button
+                  size="small"
+                  variant="outlined"
+                  onClick={() => {
+                    setBulkActionType('customer_status');
+                    setBulkCustomerStatusValue('');
+                    setBulkActionDialogOpen(true);
+                  }}
+                  sx={{ textTransform: 'none', fontWeight: 600 }}
+                >
+                  Customer Status
                 </Button>
               )}
               {can('export', currentResource) && (
@@ -1623,6 +1645,7 @@ export default function LeadsPage() {
         <DialogTitle sx={{ fontWeight: 700, color: '#023020' }}>
           {bulkActionType === 'assign' && 'Assign Leads'}
           {bulkActionType === 'status' && 'Change Lead Status'}
+          {bulkActionType === 'customer_status' && 'Change Customer Status'}
           {bulkActionType === 'delete' && 'Delete Leads'}
         </DialogTitle>
         <DialogContent sx={{ pt: 2 }}>
@@ -1668,6 +1691,34 @@ export default function LeadsPage() {
               </Select>
             </div>
           )}
+          {bulkActionType === 'customer_status' && (
+            <div>
+              <div style={{ fontSize: 13, color: '#44584C', marginBottom: 12, fontWeight: 600 }}>
+                Change customer status for {selectedIds.size} lead{selectedIds.size !== 1 ? 's' : ''} to:
+              </div>
+              <Select
+                fullWidth
+                displayEmpty
+                value={bulkCustomerStatusValue}
+                onChange={(e) => setBulkCustomerStatusValue(e.target.value)}
+                renderValue={(value) => {
+                  if (!value) return 'Select customer status';
+                  if (value === '__CLEAR__') return 'Clear Customer Status';
+                  return customerStatuses.find((cs) => cs.value === value)?.label ?? value;
+                }}
+              >
+                <MenuItem value="">Select customer status</MenuItem>
+                {customerStatuses.map((cs) => (
+                  <MenuItem key={cs.id} value={cs.value}>
+                    {cs.label}
+                  </MenuItem>
+                ))}
+                <MenuItem value="__CLEAR__" sx={{ color: 'text.secondary', fontStyle: 'italic' }}>
+                  Clear Customer Status
+                </MenuItem>
+              </Select>
+            </div>
+          )}
           {bulkActionType === 'delete' && (
             <div style={{ padding: '12px', background: '#FEF2F2', borderRadius: 8, border: '1px solid #FCE4EC' }}>
               <div style={{ fontSize: 13, color: '#C62828', fontWeight: 700, marginBottom: 8 }}>
@@ -1694,13 +1745,15 @@ export default function LeadsPage() {
             disabled={
               (bulkActionType === 'assign' && !bulkAssigneeId) ||
               (bulkActionType === 'status' && !bulkStatusValue) ||
+              (bulkActionType === 'customer_status' && !bulkCustomerStatusValue) ||
               assigningLeads ||
               changingStatus ||
+              changingCustomerStatus ||
               deletingLeads
             }
             sx={{ textTransform: 'none', fontWeight: 600 }}
           >
-            {assigningLeads || changingStatus || deletingLeads ? 'Processing...' : 'Confirm'}
+            {assigningLeads || changingStatus || changingCustomerStatus || deletingLeads ? 'Processing...' : 'Confirm'}
           </Button>
         </DialogActions>
       </Dialog>

@@ -205,6 +205,17 @@ export const applicationsApi = baseApi.injectEndpoints({
       }),
       invalidatesTags: ['Applications', 'Dashboard'],
     }),
+    bulkChangeCustomerStatus: build.mutation<
+      { message: string; count: number },
+      { application_ids: number[]; customer_status: string | null }
+    >({
+      query: (body) => ({
+        url: '/applications/bulk/customer-status',
+        method: 'POST',
+        body,
+      }),
+      invalidatesTags: ['Applications', 'Dashboard'],
+    }),
     bulkDeleteLeads: build.mutation<
       { message: string; count: number },
       { application_ids: number[] }
@@ -254,6 +265,7 @@ export const {
   usePublicFinancierDocumentViewQuery,
   useBulkAssignLeadsMutation,
   useBulkChangeStatusMutation,
+  useBulkChangeCustomerStatusMutation,
   useBulkDeleteLeadsMutation,
   useMatchingApplicationIdsQuery,
   useLazyMatchingApplicationIdsQuery,

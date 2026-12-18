@@ -52,6 +52,7 @@ from app.schemas.application import (
     ApplicationOut,
     ApplicationUpdate,
     BulkAssignRequest,
+    BulkCustomerStatusRequest,
     BulkDeleteRequest,
     BulkExportRequest,
     BulkStatusChangeRequest,
@@ -1688,3 +1689,65 @@ def bulk_delete_leads(
 
     db.commit()
     return {"message": f"Successfully deleted {deleted_count} leads", "count": deleted_count}
+
+
+@router.post("/bulk/customer-status", status_code=status.HTTP_200_OK)
+def bulk_change_customer_status(
+    payload: "BulkCustomerStatusRequest",
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """Bulk update customer_status for multiple CRM records (Leads / Customers)."""
+    from app.services.rbac_service import can_user
+
+    if get_financier_company_scope(db, user) is not None:
+        raise HTTPException(
+            status_code=403,
+            detail="Financier-assigned users cannot bulk modify records",
+        )
+
+    applications = (
+        db.query(Application)
+        .filter(Application.id.in_(payload.application_ids))
+        .all()
+    )
+    if not applications:
+        raise HTTPException(status_code=404, detail="No records found with provided IDs")
+
+    is_admin = _is_admin_user(db, user)
+    editable_apps = [
+        app
+        for app in applications
+        if is_admin or can_user(db, user, "edit", get_application_resource(app, db), app)
+    ]
+    if not editable_apps:
+        raise HTTPException(
+            status_code=403,
+            detail="You do not have permission to edit the selected records",
+        )
+
+    normalized_status = (payload.customer_status or "").strip() or None
+    now = datetime.now(timezone.utc)
+    updated_count = 0
+
+    for app in editable_apps:
+        old_val = getattr(app, "customer_status", None)
+        if old_val != normalized_status:
+            app.customer_status = normalized_status
+            app.updated_at = now
+            db.add(
+                ActivityLog(
+                    application_id=app.id,
+                    actor_id=user.id,
+                    field_name="Customer Status",
+                    old_value=old_val or "",
+                    new_value=normalized_status or "",
+                )
+            )
+            updated_count += 1
+
+    db.commit()
+    return {
+        "message": f"Successfully updated Customer Status for {updated_count} record(s)",
+        "count": updated_count,
+    }

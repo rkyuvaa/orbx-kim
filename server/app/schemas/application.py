@@ -171,6 +171,11 @@ class BulkStatusChangeRequest(BaseModel):
     status: ApplicationStatus
 
 
+class BulkCustomerStatusRequest(BaseModel):
+    application_ids: list[int] = Field(min_length=1, max_length=5000)
+    customer_status: str | None = Field(default=None, max_length=50)
+
+
 class BulkDeleteRequest(BaseModel):
     application_ids: list[int] = Field(min_length=1, max_length=5000)
 
