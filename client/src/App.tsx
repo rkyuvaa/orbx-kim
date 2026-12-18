@@ -35,6 +35,7 @@ import NotificationsPage from '@/pages/NotificationsPage';
 import SettingsPage from '@/pages/SettingsPage';
 import ConfigurationPage from '@/pages/ConfigurationPage';
 import CustomersPage from '@/pages/CustomersPage';
+import ActivitiesPage from '@/pages/ActivitiesPage';
 import DashboardPage from '@/features/dashboard/DashboardPage';
 import PublicFinancierDocumentView from '@/pages/PublicFinancierDocumentView';
 import VehicleServiceRegisterPage from '@/pages/VehicleServiceRegisterPage';
@@ -119,7 +120,7 @@ export default function App() {
                 <Route path="/opportunities/:id" element={<LeadDetailPage />} />
                 <Route path="/customers" element={<CustomersPage />} />
                 <Route path="/customers/:id" element={<LeadDetailPage />} />
-                <Route path="/activities" element={<LeadsPage />} />
+                <Route path="/activities" element={<ActivitiesPage />} />
                 <Route path="/hr/onboarding/new" element={<EmployeeOnboardingPage />} />
                 <Route path="/hr" element={<HRPage />} />
                 <Route path="/hr/*" element={<HRPage />} />

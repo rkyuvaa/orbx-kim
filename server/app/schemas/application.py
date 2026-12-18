@@ -1,4 +1,5 @@
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
@@ -141,6 +142,23 @@ class PlannedActivityOut(BaseModel):
     completed_at: datetime | None
 
     model_config = {"from_attributes": True}
+
+
+class GlobalPlannedActivityOut(PlannedActivityOut):
+    app_no: str
+    customer_name: str
+    customer_phone: str
+    module: Literal["LEAD", "OPPORTUNITY"]
+    app_status: ApplicationStatus
+    stage_key: str | None = None
+
+
+class GlobalPlannedActivityListResponse(BaseModel):
+    items: list[GlobalPlannedActivityOut]
+    total: int
+    page: int
+    page_size: int
+    counts: dict[str, int] = {}
 
 
 class BulkAssignRequest(BaseModel):

@@ -640,6 +640,36 @@ export interface PlannedActivityInput {
   assigned_to?: number | null;
 }
 
+export interface GlobalPlannedActivityItem extends PlannedActivityItem {
+  app_no: string;
+  customer_name: string;
+  customer_phone: string;
+  module: 'LEAD' | 'OPPORTUNITY';
+  app_status: ApplicationStatus;
+  stage_key: string | null;
+}
+
+export interface GlobalPlannedActivityFilters {
+  page?: number;
+  page_size?: number;
+  status?: 'PLANNED' | 'COMPLETED' | 'ALL';
+  bucket?: 'overdue' | 'today' | 'upcoming';
+  module?: 'LEAD' | 'OPPORTUNITY';
+  activity_type_name?: string;
+  assigned_to_ids?: string;
+  q?: string;
+  date_from?: string;
+  date_to?: string;
+}
+
+export interface GlobalPlannedActivityListResponse {
+  items: GlobalPlannedActivityItem[];
+  total: number;
+  page: number;
+  page_size: number;
+  counts: Record<string, number>;
+}
+
 export interface StageAutomoveRule {
   id: number;
   name: string;

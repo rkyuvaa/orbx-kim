@@ -6,6 +6,8 @@ import type {
   ApplicationListResponse,
   CrmLeadCustomFieldValue,
   FinalSubmissionSummary,
+  GlobalPlannedActivityFilters,
+  GlobalPlannedActivityListResponse,
   PlannedActivityInput,
   PlannedActivityItem,
   PublicFinancierDocumentView,
@@ -102,6 +104,7 @@ export const applicationsApi = baseApi.injectEndpoints({
       }),
       invalidatesTags: (_res, _err, { appId }) => [
         { type: 'PlannedActivities', id: appId },
+        'PlannedActivities',
         { type: 'Applications', id: appId },
         'Notifications',
       ],
@@ -117,9 +120,20 @@ export const applicationsApi = baseApi.injectEndpoints({
       }),
       invalidatesTags: (_res, _err, { appId }) => [
         { type: 'PlannedActivities', id: appId },
+        'PlannedActivities',
         { type: 'Applications', id: appId },
         'Notifications',
       ],
+    }),
+    globalPlannedActivities: build.query<
+      GlobalPlannedActivityListResponse,
+      GlobalPlannedActivityFilters | void
+    >({
+      query: (filters) => ({
+        url: '/planned-activities',
+        params: filters || undefined,
+      }),
+      providesTags: ['PlannedActivities'],
     }),
     customFieldValues: build.query<CrmLeadCustomFieldValue[], number>({
       query: (appId) => ({ url: `/applications/${appId}/custom-fields` }),
@@ -230,6 +244,7 @@ export const {
   usePlannedActivitiesQuery,
   useCreatePlannedActivityMutation,
   useUpdatePlannedActivityMutation,
+  useGlobalPlannedActivitiesQuery,
   useCustomFieldValuesQuery,
   useSaveCustomFieldValuesMutation,
   useVerificationDocumentsQuery,
