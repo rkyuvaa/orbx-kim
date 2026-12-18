@@ -383,7 +383,7 @@ export default function WorkOrderForm(props: WorkOrderFormProps) {
         <Grid item xs={12} md={6}>
           <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
             {!tabsExpanded && <OdooSectionHeader title="ASSIGN TECHNICIAN" />}
-            <OdooFieldRow label="Assigned Technician">
+            <OdooFieldRow label="Service Manager">
               <AppDropdown
                 variant="standard"
                 hideLabel

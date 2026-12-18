@@ -499,6 +499,8 @@ class VSComplaintOut(BaseModel):
     est_delivery_date: Optional[date] = None
     initial_checklist_url: Optional[str] = None
     can_data_collected: bool = False
+    can_data_url: Optional[str] = None
+    iot_data_url: Optional[str] = None
     master_checklist_url: Optional[str] = None
     complaints_8d_url: Optional[str] = None
     technician_remarks: Optional[str] = None

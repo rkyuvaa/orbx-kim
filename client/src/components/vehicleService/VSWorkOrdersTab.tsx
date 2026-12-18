@@ -435,6 +435,8 @@ import {
   useUploadInitialChecklistMutation,
   useUploadMasterChecklistMutation,
   useUploadComplaints8DMutation,
+  useUploadCanDataMutation,
+  useUploadIotDataMutation,
   useUploadVehicleImagesMutation,
   // Custom Fields
     useGetCustomFieldDefinitionsQuery,
@@ -590,6 +592,8 @@ export default function VSWorkOrdersTab() {
         const [uploadInitialChecklist] = useUploadInitialChecklistMutation();
         const [uploadMasterChecklist] = useUploadMasterChecklistMutation();
         const [uploadComplaints8D] = useUploadComplaints8DMutation();
+        const [uploadCanData] = useUploadCanDataMutation();
+        const [uploadIotData] = useUploadIotDataMutation();
         const [uploadVehicleImages] = useUploadVehicleImagesMutation();
 
       // 3-dot Action Menu state
@@ -856,6 +860,8 @@ export default function VSWorkOrdersTab() {
     const [complaints8dFile, setComplaints8dFile] = useState<File | null>(null);
     const [vehicleImagesFiles, setVehicleImagesFiles] = useState<File[]>([]);
     const [uploadingInitialChecklist, setUploadingInitialChecklist] = useState(false);
+    const [uploadingCanData, setUploadingCanData] = useState(false);
+    const [uploadingIotData, setUploadingIotData] = useState(false);
     const [uploadingMasterChecklist, setUploadingMasterChecklist] = useState(false);
     const [uploadingComplaints8d, setUploadingComplaints8d] = useState(false);
     const [uploadingVehicleImages, setUploadingVehicleImages] = useState(false);
@@ -1734,6 +1740,45 @@ export default function VSWorkOrdersTab() {
       showToast(err?.data?.detail || 'Failed to upload Initial Checklist.', 'error');
     } finally {
       setUploadingInitialChecklist(false);
+    }
+  };
+
+  const handleCanDataUpload = async (file: File) => {
+    if (!selectedComplaint) return;
+    setUploadingCanData(true);
+    try {
+      const { url } = await uploadCanData({ complaintId: selectedComplaint.id, file }).unwrap();
+      setCanDataCollected(true);
+      setSelectedComplaint((current) =>
+        current?.id === selectedComplaint.id
+          ? { ...current, can_data_url: url, can_data_collected: true }
+          : current,
+      );
+      showToast('CAN Data uploaded successfully.', 'success');
+      refetch();
+    } catch (err: any) {
+      showToast(err?.data?.detail || 'Failed to upload CAN Data.', 'error');
+    } finally {
+      setUploadingCanData(false);
+    }
+  };
+
+  const handleIotDataUpload = async (file: File) => {
+    if (!selectedComplaint) return;
+    setUploadingIotData(true);
+    try {
+      const { url } = await uploadIotData({ complaintId: selectedComplaint.id, file }).unwrap();
+      setSelectedComplaint((current) =>
+        current?.id === selectedComplaint.id
+          ? { ...current, iot_data_url: url }
+          : current,
+      );
+      showToast('IoT Data uploaded successfully.', 'success');
+      refetch();
+    } catch (err: any) {
+      showToast(err?.data?.detail || 'Failed to upload IoT Data.', 'error');
+    } finally {
+      setUploadingIotData(false);
     }
   };
 
@@ -3479,22 +3524,132 @@ export default function VSWorkOrdersTab() {
                onTabChange={setSelectedWorkOrderTab}
               fieldsetDisabled={!selectedComplaint.assigned_to_id}
               workflowChildren={
-                <OdooFieldRow label="CAN Data Collected">
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <input
-                      type="checkbox"
-                      checked={canDataCollected}
-                      onChange={(e) => {
-                        setCanDataCollected(e.target.checked);
-                        markWorkflowDirty();
-                      }}
-                      style={{ width: 17, height: 17, accentColor: '#023020' }}
-                    />
-                    <Tooltip title="Indicates if CAN bus data was collected during service">
-                      <CheckSquare color="action" fontSize="small" />
-                    </Tooltip>
-                  </Box>
-                </OdooFieldRow>
+                <>
+                  <OdooFieldRow label="CAN Data Collected">
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
+                      {selectedComplaint.can_data_url ? (
+                        <>
+                          <Tooltip title="View CAN Data">
+                            <IconButton
+                              size="small"
+                              onClick={() => window.open(selectedComplaint.can_data_url!, '_blank', 'noopener,noreferrer')}
+                              sx={{ p: 0.5, color: '#023020' }}
+                            >
+                              <Eye size={15} />
+                            </IconButton>
+                          </Tooltip>
+                          {selectedComplaint.status !== 'CLOSED' && selectedComplaint.assigned_to_id && (
+                            <Tooltip title="Replace CAN Data">
+                              <IconButton
+                                size="small"
+                                component="label"
+                                disabled={uploadingCanData}
+                                sx={{ p: 0.5, color: '#475569' }}
+                              >
+                                {uploadingCanData ? <CircularProgress size={14} /> : <RefreshCw size={14} />}
+                                <input
+                                  type="file"
+                                  hidden
+                                  onChange={(e) => {
+                                    const f = e.target.files?.[0];
+                                    if (f) void handleCanDataUpload(f);
+                                    e.target.value = '';
+                                  }}
+                                />
+                              </IconButton>
+                            </Tooltip>
+                          )}
+                        </>
+                      ) : selectedComplaint.status !== 'CLOSED' && selectedComplaint.assigned_to_id ? (
+                        <Tooltip title="Upload CAN Data">
+                          <IconButton
+                            size="small"
+                            component="label"
+                            disabled={uploadingCanData}
+                            sx={{ p: 0.5, color: '#023020' }}
+                          >
+                            {uploadingCanData ? <CircularProgress size={14} /> : <Upload size={15} />}
+                            <input
+                              type="file"
+                              hidden
+                              onChange={(e) => {
+                                const f = e.target.files?.[0];
+                                if (f) void handleCanDataUpload(f);
+                                e.target.value = '';
+                              }}
+                            />
+                          </IconButton>
+                        </Tooltip>
+                      ) : (
+                        <Typography variant="caption" color="text.secondary">
+                          {selectedComplaint.can_data_collected ? 'Collected' : '—'}
+                        </Typography>
+                      )}
+                    </Box>
+                  </OdooFieldRow>
+                  <OdooFieldRow label="IoT Data Collected">
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
+                      {selectedComplaint.iot_data_url ? (
+                        <>
+                          <Tooltip title="View IoT Data">
+                            <IconButton
+                              size="small"
+                              onClick={() => window.open(selectedComplaint.iot_data_url!, '_blank', 'noopener,noreferrer')}
+                              sx={{ p: 0.5, color: '#023020' }}
+                            >
+                              <Eye size={15} />
+                            </IconButton>
+                          </Tooltip>
+                          {selectedComplaint.status !== 'CLOSED' && selectedComplaint.assigned_to_id && (
+                            <Tooltip title="Replace IoT Data">
+                              <IconButton
+                                size="small"
+                                component="label"
+                                disabled={uploadingIotData}
+                                sx={{ p: 0.5, color: '#475569' }}
+                              >
+                                {uploadingIotData ? <CircularProgress size={14} /> : <RefreshCw size={14} />}
+                                <input
+                                  type="file"
+                                  hidden
+                                  onChange={(e) => {
+                                    const f = e.target.files?.[0];
+                                    if (f) void handleIotDataUpload(f);
+                                    e.target.value = '';
+                                  }}
+                                />
+                              </IconButton>
+                            </Tooltip>
+                          )}
+                        </>
+                      ) : selectedComplaint.status !== 'CLOSED' && selectedComplaint.assigned_to_id ? (
+                        <Tooltip title="Upload IoT Data">
+                          <IconButton
+                            size="small"
+                            component="label"
+                            disabled={uploadingIotData}
+                            sx={{ p: 0.5, color: '#023020' }}
+                          >
+                            {uploadingIotData ? <CircularProgress size={14} /> : <Upload size={15} />}
+                            <input
+                              type="file"
+                              hidden
+                              onChange={(e) => {
+                                const f = e.target.files?.[0];
+                                if (f) void handleIotDataUpload(f);
+                                e.target.value = '';
+                              }}
+                            />
+                          </IconButton>
+                        </Tooltip>
+                      ) : (
+                        <Typography variant="caption" color="text.secondary">
+                          —
+                        </Typography>
+                      )}
+                    </Box>
+                  </OdooFieldRow>
+                </>
               }
               issueMatrixPanel={<Box role="tabpanel" id="work-order-panel-1" aria-labelledby="work-order-tab-1" sx={{ pt: 2 }}>
                   <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1.5 }}>

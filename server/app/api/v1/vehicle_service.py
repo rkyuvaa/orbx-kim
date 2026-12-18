@@ -150,10 +150,10 @@ async def _save_vehicle_service_upload(
     file: UploadFile,
     complaint_id: int,
     folder: str,
-    allowed_extensions: set[str],
+    allowed_extensions: Optional[set[str]],
 ) -> tuple[str, Path]:
     extension = Path(file.filename or "").suffix.lower()
-    if extension not in allowed_extensions:
+    if allowed_extensions is not None and extension not in allowed_extensions:
         raise HTTPException(status_code=400, detail="Unsupported file type")
 
     content = await file.read()
@@ -362,6 +362,8 @@ def _format_complaint_out(c: VSComplaint) -> VSComplaintOut:
         est_delivery_date=c.est_delivery_date,
         initial_checklist_url=c.initial_checklist_url,
         can_data_collected=c.can_data_collected,
+        can_data_url=c.can_data_url,
+        iot_data_url=c.iot_data_url,
         master_checklist_url=c.master_checklist_url,
         complaints_8d_url=c.complaints_8d_url,
         technician_remarks=c.technician_remarks,
@@ -2273,6 +2275,55 @@ async def upload_complaints_8d(
         file, complaint_id, "complaints_8d", {".pdf", ".jpg", ".jpeg", ".png"}
     )
     complaint.complaints_8d_url = file_url
+    _commit_upload(db, [file_path])
+
+    return VSFileUploadResponse(url=file_url)
+
+
+@router.post("/complaints/{complaint_id}/can-data", response_model=VSFileUploadResponse)
+async def upload_can_data(
+    complaint_id: int,
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Upload CAN data file (any extension) for a complaint unless closed."""
+    complaint = db.query(VSComplaint).filter(VSComplaint.id == complaint_id).first()
+    if not complaint:
+        raise HTTPException(status_code=404, detail="Complaint not found")
+    if complaint.status == "CLOSED":
+        raise HTTPException(status_code=409, detail="Cannot upload or replace files on a closed work order")
+    _require_assigned_technician(complaint)
+
+    file_url, file_path = await _save_vehicle_service_upload(
+        file, complaint_id, "can_data", None
+    )
+    complaint.can_data_url = file_url
+    complaint.can_data_collected = True
+    _commit_upload(db, [file_path])
+
+    return VSFileUploadResponse(url=file_url)
+
+
+@router.post("/complaints/{complaint_id}/iot-data", response_model=VSFileUploadResponse)
+async def upload_iot_data(
+    complaint_id: int,
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Upload IoT data file (any extension) for a complaint unless closed."""
+    complaint = db.query(VSComplaint).filter(VSComplaint.id == complaint_id).first()
+    if not complaint:
+        raise HTTPException(status_code=404, detail="Complaint not found")
+    if complaint.status == "CLOSED":
+        raise HTTPException(status_code=409, detail="Cannot upload or replace files on a closed work order")
+    _require_assigned_technician(complaint)
+
+    file_url, file_path = await _save_vehicle_service_upload(
+        file, complaint_id, "iot_data", None
+    )
+    complaint.iot_data_url = file_url
     _commit_upload(db, [file_path])
 
     return VSFileUploadResponse(url=file_url)

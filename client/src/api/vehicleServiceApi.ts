@@ -393,6 +393,30 @@ export const vehicleServiceApi = baseApi.injectEndpoints({
           },
           invalidatesTags: ['VSComplaints'],
         }),
+        uploadCanData: build.mutation<{ url: string }, { complaintId: number; file: File }>({
+          query: ({ complaintId, file }) => {
+            const formData = new FormData();
+            formData.append('file', file);
+            return {
+              url: `/vehicle-service/complaints/${complaintId}/can-data`,
+              method: 'POST',
+              body: formData,
+            };
+          },
+          invalidatesTags: ['VSComplaints'],
+        }),
+        uploadIotData: build.mutation<{ url: string }, { complaintId: number; file: File }>({
+          query: ({ complaintId, file }) => {
+            const formData = new FormData();
+            formData.append('file', file);
+            return {
+              url: `/vehicle-service/complaints/${complaintId}/iot-data`,
+              method: 'POST',
+              body: formData,
+            };
+          },
+          invalidatesTags: ['VSComplaints'],
+        }),
         uploadVehicleImages: build.mutation<{ urls: string[] }, { complaintId: number; files: File[] }>({
           query: ({ complaintId, files }) => {
             const formData = new FormData();
@@ -612,6 +636,8 @@ export const {
   useUploadInitialChecklistMutation,
   useUploadMasterChecklistMutation,
   useUploadComplaints8DMutation,
+  useUploadCanDataMutation,
+  useUploadIotDataMutation,
   useUploadVehicleImagesMutation,
   useGetVSServicesQuery,
   useCreateVSServiceMutation,

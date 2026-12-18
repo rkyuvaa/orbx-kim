@@ -485,3 +485,79 @@ def test_create_draft_spare_issue_from_work_order(client, db):
     assert data["status"] == "DRAFT"
     assert len(data["lines"]) == 1
     assert data["lines"][0]["item_id"] == item.id
+
+
+def test_can_and_iot_data_upload_any_extension_and_locked_when_closed(client, db):
+    admin = make_user("can-iot@kim.com", UserRole.ADMIN)
+    vehicle = VSVehicle(
+        vehicle_number="KA01CI0001",
+        owner_name="CAN Owner",
+        owner_phone="9876543210",
+        qr_token=uuid.uuid4().hex,
+    )
+    db.add_all([admin, vehicle])
+    db.flush()
+    complaint = VSComplaint(
+        complaint_no="VS-CI-001",
+        vehicle_id=vehicle.id,
+        reported_by="CAN Owner",
+        reported_phone="9876543210",
+        description="CAN and IoT upload test",
+        assigned_to_id=admin.id,
+        status="IN_PROGRESS",
+    )
+    db.add(complaint)
+    db.commit()
+
+    headers = auth_headers(login(client, email=admin.email))
+
+    can_res = client.post(
+        f"/api/v1/vehicle-service/complaints/{complaint.id}/can-data",
+        files={"file": ("trace.blf", b"binary-can-trace", "application/octet-stream")},
+        headers=headers,
+    )
+    assert can_res.status_code == 200, can_res.text
+    can_url = can_res.json()["url"]
+    assert can_url.endswith(".blf")
+
+    iot_res = client.post(
+        f"/api/v1/vehicle-service/complaints/{complaint.id}/iot-data",
+        files={"file": ("telemetry.csv", b"ts,val\n1,42\n", "text/csv")},
+        headers=headers,
+    )
+    assert iot_res.status_code == 200, iot_res.text
+    iot_url = iot_res.json()["url"]
+    assert iot_url.endswith(".csv")
+
+    # Replace while open/in progress
+    can_replace = client.post(
+        f"/api/v1/vehicle-service/complaints/{complaint.id}/can-data",
+        files={"file": ("trace_v2.log", b"updated-can-log", "text/plain")},
+        headers=headers,
+    )
+    assert can_replace.status_code == 200, can_replace.text
+    assert can_replace.json()["url"] != can_url
+
+    db.expire_all()
+    saved = db.get(VSComplaint, complaint.id)
+    assert saved.can_data_collected is True
+    assert saved.can_data_url == can_replace.json()["url"]
+    assert saved.iot_data_url == iot_url
+
+    # Lock once CLOSED
+    saved.status = "CLOSED"
+    db.commit()
+
+    locked_can = client.post(
+        f"/api/v1/vehicle-service/complaints/{complaint.id}/can-data",
+        files={"file": ("trace_v3.bin", b"blocked", "application/octet-stream")},
+        headers=headers,
+    )
+    assert locked_can.status_code == 409
+
+    locked_iot = client.post(
+        f"/api/v1/vehicle-service/complaints/{complaint.id}/iot-data",
+        files={"file": ("telemetry_v2.json", b"{}", "application/json")},
+        headers=headers,
+    )
+    assert locked_iot.status_code == 409

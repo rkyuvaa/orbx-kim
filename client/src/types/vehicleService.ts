@@ -643,6 +643,8 @@ export interface VSComplaint {
   est_delivery_date: string | null;
   initial_checklist_url: string | null;
   can_data_collected: boolean;
+  can_data_url?: string | null;
+  iot_data_url?: string | null;
   master_checklist_url: string | null;
   complaints_8d_url: string | null;
   technician_remarks: string | null;

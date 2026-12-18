@@ -214,6 +214,8 @@ class VSComplaint(Base):
     est_delivery_date: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
     initial_checklist_url: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
     can_data_collected: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0", nullable=False)
+    can_data_url: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
+    iot_data_url: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
     master_checklist_url: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
     complaints_8d_url: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
     technician_remarks: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
