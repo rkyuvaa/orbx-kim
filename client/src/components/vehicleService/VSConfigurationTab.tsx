@@ -252,7 +252,7 @@ function DdMmYyyyInput({
 
 export default function VSConfigurationTab() {
   const [activeTab, setActiveTab] = useState(0);
-  const [dropdownSubTab, setDropdownSubTab] = useState<'complaint_category' | 'source' | 'services'>('complaint_category');
+  const [dropdownSubTab, setDropdownSubTab] = useState<'complaint_category' | 'source' | 'service_location' | 'service_type' | 'services'>('complaint_category');
   const matrixFileInputRef = useRef<HTMLInputElement>(null);
   const [matrixImportError, setMatrixImportError] = useState<string | null>(null);
   const [matrixImportPreview, setMatrixImportPreview] = useState<{
@@ -1269,6 +1269,8 @@ export default function VSConfigurationTab() {
                 {[
                   { key: 'complaint_category' as const, label: 'Complaint Categories' },
                   { key: 'source' as const, label: 'Source' },
+                  { key: 'service_location' as const, label: 'Service Location' },
+                  { key: 'service_type' as const, label: 'Service Type' },
                   { key: 'services' as const, label: 'Services' },
                 ].map((item) => {
                   const selected = dropdownSubTab === item.key;
@@ -1315,6 +1317,28 @@ export default function VSConfigurationTab() {
                   singularTitle="Source"
                   description="Configure the Source options available in the Create New Work Order form."
                   placeholder="e.g. Walk-in"
+                  permissionResource="vs_configuration"
+                />
+              )}
+
+              {dropdownSubTab === 'service_location' && (
+                <DropdownOptionsPanel
+                  category="service_location"
+                  title="Service Locations"
+                  singularTitle="Service Location"
+                  description="Configure the Service Location options available in Work Orders."
+                  placeholder="e.g. Bangalore Service Center"
+                  permissionResource="vs_configuration"
+                />
+              )}
+
+              {dropdownSubTab === 'service_type' && (
+                <DropdownOptionsPanel
+                  category="service_type"
+                  title="Service Types"
+                  singularTitle="Service Type"
+                  description="Configure the Service Type options available in Work Orders."
+                  placeholder="e.g. Warranty / Free Service"
                   permissionResource="vs_configuration"
                 />
               )}

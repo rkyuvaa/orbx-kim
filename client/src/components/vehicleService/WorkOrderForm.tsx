@@ -128,6 +128,10 @@ export interface WorkOrderFormProps {
   categoryOptions: { value: string; label: string }[];
   onCategoryChange: (v: string) => void;
   categoryDisabled?: boolean;
+  serviceLocation?: string;
+  serviceLocationOptions?: { value: string; label: string }[];
+  onServiceLocationChange?: (v: string) => void;
+  serviceLocationDisabled?: boolean;
   description: string;
   onDescriptionChange: (v: string) => void;
   descriptionDisabled?: boolean;
@@ -177,6 +181,10 @@ export default function WorkOrderForm(props: WorkOrderFormProps) {
     categoryOptions,
     onCategoryChange,
     categoryDisabled,
+    serviceLocation = '',
+    serviceLocationOptions = [],
+    onServiceLocationChange,
+    serviceLocationDisabled,
     description,
     onDescriptionChange,
     descriptionDisabled,
@@ -215,6 +223,18 @@ export default function WorkOrderForm(props: WorkOrderFormProps) {
       options={categoryOptions}
       onChange={(val) => onCategoryChange(String(val))}
       disabled={categoryDisabled}
+    />
+  );
+
+  const serviceLocationControl = (
+    <AppDropdown
+      variant="standard"
+      hideLabel
+      value={serviceLocation}
+      placeholder="Select Service Location"
+      options={serviceLocationOptions}
+      onChange={(val) => onServiceLocationChange?.(String(val))}
+      disabled={serviceLocationDisabled}
     />
   );
 
@@ -425,6 +445,7 @@ export default function WorkOrderForm(props: WorkOrderFormProps) {
                   <>
                     {rightServiceFields(sourceControl)}
                     <OdooFieldRow label="Category">{categoryControl}</OdooFieldRow>
+                    <OdooFieldRow label="Service Location">{serviceLocationControl}</OdooFieldRow>
                     {workflowChildren}
                     {timers}
                     {saveDetails && (
@@ -435,6 +456,7 @@ export default function WorkOrderForm(props: WorkOrderFormProps) {
                   <Box sx={{ mt: 0.75 }}>
                     <OdooFieldRow label="Source">{sourceControl}</OdooFieldRow>
                     <OdooFieldRow label="Category">{categoryControl}</OdooFieldRow>
+                    <OdooFieldRow label="Service Location">{serviceLocationControl}</OdooFieldRow>
                     {timers}
                   </Box>
                 )}

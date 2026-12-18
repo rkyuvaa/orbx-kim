@@ -297,6 +297,8 @@ export interface VSComplaintCreate {
   source: string;
   category: string;
   severity: string;
+  service_location?: string | null;
+  service_type?: string | null;
   description: string;
   gps_latitude?: number;
   gps_longitude?: number;
@@ -314,6 +316,8 @@ export interface VSPublicComplaintCreate {
   source?: string;
   category: string;
   severity: string;
+  service_location?: string | null;
+  service_type?: string | null;
   description: string;
   gps_latitude?: number;
   gps_longitude?: number;
@@ -328,6 +332,8 @@ export interface VSUniversalComplaintCreate {
   source?: string;
   category: string;
   severity: string;
+  service_location?: string | null;
+  service_type?: string | null;
   description: string;
   affected_component_id?: number;
   gps_latitude?: number;
@@ -359,6 +365,7 @@ export interface VSComplaintUpdate {
   timer_ended_at?: string | null;
   service_hours?: number | null;
   service_type?: ServiceType;
+  service_location?: string | null;
   reopen?: boolean;
 }
 
@@ -605,7 +612,7 @@ export interface VSVerifyOTPResponse {
 }
 
 // Service Type enum
-export type ServiceType = 'FREE' | 'GENERAL' | 'PAID';
+export type ServiceType = string;
 
 export interface VSComplaint {
   id: number;
@@ -654,6 +661,7 @@ export interface VSComplaint {
   timer_ended_at: string | null;
   service_hours: number | null;
   service_type: ServiceType;
+  service_location?: string | null;
   pdi_motor_condition: string | null;
   pdi_charger: string | null;
   complaints_total?: number;

@@ -174,6 +174,9 @@ export default function WorkOrderPrint({
             }
             xs={3}
           />
+          {complaint.service_location ? (
+            <InfoCell label="Service Location" value={complaint.service_location} xs={3} />
+          ) : null}
           <InfoCell label="CAN Data Collected" value={complaint.can_data_url || complaint.can_data_collected ? 'Yes' : 'No'} xs={3} />
           <InfoCell label="KIT No" value={kitDetails?.kitNo} xs={3} />
           <InfoCell label="Motor No" value={kitDetails?.motorNo} xs={3} />

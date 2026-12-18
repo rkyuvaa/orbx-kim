@@ -545,6 +545,14 @@ export default function VSWorkOrdersTab() {
     data: sourceOptions = [],
     isLoading: isSourceOptionsLoading,
   } = useDropdownOptionsQuery('source');
+  const {
+    data: serviceLocationOptions = [],
+    isLoading: isServiceLocationOptionsLoading,
+  } = useDropdownOptionsQuery('service_location');
+  const {
+    data: serviceTypeOptions = [],
+    isLoading: isServiceTypeOptionsLoading,
+  } = useDropdownOptionsQuery('service_type');
 
   const statusCounts = useMemo(() => {
     const counts: Record<string, number> = {
@@ -790,6 +798,7 @@ export default function VSWorkOrdersTab() {
   const [newReporterAddress, setNewReporterAddress] = useState('');
   const [newSource, setNewSource] = useState('');
   const [newCategory, setNewCategory] = useState('');
+  const [newServiceLocation, setNewServiceLocation] = useState('');
   const [newSeverity, setNewSeverity] = useState('MEDIUM');
   const [newDescription, setNewDescription] = useState('');
   const [newAssignedTo, setNewAssignedTo] = useState<number | ''>('');
@@ -829,10 +838,11 @@ export default function VSWorkOrdersTab() {
     const [canDataCollected, setCanDataCollected] = useState(false);
     const [technicianRemarks, setTechnicianRemarks] = useState('');
     const [odometerReading, setOdometerReading] = useState<number | ''>('');
-    const [serviceType, setServiceType] = useState<'FREE' | 'PAID' | ''>('');
+    const [serviceType, setServiceType] = useState<string>('');
     const [manageSource, setManageSource] = useState('');
     const [manageJobWorkAssignedTo, setManageJobWorkAssignedTo] = useState<number | ''>('');
     const [manageCategory, setManageCategory] = useState('');
+    const [manageServiceLocation, setManageServiceLocation] = useState('');
     const [manageDescription, setManageDescription] = useState('');
     const [manageSeverity, setManageSeverity] = useState('MEDIUM');
     const [manageDetailsSaving, setManageDetailsSaving] = useState(false);
@@ -1038,6 +1048,7 @@ export default function VSWorkOrdersTab() {
         reporter_address: newReporterAddress.trim() || undefined,
         source: newSource,
         category: newCategory,
+        service_location: newServiceLocation || undefined,
         severity: newSeverity,
         description: desc,
         assigned_to_id: newAssignedTo ? Number(newAssignedTo) : undefined,
@@ -1914,13 +1925,14 @@ export default function VSWorkOrdersTab() {
       setTechnicianRemarks(selectedComplaint.technician_remarks || '');
       setOdometerReading(selectedComplaint.odometer_reading ?? '');
       setServiceType(
-        selectedComplaint.service_type === 'FREE' || selectedComplaint.service_type === 'PAID'
+        selectedComplaint.service_type && selectedComplaint.service_type !== 'GENERAL'
           ? selectedComplaint.service_type
           : '',
       );
       setManageSource(selectedComplaint.source || '');
       setManageJobWorkAssignedTo(selectedComplaint.job_work_assigned_to_id ?? '');
       setManageCategory(selectedComplaint.category || '');
+      setManageServiceLocation(selectedComplaint.service_location || '');
       setManageDescription(selectedComplaint.description || '');
       setManageSeverity(selectedComplaint.severity || 'MEDIUM');
       setPdiMotorCondition(selectedComplaint.pdi_motor_condition || '');
@@ -1946,6 +1958,7 @@ export default function VSWorkOrdersTab() {
       setManageSource('');
       setManageJobWorkAssignedTo('');
       setManageCategory('');
+      setManageServiceLocation('');
       setManageDescription('');
       setManageSeverity('MEDIUM');
       setPdiMotorCondition('');
@@ -1962,8 +1975,8 @@ export default function VSWorkOrdersTab() {
 
   const handleSaveIntakeDetails = async () => {
     if (!selectedComplaint) return;
-    if (serviceType !== 'FREE' && serviceType !== 'PAID') {
-      showToast('Please select Service Type (Warranty / Free Service or Paid Service).', 'error');
+    if (!serviceType) {
+      showToast('Please select Service Type.', 'error');
       return;
     }
     setManageDetailsSaving(true);
@@ -1974,6 +1987,7 @@ export default function VSWorkOrdersTab() {
           source: manageSource,
           job_work_assigned_to_id: manageJobWorkAssignedTo ? Number(manageJobWorkAssignedTo) : null,
           category: manageCategory || undefined,
+          service_location: manageServiceLocation || null,
           description: manageDescription,
           severity: manageSeverity,
           service_type: serviceType,
@@ -2900,6 +2914,10 @@ export default function VSWorkOrdersTab() {
               categoryOptions={complaintCategories.map((c) => ({ value: c.key, label: c.label }))}
               onCategoryChange={(v) => setNewCategory(String(v))}
               categoryDisabled={isComplaintCategoriesLoading || isComplaintCategoriesError || !complaintCategories.length}
+              serviceLocation={newServiceLocation}
+              serviceLocationOptions={serviceLocationOptions.filter((o) => o.is_active).map((o) => ({ value: o.value, label: o.label }))}
+              onServiceLocationChange={(v) => setNewServiceLocation(String(v))}
+              serviceLocationDisabled={isServiceLocationOptionsLoading || serviceLocationOptions.every((o) => !o.is_active)}
               description={newDescription}
               onDescriptionChange={setNewDescription}
                tabs={[{ label: 'Complaints' }, { label: 'Issue Matrix', disabled: true }, { label: 'Spares & Services', disabled: true }, { label: 'PDI', disabled: true }, { label: 'Documents', disabled: true }]}
@@ -3465,14 +3483,19 @@ export default function VSWorkOrdersTab() {
                           hideLabel
                           value={serviceType}
                           placeholder="Select Type"
-                          options={[
-                            { value: 'FREE', label: 'Warranty / Free Service' },
-                            { value: 'PAID', label: 'Paid Service' },
-                          ]}
+                          options={
+                            serviceTypeOptions.filter((o) => o.is_active).length > 0
+                              ? serviceTypeOptions.filter((o) => o.is_active).map((o) => ({ value: o.value, label: o.label }))
+                              : [
+                                  { value: 'FREE', label: 'Warranty / Free Service' },
+                                  { value: 'PAID', label: 'Paid Service' },
+                                ]
+                          }
                           onChange={(val) => {
-                            setServiceType(val as 'FREE' | 'PAID');
+                            setServiceType(String(val));
                             markWorkflowDirty();
                           }}
+                          disabled={isServiceTypeOptionsLoading}
                           size="small"
                         />
                       </OdooFieldRow>
@@ -3496,6 +3519,10 @@ export default function VSWorkOrdersTab() {
               categoryOptions={complaintCategories.map((c) => ({ value: c.key, label: c.label }))}
               onCategoryChange={(v) => setManageCategory(String(v))}
               categoryDisabled={!selectedComplaint.assigned_to_id || isComplaintCategoriesLoading || isComplaintCategoriesError || !complaintCategories.length}
+              serviceLocation={manageServiceLocation}
+              serviceLocationOptions={serviceLocationOptions.filter((o) => o.is_active).map((o) => ({ value: o.value, label: o.label }))}
+              onServiceLocationChange={(v) => setManageServiceLocation(String(v))}
+              serviceLocationDisabled={!selectedComplaint.assigned_to_id || isServiceLocationOptionsLoading || serviceLocationOptions.every((o) => !o.is_active)}
               description={manageDescription}
               onDescriptionChange={setManageDescription}
               descriptionDisabled={!selectedComplaint.assigned_to_id}

@@ -579,3 +579,60 @@ def test_masters_users_includes_department_names(client, db):
     matched = [u for u in res.json() if u["id"] == service_user.id]
     assert len(matched) == 1
     assert "Service" in matched[0]["departments"]
+
+
+def test_service_location_and_custom_service_type_persist(client, db):
+    from app.models.crm_dropdown_option import CrmDropdownOption
+
+    admin = make_user("svc-loc@kim.com", UserRole.ADMIN)
+    vehicle = VSVehicle(
+        vehicle_number="KA01SL0001",
+        owner_name="Location Owner",
+        owner_phone="9876543211",
+        qr_token=uuid.uuid4().hex,
+    )
+    src_opt = CrmDropdownOption(
+        category="source",
+        label="Direct",
+        value="Direct",
+        order_index=0,
+        is_active=True,
+    )
+    db.add_all([admin, vehicle, src_opt])
+    db.commit()
+
+    headers = auth_headers(login(client, email=admin.email))
+    created = client.post(
+        "/api/v1/vehicle-service/complaints",
+        json={
+            "vehicle_id": vehicle.id,
+            "reported_by": "Location Owner",
+            "reported_phone": "9876543211",
+            "source": "Direct",
+            "category": "BREAKDOWN",
+            "service_location": "Bangalore Hub",
+            "service_type": "AMC",
+            "severity": "MEDIUM",
+            "description": "Location & custom service type test",
+            "assigned_to_id": admin.id,
+        },
+        headers=headers,
+    )
+    assert created.status_code == 201, created.text
+    cid = created.json()["id"]
+    assert created.json()["service_location"] == "Bangalore Hub"
+    assert created.json()["service_type"] == "AMC"
+
+    updated = client.patch(
+        f"/api/v1/vehicle-service/complaints/{cid}",
+        json={"service_location": "Chennai Hub", "service_type": "Roadside Assistance"},
+        headers=headers,
+    )
+    assert updated.status_code == 200, updated.text
+    assert updated.json()["service_location"] == "Chennai Hub"
+    assert updated.json()["service_type"] == "Roadside Assistance"
+
+    db.expire_all()
+    saved = db.get(VSComplaint, cid)
+    assert saved.service_location == "Chennai Hub"
+    assert saved.service_type == "Roadside Assistance"

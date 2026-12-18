@@ -343,6 +343,8 @@ class VSComplaintCreate(BaseModel):
     reporter_address: Optional[str] = Field(None, max_length=500)
     source: Optional[str] = Field(None, max_length=40)
     category: str = Field(default="BREAKDOWN", max_length=40)
+    service_location: Optional[str] = Field(None, max_length=120)
+    service_type: Optional[str] = Field(None, max_length=100)
     severity: str = Field(default="MEDIUM", max_length=20)
     description: str
     gps_latitude: Optional[float] = None
@@ -360,6 +362,8 @@ class VSPublicComplaintCreate(BaseModel):
     reporter_address: Optional[str] = Field(None, max_length=500)
     source: Optional[str] = Field(None, max_length=40)
     category: str = Field(default="BREAKDOWN", max_length=40)
+    service_location: Optional[str] = Field(None, max_length=120)
+    service_type: Optional[str] = Field(None, max_length=100)
     severity: str = Field(default="MEDIUM", max_length=20)
     description: Optional[str] = Field(default="", max_length=1000)
     gps_latitude: Optional[float] = None
@@ -374,6 +378,8 @@ class VSUniversalComplaintCreate(BaseModel):
     reporter_address: Optional[str] = Field(None, max_length=500)
     source: Optional[str] = Field(None, max_length=40)
     category: str = Field(default="BREAKDOWN", max_length=40)
+    service_location: Optional[str] = Field(None, max_length=120)
+    service_type: Optional[str] = Field(None, max_length=100)
     severity: str = Field(default="MEDIUM", max_length=20)
     description: Optional[str] = Field(default="", max_length=1000)
     affected_component_id: Optional[int] = None
@@ -403,7 +409,8 @@ class VSComplaintUpdate(BaseModel):
     timer_started_at: Optional[datetime] = None
     timer_ended_at: Optional[datetime] = None
     service_hours: Optional[float] = Field(None, ge=0)
-    service_type: Optional[Literal["FREE", "GENERAL", "PAID"]] = None
+    service_type: Optional[str] = Field(None, max_length=100)
+    service_location: Optional[str] = Field(None, max_length=120)
     pdi_motor_condition: Optional[Literal["GOOD", "AVERAGE", "BAD"]] = None
     pdi_charger: Optional[Literal["YES", "NO"]] = None
     reopen: Optional[bool] = None
@@ -510,6 +517,7 @@ class VSComplaintOut(BaseModel):
     timer_ended_at: Optional[datetime] = None
     service_hours: Optional[float] = None
     service_type: str = "GENERAL"
+    service_location: Optional[str] = None
     pdi_motor_condition: Optional[str] = None
     pdi_charger: Optional[str] = None
     complaints_total: int = 0

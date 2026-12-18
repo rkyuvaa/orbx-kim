@@ -224,7 +224,8 @@ class VSComplaint(Base):
     timer_started_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
     timer_ended_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
     service_hours: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
-    service_type: Mapped[ServiceType] = mapped_column(SQLEnum(ServiceType), default=ServiceType.GENERAL, nullable=False, index=True)
+    service_type: Mapped[str] = mapped_column(String(100), default="GENERAL", nullable=False, index=True)
+    service_location: Mapped[Optional[str]] = mapped_column(String(120), nullable=True)
     pdi_motor_condition: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)
     pdi_charger: Mapped[Optional[str]] = mapped_column(String(5), nullable=True)
 
