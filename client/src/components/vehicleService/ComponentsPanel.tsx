@@ -19,6 +19,7 @@ import {
   useListItemsQuery,
   useListIssuesQuery,
   useSubmitIssueMutation,
+  useUpdateIssueMutation,
 } from '@/api/inventoryApi';
 import {
   useAddVSServiceCostMutation,
@@ -37,10 +38,15 @@ const standardInputSx = {
   '& .MuiInput-underline:before': { borderBottomColor: '#CBD5E1' },
   '& .MuiInput-underline:hover:not(.Mui-disabled):before': { borderBottomColor: '#023020' },
   '& .MuiInput-underline:after': { borderBottomColor: '#023020' },
+  '& input[type=number]': { MozAppearance: 'textfield' },
+  '& input[type=number]::-webkit-outer-spin-button, & input[type=number]::-webkit-inner-spin-button': {
+    WebkitAppearance: 'none',
+    margin: 0,
+  },
 };
 
-const SPARE_GRID_COLS = '136px minmax(200px, 1fr) 68px 96px 104px 124px';
-const SERVICE_GRID_COLS = '32px minmax(200px, 1fr) 68px 96px 80px 104px 40px';
+const SPARE_GRID_COLS = '184px minmax(180px, 1fr) 68px 92px 104px 104px';
+const SERVICE_GRID_COLS = '40px minmax(180px, 1fr) 68px 92px 76px 104px 104px';
 
 type DraftLine = { item_id: number | ''; qty: number; search?: string; open?: boolean };
 type DraftServiceLine = { service_id: number | ''; service_name: string; qty: number; rate: number; tax_pct: number };
@@ -61,6 +67,7 @@ export default function ComponentsPanel({
   const { data: items = [] } = useListItemsQuery({ is_active: true });
   const { data: catalogServices = [] } = useGetVSServicesQuery({ is_active: true });
   const [createIssue] = useCreateIssueMutation();
+  const [updateIssue] = useUpdateIssueMutation();
   const [submitIssue] = useSubmitIssueMutation();
   const [cancelIssue] = useCancelIssueMutation();
   const [addServiceCost] = useAddVSServiceCostMutation();
@@ -115,6 +122,17 @@ export default function ComponentsPanel({
       };
     });
 
+  const toExistingLinesPayload = (issue: (typeof issues)[number]) =>
+    issue.lines.map((l) => ({
+      item_id: l.item_id,
+      qty: Number(l.qty),
+      unit_cost: Number(l.unit_cost),
+      batch_no: l.batch_no || '',
+      serial_no: l.serial_no || '',
+      store_id: l.store_id ?? undefined,
+      location_id: l.location_id ?? undefined,
+    }));
+
   const saveDraftSpares = async () => {
     const valid = drafts.filter((d) => d.item_id !== '' && Number(d.qty) > 0);
     if (valid.length === 0) {
@@ -123,11 +141,20 @@ export default function ComponentsPanel({
     }
     setSavingDraft(true);
     try {
-      await createIssue({
-        complaint_id: complaintId,
-        issue_date: new Date().toISOString().slice(0, 10),
-        lines: buildIssueLines(valid),
-      }).unwrap();
+      const existingDraft = issues.find((i) => i.status === 'DRAFT');
+      const newLines = buildIssueLines(valid);
+      if (existingDraft) {
+        await updateIssue({
+          id: existingDraft.id,
+          body: { lines: [...toExistingLinesPayload(existingDraft), ...newLines] },
+        }).unwrap();
+      } else {
+        await createIssue({
+          complaint_id: complaintId,
+          issue_date: new Date().toISOString().slice(0, 10),
+          lines: newLines,
+        }).unwrap();
+      }
       showToast('Spares saved as draft.', 'success');
       setDrafts([{ item_id: '', qty: 1, search: '', open: false }]);
     } catch (e: any) {
@@ -146,10 +173,21 @@ export default function ComponentsPanel({
     }
     setSaving(true);
     try {
-      for (const draftIssue of draftIssues) {
-        await submitIssue(draftIssue.id).unwrap();
-      }
-      if (valid.length > 0) {
+      if (draftIssues.length > 0) {
+        const primaryDraft = draftIssues[0];
+        if (valid.length > 0) {
+          await updateIssue({
+            id: primaryDraft.id,
+            body: { lines: [...toExistingLinesPayload(primaryDraft), ...buildIssueLines(valid)] },
+          }).unwrap();
+        }
+        for (const draftIssue of draftIssues) {
+          await submitIssue(draftIssue.id).unwrap();
+        }
+        if (valid.length > 0) {
+          setDrafts([{ item_id: '', qty: 1, search: '', open: false }]);
+        }
+      } else if (valid.length > 0) {
         const created = await createIssue({
           complaint_id: complaintId,
           issue_date: new Date().toISOString().slice(0, 10),
@@ -578,7 +616,9 @@ export default function ComponentsPanel({
                 <Typography variant="caption" sx={{ fontWeight: 800, color: '#023020', textTransform: 'uppercase', textAlign: 'right' }}>
                   Line Total
                 </Typography>
-                <Box />
+                <Typography variant="caption" sx={{ fontWeight: 800, color: '#023020', textTransform: 'uppercase', textAlign: 'right' }}>
+                  Action
+                </Typography>
               </Box>
 
               {costs.map((c, index) => (
@@ -671,15 +711,9 @@ export default function ComponentsPanel({
                       {money(Number(d.rate || 0))}
                     </Typography>
 
-                    <TextField
-                      variant="standard"
-                      size="small"
-                      type="number"
-                      value={d.tax_pct}
-                      onChange={(e) => updateServiceDraft(idx, { tax_pct: Number(e.target.value) })}
-                      inputProps={{ min: 0, max: 100, step: 'any', style: { textAlign: 'right' } }}
-                      sx={standardInputSx}
-                    />
+                    <Typography variant="body2" sx={{ fontSize: 13, textAlign: 'right', color: '#475569' }}>
+                      {Number(d.tax_pct || 0)}%
+                    </Typography>
 
                     <Typography variant="body2" sx={{ fontSize: 13, fontWeight: 700, textAlign: 'right', color: '#0F172A' }}>
                       {money(lineTotal)}
