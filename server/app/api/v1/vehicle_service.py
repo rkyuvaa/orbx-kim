@@ -1668,6 +1668,8 @@ def create_complaint(
         category=payload.category,
         service_location=(payload.service_location or "").strip() or None,
         service_type=(payload.service_type or "").strip() or "GENERAL",
+        odometer_reading=payload.odometer_reading,
+        est_delivery_date=payload.est_delivery_date,
         severity=payload.severity,
         description=payload.description,
         gps_latitude=payload.gps_latitude,

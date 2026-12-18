@@ -799,6 +799,11 @@ export default function VSWorkOrdersTab() {
   const [newSource, setNewSource] = useState('');
   const [newCategory, setNewCategory] = useState('');
   const [newServiceLocation, setNewServiceLocation] = useState('');
+  const [newServiceType, setNewServiceType] = useState('');
+  const [newOdometerReading, setNewOdometerReading] = useState<number | ''>('');
+  const [newEstDeliveryDate, setNewEstDeliveryDate] = useState('');
+  const [newCanDataFile, setNewCanDataFile] = useState<File | null>(null);
+  const [newIotDataFile, setNewIotDataFile] = useState<File | null>(null);
   const [newSeverity, setNewSeverity] = useState('MEDIUM');
   const [newDescription, setNewDescription] = useState('');
   const [newAssignedTo, setNewAssignedTo] = useState<number | ''>('');
@@ -1019,8 +1024,12 @@ export default function VSWorkOrdersTab() {
         (value) => value !== undefined && value !== null && String(value).trim() !== '',
       );
       const hasPendingDraftVoice = Boolean(draftCustomerVoice.trim() || draftTechnicianVoice.trim());
-      if (!newAssignedTo && (newInitialNote.trim() || hasInitialCustomFieldValues || newDraftComplaints.length > 0 || hasPendingDraftVoice)) {
-        setCreateError('Assign a technician before saving intake notes, custom fields, or complaint lines.');
+      if (!newAssignedTo && (newInitialNote.trim() || hasInitialCustomFieldValues || newDraftComplaints.length > 0 || hasPendingDraftVoice || newCanDataFile || newIotDataFile)) {
+        setCreateError('Assign a Service Manager before saving intake notes, custom fields, CAN/IoT files, or complaint lines.');
+        return;
+      }
+      if (!newServiceType) {
+        setCreateError('Please select Service Type.');
         return;
       }
 
@@ -1049,6 +1058,9 @@ export default function VSWorkOrdersTab() {
         source: newSource,
         category: newCategory,
         service_location: newServiceLocation || undefined,
+        service_type: newServiceType,
+        odometer_reading: newOdometerReading !== '' ? Number(newOdometerReading) : undefined,
+        est_delivery_date: newEstDeliveryDate || undefined,
         severity: newSeverity,
         description: desc,
         assigned_to_id: newAssignedTo ? Number(newAssignedTo) : undefined,
@@ -1102,6 +1114,27 @@ export default function VSWorkOrdersTab() {
                   }
                 }
       
+        if (newCanDataFile && created.assigned_to_id) {
+          try {
+            await uploadCanData({ complaintId: created.id, file: newCanDataFile }).unwrap();
+          } catch {
+            // Non-blocking upload
+          }
+        }
+        if (newIotDataFile && created.assigned_to_id) {
+          try {
+            await uploadIotData({ complaintId: created.id, file: newIotDataFile }).unwrap();
+          } catch {
+            // Non-blocking upload
+          }
+        }
+
+        setNewOdometerReading('');
+        setNewEstDeliveryDate('');
+        setNewServiceType('');
+        setNewServiceLocation('');
+        setNewCanDataFile(null);
+        setNewIotDataFile(null);
         setIsNewDialogOpen(false);
         refetch();
       } catch (err: any) {
@@ -2906,6 +2939,187 @@ export default function VSWorkOrdersTab() {
               onReportedByChange={setNewReportedBy}
               onReportedPhoneChange={setNewReportedPhone}
               onReporterAddressChange={setNewReporterAddress}
+              leftServiceFields={
+                <Box sx={{ mt: 0.75 }}>
+                  <Grid container spacing={2}>
+                    <Grid item xs={12} sm={6}>
+                      <OdooFieldRow label="Odometer (km)" labelWidth={102}>
+                        <TextField
+                          variant="standard"
+                          type="number"
+                          size="small"
+                          fullWidth
+                          placeholder="Enter reading"
+                          value={newOdometerReading}
+                          onChange={(e) => setNewOdometerReading(e.target.value === '' ? '' : Number(e.target.value))}
+                          InputProps={{
+                            startAdornment: (
+                              <InputAdornment position="start">
+                                <Gauge color="action" fontSize="small" />
+                              </InputAdornment>
+                            ),
+                          }}
+                          sx={odooStandardInputSx}
+                        />
+                      </OdooFieldRow>
+                    </Grid>
+                    <Grid item xs={12} sm={6}>
+                      <OdooFieldRow label="Est. Delivery Date" labelWidth={112}>
+                        <TextField
+                          variant="standard"
+                          type="date"
+                          size="small"
+                          fullWidth
+                          value={newEstDeliveryDate}
+                          onChange={(e) => setNewEstDeliveryDate(e.target.value)}
+                          InputProps={{
+                            startAdornment: (
+                              <InputAdornment position="start">
+                                <Calendar color="action" fontSize="small" />
+                              </InputAdornment>
+                            ),
+                          }}
+                          sx={odooStandardInputSx}
+                        />
+                      </OdooFieldRow>
+                    </Grid>
+                  </Grid>
+                </Box>
+              }
+              rightServiceFields={(sourceControl) => (
+                <Box sx={{ mt: 0.75 }}>
+                  <Grid container spacing={2}>
+                    <Grid item xs={12} sm={6}>
+                      <OdooFieldRow label="Service Type" labelWidth={92} required>
+                        <AppDropdown
+                          variant="standard"
+                          hideLabel
+                          value={newServiceType}
+                          placeholder="Select Type"
+                          options={
+                            serviceTypeOptions.filter((o) => o.is_active).length > 0
+                              ? serviceTypeOptions.filter((o) => o.is_active).map((o) => ({ value: o.value, label: o.label }))
+                              : [
+                                  { value: 'FREE', label: 'Warranty / Free Service' },
+                                  { value: 'PAID', label: 'Paid Service' },
+                                ]
+                          }
+                          onChange={(val) => setNewServiceType(String(val))}
+                          disabled={isServiceTypeOptionsLoading}
+                          size="small"
+                        />
+                      </OdooFieldRow>
+                    </Grid>
+                    <Grid item xs={12} sm={6}>
+                      <OdooFieldRow label="Source" labelWidth={62}>
+                        {sourceControl}
+                      </OdooFieldRow>
+                    </Grid>
+                  </Grid>
+                </Box>
+              )}
+              workflowChildren={
+                <>
+                  <OdooFieldRow label="CAN Data Collected">
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
+                      {newCanDataFile ? (
+                        <>
+                          <Tooltip title={`View ${newCanDataFile.name}`}>
+                            <IconButton
+                              size="small"
+                              onClick={() => {
+                                const url = URL.createObjectURL(newCanDataFile);
+                                window.open(url, '_blank', 'noopener,noreferrer');
+                              }}
+                              sx={{ p: 0.5, color: '#023020' }}
+                            >
+                              <Eye size={15} />
+                            </IconButton>
+                          </Tooltip>
+                          <Tooltip title="Replace CAN Data">
+                            <IconButton size="small" component="label" sx={{ p: 0.5, color: '#475569' }}>
+                              <RefreshCw size={14} />
+                              <input
+                                type="file"
+                                hidden
+                                onChange={(e) => {
+                                  const f = e.target.files?.[0];
+                                  if (f) setNewCanDataFile(f);
+                                  e.target.value = '';
+                                }}
+                              />
+                            </IconButton>
+                          </Tooltip>
+                        </>
+                      ) : (
+                        <Tooltip title="Upload CAN Data">
+                          <IconButton size="small" component="label" sx={{ p: 0.5, color: '#023020' }}>
+                            <Upload size={15} />
+                            <input
+                              type="file"
+                              hidden
+                              onChange={(e) => {
+                                const f = e.target.files?.[0];
+                                if (f) setNewCanDataFile(f);
+                                e.target.value = '';
+                              }}
+                            />
+                          </IconButton>
+                        </Tooltip>
+                      )}
+                    </Box>
+                  </OdooFieldRow>
+                  <OdooFieldRow label="IoT Data Collected">
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
+                      {newIotDataFile ? (
+                        <>
+                          <Tooltip title={`View ${newIotDataFile.name}`}>
+                            <IconButton
+                              size="small"
+                              onClick={() => {
+                                const url = URL.createObjectURL(newIotDataFile);
+                                window.open(url, '_blank', 'noopener,noreferrer');
+                              }}
+                              sx={{ p: 0.5, color: '#023020' }}
+                            >
+                              <Eye size={15} />
+                            </IconButton>
+                          </Tooltip>
+                          <Tooltip title="Replace IoT Data">
+                            <IconButton size="small" component="label" sx={{ p: 0.5, color: '#475569' }}>
+                              <RefreshCw size={14} />
+                              <input
+                                type="file"
+                                hidden
+                                onChange={(e) => {
+                                  const f = e.target.files?.[0];
+                                  if (f) setNewIotDataFile(f);
+                                  e.target.value = '';
+                                }}
+                              />
+                            </IconButton>
+                          </Tooltip>
+                        </>
+                      ) : (
+                        <Tooltip title="Upload IoT Data">
+                          <IconButton size="small" component="label" sx={{ p: 0.5, color: '#023020' }}>
+                            <Upload size={15} />
+                            <input
+                              type="file"
+                              hidden
+                              onChange={(e) => {
+                                const f = e.target.files?.[0];
+                                if (f) setNewIotDataFile(f);
+                                e.target.value = '';
+                              }}
+                            />
+                          </IconButton>
+                        </Tooltip>
+                      )}
+                    </Box>
+                  </OdooFieldRow>
+                </>
+              }
               source={newSource}
               onSourceChange={(v) => setNewSource(String(v))}
               sourceOptions={sourceOptions.filter((o) => o.is_active).map((o) => ({ value: o.value, label: o.label }))}

@@ -345,6 +345,8 @@ class VSComplaintCreate(BaseModel):
     category: str = Field(default="BREAKDOWN", max_length=40)
     service_location: Optional[str] = Field(None, max_length=120)
     service_type: Optional[str] = Field(None, max_length=100)
+    odometer_reading: Optional[float] = Field(None, ge=0)
+    est_delivery_date: Optional[date] = None
     severity: str = Field(default="MEDIUM", max_length=20)
     description: str
     gps_latitude: Optional[float] = None
@@ -364,6 +366,8 @@ class VSPublicComplaintCreate(BaseModel):
     category: str = Field(default="BREAKDOWN", max_length=40)
     service_location: Optional[str] = Field(None, max_length=120)
     service_type: Optional[str] = Field(None, max_length=100)
+    odometer_reading: Optional[float] = Field(None, ge=0)
+    est_delivery_date: Optional[date] = None
     severity: str = Field(default="MEDIUM", max_length=20)
     description: Optional[str] = Field(default="", max_length=1000)
     gps_latitude: Optional[float] = None
@@ -380,6 +384,8 @@ class VSUniversalComplaintCreate(BaseModel):
     category: str = Field(default="BREAKDOWN", max_length=40)
     service_location: Optional[str] = Field(None, max_length=120)
     service_type: Optional[str] = Field(None, max_length=100)
+    odometer_reading: Optional[float] = Field(None, ge=0)
+    est_delivery_date: Optional[date] = None
     severity: str = Field(default="MEDIUM", max_length=20)
     description: Optional[str] = Field(default="", max_length=1000)
     affected_component_id: Optional[int] = None

@@ -299,6 +299,8 @@ export interface VSComplaintCreate {
   severity: string;
   service_location?: string | null;
   service_type?: string | null;
+  odometer_reading?: number | null;
+  est_delivery_date?: string | null;
   description: string;
   gps_latitude?: number;
   gps_longitude?: number;
@@ -318,6 +320,8 @@ export interface VSPublicComplaintCreate {
   severity: string;
   service_location?: string | null;
   service_type?: string | null;
+  odometer_reading?: number | null;
+  est_delivery_date?: string | null;
   description: string;
   gps_latitude?: number;
   gps_longitude?: number;
@@ -334,6 +338,8 @@ export interface VSUniversalComplaintCreate {
   severity: string;
   service_location?: string | null;
   service_type?: string | null;
+  odometer_reading?: number | null;
+  est_delivery_date?: string | null;
   description: string;
   affected_component_id?: number;
   gps_latitude?: number;
