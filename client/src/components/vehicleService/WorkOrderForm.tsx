@@ -421,12 +421,12 @@ export default function WorkOrderForm(props: WorkOrderFormProps) {
                     disabled={assignmentDisabled}
                   />
                 </OdooFieldRow>
-                {timers}
                 {rightServiceFields ? (
                   <>
                     {rightServiceFields(sourceControl)}
                     <OdooFieldRow label="Category">{categoryControl}</OdooFieldRow>
                     {workflowChildren}
+                    {timers}
                     {saveDetails && (
                       <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 0.75 }}>{saveDetails}</Box>
                     )}
@@ -435,6 +435,7 @@ export default function WorkOrderForm(props: WorkOrderFormProps) {
                   <Box sx={{ mt: 0.75 }}>
                     <OdooFieldRow label="Source">{sourceControl}</OdooFieldRow>
                     <OdooFieldRow label="Category">{categoryControl}</OdooFieldRow>
+                    {timers}
                   </Box>
                 )}
               </>

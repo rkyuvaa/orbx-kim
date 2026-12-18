@@ -35,6 +35,7 @@ export interface UserBrief {
   role: UserRole;
   role_name?: string;
   email: string | null;
+  departments?: string[];
 }
 
 export interface LoginRequest {

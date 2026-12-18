@@ -561,3 +561,21 @@ def test_can_and_iot_data_upload_any_extension_and_locked_when_closed(client, db
         headers=headers,
     )
     assert locked_iot.status_code == 409
+
+
+def test_masters_users_includes_department_names(client, db):
+    from app.models.rbac import Department, DepartmentUser
+
+    service_user = make_user("svc-mgr@kim.com", UserRole.ADMIN)
+    dept = Department(name="Service", code="SVC")
+    db.add_all([service_user, dept])
+    db.flush()
+    db.add(DepartmentUser(user_id=service_user.id, department_id=dept.id))
+    db.commit()
+
+    headers = auth_headers(login(client, email=service_user.email))
+    res = client.get("/api/v1/masters/users", headers=headers)
+    assert res.status_code == 200, res.text
+    matched = [u for u in res.json() if u["id"] == service_user.id]
+    assert len(matched) == 1
+    assert "Service" in matched[0]["departments"]

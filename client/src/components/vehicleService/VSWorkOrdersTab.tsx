@@ -532,6 +532,10 @@ export default function VSWorkOrdersTab() {
   const { data: vehicles = [] } = useGetVSVehiclesQuery();
   const { data: kits = [] } = useGetVSKitsQuery();
   const { data: users = [] } = useUsersQuery();
+  const serviceUsers = useMemo(
+    () => users.filter((u) => (u.departments || []).some((d) => d.trim().toLowerCase() === 'service')),
+    [users],
+  );
   const {
     data: complaintCategories = [],
     isLoading: isComplaintCategoriesLoading,
@@ -825,7 +829,7 @@ export default function VSWorkOrdersTab() {
     const [canDataCollected, setCanDataCollected] = useState(false);
     const [technicianRemarks, setTechnicianRemarks] = useState('');
     const [odometerReading, setOdometerReading] = useState<number | ''>('');
-    const [serviceType, setServiceType] = useState<'FREE' | 'GENERAL' | 'PAID'>('GENERAL');
+    const [serviceType, setServiceType] = useState<'FREE' | 'PAID' | ''>('');
     const [manageSource, setManageSource] = useState('');
     const [manageJobWorkAssignedTo, setManageJobWorkAssignedTo] = useState<number | ''>('');
     const [manageCategory, setManageCategory] = useState('');
@@ -1150,7 +1154,7 @@ export default function VSWorkOrdersTab() {
       can_data_collected: canDataCollected,
       technician_remarks: technicianRemarks.trim() || null,
       odometer_reading: odometerReading !== '' ? Number(odometerReading) : null,
-      service_type: serviceType,
+      ...(serviceType ? { service_type: serviceType } : {}),
     }), [estDeliveryDate, canDataCollected, technicianRemarks, odometerReading, serviceType]);
 
     const queueWorkflowSave = useCallback((complaintId: number, payload: VSComplaintUpdate, revision: number) => {
@@ -1902,7 +1906,11 @@ export default function VSWorkOrdersTab() {
       setCanDataCollected(selectedComplaint.can_data_collected ?? false);
       setTechnicianRemarks(selectedComplaint.technician_remarks || '');
       setOdometerReading(selectedComplaint.odometer_reading ?? '');
-      setServiceType(selectedComplaint.service_type || 'GENERAL');
+      setServiceType(
+        selectedComplaint.service_type === 'FREE' || selectedComplaint.service_type === 'PAID'
+          ? selectedComplaint.service_type
+          : '',
+      );
       setManageSource(selectedComplaint.source || '');
       setManageJobWorkAssignedTo(selectedComplaint.job_work_assigned_to_id ?? '');
       setManageCategory(selectedComplaint.category || '');
@@ -1927,7 +1935,7 @@ export default function VSWorkOrdersTab() {
       setCanDataCollected(false);
       setTechnicianRemarks('');
       setOdometerReading('');
-      setServiceType('GENERAL');
+      setServiceType('');
       setManageSource('');
       setManageJobWorkAssignedTo('');
       setManageCategory('');
@@ -1947,6 +1955,10 @@ export default function VSWorkOrdersTab() {
 
   const handleSaveIntakeDetails = async () => {
     if (!selectedComplaint) return;
+    if (serviceType !== 'FREE' && serviceType !== 'PAID') {
+      showToast('Please select Service Type (Warranty / Free Service or Paid Service).', 'error');
+      return;
+    }
     setManageDetailsSaving(true);
     try {
       const updated = await updateComplaint({
@@ -1957,6 +1969,7 @@ export default function VSWorkOrdersTab() {
           category: manageCategory || undefined,
           description: manageDescription,
           severity: manageSeverity,
+          service_type: serviceType,
         },
       }).unwrap();
       setSelectedComplaint(updated);
@@ -2846,7 +2859,7 @@ export default function VSWorkOrdersTab() {
                   </Typography>
                 </Box>
               </Box>)}
-              userOptions={users.map((u) => ({ value: u.id, label: u.full_name }))}
+              userOptions={serviceUsers.map((u) => ({ value: u.id, label: u.full_name }))}
               assignedTo={newAssignedTo}
               onAssignedToChange={(v) => setNewAssignedTo(v)}
               severity={newSeverity}
@@ -3297,7 +3310,7 @@ export default function VSWorkOrdersTab() {
                       </Box>
                     )}
                   </Box>}
-              userOptions={users.map((u) => ({ value: u.id, label: u.full_name }))}
+              userOptions={serviceUsers.map((u) => ({ value: u.id, label: u.full_name }))}
               assignedTo={selectedComplaint.assigned_to_id ?? ''}
               onAssignedToChange={(v) => { if (v) void handleAssignUser(selectedComplaint.id, Number(v)); }}
               severity={manageSeverity}
@@ -3460,19 +3473,18 @@ export default function VSWorkOrdersTab() {
                 >
                   <Grid container spacing={2}>
                     <Grid item xs={12} sm={6}>
-                      <OdooFieldRow label="Service Type" labelWidth={92}>
+                      <OdooFieldRow label="Service Type" labelWidth={92} required>
                         <AppDropdown
                           variant="standard"
                           hideLabel
                           value={serviceType}
                           placeholder="Select Type"
                           options={[
-                            { value: 'FREE', label: 'Free Service' },
-                            { value: 'GENERAL', label: 'General Service' },
+                            { value: 'FREE', label: 'Warranty / Free Service' },
                             { value: 'PAID', label: 'Paid Service' },
                           ]}
                           onChange={(val) => {
-                            setServiceType(val as 'FREE' | 'GENERAL' | 'PAID');
+                            setServiceType(val as 'FREE' | 'PAID');
                             markWorkflowDirty();
                           }}
                           size="small"
@@ -3485,23 +3497,6 @@ export default function VSWorkOrdersTab() {
                       </OdooFieldRow>
                     </Grid>
                   </Grid>
-                  <OdooFieldRow label="Technician's Notes" alignTop>
-                    <TextField
-                      variant="standard"
-                      multiline
-                      minRows={1}
-                      maxRows={3}
-                      size="small"
-                      fullWidth
-                      placeholder="Record service observations, work performed, or recommendations..."
-                      value={technicianRemarks}
-                      onChange={(e) => {
-                        setTechnicianRemarks(e.target.value);
-                        markWorkflowDirty();
-                      }}
-                      sx={odooStandardInputSx}
-                    />
-                  </OdooFieldRow>
                 </Box>
               )}
               reportedBy={selectedComplaint.reported_by || ''}

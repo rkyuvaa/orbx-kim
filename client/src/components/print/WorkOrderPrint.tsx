@@ -163,7 +163,17 @@ export default function WorkOrderPrint({
           <InfoCell label="Job Work Assigned To" value={complaint.job_work_assigned_to_name} xs={3} />
           <InfoCell label="Odometer (km)" value={complaint.odometer_reading != null ? `${complaint.odometer_reading} km` : undefined} xs={3} />
           <InfoCell label="Est. Delivery Date" value={complaint.est_delivery_date ? formatDate(complaint.est_delivery_date) : undefined} xs={3} />
-          <InfoCell label="Service Type" value={complaint.service_type} xs={3} />
+          <InfoCell
+            label="Service Type"
+            value={
+              complaint.service_type === 'FREE'
+                ? 'Warranty / Free Service'
+                : complaint.service_type === 'PAID'
+                  ? 'Paid Service'
+                  : complaint.service_type
+            }
+            xs={3}
+          />
           <InfoCell label="CAN Data Collected" value={complaint.can_data_url || complaint.can_data_collected ? 'Yes' : 'No'} xs={3} />
           <InfoCell label="KIT No" value={kitDetails?.kitNo} xs={3} />
           <InfoCell label="Motor No" value={kitDetails?.motorNo} xs={3} />

@@ -308,6 +308,7 @@ class UserBrief(BaseModel):
     full_name: str
     role: UserRole
     email: str | None = None
+    departments: list[str] = []
 
     model_config = {"from_attributes": True}
 

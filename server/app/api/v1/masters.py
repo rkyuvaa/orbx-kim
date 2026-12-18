@@ -808,14 +808,24 @@ def reorder_tab_fields(
 
 @router.get("/users", response_model=list[UserBrief])
 def list_users(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    from sqlalchemy.orm import joinedload
+    from app.models.rbac import DepartmentUser
     from app.models.user import UserStatus
-    users = db.query(User).filter(User.status == UserStatus.ACTIVE).order_by(User.full_name.asc()).all()
+
+    users = (
+        db.query(User)
+        .options(joinedload(User.department_users).joinedload(DepartmentUser.department))
+        .filter(User.status == UserStatus.ACTIVE)
+        .order_by(User.full_name.asc())
+        .all()
+    )
     return [
         UserBrief(
             id=u.id,
             full_name=u.full_name or u.email,
             role=u.role,
             email=u.email,
+            departments=[du.department.name for du in (u.department_users or []) if du.department],
         )
         for u in users
     ]
