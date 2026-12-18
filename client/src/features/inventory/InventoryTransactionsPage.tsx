@@ -750,11 +750,13 @@ function PartsIssuesPanel({ data }: { data: InvIssue[] }) {
     if (!q) return true;
     const wo = (issue.work_order_number || `Job #${issue.complaint_id}`).toLowerCase();
     const raisedBy = (issue.raised_by_name || '').toLowerCase();
+    const issuedBy = (issue.issued_by_name || '').toLowerCase();
     return (
       issue.issue_number.toLowerCase().includes(q) ||
       wo.includes(q) ||
       String(issue.complaint_id).includes(q) ||
-      raisedBy.includes(q)
+      raisedBy.includes(q) ||
+      issuedBy.includes(q)
     );
   });
 
@@ -765,7 +767,7 @@ function PartsIssuesPanel({ data }: { data: InvIssue[] }) {
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
       <TextField
         size="small"
-        placeholder="Search by Issue Ref, Work Order #, or Raised by..."
+        placeholder="Search by Issue Ref, Work Order #, Requested by, or Issued by..."
         value={search}
         onChange={(e) => {
           setSearch(e.target.value);
@@ -778,7 +780,7 @@ function PartsIssuesPanel({ data }: { data: InvIssue[] }) {
         <table style={{ width: '100%', borderCollapse: 'collapse' }}>
           <thead>
             <tr style={{ background: '#F7FAF6' }}>
-              {['Issue Ref', 'Work Order Number', 'Indent Date (Time)', 'Raised by', 'Item Qty', 'Amount (Sales Value)', 'Status'].map((h) => (
+              {['Issue Ref', 'Work Order Number', 'Indent Date (Time)', 'Requested by', 'Issued by', 'Item Qty', 'Amount (Sales Value)', 'Status'].map((h) => (
                 <th key={h} style={{ textAlign: 'left', padding: '10px 16px', fontSize: 11, color: '#7A8B80', textTransform: 'uppercase' }}>{h}</th>
               ))}
             </tr>
@@ -786,7 +788,7 @@ function PartsIssuesPanel({ data }: { data: InvIssue[] }) {
           <tbody>
             {paged.length === 0 ? (
               <tr>
-                <td colSpan={7} style={{ padding: '24px 16px', textAlign: 'center', fontSize: 13, color: '#7A8B80' }}>
+                <td colSpan={8} style={{ padding: '24px 16px', textAlign: 'center', fontSize: 13, color: '#7A8B80' }}>
                   No matching parts issues found.
                 </td>
               </tr>
@@ -807,6 +809,7 @@ function PartsIssuesPanel({ data }: { data: InvIssue[] }) {
                     <td style={{ padding: '10px 16px', fontSize: 13 }}>{issue.work_order_number || `Job #${issue.complaint_id}`}</td>
                     <td style={{ padding: '10px 16px', fontSize: 13 }}>{formatDateTime(issue.created_at, issue.issue_date)}</td>
                     <td style={{ padding: '10px 16px', fontSize: 13 }}>{issue.raised_by_name || '-'}</td>
+                    <td style={{ padding: '10px 16px', fontSize: 13 }}>{issue.issued_by_name || '-'}</td>
                     <td style={{ padding: '10px 16px', fontSize: 13 }}>{totalQty}</td>
                     <td style={{ padding: '10px 16px', fontSize: 13 }}>{money(totalAmount)}</td>
                     <td style={{ padding: '10px 16px', fontSize: 13 }}>
@@ -840,7 +843,7 @@ function PartsIssuesPanel({ data }: { data: InvIssue[] }) {
               </span>
             </DialogTitle>
             <DialogContent dividers>
-              <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 2, mb: 2, p: 1.5, bgcolor: '#F7FAF6', borderRadius: 1.5 }}>
+              <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 2, mb: 2, p: 1.5, bgcolor: '#F7FAF6', borderRadius: 1.5 }}>
                 <div>
                   <Typography variant="caption" color="text.secondary">Work Order Number</Typography>
                   <Typography variant="body2" fontWeight={700}>{selectedIssue.work_order_number || `Job #${selectedIssue.complaint_id}`}</Typography>
@@ -850,8 +853,12 @@ function PartsIssuesPanel({ data }: { data: InvIssue[] }) {
                   <Typography variant="body2" fontWeight={700}>{formatDateTime(selectedIssue.created_at, selectedIssue.issue_date)}</Typography>
                 </div>
                 <div>
-                  <Typography variant="caption" color="text.secondary">Raised by</Typography>
+                  <Typography variant="caption" color="text.secondary">Requested by</Typography>
                   <Typography variant="body2" fontWeight={700}>{selectedIssue.raised_by_name || '-'}</Typography>
+                </div>
+                <div>
+                  <Typography variant="caption" color="text.secondary">Issued by</Typography>
+                  <Typography variant="body2" fontWeight={700}>{selectedIssue.issued_by_name || '-'}</Typography>
                 </div>
               </Box>
 

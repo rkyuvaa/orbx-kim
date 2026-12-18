@@ -270,6 +270,7 @@ export interface InvIssue {
   issued_by_id: number | null;
   raised_by_name?: string | null;
   approved_by_id: number | null;
+  issued_by_name?: string | null;
   approved_at: string | null;
   notes: string | null;
   created_at: string;

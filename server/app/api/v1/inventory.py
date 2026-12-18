@@ -1510,7 +1510,9 @@ def list_issues(
     issues = q.order_by(InvIssue.id.desc()).all()
 
     complaint_ids = {i.complaint_id for i in issues if i.complaint_id}
-    user_ids = {i.issued_by_id for i in issues if i.issued_by_id}
+    user_ids = {i.issued_by_id for i in issues if i.issued_by_id} | {
+        i.approved_by_id for i in issues if i.approved_by_id
+    }
 
     comp_map = {}
     if complaint_ids:
@@ -1528,6 +1530,8 @@ def list_issues(
         item.work_order_number = comp_map.get(iss.complaint_id)
         if iss.issued_by_id:
             item.raised_by_name = user_map.get(iss.issued_by_id)
+        if iss.approved_by_id:
+            item.issued_by_name = user_map.get(iss.approved_by_id)
         out.append(item)
     return out
 

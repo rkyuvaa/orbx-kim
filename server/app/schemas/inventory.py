@@ -570,6 +570,7 @@ class InvIssueOut(ORMModel):
     issued_by_id: Optional[int] = None
     raised_by_name: Optional[str] = None
     approved_by_id: Optional[int] = None
+    issued_by_name: Optional[str] = None
     approved_at: Optional[datetime] = None
     notes: Optional[str] = None
     created_at: datetime
