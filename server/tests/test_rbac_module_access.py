@@ -221,10 +221,52 @@ def test_user_role_update_demotion(seeded_client, db):
     db.refresh(test_user)
     assert test_user.role != UserRole.ADMIN
 
-    # Verify permissions are now demoted
+    # Verify permissions are now demoted (Employee has 7 resources x 7 actions = 49)
     eff_after = get_user_effective_permissions_data(db, test_user)
     granted_after = [p for p in eff_after.permissions if p.granted]
-    assert len(granted_after) == 35
+    assert len(granted_after) == 49
     assert can_user(db, test_user, "view", "crm_dashboard") is False
     assert can_user(db, test_user, "view", "users") is False
     assert can_user(db, test_user, "view", "hr_self_service") is True
+
+
+def test_inventory_direct_override_for_single_user(seeded_client, db):
+    """Test granting Inventory access to a single user via direct permission override."""
+    seed_rbac_data(db)
+
+    admin_token = login(seeded_client, "admin@kim.com", DEFAULT_PASSWORD)
+    admin_headers = auth_headers(admin_token)
+
+    emp_role = db.query(Role).filter(Role.code == "employee").first()
+    assert emp_role is not None
+
+    test_user = User(
+        email="inv_override_user@kim.com",
+        password_hash=hash_password(DEFAULT_PASSWORD),
+        full_name="Inventory Override User",
+        role=UserRole.SALES_EXECUTIVE,
+        status=UserStatus.ACTIVE,
+    )
+    db.add(test_user)
+    db.commit()
+    db.add(RbacUserRole(user_id=test_user.id, role_id=emp_role.id, is_primary=True))
+    db.commit()
+
+    assert can_user(db, test_user, "view", "inv_dashboard") is False
+
+    inv_perm = db.query(Permission).filter(Permission.code == "inventory_module:inv_dashboard:view").first()
+    assert inv_perm is not None
+
+    resp = seeded_client.post(
+        f"/api/v1/admin/users/{test_user.id}/permissions",
+        json={"permission_id": inv_perm.id, "granted": True, "reason": "Direct Grant"},
+        headers=admin_headers,
+    )
+    assert resp.status_code == 200
+    assert can_user(db, test_user, "view", "inv_dashboard") is True
+
+    eff = get_user_effective_permissions_data(db, test_user)
+    inv_items = [p for p in eff.permissions if p.permission_code == "inventory_module:inv_dashboard:view"]
+    assert len(inv_items) == 1
+    assert inv_items[0].granted is True
+    assert inv_items[0].source_type == "DIRECT_GRANT"

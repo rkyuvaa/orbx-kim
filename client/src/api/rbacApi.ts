@@ -98,7 +98,7 @@ export const rbacApi = createApi({
         method: 'PATCH',
         body: data,
       }),
-      invalidatesTags: (_res, _err, { id }) => [{ type: 'Users', id }, 'Users'],
+      invalidatesTags: (_res, _err, { id }) => [{ type: 'Users', id }, { type: 'EffectiveAccess', id }, 'Users'],
       async onQueryStarted(_arg, { dispatch, queryFulfilled }) {
         try {
           await queryFulfilled;

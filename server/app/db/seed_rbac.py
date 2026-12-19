@@ -28,6 +28,7 @@ def seed_rbac_data(db: Session) -> None:
         {"name": "PLM", "code": "plm", "display_order": 1, "icon": "Cpu"},
         {"name": "CRM Management", "code": "crm", "display_order": 2, "icon": "Users"},
         {"name": "Sales", "code": "sales_module", "display_order": 3, "icon": "Receipt"},
+        {"name": "KIT Installation", "code": "kit_installation", "display_order": 3, "icon": "Cpu"},
         {"name": "Vehicle Service", "code": "vehicle_service_module", "display_order": 3, "icon": "Car"},
         {"name": "Project & Task Management", "code": "project_task", "display_order": 4, "icon": "FolderPlus"},
         {"name": "HR & Employee Management", "code": "hr_employee", "display_order": 4, "icon": "Users"},
@@ -76,17 +77,23 @@ def seed_rbac_data(db: Session) -> None:
         {"module_code": "sales_module", "name": "Sales Reports", "code": "sales_reports", "display_order": 2},
         {"module_code": "sales_module", "name": "Sales Configuration", "code": "sales_configuration", "display_order": 3},
 
+        # KIT Installation
+        {"module_code": "kit_installation", "name": "KIT Installation", "code": "kit_installation_main", "display_order": 1},
+        {"module_code": "kit_installation", "name": "KIT Installation Reports", "code": "kit_installation_reports", "display_order": 2},
+        {"module_code": "kit_installation", "name": "KIT Installation Configuration", "code": "kit_installation_configuration", "display_order": 3},
+
         # Vehicle Service
         {"module_code": "vehicle_service_module", "name": "Vehicle Service Dashboard", "code": "vs_dashboard", "display_order": 1},
         {"module_code": "vehicle_service_module", "name": "Service Control Tower", "code": "vs_control_tower", "display_order": 2},
         {"module_code": "vehicle_service_module", "name": "Work Orders & Complaints", "code": "vs_work_orders", "display_order": 3},
-        {"module_code": "vehicle_service_module", "name": "Vehicle Service History", "code": "vs_service_history", "display_order": 4},
-        {"module_code": "vehicle_service_module", "name": "Quality & RCA/8D Follow-up", "code": "vs_quality_actions", "display_order": 5},
-        {"module_code": "vehicle_service_module", "name": "Warranty Decisions", "code": "vs_warranty", "display_order": 6},
-        {"module_code": "vehicle_service_module", "name": "HO Technical Approval", "code": "vs_ho_approval", "display_order": 7},
-        {"module_code": "vehicle_service_module", "name": "PDIR & Release Sign-off", "code": "vs_pdir_release", "display_order": 8},
-        {"module_code": "vehicle_service_module", "name": "Service Reports & Misuse", "code": "vs_reports", "display_order": 9},
-        {"module_code": "vehicle_service_module", "name": "Kit & Vehicle Configuration", "code": "vs_configuration", "display_order": 10},
+        {"module_code": "vehicle_service_module", "name": "Service Invoice", "code": "vs_service_invoice", "display_order": 4},
+        {"module_code": "vehicle_service_module", "name": "Vehicle Service History", "code": "vs_service_history", "display_order": 5},
+        {"module_code": "vehicle_service_module", "name": "Quality & RCA/8D Follow-up", "code": "vs_quality_actions", "display_order": 6},
+        {"module_code": "vehicle_service_module", "name": "Warranty Decisions", "code": "vs_warranty", "display_order": 7},
+        {"module_code": "vehicle_service_module", "name": "HO Technical Approval", "code": "vs_ho_approval", "display_order": 8},
+        {"module_code": "vehicle_service_module", "name": "PDIR & Release Sign-off", "code": "vs_pdir_release", "display_order": 9},
+        {"module_code": "vehicle_service_module", "name": "Service Reports & Misuse", "code": "vs_reports", "display_order": 10},
+        {"module_code": "vehicle_service_module", "name": "Kit & Vehicle Configuration", "code": "vs_configuration", "display_order": 11},
 
         # Project & Task
         {"module_code": "project_task", "name": "Projects", "code": "projects", "display_order": 1},
@@ -120,6 +127,7 @@ def seed_rbac_data(db: Session) -> None:
         # Requirements
         {"module_code": "requirements_module", "name": "Material Requirement", "code": "req_material", "display_order": 1},
         {"module_code": "requirements_module", "name": "IT Requirement", "code": "req_it", "display_order": 2},
+        {"module_code": "requirements_module", "name": "Requirements Configuration", "code": "req_configuration", "display_order": 3},
 
         # Inventory
         {"module_code": "inventory_module", "name": "Inventory Dashboard", "code": "inv_dashboard", "display_order": 1},

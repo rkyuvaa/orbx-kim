@@ -198,7 +198,8 @@ export const AuthPermissionProvider: React.FC<{ children: React.ReactNode }> = (
     if (path.startsWith('/requirements')) {
       if (path === '/requirements/material') return can('view', 'req_material');
       if (path === '/requirements/it') return can('view', 'req_it');
-      return can('view', 'req_material') || can('view', 'req_it');
+      if (path === '/requirements/configuration') return can('view', 'req_configuration');
+      return can('view', 'req_material') || can('view', 'req_it') || can('view', 'req_configuration');
     }
 
     if (path.startsWith('/inventory')) {
@@ -287,6 +288,13 @@ export const AuthPermissionProvider: React.FC<{ children: React.ReactNode }> = (
     if (can('view', 'opportunities')) return '/opportunities';
     if (can('view', 'activities')) return '/activities';
     if (can('view', 'vs_dashboard') || can('view', 'vehicle_service')) return '/vehicle-service';
+    if (can('view', 'inv_dashboard')) return '/inventory/dashboard';
+    if (can('view', 'inv_transactions')) return '/inventory/transactions';
+    if (can('view', 'inv_stock')) return '/inventory/stock';
+    if (can('view', 'inv_reports')) return '/inventory/reports';
+    if (can('view', 'inv_configuration')) return '/inventory/configuration';
+    if (can('view', 'sales_invoice')) return '/sales';
+    if (can('view', 'kit_installation_main')) return '/kit-installation';
     if (can('view', 'hr_master') || can('view', 'hr_recruitment') || can('view', 'hr_leave') || can('view', 'hr_attendance')) return '/hr';
     if (can('view', 'req_material') || can('view', 'req_it')) return '/requirements/material';
     if (can('view', 'compliance_policies')) return '/compliance/policies';

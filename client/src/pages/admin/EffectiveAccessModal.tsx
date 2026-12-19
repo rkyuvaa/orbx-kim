@@ -1,5 +1,11 @@
-import { X, CheckCircle, XCircle, Shield, Award, MapPin } from 'lucide-react';
-import { useGetUserEffectivePermissionsQuery } from '../../api/rbacApi';
+import { useMemo, useState } from 'react';
+import { X, CheckCircle, XCircle, Shield, Award, MapPin, Search } from 'lucide-react';
+import {
+  useGetPermissionsRegistryQuery,
+  useGetUserEffectivePermissionsQuery,
+  useUpdateUserPermissionOverrideMutation,
+} from '../../api/rbacApi';
+import { usePermission } from '../../context/AuthPermissionContext';
 
 export default function EffectiveAccessModal({
   userId,
@@ -10,7 +16,66 @@ export default function EffectiveAccessModal({
   userName: string;
   onClose: () => void;
 }) {
+  const { can } = usePermission();
+  const canEditPermissions = can('edit', 'permissions');
   const { data, isLoading } = useGetUserEffectivePermissionsQuery(userId);
+  const { data: registry } = useGetPermissionsRegistryQuery(undefined, { skip: !canEditPermissions });
+  const [updateOverride, { isLoading: isUpdating }] = useUpdateUserPermissionOverrideMutation();
+  const [search, setSearch] = useState('');
+  const [moduleFilter, setModuleFilter] = useState('ALL');
+  const [updatingCode, setUpdatingCode] = useState<string | null>(null);
+
+  const permIdByCode = useMemo(() => {
+    const map: Record<string, number> = {};
+    if (!registry) return map;
+    for (const mod of registry) {
+      for (const res of mod.resources) {
+        for (const act of res.actions) {
+          if (act.permission_id) {
+            map[`${mod.code}:${res.code}:${act.code}`] = act.permission_id;
+          }
+        }
+      }
+    }
+    return map;
+  }, [registry]);
+
+  const moduleOptions = useMemo(() => {
+    if (!data?.permissions) return [];
+    return Array.from(new Set(data.permissions.map((p) => p.module_code).filter(Boolean))).sort();
+  }, [data]);
+
+  const filteredPermissions = useMemo(() => {
+    if (!data?.permissions) return [];
+    const q = search.trim().toLowerCase();
+    return data.permissions.filter((p) => {
+      if (moduleFilter !== 'ALL' && p.module_code !== moduleFilter) return false;
+      if (!q) return true;
+      return (
+        p.permission_code.toLowerCase().includes(q) ||
+        p.resource_code.toLowerCase().includes(q) ||
+        p.module_code.toLowerCase().includes(q)
+      );
+    });
+  }, [data, moduleFilter, search]);
+
+  const handleToggleOverride = async (permissionCode: string, nextGranted: boolean) => {
+    const permissionId = permIdByCode[permissionCode];
+    if (!permissionId) return;
+    setUpdatingCode(permissionCode);
+    try {
+      await updateOverride({
+        user_id: userId,
+        permission_id: permissionId,
+        granted: nextGranted,
+        reason: nextGranted ? 'Direct Grant via Inspector' : 'Direct Restriction via Inspector',
+      }).unwrap();
+    } catch (err: any) {
+      alert(err?.data?.detail || 'Failed to update user permission override');
+    } finally {
+      setUpdatingCode(null);
+    }
+  };
 
   return (
     <div
@@ -134,9 +199,35 @@ export default function EffectiveAccessModal({
               </div>
 
               {/* Effective Permission Matrix List */}
-              <h4 style={{ fontSize: 14, fontWeight: 700, color: '#023020', marginBottom: 12 }}>
-                Calculated Permissions ({data.permissions.filter((p) => p.granted).length} Granted)
-              </h4>
+              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 12 }}>
+                <h4 style={{ fontSize: 14, fontWeight: 700, color: '#023020', margin: 0 }}>
+                  Calculated Permissions ({data.permissions.filter((p) => p.granted).length} Granted)
+                </h4>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <div style={{ position: 'relative' }}>
+                    <Search size={14} style={{ position: 'absolute', left: 9, top: '50%', transform: 'translateY(-50%)', color: '#7A8B80' }} />
+                    <input
+                      type="text"
+                      value={search}
+                      onChange={(e) => setSearch(e.target.value)}
+                      placeholder="Filter (e.g. inv_stock)..."
+                      style={{ padding: '6px 10px 6px 28px', borderRadius: 8, border: '1px solid #D8E2D5', fontSize: 12, width: 180 }}
+                    />
+                  </div>
+                  <select
+                    value={moduleFilter}
+                    onChange={(e) => setModuleFilter(e.target.value)}
+                    style={{ padding: '6px 10px', borderRadius: 8, border: '1px solid #D8E2D5', fontSize: 12, background: '#FFF' }}
+                  >
+                    <option value="ALL">All Modules</option>
+                    {moduleOptions.map((m) => (
+                      <option key={m} value={m}>
+                        {m}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
 
               <div style={{ borderRadius: 10, border: '1px solid #E4EBE1', overflow: 'hidden' }}>
                 <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13, textAlign: 'left' }}>
@@ -146,10 +237,14 @@ export default function EffectiveAccessModal({
                       <th style={{ padding: '10px 14px' }}>Status</th>
                       <th style={{ padding: '10px 14px' }}>Permission Origin / Source</th>
                       <th style={{ padding: '10px 14px' }}>Scope</th>
+                      {canEditPermissions && <th style={{ padding: '10px 14px', textAlign: 'right' }}>Direct Override</th>}
                     </tr>
                   </thead>
                   <tbody>
-                    {data.permissions.map((p) => (
+                    {filteredPermissions.map((p) => {
+                      const canOverride = canEditPermissions && p.source_type !== 'SUPER_ADMIN' && Boolean(permIdByCode[p.permission_code]);
+                      const busy = isUpdating && updatingCode === p.permission_code;
+                      return (
                       <tr key={p.permission_code} style={{ borderBottom: '1px solid #F0F4F0' }}>
                         <td style={{ padding: '10px 14px', fontFamily: 'monospace', fontWeight: 600, color: '#023020' }}>
                           {p.permission_code}
@@ -172,16 +267,60 @@ export default function EffectiveAccessModal({
                               borderRadius: 6,
                               fontSize: 11,
                               fontWeight: 600,
-                              background: p.source_type === 'SUPER_ADMIN' ? '#FEF3C7' : p.source_type === 'ROLE' ? '#E0F2FE' : '#F3F4F6',
-                              color: p.source_type === 'SUPER_ADMIN' ? '#92400E' : p.source_type === 'ROLE' ? '#0369A1' : '#374151',
+                              background:
+                                p.source_type === 'SUPER_ADMIN'
+                                  ? '#FEF3C7'
+                                  : p.source_type === 'ROLE'
+                                  ? '#E0F2FE'
+                                  : p.source_type === 'DIRECT_GRANT'
+                                  ? '#DCFCE7'
+                                  : p.source_type === 'DIRECT_RESTRICTION'
+                                  ? '#FEE2E2'
+                                  : '#F3F4F6',
+                              color:
+                                p.source_type === 'SUPER_ADMIN'
+                                  ? '#92400E'
+                                  : p.source_type === 'ROLE'
+                                  ? '#0369A1'
+                                  : p.source_type === 'DIRECT_GRANT'
+                                  ? '#15803D'
+                                  : p.source_type === 'DIRECT_RESTRICTION'
+                                  ? '#B91C1C'
+                                  : '#374151',
                             }}
                           >
                             {p.source_name}
                           </span>
                         </td>
                         <td style={{ padding: '10px 14px', fontSize: 12, color: '#7A8B80' }}>{p.scope_type}</td>
+                        {canEditPermissions && (
+                          <td style={{ padding: '10px 14px', textAlign: 'right' }}>
+                            {canOverride ? (
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() => handleToggleOverride(p.permission_code, !p.granted)}
+                                style={{
+                                  padding: '4px 10px',
+                                  borderRadius: 6,
+                                  fontSize: 11,
+                                  fontWeight: 700,
+                                  cursor: busy ? 'not-allowed' : 'pointer',
+                                  border: `1px solid ${p.granted ? '#FCA5A5' : '#86EFAC'}`,
+                                  background: p.granted ? '#FEF2F2' : '#F0FDF4',
+                                  color: p.granted ? '#DC2626' : '#15803D',
+                                }}
+                              >
+                                {busy ? 'Saving...' : p.granted ? 'Restrict' : 'Grant'}
+                              </button>
+                            ) : (
+                              <span style={{ fontSize: 11, color: '#9BA99F' }}>—</span>
+                            )}
+                          </td>
+                        )}
                       </tr>
-                    ))}
+                    );
+                    })}
                   </tbody>
                 </table>
               </div>
