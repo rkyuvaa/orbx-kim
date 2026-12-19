@@ -75,7 +75,7 @@ interface EditableBomLine {
   is_serial_mandatory: boolean;
 }
 
-const makeEmptyLine = (defaultUom = 'PCS'): EditableBomLine => ({
+const makeEmptyLine = (defaultUom = ''): EditableBomLine => ({
   key: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
   product_id: null,
   part_number: '',
@@ -141,19 +141,21 @@ export function KitInstallationConfigView() {
   const [deleteProduct] = useDeleteKitProductMutation();
   const [importProducts] = useImportKitProductsMutation();
 
-  // UoM options from Settings (inv_units) with sensible fallback
+  // UoM options strictly from Settings -> Masters -> Units of Measure (Name only)
   const uomOptions = useMemo(() => {
-    const codes = invUnits
-      .filter((u) => u.is_active)
-      .map((u) => u.code || u.name)
-      .filter(Boolean);
-    const merged = Array.from(new Set([...codes, 'PCS', 'NOS', 'SET', 'KIT', 'MTR', 'KG']));
-    return merged;
+    const names = invUnits
+      .filter((u) => u.is_active && u.name && u.name.trim())
+      .map((u) => u.name.trim());
+    return Array.from(new Set(names));
   }, [invUnits]);
 
   const invUnitMap = useMemo(() => {
     const map = new Map<number, string>();
-    invUnits.forEach((u) => map.set(u.id, u.code || u.name));
+    invUnits.forEach((u) => {
+      if (u.name && u.name.trim()) {
+        map.set(u.id, u.name.trim());
+      }
+    });
     return map;
   }, [invUnits]);
 
@@ -171,14 +173,15 @@ export function KitInstallationConfigView() {
   const [bomLines, setBomLines] = useState<EditableBomLine[]>([makeEmptyLine()]);
 
   const openCreateBomDialog = () => {
+    const defaultUom = uomOptions[0] || '';
     setEditingBom(null);
     setBomCode('');
     setBomName('');
-    setBomUom(uomOptions.includes('KIT') ? 'KIT' : uomOptions[0] || 'KIT');
+    setBomUom(defaultUom);
     setBomVersion('1.0');
     setBomDescription('');
     setBomIsActive(true);
-    setBomLines([makeEmptyLine(uomOptions[0] || 'PCS')]);
+    setBomLines([makeEmptyLine(defaultUom)]);
     setBomDialogOpen(true);
   };
 
@@ -202,7 +205,7 @@ export function KitInstallationConfigView() {
             uom: ln.uom,
             is_serial_mandatory: ln.is_serial_mandatory,
           }))
-        : [makeEmptyLine(uomOptions[0] || 'PCS')],
+        : [makeEmptyLine(uomOptions[0] || '')],
     );
     setBomDialogOpen(true);
   };
@@ -282,22 +285,31 @@ export function KitInstallationConfigView() {
         showToast(`Line ${i + 1}: Quantity must be greater than 0.`, 'error');
         return;
       }
+      if (!ln.uom.trim()) {
+        showToast(`Line ${i + 1}: UoM is required (select from Settings -> Masters -> Units of Measure).`, 'error');
+        return;
+      }
       validLines.push({
         product_id: ln.product_id,
         part_number: ln.part_number.trim(),
         product_name: ln.product_name.trim(),
         serial_number: ln.serial_number.trim() || null,
         quantity: qty,
-        uom: ln.uom.trim() || 'PCS',
+        uom: ln.uom.trim(),
         is_serial_mandatory: ln.is_serial_mandatory,
         sort_order: i,
       });
     }
 
+    if (!bomUom.trim()) {
+      showToast('BOM UoM is required (select from Settings -> Masters -> Units of Measure).', 'error');
+      return;
+    }
+
     const payload = {
       bom_code: bomCode.trim(),
       name: bomName.trim(),
-      uom: bomUom.trim() || 'KIT',
+      uom: bomUom.trim(),
       version: bomVersion.trim() || '1.0',
       description: bomDescription.trim() || null,
       is_active: bomIsActive,
@@ -341,34 +353,27 @@ export function KitInstallationConfigView() {
   const handleStartBomImport = () => {
     setImportBomCode('');
     setImportBomName('');
-    setImportBomUom('KIT');
+    setImportBomUom(uomOptions[0] || '');
     setImportAutoCreateProducts(true);
     setImportReplaceLines(false);
     setBomImportSetupOpen(true);
   };
 
   const handleBomImportSubmit = async (mappedRows: Record<string, string>[]) => {
-    const res = await importBoms({
-      bom_code: importBomCode.trim() || undefined,
-      bom_name: importBomName.trim() || undefined,
-      bom_uom: importBomUom.trim() || 'KIT',
-      auto_create_products: importAutoCreateProducts,
-      replace_existing_lines: importReplaceLines,
-      rows: mappedRows,
-    }).unwrap();
+    try {
+      const res = await importBoms({
+        bom_code: importBomCode.trim() || undefined,
+        bom_name: importBomName.trim() || undefined,
+        bom_uom: importBomUom.trim() || undefined,
+        auto_create_products: importAutoCreateProducts,
+        replace_existing_lines: importReplaceLines,
+        rows: mappedRows,
+      }).unwrap();
 
-    if (res.errors.length > 0) {
-      showToast(
-        `Imported ${res.lines_imported} lines with ${res.errors.length} warning(s).`,
-        'warning',
-      );
-    } else {
-      showToast(
-        `Imported ${res.lines_imported} BOM line(s) (${res.boms_created} created, ${res.boms_updated} updated).`,
-        'success',
-      );
+      return res.lines_imported;
+    } catch (err) {
+      throw new Error(extractErrorMessage(err, 'Failed to import BOM'));
     }
-    return res.lines_imported;
   };
 
   // -------------------------------------------------------------------------
@@ -391,7 +396,7 @@ export function KitInstallationConfigView() {
     setProdPartNumber('');
     setProdName('');
     setProdSerialNumber('');
-    setProdUom(uomOptions[0] || 'PCS');
+    setProdUom(uomOptions[0] || '');
     setProdSerialMandatory(false);
     setProdDescription('');
     setProdInvItemId(null);
@@ -437,11 +442,15 @@ export function KitInstallationConfigView() {
       showToast('Part Number and Product Name are required.', 'error');
       return;
     }
+    if (!prodUom.trim()) {
+      showToast('UoM is required (select from Settings -> Masters -> Units of Measure).', 'error');
+      return;
+    }
     const payload = {
       part_number: prodPartNumber.trim(),
       name: prodName.trim(),
       serial_number: prodSerialNumber.trim() || null,
-      uom: prodUom.trim() || 'PCS',
+      uom: prodUom.trim(),
       is_serial_mandatory: prodSerialMandatory,
       description: prodDescription.trim() || null,
       inv_item_id: prodInvItemId,
@@ -487,15 +496,15 @@ export function KitInstallationConfigView() {
   };
 
   const handleProductImportSubmit = async (mappedRows: Record<string, string>[]) => {
-    const res = await importProducts({
-      rows: mappedRows,
-      duplicate_mode: 'UPDATE',
-    }).unwrap();
-    showToast(
-      `Products imported: ${res.created_count} created, ${res.updated_count} updated.`,
-      'success',
-    );
-    return res.created_count + res.updated_count;
+    try {
+      const res = await importProducts({
+        rows: mappedRows,
+        duplicate_mode: 'UPDATE',
+      }).unwrap();
+      return res.created_count + res.updated_count;
+    } catch (err) {
+      throw new Error(extractErrorMessage(err, 'Failed to import Products'));
+    }
   };
 
   const selectedInvItem = useMemo(
@@ -899,7 +908,7 @@ export function KitInstallationConfigView() {
                 fullWidth
                 size="small"
                 label="UoM *"
-                value={uomOptions.includes(bomUom) ? bomUom : 'KIT'}
+                value={uomOptions.includes(bomUom) ? bomUom : ''}
                 onChange={(e) => setBomUom(e.target.value)}
               >
                 {uomOptions.map((u) => (
@@ -945,7 +954,7 @@ export function KitInstallationConfigView() {
               size="small"
               variant="outlined"
               startIcon={<Plus size={15} />}
-              onClick={() => setBomLines((prev) => [...prev, makeEmptyLine(uomOptions[0] || 'PCS')])}
+              onClick={() => setBomLines((prev) => [...prev, makeEmptyLine(uomOptions[0] || '')])}
             >
               Add Component
             </Button>
@@ -1032,7 +1041,7 @@ export function KitInstallationConfigView() {
                         select
                         fullWidth
                         size="small"
-                        value={uomOptions.includes(ln.uom) ? ln.uom : uomOptions[0] || 'PCS'}
+                        value={uomOptions.includes(ln.uom) ? ln.uom : ''}
                         onChange={(e) => handleBomLineChange(ln.key, 'uom', e.target.value)}
                       >
                         {uomOptions.map((u) => (
@@ -1129,8 +1138,8 @@ export function KitInstallationConfigView() {
                 select
                 fullWidth
                 size="small"
-                label="UoM"
-                value={uomOptions.includes(importBomUom) ? importBomUom : 'KIT'}
+                label="UoM *"
+                value={uomOptions.includes(importBomUom) ? importBomUom : ''}
                 onChange={(e) => setImportBomUom(e.target.value)}
               >
                 {uomOptions.map((u) => (
@@ -1251,7 +1260,7 @@ export function KitInstallationConfigView() {
                   fullWidth
                   size="small"
                   label="UoM *"
-                  value={uomOptions.includes(prodUom) ? prodUom : uomOptions[0] || 'PCS'}
+                  value={uomOptions.includes(prodUom) ? prodUom : ''}
                   onChange={(e) => setProdUom(e.target.value)}
                 >
                   {uomOptions.map((u) => (

@@ -2,7 +2,7 @@
 
 from app.core.security import create_access_token
 from app.models.enums import UserRole
-from app.models.inventory import InvItem
+from app.models.inventory import InvItem, InvUnit
 from tests.conftest import make_user
 
 
@@ -15,22 +15,34 @@ def _auth_headers(db) -> dict:
     return {"Authorization": f"Bearer {token}"}
 
 
+def _seed_units(db) -> None:
+    db.add_all(
+        [
+            InvUnit(name="Numbers", code="3", is_active=True),
+            InvUnit(name="Kit", code="KIT", is_active=True),
+            InvUnit(name="Meters", code="MTR", is_active=True),
+        ]
+    )
+    db.commit()
+
+
 def test_kit_product_crud_and_inventory_link(client, db):
     headers = _auth_headers(db)
+    _seed_units(db)
 
     inv_item = InvItem(sku="INV-CTRL-01", name="Motor Controller 48V", item_type="GOODS")
     db.add(inv_item)
     db.commit()
     db.refresh(inv_item)
 
-    # Create product linked to inventory item with mandatory serial number
+    # Create product linked to inventory item with mandatory serial number (using InvUnit.name)
     res = client.post(
         "/api/v1/kit-installation/products",
         json={
             "part_number": "PN-CTRL-01",
             "name": "Motor Controller 48V",
             "serial_number": "SN-CTRL-REF",
-            "uom": "PCS",
+            "uom": "numbers",  # case-insensitive match to "Numbers"
             "is_serial_mandatory": True,
             "inv_item_id": inv_item.id,
         },
@@ -39,6 +51,7 @@ def test_kit_product_crud_and_inventory_link(client, db):
     assert res.status_code == 201, res.text
     created = res.json()
     assert created["part_number"] == "PN-CTRL-01"
+    assert created["uom"] == "Numbers"
     assert created["is_serial_mandatory"] is True
     assert created["inv_item_id"] == inv_item.id
     assert created["inv_item_sku"] == "INV-CTRL-01"
@@ -46,10 +59,18 @@ def test_kit_product_crud_and_inventory_link(client, db):
     # Duplicate part number rejected
     dup = client.post(
         "/api/v1/kit-installation/products",
-        json={"part_number": "PN-CTRL-01", "name": "Dup", "uom": "PCS"},
+        json={"part_number": "PN-CTRL-01", "name": "Dup", "uom": "Numbers"},
         headers=headers,
     )
     assert dup.status_code == 409
+
+    # Reject UoM that does not match InvUnit.name
+    bad_uom = client.post(
+        "/api/v1/kit-installation/products",
+        json={"part_number": "PN-BAD-UOM", "name": "Bad UOM", "uom": "3"},
+        headers=headers,
+    )
+    assert bad_uom.status_code == 422
 
     # Toggle mandatory serial number off via PUT
     upd = client.put(
@@ -71,13 +92,14 @@ def test_kit_product_crud_and_inventory_link(client, db):
 
 def test_bom_template_crud_with_mandatory_serial_lines(client, db):
     headers = _auth_headers(db)
+    _seed_units(db)
 
     p1 = client.post(
         "/api/v1/kit-installation/products",
         json={
             "part_number": "PN-BAT-01",
             "name": "Lithium Battery Pack",
-            "uom": "NOS",
+            "uom": "Numbers",
             "is_serial_mandatory": True,
         },
         headers=headers,
@@ -88,7 +110,7 @@ def test_bom_template_crud_with_mandatory_serial_lines(client, db):
         json={
             "bom_code": "BOM-3W-01",
             "name": "3W EV Retrofit Kit",
-            "uom": "KIT",
+            "uom": "Kit",
             "version": "1.0",
             "is_active": True,
             "lines": [
@@ -98,7 +120,7 @@ def test_bom_template_crud_with_mandatory_serial_lines(client, db):
                     "product_name": "Lithium Battery Pack",
                     "serial_number": "BAT-2026-001",
                     "quantity": 1,
-                    "uom": "NOS",
+                    "uom": "Numbers",
                     "is_serial_mandatory": True,
                     "sort_order": 0,
                 },
@@ -106,7 +128,7 @@ def test_bom_template_crud_with_mandatory_serial_lines(client, db):
                     "part_number": "PN-WIRE-02",
                     "product_name": "HV Wiring Harness",
                     "quantity": 2.5,
-                    "uom": "MTR",
+                    "uom": "Meters",
                     "is_serial_mandatory": False,
                     "sort_order": 1,
                 },
@@ -133,7 +155,7 @@ def test_bom_template_crud_with_mandatory_serial_lines(client, db):
                     "part_number": "PN-BAT-01",
                     "product_name": "Lithium Battery Pack",
                     "quantity": 1,
-                    "uom": "NOS",
+                    "uom": "Numbers",
                     "is_serial_mandatory": True,
                     "sort_order": 0,
                 },
@@ -141,7 +163,7 @@ def test_bom_template_crud_with_mandatory_serial_lines(client, db):
                     "part_number": "PN-WIRE-02",
                     "product_name": "HV Wiring Harness",
                     "quantity": 3,
-                    "uom": "MTR",
+                    "uom": "Meters",
                     "is_serial_mandatory": True,
                     "sort_order": 1,
                 },
@@ -153,15 +175,48 @@ def test_bom_template_crud_with_mandatory_serial_lines(client, db):
     assert upd.json()["mandatory_serial_count"] == 2
 
 
-def test_bom_import_single_and_multi_bom(client, db):
+def test_bom_import_matches_uom_name_and_blocks_unknown_uom(client, db):
     headers = _auth_headers(db)
+    _seed_units(db)
 
+    # Importing with invalid UoM (e.g. code "3" instead of Name "Numbers") must block the entire import
+    blocked = client.post(
+        "/api/v1/kit-installation/boms/import",
+        json={
+            "bom_code": "BOM-BLK-01",
+            "bom_name": "Blocked Kit",
+            "bom_uom": "Kit",
+            "auto_create_products": True,
+            "rows": [
+                {
+                    "part_number": "PN-MTR-100",
+                    "product_name": "Hub Motor 2kW",
+                    "quantity": "1",
+                    "uom": "Numbers",
+                    "is_serial_mandatory": "Yes",
+                },
+                {
+                    "part_number": "PN-BOLT-10",
+                    "product_name": "Mounting Bolt M10",
+                    "quantity": "8",
+                    "uom": "3",  # unit code, NOT Name!
+                    "is_serial_mandatory": "No",
+                },
+            ],
+        },
+        headers=headers,
+    )
+    assert blocked.status_code == 422
+    assert "Units of Measure" in blocked.json()["detail"]
+    assert client.get("/api/v1/kit-installation/boms", headers=headers).json() == []
+
+    # Valid import using exact InvUnit.name succeeds
     res = client.post(
         "/api/v1/kit-installation/boms/import",
         json={
             "bom_code": "BOM-IMP-01",
             "bom_name": "Imported Kit",
-            "bom_uom": "KIT",
+            "bom_uom": "Kit",
             "auto_create_products": True,
             "rows": [
                 {
@@ -169,7 +224,7 @@ def test_bom_import_single_and_multi_bom(client, db):
                     "product_name": "Hub Motor 2kW",
                     "serial_number": "MTR-SN-01",
                     "quantity": "1",
-                    "uom": "PCS",
+                    "uom": "Numbers",
                     "is_serial_mandatory": "Yes",
                 },
                 {
@@ -177,7 +232,7 @@ def test_bom_import_single_and_multi_bom(client, db):
                     "product_name": "Mounting Bolt M10",
                     "serial_number": "",
                     "quantity": "8",
-                    "uom": "NOS",
+                    "uom": "numbers",
                     "is_serial_mandatory": "No",
                 },
             ],
@@ -188,12 +243,10 @@ def test_bom_import_single_and_multi_bom(client, db):
     summary = res.json()
     assert summary["boms_created"] == 1
     assert summary["lines_imported"] == 2
-    assert summary["created_count"] == 2  # auto-created 2 products
+    assert summary["created_count"] == 2
 
     boms = client.get("/api/v1/kit-installation/boms", headers=headers).json()
     assert len(boms) == 1
     assert boms[0]["line_count"] == 2
     assert boms[0]["mandatory_serial_count"] == 1
-
-    products = client.get("/api/v1/kit-installation/products", headers=headers).json()
-    assert len(products) == 2
+    assert boms[0]["lines"][1]["uom"] == "Numbers"

@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.core.deps import get_current_user
 from app.db.session import get_db
-from app.models.inventory import InvItem
+from app.models.inventory import InvItem, InvUnit
 from app.models.kit_installation import KitBomLine, KitBomTemplate, KitProduct
 from app.models.user import User
 from app.schemas.kit_installation import (
@@ -106,6 +106,25 @@ def _serialize_bom(bom: KitBomTemplate) -> KitBomTemplateOut:
     )
 
 
+def _build_unit_name_map(db: Session) -> Dict[str, str]:
+    """Return {lowercase_name: canonical_name} for active Units of Measure in Settings."""
+    units = db.query(InvUnit).filter(InvUnit.is_active == True).all()  # noqa: E712
+    return {u.name.strip().lower(): u.name.strip() for u in units if u.name and u.name.strip()}
+
+
+def _resolve_unit_name(unit_map: Dict[str, str], raw_uom: Optional[str], context: str) -> str:
+    """Match UoM strictly by active InvUnit.name (case-insensitive)."""
+    cleaned = (raw_uom or "").strip()
+    if not cleaned:
+        raise ValueError(f"{context}: UoM is required")
+    matched = unit_map.get(cleaned.lower())
+    if not matched:
+        raise ValueError(
+            f"{context}: UoM '{cleaned}' not found in Settings -> Masters -> Units of Measure (must match Name)"
+        )
+    return matched
+
+
 def _validate_inv_item_id(db: Session, inv_item_id: Optional[int]) -> Optional[int]:
     if inv_item_id is None:
         return None
@@ -170,12 +189,17 @@ def create_kit_product(
             detail=f"Product with Part Number '{payload.part_number}' already exists",
         )
     _validate_inv_item_id(db, payload.inv_item_id)
+    unit_map = _build_unit_name_map(db)
+    try:
+        resolved_uom = _resolve_unit_name(unit_map, payload.uom, "Product")
+    except ValueError as err:
+        raise HTTPException(status_code=422, detail=str(err)) from err
 
     product = KitProduct(
         part_number=payload.part_number,
         name=payload.name,
         serial_number=payload.serial_number,
-        uom=payload.uom,
+        uom=resolved_uom,
         is_serial_mandatory=payload.is_serial_mandatory,
         description=payload.description,
         inv_item_id=payload.inv_item_id,
@@ -222,7 +246,11 @@ def update_kit_product(
             raise HTTPException(status_code=422, detail="Product Name cannot be empty")
 
     if "uom" in data and data["uom"] is not None:
-        data["uom"] = data["uom"].strip() or "PCS"
+        unit_map = _build_unit_name_map(db)
+        try:
+            data["uom"] = _resolve_unit_name(unit_map, data["uom"], "Product")
+        except ValueError as err:
+            raise HTTPException(status_code=422, detail=str(err)) from err
 
     if "serial_number" in data:
         data["serial_number"] = (data["serial_number"] or "").strip() or None
@@ -262,6 +290,7 @@ def import_kit_products(
         raise HTTPException(status_code=400, detail="No rows provided for import")
 
     result = KitImportResult()
+    unit_map = _build_unit_name_map(db)
     seen_in_batch: Dict[str, KitProduct] = {}
 
     for idx, row in enumerate(payload.rows, start=1):
@@ -274,8 +303,13 @@ def import_kit_products(
             result.errors.append(f"Row {idx}: Product Name is required")
             continue
 
+        try:
+            uom = _resolve_unit_name(unit_map, str(row.get("uom") or ""), f"Row {idx}")
+        except ValueError as err:
+            result.errors.append(str(err))
+            continue
+
         serial_number = str(row.get("serial_number") or "").strip() or None
-        uom = str(row.get("uom") or "PCS").strip() or "PCS"
         is_serial_mandatory = _parse_bool(row.get("is_serial_mandatory"), default=False)
         description = str(row.get("description") or "").strip() or None
 
@@ -308,7 +342,7 @@ def import_kit_products(
             seen_in_batch[part_number] = product
             result.created_count += 1
 
-    if result.errors and result.created_count == 0 and result.updated_count == 0:
+    if result.errors:
         db.rollback()
         raise HTTPException(status_code=422, detail="; ".join(result.errors[:10]))
 
@@ -370,11 +404,21 @@ def create_kit_bom(
             detail=f"BOM template with code '{payload.bom_code}' already exists",
         )
 
+    unit_map = _build_unit_name_map(db)
+    try:
+        resolved_bom_uom = _resolve_unit_name(unit_map, payload.uom, "BOM Header")
+        resolved_line_uoms = [
+            _resolve_unit_name(unit_map, line_in.uom, f"Line {idx + 1}")
+            for idx, line_in in enumerate(payload.lines)
+        ]
+    except ValueError as err:
+        raise HTTPException(status_code=422, detail=str(err)) from err
+
     bom = KitBomTemplate(
         bom_code=payload.bom_code,
         name=payload.name,
         description=payload.description,
-        uom=payload.uom,
+        uom=resolved_bom_uom,
         version=payload.version,
         is_active=payload.is_active,
         created_by_id=current_user.id,
@@ -388,7 +432,7 @@ def create_kit_bom(
                 product_name=line_in.product_name,
                 serial_number=line_in.serial_number,
                 quantity=line_in.quantity,
-                uom=line_in.uom,
+                uom=resolved_line_uoms[idx],
                 is_serial_mandatory=line_in.is_serial_mandatory,
                 sort_order=line_in.sort_order if line_in.sort_order else idx,
             )
@@ -428,14 +472,27 @@ def update_kit_bom(
             )
         bom.bom_code = cleaned_code
 
+    unit_map = _build_unit_name_map(db)
     for field in ("name", "description", "uom", "version", "is_active"):
         if field in data and data[field] is not None:
             val = data[field].strip() if isinstance(data[field], str) else data[field]
+            if field == "uom":
+                try:
+                    val = _resolve_unit_name(unit_map, val, "BOM Header")
+                except ValueError as err:
+                    raise HTTPException(status_code=422, detail=str(err)) from err
             setattr(bom, field, val)
         elif field == "description" and "description" in data:
             bom.description = data["description"]
 
     if payload.lines is not None:
+        try:
+            resolved_line_uoms = [
+                _resolve_unit_name(unit_map, line_in.uom, f"Line {idx + 1}")
+                for idx, line_in in enumerate(payload.lines)
+            ]
+        except ValueError as err:
+            raise HTTPException(status_code=422, detail=str(err)) from err
         bom.lines.clear()
         db.flush()
         for idx, line_in in enumerate(payload.lines):
@@ -447,7 +504,7 @@ def update_kit_bom(
                     product_name=line_in.product_name,
                     serial_number=line_in.serial_number,
                     quantity=line_in.quantity,
-                    uom=line_in.uom,
+                    uom=resolved_line_uoms[idx],
                     is_serial_mandatory=line_in.is_serial_mandatory,
                     sort_order=line_in.sort_order if line_in.sort_order else idx,
                 )
@@ -488,6 +545,12 @@ def import_kit_boms(
         raise HTTPException(status_code=400, detail="No rows provided for BOM import")
 
     result = KitImportResult()
+    unit_map = _build_unit_name_map(db)
+    try:
+        resolved_bom_uom = _resolve_unit_name(unit_map, payload.bom_uom, "BOM Header")
+    except ValueError as err:
+        raise HTTPException(status_code=422, detail=str(err)) from err
+
     default_code = (payload.bom_code or "").strip()
     default_name = (payload.bom_name or "").strip()
 
@@ -511,12 +574,12 @@ def import_kit_boms(
 
         try:
             quantity = _parse_quantity(row.get("quantity"), idx)
+            uom = _resolve_unit_name(unit_map, str(row.get("uom") or ""), f"Row {idx}")
         except ValueError as err:
             result.errors.append(str(err))
             continue
 
         serial_number = str(row.get("serial_number") or "").strip() or None
-        uom = str(row.get("uom") or "PCS").strip() or "PCS"
         is_serial_mandatory = _parse_bool(row.get("is_serial_mandatory"), default=False)
 
         if row_bom_code not in grouped_rows:
@@ -535,7 +598,8 @@ def import_kit_boms(
             }
         )
 
-    if not grouped_rows:
+    if result.errors or not grouped_rows:
+        db.rollback()
         raise HTTPException(
             status_code=422,
             detail="; ".join(result.errors[:10]) if result.errors else "No valid BOM rows found",
@@ -552,7 +616,7 @@ def import_kit_boms(
                 bom_code=bom_code,
                 name=group["name"],
                 description=payload.description,
-                uom=(payload.bom_uom or "KIT").strip() or "KIT",
+                uom=resolved_bom_uom,
                 version=(payload.bom_version or "1.0").strip() or "1.0",
                 is_active=True,
                 created_by_id=current_user.id,
