@@ -191,6 +191,13 @@ export const mastersApi = baseApi.injectEndpoints({
       query: (id) => ({ url: `/masters/dropdown-options/${id}`, method: 'DELETE' }),
       invalidatesTags: ['DropdownOptions'],
     }),
+    bulkImportDropdownOptions: build.mutation<
+      { created_count: number; skipped_count: number; items: CrmDropdownOption[] },
+      { category: string; items: Array<{ label: string; value?: string }> }
+    >({
+      query: (body) => ({ url: '/masters/dropdown-options/bulk-import', method: 'POST', body }),
+      invalidatesTags: ['DropdownOptions'],
+    }),
   }),
 });
 
@@ -235,5 +242,6 @@ export const {
   useCreateDropdownOptionMutation,
   useUpdateDropdownOptionMutation,
   useDeleteDropdownOptionMutation,
+  useBulkImportDropdownOptionsMutation,
 } = mastersApi;
 

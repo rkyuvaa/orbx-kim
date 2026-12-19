@@ -1036,6 +1036,88 @@ def test_bulk_change_customer_status(seeded_client, db):
     assert lead_1.customer_status is None
 
 
+def test_bulk_import_city_state_and_application_roundtrip(seeded_client, db):
+    """Verify bulk import for City/State dropdown options and full DB write/read round-trip on Application."""
+    from app.models.notification import ActivityLog
+
+    admin_headers = auth_headers(login(seeded_client, "admin@kim.com"))
+
+    # 1. Bulk import Cities (with a duplicate to verify skip logic)
+    city_imp = seeded_client.post(
+        "/api/v1/masters/dropdown-options/bulk-import",
+        headers=admin_headers,
+        json={
+            "category": "city",
+            "items": [
+                {"label": "Bengaluru"},
+                {"label": "Mysuru"},
+                {"label": "bengaluru"},
+            ],
+        },
+    )
+    assert city_imp.status_code == 201, city_imp.text
+    assert city_imp.json()["created_count"] == 2
+    assert city_imp.json()["skipped_count"] == 1
+
+    # 2. Bulk import States
+    state_imp = seeded_client.post(
+        "/api/v1/masters/dropdown-options/bulk-import",
+        headers=admin_headers,
+        json={
+            "category": "state",
+            "items": [
+                {"label": "Karnataka"},
+                {"label": "Tamil Nadu"},
+            ],
+        },
+    )
+    assert state_imp.status_code == 201, state_imp.text
+    assert state_imp.json()["created_count"] == 2
+
+    # 3. Create Lead with city & state and read back from DB
+    create_resp = seeded_client.post(
+        "/api/v1/applications",
+        headers=admin_headers,
+        json={
+            "customer_name": "City State Lead",
+            "customer_phone": "9811112233",
+            "status": "LEAD",
+            "city": "bengaluru",
+            "state": "karnataka",
+        },
+    )
+    assert create_resp.status_code == 201, create_resp.text
+    created = create_resp.json()
+    assert created["city"] == "bengaluru"
+    assert created["state"] == "karnataka"
+
+    get_resp = seeded_client.get(f"/api/v1/applications/{created['id']}", headers=admin_headers)
+    assert get_resp.status_code == 200
+    assert get_resp.json()["city"] == "bengaluru"
+    assert get_resp.json()["state"] == "karnataka"
+
+    # 4. Update city & state via PATCH and verify persistence + ActivityLog
+    patch_resp = seeded_client.patch(
+        f"/api/v1/applications/{created['id']}",
+        headers=admin_headers,
+        json={"city": "mysuru", "state": "tamil_nadu"},
+    )
+    assert patch_resp.status_code == 200, patch_resp.text
+    assert patch_resp.json()["city"] == "mysuru"
+    assert patch_resp.json()["state"] == "tamil_nadu"
+
+    logs = (
+        db.query(ActivityLog)
+        .filter(
+            ActivityLog.application_id == created["id"],
+            ActivityLog.field_name.in_(["City", "State"]),
+        )
+        .all()
+    )
+    assert {l.field_name for l in logs} == {"City", "State"}
+
+
+
 
 
 

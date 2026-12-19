@@ -12,11 +12,12 @@ import {
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { Pencil, Plus, Trash2, Upload } from 'lucide-react';
 
 import { useAppSelector } from '@/app/hooks';
 import { usePermission } from '@/context/AuthPermissionContext';
 import {
+  useBulkImportDropdownOptionsMutation,
   useCreateDropdownOptionMutation,
   useDeleteDropdownOptionMutation,
   useDropdownOptionsQuery,
@@ -24,6 +25,7 @@ import {
 } from '@/api/mastersApi';
 import ControlledTextField from '@/components/ui/ControlledTextField';
 import EmptyState from '@/components/ui/EmptyState';
+import UniversalImportModal from '@/components/ui/UniversalImportModal';
 import { LoadingRows } from '@/components/ui/PageState';
 import { useToast } from '@/components/ui/ToastHost';
 import type { CrmDropdownOption } from '@/types';
@@ -43,6 +45,7 @@ interface DropdownOptionsPanelProps {
   description: string;
   placeholder?: string;
   permissionResource?: string;
+  allowImport?: boolean;
 }
 
 export default function DropdownOptionsPanel({
@@ -52,6 +55,7 @@ export default function DropdownOptionsPanel({
   description,
   placeholder = 'e.g. Standard',
   permissionResource = 'crm_configuration',
+  allowImport = false,
 }: DropdownOptionsPanelProps) {
   const { can, isSuperAdmin } = usePermission();
   const isAdmin = isSuperAdmin || can('edit', permissionResource) || can('create', permissionResource);
@@ -59,9 +63,11 @@ export default function DropdownOptionsPanel({
   const [createOption, { isLoading: creating }] = useCreateDropdownOptionMutation();
   const [updateOption, { isLoading: updating }] = useUpdateDropdownOptionMutation();
   const [deleteOption] = useDeleteDropdownOptionMutation();
+  const [bulkImportOptions] = useBulkImportDropdownOptionsMutation();
   const { showToast } = useToast();
 
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
   const [editing, setEditing] = useState<CrmDropdownOption | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<CrmDropdownOption | null>(null);
 
@@ -168,9 +174,22 @@ export default function DropdownOptionsPanel({
             <div style={{ fontSize: 12, color: '#7A8B80', marginTop: 2 }}>{description}</div>
           </div>
           {isAdmin && (
-            <Button variant="contained" size="small" startIcon={<Plus size={16} />} onClick={openCreate}>
-              Add {singularTitle}
-            </Button>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              {allowImport && (
+                <Button
+                  variant="outlined"
+                  size="small"
+                  startIcon={<Upload size={15} />}
+                  onClick={() => setImportOpen(true)}
+                  sx={{ textTransform: 'none', fontWeight: 600 }}
+                >
+                  Import
+                </Button>
+              )}
+              <Button variant="contained" size="small" startIcon={<Plus size={16} />} onClick={openCreate}>
+                Add {singularTitle}
+              </Button>
+            </div>
           )}
         </div>
 
@@ -351,6 +370,38 @@ export default function DropdownOptionsPanel({
           </Button>
         </DialogActions>
       </Dialog>
+
+      {allowImport && (
+        <UniversalImportModal
+          open={importOpen}
+          onClose={() => setImportOpen(false)}
+          title={`Import ${title}`}
+          entityName={title}
+          erpFields={[
+            { key: 'label', label: `${singularTitle} Name`, required: true },
+            { key: 'value', label: 'Option Value / Key (Optional)' },
+          ]}
+          showDuplicateOptions={false}
+          onImport={async (rows) => {
+            const items = rows
+              .map((r) => ({
+                label: String(r.label ?? '').trim(),
+                value: String(r.value ?? '').trim() || undefined,
+              }))
+              .filter((item) => item.label.length > 0);
+            if (items.length === 0) {
+              throw new Error(`No valid ${title.toLowerCase()} found in the uploaded file`);
+            }
+            const res = await bulkImportOptions({ category, items }).unwrap();
+            showToast(
+              `Imported ${res.created_count} ${title.toLowerCase()}${res.skipped_count ? ` (${res.skipped_count} duplicate/skipped)` : ''}`,
+              'success'
+            );
+            refetch();
+            return res.created_count;
+          }}
+        />
+      )}
     </>
   );
 }

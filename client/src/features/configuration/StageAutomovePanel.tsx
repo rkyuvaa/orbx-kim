@@ -49,6 +49,8 @@ const STANDARD_FIELDS = [
   { name: 'fuel_type', label: 'Fuel Type' },
   { name: 'lead_source', label: 'Source' },
   { name: 'coupon_code', label: 'Coupon Code' },
+  { name: 'city', label: 'City' },
+  { name: 'state', label: 'State' },
   { name: 'assigned_to', label: 'Responsible' },
   { name: 'notes', label: 'Notes' },
   { name: 'customer_phone', label: 'Mobile Number' },

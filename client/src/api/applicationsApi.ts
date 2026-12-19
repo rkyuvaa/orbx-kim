@@ -42,6 +42,8 @@ export interface NewApplication {
   fuel_type?: string | null;
   customer_status?: string | null;
   coupon_code?: string | null;
+  city?: string | null;
+  state?: string | null;
   lost_reason?: string | null;
   lost_remarks?: string | null;
   notes?: string | null;

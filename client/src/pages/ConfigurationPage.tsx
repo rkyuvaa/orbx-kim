@@ -17,7 +17,9 @@ type ConfigTabKey =
   | 'fuel_type'
   | 'customer_status'
   | 'lead_source'
-  | 'lost_reason';
+  | 'lost_reason'
+  | 'city'
+  | 'state';
 
 export default function ConfigurationPage() {
   const [tab, setTab] = useState<ConfigTabKey>('module_tabs');
@@ -54,6 +56,8 @@ export default function ConfigurationPage() {
           <Tab value="customer_status" label="Customer Statuses" />
           <Tab value="lead_source" label="Sources" />
           <Tab value="lost_reason" label="Lost Reasons" />
+          <Tab value="city" label="Cities" />
+          <Tab value="state" label="States" />
         </Tabs>
       </Box>
 
@@ -96,6 +100,26 @@ export default function ConfigurationPage() {
           singularTitle="Lost Reason"
           description="Reasons when a lead or opportunity is lost (e.g. Price Too High, Bought Another Brand, Dropped Out)."
           placeholder="e.g. Price Too High"
+        />
+      )}
+      {tab === 'city' && (
+        <DropdownOptionsPanel
+          category="city"
+          title="Cities"
+          singularTitle="City"
+          description="Configurable cities for Leads and Opportunities. Supports bulk Excel/CSV import."
+          placeholder="e.g. Bengaluru"
+          allowImport
+        />
+      )}
+      {tab === 'state' && (
+        <DropdownOptionsPanel
+          category="state"
+          title="States"
+          singularTitle="State"
+          description="Configurable states for Leads and Opportunities. Supports bulk Excel/CSV import."
+          placeholder="e.g. Karnataka"
+          allowImport
         />
       )}
     </div>

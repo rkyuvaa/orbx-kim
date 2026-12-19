@@ -29,6 +29,8 @@ from app.schemas.master import (
     ActivityTypeCreate,
     ActivityTypeOut,
     ActivityTypeUpdate,
+    CrmDropdownOptionBulkImportRequest,
+    CrmDropdownOptionBulkImportResponse,
     CrmDropdownOptionCreate,
     CrmDropdownOptionOut,
     CrmDropdownOptionUpdate,
@@ -1229,6 +1231,54 @@ def update_dropdown_option(
     db.commit()
     db.refresh(opt)
     return _dropdown_option_to_out(opt)
+
+
+@router.post("/dropdown-options/bulk-import", response_model=CrmDropdownOptionBulkImportResponse, status_code=status.HTTP_201_CREATED)
+def bulk_import_dropdown_options(
+    payload: CrmDropdownOptionBulkImportRequest,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_roles(UserRole.ADMIN)),
+):
+    """Bulk import dropdown options (e.g. Cities, States) skipping existing duplicates."""
+    cat = payload.category.lower().strip()
+    existing_opts = db.query(CrmDropdownOption).filter(CrmDropdownOption.category == cat).all()
+    existing_values = {o.value.lower().strip() for o in existing_opts if o.value}
+    existing_labels = {o.label.lower().strip() for o in existing_opts if o.label}
+    next_order = max((o.order_index for o in existing_opts), default=0) + 1
+
+    created: list[CrmDropdownOption] = []
+    skipped = 0
+    for item in payload.items:
+        label = item.label.strip()
+        if not label:
+            skipped += 1
+            continue
+        value = (item.value or "").strip() or label.lower().replace(" ", "_")
+        if value.lower() in existing_values or label.lower() in existing_labels:
+            skipped += 1
+            continue
+        opt = CrmDropdownOption(
+            category=cat,
+            label=label,
+            value=value,
+            order_index=next_order,
+            is_active=True,
+        )
+        db.add(opt)
+        existing_values.add(value.lower())
+        existing_labels.add(label.lower())
+        next_order += 1
+        created.append(opt)
+
+    db.commit()
+    for opt in created:
+        db.refresh(opt)
+
+    return CrmDropdownOptionBulkImportResponse(
+        created_count=len(created),
+        skipped_count=skipped,
+        items=[_dropdown_option_to_out(o) for o in created],
+    )
 
 
 @router.delete("/dropdown-options/{option_id}", status_code=status.HTTP_204_NO_CONTENT)

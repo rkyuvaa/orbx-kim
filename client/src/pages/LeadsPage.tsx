@@ -184,6 +184,8 @@ export default function LeadsPage() {
   const { data: customerStatuses = [] } = useDropdownOptionsQuery('customer_status');
   const { data: leadSources = [] } = useDropdownOptionsQuery('lead_source');
   const { data: lostReasons = [] } = useDropdownOptionsQuery('lost_reason');
+  const { data: cities = [] } = useDropdownOptionsQuery('city');
+  const { data: states = [] } = useDropdownOptionsQuery('state');
   const [createOpen, setCreateOpen] = useState(false);
   const [createOppOpen, setCreateOppOpen] = useState(false);
   const [importDialogOpen, setImportDialogOpen] = useState(false);
@@ -495,6 +497,8 @@ export default function LeadsPage() {
         'Customer Status': resolveDropdownLabel(app.customer_status, customerStatuses) || '',
         'Source': resolveDropdownLabel(app.lead_source, leadSources) || '',
         'Coupon Code': app.coupon_code || '',
+        'City': resolveDropdownLabel(app.city, cities) || '',
+        'State': resolveDropdownLabel(app.state, states) || '',
         'Responsible': app.assigned_to_name || 'Unassigned',
         'Lost Reason': resolveDropdownLabel(app.lost_reason, lostReasons) || '',
         'Notes': app.notes || '',
@@ -1775,6 +1779,8 @@ export default function LeadsPage() {
             { key: 'customer_status', label: 'Customer Status' },
             { key: 'lead_source', label: 'Source' },
             { key: 'coupon_code', label: 'Coupon Code' },
+            { key: 'city', label: 'City' },
+            { key: 'state', label: 'State' },
             { key: 'assigned_to', label: 'Responsible' },
             { key: 'lost_reason', label: 'Lost Reason' },
             { key: 'lost_remarks', label: 'Lost Remarks' },
@@ -1880,6 +1886,8 @@ export default function LeadsPage() {
                 customer_status: resolveOption(row.customer_status, customerStatuses),
                 lead_source: resolveOption(row.lead_source, leadSources),
                 coupon_code: row.coupon_code?.trim() || null,
+                city: resolveOption(row.city, cities),
+                state: resolveOption(row.state, states),
                 assigned_to: matchedUser?.id ?? null,
                 lost_reason: resolvedLostReason,
                 lost_remarks: row.lost_remarks?.trim() || null,

@@ -63,6 +63,8 @@ const editSchema = z.object({
   customer_status: z.string().optional(),
   lead_source: z.string().optional(),
   coupon_code: z.string().optional(),
+  city: z.string().optional(),
+  state: z.string().optional(),
   assigned_to: z.string().optional(),
   notes: z.string().optional(),
   vehicle_price: z.coerce.number().optional().default(0),
@@ -116,6 +118,8 @@ export default function LeadDetailPage() {
   const { data: customerStatuses = [] } = useDropdownOptionsQuery('customer_status');
   const { data: sources = [] } = useDropdownOptionsQuery('lead_source');
   const { data: lostReasons = [] } = useDropdownOptionsQuery('lost_reason');
+  const { data: cities = [] } = useDropdownOptionsQuery('city');
+  const { data: states = [] } = useDropdownOptionsQuery('state');
 
   const location = useLocation();
   const isOpportunity = lead?.status ? lead.status.toUpperCase() !== 'LEAD' : false;
@@ -196,6 +200,8 @@ export default function LeadDetailPage() {
       customer_status: '',
       lead_source: '',
       coupon_code: '',
+      city: '',
+      state: '',
       assigned_to: '',
       notes: '',
       vehicle_price: 0,
@@ -233,6 +239,8 @@ export default function LeadDetailPage() {
   const selectedFuelType = watch('fuel_type');
   const selectedCustomerStatus = watch('customer_status');
   const selectedSource = watch('lead_source');
+  const selectedCity = watch('city');
+  const selectedState = watch('state');
   const selectedAssignedTo = watch('assigned_to');
   const selectedFinanceCompanyId = watch('finance_company_id');
 
@@ -248,6 +256,8 @@ export default function LeadDetailPage() {
         customer_status: lead.customer_status || '',
         lead_source: lead.lead_source || '',
         coupon_code: lead.coupon_code || '',
+        city: lead.city || '',
+        state: lead.state || '',
         assigned_to: lead.assigned_to ? String(lead.assigned_to) : '',
         notes: lead.notes || '',
         vehicle_price: lead.vehicle_price ?? 0,
@@ -277,6 +287,8 @@ export default function LeadDetailPage() {
           customer_status: values.customer_status || null,
           lead_source: values.lead_source || null,
           coupon_code: values.coupon_code?.trim() || null,
+          city: values.city?.trim() || null,
+          state: values.state?.trim() || null,
           assigned_to: values.assigned_to ? Number(values.assigned_to) : null,
           notes: values.notes?.trim() || null,
           amount: lead.amount ?? 0,
@@ -811,6 +823,34 @@ export default function LeadDetailPage() {
                       </MenuItem>
                     ))}
                   </TextField>
+                </div>
+
+                {/* City & State (Configurable Dropdowns) */}
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 14 }}>
+                  <Autocomplete
+                    size="small"
+                    options={cities}
+                    getOptionLabel={(opt) => opt.label}
+                    value={cities.find((c) => c.value === selectedCity || c.label === selectedCity) || null}
+                    onChange={(_, val) => setValue('city', val ? val.value : '')}
+                    isOptionEqualToValue={(opt, val) => opt.value === val.value}
+                    noOptionsText="No cities configured — add or import in CRM Configuration"
+                    renderInput={(params) => (
+                      <TextField {...params} label="City" placeholder="Select city..." />
+                    )}
+                  />
+                  <Autocomplete
+                    size="small"
+                    options={states}
+                    getOptionLabel={(opt) => opt.label}
+                    value={states.find((s) => s.value === selectedState || s.label === selectedState) || null}
+                    onChange={(_, val) => setValue('state', val ? val.value : '')}
+                    isOptionEqualToValue={(opt, val) => opt.value === val.value}
+                    noOptionsText="No states configured — add or import in CRM Configuration"
+                    renderInput={(params) => (
+                      <TextField {...params} label="State" placeholder="Select state..." />
+                    )}
+                  />
                 </div>
 
                 {/* Financier Allocation (Opportunities) */}

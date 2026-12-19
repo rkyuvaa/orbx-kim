@@ -453,4 +453,20 @@ class CrmDropdownOptionOut(BaseModel):
     model_config = {"from_attributes": True}
 
 
+class CrmDropdownOptionBulkItem(BaseModel):
+    label: str = Field(min_length=1, max_length=100)
+    value: str | None = Field(default=None, max_length=100)
+
+
+class CrmDropdownOptionBulkImportRequest(BaseModel):
+    category: str = Field(min_length=1, max_length=50)
+    items: list[CrmDropdownOptionBulkItem] = Field(min_length=1, max_length=2000)
+
+
+class CrmDropdownOptionBulkImportResponse(BaseModel):
+    created_count: int
+    skipped_count: int
+    items: list[CrmDropdownOptionOut]
+
+
 

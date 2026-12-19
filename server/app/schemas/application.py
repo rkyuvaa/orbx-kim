@@ -15,6 +15,8 @@ class ApplicationBase(BaseModel):
     fuel_type: str | None = None
     customer_status: str | None = None
     coupon_code: str | None = None
+    city: str | None = None
+    state: str | None = None
     lost_reason: str | None = None
     lost_remarks: str | None = None
     notes: str | None = None
@@ -43,6 +45,8 @@ class ApplicationUpdate(BaseModel):
     fuel_type: str | None = None
     customer_status: str | None = None
     coupon_code: str | None = None
+    city: str | None = None
+    state: str | None = None
     lost_reason: str | None = None
     lost_remarks: str | None = None
     notes: str | None = None
@@ -69,6 +73,8 @@ class ApplicationOut(BaseModel):
     fuel_type: str | None = None
     customer_status: str | None = None
     coupon_code: str | None = None
+    city: str | None = None
+    state: str | None = None
     lost_reason: str | None = None
     lost_remarks: str | None = None
     notes: str | None = None
