@@ -1120,6 +1120,16 @@ def test_bulk_import_city_state_and_application_roundtrip(seeded_client, db):
     )
     assert {l.field_name for l in logs} == {"Area", "City", "State"}
 
+    # 5. Sales user can create a 'city' option inline
+    sales_headers = auth_headers(login(seeded_client, "sales@kim.com"))
+    city_inline = seeded_client.post(
+        "/api/v1/masters/dropdown-options",
+        headers=sales_headers,
+        json={"category": "city", "label": "Hubballi", "value": "hubballi", "order_index": 3, "is_active": True},
+    )
+    assert city_inline.status_code == 201, city_inline.text
+    assert city_inline.json()["label"] == "Hubballi"
+
 
 
 

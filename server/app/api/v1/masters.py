@@ -1178,9 +1178,30 @@ def list_dropdown_options(
 def create_dropdown_option(
     payload: CrmDropdownOptionCreate,
     db: Session = Depends(get_db),
-    user: User = Depends(require_roles(UserRole.ADMIN)),
+    user: User = Depends(get_current_user),
 ):
+    from app.services.rbac_service import can_user, get_user_active_roles
+
     cat = payload.category.lower().strip()
+    active_role_codes = {r.code.lower() for r in get_user_active_roles(db, user) if r and r.code}
+    is_admin = (
+        user.role == UserRole.ADMIN
+        or "admin" in active_role_codes
+        or "super_admin" in active_role_codes
+        or can_user(db, user, "create", "crm_configuration")
+        or can_user(db, user, "edit", "crm_configuration")
+    )
+    if cat == "city":
+        can_inline_city = is_admin or any(
+            can_user(db, user, act, res)
+            for res in ("leads", "opportunities", "customers")
+            for act in ("create", "edit")
+        )
+        if not can_inline_city:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not permitted to add cities")
+    elif not is_admin:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Admin permission required")
+
     label = payload.label.strip()
     value = payload.value.strip() or label.lower().replace(" ", "_")
 

@@ -5,6 +5,7 @@ import {
   Box,
   Button,
   Chip,
+  createFilterOptions,
   Dialog,
   DialogActions,
   DialogContent,
@@ -37,6 +38,7 @@ import {
 } from '@/api/applicationsApi';
 import {
   useActivityTypesQuery,
+  useCreateDropdownOptionMutation,
   useDropdownOptionsQuery,
   useFinanceCompaniesQuery,
   useStagesByModuleQuery,
@@ -121,6 +123,37 @@ export default function LeadDetailPage() {
   const { data: lostReasons = [] } = useDropdownOptionsQuery('lost_reason');
   const { data: cities = [] } = useDropdownOptionsQuery('city');
   const { data: states = [] } = useDropdownOptionsQuery('state');
+  const [createDropdownOption] = useCreateDropdownOptionMutation();
+  const cityFilterOptions = createFilterOptions<{ id?: number; label: string; value: string; inputValue?: string }>();
+
+  const handleSelectOrCreateCity = async (rawLabel: string) => {
+    const trimmed = rawLabel.trim();
+    if (!trimmed) {
+      setValue('city', '');
+      return;
+    }
+    const existing = cities.find(
+      (c) => c.label.toLowerCase() === trimmed.toLowerCase() || c.value.toLowerCase() === trimmed.toLowerCase()
+    );
+    if (existing) {
+      setValue('city', existing.value);
+      return;
+    }
+    const slug = trimmed.toLowerCase().replace(/\s+/g, '_');
+    try {
+      const created = await createDropdownOption({
+        category: 'city',
+        label: trimmed,
+        value: slug,
+        order_index: cities.length + 1,
+        is_active: true,
+      }).unwrap();
+      setValue('city', created.value);
+      showToast(`Added city "${created.label}"`, 'success');
+    } catch {
+      setValue('city', slug);
+    }
+  };
 
   const location = useLocation();
   const isOpportunity = lead?.status ? lead.status.toUpperCase() !== 'LEAD' : false;
@@ -705,14 +738,54 @@ export default function LeadDetailPage() {
                   />
                   <Autocomplete
                     size="small"
-                    options={cities}
-                    getOptionLabel={(opt) => opt.label}
-                    value={cities.find((c) => c.value === selectedCity || c.label === selectedCity) || null}
-                    onChange={(_, val) => setValue('city', val ? val.value : '')}
-                    isOptionEqualToValue={(opt, val) => opt.value === val.value}
-                    noOptionsText="No cities configured — add or import in CRM Configuration"
+                    freeSolo
+                    selectOnFocus
+                    clearOnBlur
+                    handleHomeEndKeys
+                    options={cities as Array<{ id?: number; label: string; value: string; inputValue?: string }>}
+                    filterOptions={(options, params) => {
+                      const filtered = cityFilterOptions(options, params);
+                      const { inputValue } = params;
+                      const trimmed = inputValue.trim();
+                      const isExisting = options.some(
+                        (opt) => opt.label.toLowerCase() === trimmed.toLowerCase()
+                      );
+                      if (trimmed !== '' && !isExisting) {
+                        filtered.push({
+                          inputValue: trimmed,
+                          label: `+ Add "${trimmed}"`,
+                          value: trimmed.toLowerCase().replace(/\s+/g, '_'),
+                        });
+                      }
+                      return filtered;
+                    }}
+                    getOptionLabel={(opt) => {
+                      if (typeof opt === 'string') return opt;
+                      if (opt.inputValue) return opt.inputValue;
+                      return opt.label;
+                    }}
+                    value={
+                      cities.find((c) => c.value === selectedCity || c.label === selectedCity) ||
+                      (selectedCity ? { label: selectedCity, value: selectedCity } : null)
+                    }
+                    onChange={(_, val) => {
+                      if (!val) {
+                        setValue('city', '');
+                      } else if (typeof val === 'string') {
+                        void handleSelectOrCreateCity(val);
+                      } else if (val.inputValue) {
+                        void handleSelectOrCreateCity(val.inputValue);
+                      } else {
+                        setValue('city', val.value);
+                      }
+                    }}
+                    renderOption={(props, option) => (
+                      <li {...props} key={option.inputValue ? `add-${option.inputValue}` : option.value}>
+                        {option.label}
+                      </li>
+                    )}
                     renderInput={(params) => (
-                      <TextField {...params} label="City" placeholder="Select city..." />
+                      <TextField {...params} label="City" placeholder="Type or select city..." />
                     )}
                   />
                   <Autocomplete
