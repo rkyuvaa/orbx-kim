@@ -52,7 +52,8 @@ import {
   useListKitProductsQuery,
   useUpdateKitBomMutation,
 } from '@/api/kitInstallationApi';
-import { useListUnitsQuery } from '@/api/inventoryApi';
+import { useListItemsQuery, useListUnitsQuery } from '@/api/inventoryApi';
+import type { InvItem } from '@/types/inventory';
 import UniversalImportModal, { type ERPFieldOption } from '@/components/ui/UniversalImportModal';
 import { useToast } from '@/components/ui/ToastHost';
 
@@ -106,6 +107,7 @@ export function KitInstallationConfigView() {
   );
   const { data: allProducts = [] } = useListKitProductsQuery();
   const { data: invUnits = [] } = useListUnitsQuery();
+  const { data: invItems = [] } = useListItemsQuery({ is_active: true });
 
   // Mutations
   const [createBom, { isLoading: isCreatingBom }] = useCreateKitBomMutation();
@@ -121,11 +123,22 @@ export function KitInstallationConfigView() {
     return Array.from(new Set(names));
   }, [invUnits]);
 
+  const invUnitMap = useMemo(() => {
+    const map = new Map<number, string>();
+    invUnits.forEach((u) => {
+      if (u.name && u.name.trim()) {
+        map.set(u.id, u.name.trim());
+      }
+    });
+    return map;
+  }, [invUnits]);
+
   // -------------------------------------------------------------------------
   // BOM Template Dialog State
   // -------------------------------------------------------------------------
   const [bomDialogOpen, setBomDialogOpen] = useState(false);
   const [editingBom, setEditingBom] = useState<KitBomTemplate | null>(null);
+  const [bomInvItemId, setBomInvItemId] = useState<number | null>(null);
   const [bomCode, setBomCode] = useState('');
   const [bomName, setBomName] = useState('');
   const [bomUom, setBomUom] = useState('KIT');
@@ -137,6 +150,7 @@ export function KitInstallationConfigView() {
   const openCreateBomDialog = () => {
     const defaultUom = uomOptions[0] || '';
     setEditingBom(null);
+    setBomInvItemId(null);
     setBomCode('');
     setBomName('');
     setBomUom(defaultUom);
@@ -149,6 +163,7 @@ export function KitInstallationConfigView() {
 
   const openEditBomDialog = (bom: KitBomTemplate) => {
     setEditingBom(bom);
+    setBomInvItemId(bom.inv_item_id ?? null);
     setBomCode(bom.bom_code);
     setBomName(bom.name);
     setBomUom(bom.uom);
@@ -174,6 +189,7 @@ export function KitInstallationConfigView() {
 
   const handleDuplicateBom = (bom: KitBomTemplate) => {
     setEditingBom(null);
+    setBomInvItemId(bom.inv_item_id ?? null);
     setBomCode(`${bom.bom_code}-COPY`);
     setBomName(`${bom.name} (Copy)`);
     setBomUom(bom.uom);
@@ -229,6 +245,21 @@ export function KitInstallationConfigView() {
     );
   };
 
+  const handleSelectInvItemForBom = (item: InvItem | null) => {
+    if (!item) {
+      setBomInvItemId(null);
+      return;
+    }
+    setBomInvItemId(item.id);
+    setBomName(item.name);
+    if (!bomCode.trim() && (item.sku || item.internal_reference)) {
+      setBomCode(item.sku || item.internal_reference || '');
+    }
+    if (item.unit_id && invUnitMap.has(item.unit_id)) {
+      setBomUom(invUnitMap.get(item.unit_id) || bomUom);
+    }
+  };
+
   const handleSaveBom = async () => {
     if (!bomCode.trim() || !bomName.trim()) {
       showToast('BOM Code and BOM Name are required.', 'error');
@@ -275,6 +306,7 @@ export function KitInstallationConfigView() {
       version: bomVersion.trim() || '1.0',
       description: bomDescription.trim() || null,
       is_active: bomIsActive,
+      inv_item_id: bomInvItemId,
       lines: validLines,
     };
 
@@ -396,13 +428,36 @@ export function KitInstallationConfigView() {
               />
             </Grid>
             <Grid item xs={12} sm={4}>
-              <TextField
-                fullWidth
+              <Autocomplete
+                freeSolo
                 size="small"
-                label="BOM Name *"
-                value={bomName}
-                onChange={(e) => setBomName(e.target.value)}
-                placeholder="e.g. 3W Retrofit Kit v1"
+                options={invItems}
+                value={invItems.find((i) => i.id === bomInvItemId) || bomName}
+                getOptionLabel={(opt) =>
+                  typeof opt === 'string' ? opt : `${opt.sku} — ${opt.name}`
+                }
+                inputValue={bomName}
+                onInputChange={(_, val, reason) => {
+                  if (reason === 'input') {
+                    setBomName(val);
+                    setBomInvItemId(null);
+                  }
+                }}
+                onChange={(_, val) => {
+                  if (typeof val === 'string') {
+                    setBomName(val);
+                    setBomInvItemId(null);
+                  } else {
+                    handleSelectInvItemForBom(val);
+                  }
+                }}
+                renderInput={(params) => (
+                  <TextField
+                    {...params}
+                    label="BOM Name (Inventory Item) *"
+                    placeholder="Select inventory item or type name..."
+                  />
+                )}
               />
             </Grid>
             <Grid item xs={6} sm={2}>
@@ -722,9 +777,19 @@ export function KitInstallationConfigView() {
                       <TableRow key={bom.id} hover>
                         <TableCell sx={{ fontWeight: 600 }}>{bom.bom_code}</TableCell>
                         <TableCell>
-                          <Typography variant="body2" fontWeight={500}>
-                            {bom.name}
-                          </Typography>
+                          <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap">
+                            <Typography variant="body2" fontWeight={500}>
+                              {bom.name}
+                            </Typography>
+                            {bom.inv_item_sku && (
+                              <Chip
+                                size="small"
+                                variant="outlined"
+                                color="info"
+                                label={bom.inv_item_sku}
+                              />
+                            )}
+                          </Stack>
                           {bom.description && (
                             <Typography variant="caption" color="text.secondary">
                               {bom.description}

@@ -48,6 +48,9 @@ export interface KitBomTemplate {
   uom: string;
   version: string;
   is_active: boolean;
+  inv_item_id?: number | null;
+  inv_item_sku?: string | null;
+  inv_item_name?: string | null;
   lines: KitBomLine[];
   line_count: number;
   mandatory_serial_count: number;
@@ -62,6 +65,7 @@ export interface KitBomTemplateCreatePayload {
   uom: string;
   version: string;
   is_active: boolean;
+  inv_item_id?: number | null;
   lines: Omit<KitBomLine, 'id' | 'bom_id'>[];
 }
 
@@ -81,6 +85,7 @@ export interface KitBomImportPayload {
   bom_uom?: string;
   bom_version?: string;
   description?: string;
+  inv_item_id?: number | null;
   auto_create_products?: boolean;
   replace_existing_lines?: boolean;
   rows: Record<string, string>[];

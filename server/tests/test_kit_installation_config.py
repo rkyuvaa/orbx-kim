@@ -94,6 +94,11 @@ def test_bom_template_crud_with_mandatory_serial_lines(client, db):
     headers = _auth_headers(db)
     _seed_units(db)
 
+    kit_inv_item = InvItem(sku="INV-KIT-3W", name="3W EV Retrofit Kit", item_type="GOODS")
+    db.add(kit_inv_item)
+    db.commit()
+    db.refresh(kit_inv_item)
+
     p1 = client.post(
         "/api/v1/kit-installation/products",
         json={
@@ -113,6 +118,7 @@ def test_bom_template_crud_with_mandatory_serial_lines(client, db):
             "uom": "Kit",
             "version": "1.0",
             "is_active": True,
+            "inv_item_id": kit_inv_item.id,
             "lines": [
                 {
                     "product_id": p1["id"],
@@ -139,6 +145,9 @@ def test_bom_template_crud_with_mandatory_serial_lines(client, db):
     assert res.status_code == 201, res.text
     bom = res.json()
     assert bom["bom_code"] == "BOM-3W-01"
+    assert bom["inv_item_id"] == kit_inv_item.id
+    assert bom["inv_item_sku"] == "INV-KIT-3W"
+    assert bom["inv_item_name"] == "3W EV Retrofit Kit"
     assert bom["line_count"] == 2
     assert bom["mandatory_serial_count"] == 1
     assert bom["lines"][0]["is_serial_mandatory"] is True

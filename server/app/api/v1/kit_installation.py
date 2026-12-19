@@ -98,6 +98,9 @@ def _serialize_bom(bom: KitBomTemplate) -> KitBomTemplateOut:
         uom=bom.uom,
         version=bom.version,
         is_active=bom.is_active,
+        inv_item_id=bom.inv_item_id,
+        inv_item_sku=bom.inv_item.sku if bom.inv_item else None,
+        inv_item_name=bom.inv_item.name if bom.inv_item else None,
         lines=lines_out,
         line_count=len(lines_out),
         mandatory_serial_count=mandatory_count,
@@ -289,6 +292,7 @@ def import_kit_products(
     if not payload.rows:
         raise HTTPException(status_code=400, detail="No rows provided for import")
 
+    _validate_inv_item_id(db, payload.inv_item_id)
     result = KitImportResult()
     unit_map = _build_unit_name_map(db)
     seen_in_batch: Dict[str, KitProduct] = {}
@@ -404,6 +408,7 @@ def create_kit_bom(
             detail=f"BOM template with code '{payload.bom_code}' already exists",
         )
 
+    _validate_inv_item_id(db, payload.inv_item_id)
     unit_map = _build_unit_name_map(db)
     try:
         resolved_bom_uom = _resolve_unit_name(unit_map, payload.uom, "BOM Header")
@@ -421,6 +426,7 @@ def create_kit_bom(
         uom=resolved_bom_uom,
         version=payload.version,
         is_active=payload.is_active,
+        inv_item_id=payload.inv_item_id,
         created_by_id=current_user.id,
     )
     for idx, line_in in enumerate(payload.lines):
@@ -471,6 +477,10 @@ def update_kit_bom(
                 detail=f"BOM template with code '{cleaned_code}' already exists",
             )
         bom.bom_code = cleaned_code
+
+    if "inv_item_id" in data:
+        _validate_inv_item_id(db, data["inv_item_id"])
+        bom.inv_item_id = data["inv_item_id"]
 
     unit_map = _build_unit_name_map(db)
     for field in ("name", "description", "uom", "version", "is_active"):
@@ -544,6 +554,7 @@ def import_kit_boms(
     if not payload.rows:
         raise HTTPException(status_code=400, detail="No rows provided for BOM import")
 
+    _validate_inv_item_id(db, payload.inv_item_id)
     result = KitImportResult()
     unit_map = _build_unit_name_map(db)
     try:
@@ -619,6 +630,7 @@ def import_kit_boms(
                 uom=resolved_bom_uom,
                 version=(payload.bom_version or "1.0").strip() or "1.0",
                 is_active=True,
+                inv_item_id=payload.inv_item_id,
                 created_by_id=current_user.id,
             )
             db.add(bom)

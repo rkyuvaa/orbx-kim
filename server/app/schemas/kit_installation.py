@@ -137,6 +137,7 @@ class KitBomTemplateBase(BaseModel):
     uom: str = Field(default="KIT", min_length=1, max_length=30)
     version: str = Field(default="1.0", min_length=1, max_length=20)
     is_active: bool = True
+    inv_item_id: Optional[int] = None
 
     @field_validator("bom_code", "name", "uom", "version")
     @classmethod
@@ -158,6 +159,7 @@ class KitBomTemplateUpdate(BaseModel):
     uom: Optional[str] = Field(None, min_length=1, max_length=30)
     version: Optional[str] = Field(None, min_length=1, max_length=20)
     is_active: Optional[bool] = None
+    inv_item_id: Optional[int] = None
     lines: Optional[List[KitBomLineIn]] = None
 
 
@@ -171,6 +173,9 @@ class KitBomTemplateOut(BaseModel):
     uom: str
     version: str
     is_active: bool
+    inv_item_id: Optional[int] = None
+    inv_item_sku: Optional[str] = None
+    inv_item_name: Optional[str] = None
     lines: List[KitBomLineOut] = Field(default_factory=list)
     line_count: int = 0
     mandatory_serial_count: int = 0
@@ -184,6 +189,7 @@ class KitBomImportRequest(BaseModel):
     bom_uom: str = Field(default="KIT", max_length=30)
     bom_version: str = Field(default="1.0", max_length=20)
     description: Optional[str] = None
+    inv_item_id: Optional[int] = None
     auto_create_products: bool = True
     replace_existing_lines: bool = False
     rows: List[Dict[str, Any]]

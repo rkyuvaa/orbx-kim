@@ -37,6 +37,9 @@ class KitProduct(Base):
         ForeignKey("inv_items.id", ondelete="SET NULL"), index=True, nullable=True
     )
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default="1", nullable=False)
+    inv_item_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("inv_items.id", ondelete="SET NULL"), index=True, nullable=True
+    )
     created_by_id: Mapped[Optional[int]] = mapped_column(
         ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
@@ -60,6 +63,9 @@ class KitBomTemplate(Base):
     uom: Mapped[str] = mapped_column(String(30), default="KIT", server_default="KIT", nullable=False)
     version: Mapped[str] = mapped_column(String(20), default="1.0", server_default="1.0", nullable=False)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default="1", nullable=False)
+    inv_item_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("inv_items.id", ondelete="SET NULL"), index=True, nullable=True
+    )
     created_by_id: Mapped[Optional[int]] = mapped_column(
         ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
@@ -75,6 +81,7 @@ class KitBomTemplate(Base):
         order_by="KitBomLine.sort_order, KitBomLine.id",
         lazy="selectin",
     )
+    inv_item = relationship("InvItem", lazy="joined")
 
 
 class KitBomLine(Base):
