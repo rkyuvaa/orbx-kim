@@ -1,0 +1,109 @@
+"""KIT Installation module models: Products & BOM Templates."""
+
+from datetime import datetime
+from decimal import Decimal
+from typing import List, Optional
+
+from sqlalchemy import (
+    Boolean,
+    DateTime,
+    ForeignKey,
+    Integer,
+    Numeric,
+    String,
+    Text,
+    func,
+)
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.db.base import Base
+
+
+class KitProduct(Base):
+    """Master product/component for KIT Installation BOMs (optionally linked to InvItem)."""
+
+    __tablename__ = "kit_products"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    part_number: Mapped[str] = mapped_column(String(80), unique=True, index=True, nullable=False)
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    serial_number: Mapped[Optional[str]] = mapped_column(String(120), nullable=True)
+    uom: Mapped[str] = mapped_column(String(30), default="PCS", server_default="PCS", nullable=False)
+    is_serial_mandatory: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default="0", nullable=False
+    )
+    description: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    inv_item_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("inv_items.id", ondelete="SET NULL"), index=True, nullable=True
+    )
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default="1", nullable=False)
+    created_by_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+    inv_item = relationship("InvItem", lazy="joined")
+
+
+class KitBomTemplate(Base):
+    """Bill of Materials (BOM) template for a KIT Installation."""
+
+    __tablename__ = "kit_bom_templates"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    bom_code: Mapped[str] = mapped_column(String(60), unique=True, index=True, nullable=False)
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    description: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    uom: Mapped[str] = mapped_column(String(30), default="KIT", server_default="KIT", nullable=False)
+    version: Mapped[str] = mapped_column(String(20), default="1.0", server_default="1.0", nullable=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default="1", nullable=False)
+    created_by_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+    lines: Mapped[List["KitBomLine"]] = relationship(
+        "KitBomLine",
+        back_populates="bom",
+        cascade="all, delete-orphan",
+        order_by="KitBomLine.sort_order, KitBomLine.id",
+        lazy="selectin",
+    )
+
+
+class KitBomLine(Base):
+    """Component line inside a KIT BOM template."""
+
+    __tablename__ = "kit_bom_lines"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    bom_id: Mapped[int] = mapped_column(
+        ForeignKey("kit_bom_templates.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    product_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("kit_products.id", ondelete="SET NULL"), index=True, nullable=True
+    )
+    part_number: Mapped[str] = mapped_column(String(80), index=True, nullable=False)
+    product_name: Mapped[str] = mapped_column(String(200), nullable=False)
+    serial_number: Mapped[Optional[str]] = mapped_column(String(120), nullable=True)
+    quantity: Mapped[Decimal] = mapped_column(
+        Numeric(12, 3), default=Decimal("1"), server_default="1", nullable=False
+    )
+    uom: Mapped[str] = mapped_column(String(30), default="PCS", server_default="PCS", nullable=False)
+    is_serial_mandatory: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default="0", nullable=False
+    )
+    sort_order: Mapped[int] = mapped_column(Integer, default=0, server_default="0", nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+    bom: Mapped["KitBomTemplate"] = relationship("KitBomTemplate", back_populates="lines")
+    product: Mapped[Optional["KitProduct"]] = relationship("KitProduct", lazy="joined")

@@ -1,11 +1,16 @@
 import { useLocation } from 'react-router-dom';
 import { BarChart3, ClipboardCheck, Settings2 } from 'lucide-react';
+import { KitInstallationConfigView } from '@/features/kitInstallation/KitInstallationConfigView';
 
 export function KitInstallationPage() {
   const { pathname } = useLocation();
 
   const isReports = pathname === '/kit-installation/reports';
   const isConfiguration = pathname === '/kit-installation/configuration';
+
+  if (isConfiguration) {
+    return <KitInstallationConfigView />;
+  }
 
   const title = isReports
     ? 'KIT Installation Reports'

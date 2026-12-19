@@ -137,6 +137,8 @@ export const baseApi = createApi({
       'VSSOPTemplates',
       'VSWorkflowSettings',
       'VSServices',
+      'KitProducts',
+      'KitBoms',
     ],
   endpoints: () => ({}),
 });

@@ -237,6 +237,11 @@ from app.models.sales import (
     SalesTemplate,
     SalesTemplateLine,
 )
+from app.models.kit_installation import (
+    KitProduct,
+    KitBomTemplate,
+    KitBomLine,
+)
 
 __all__ = [
     "PersonalSettings",
@@ -453,4 +458,7 @@ __all__ = [
     "SalesTemplateLine",
     "SalesQuotation",
     "SalesQuotationLine",
+    "KitProduct",
+    "KitBomTemplate",
+    "KitBomLine",
     ]
