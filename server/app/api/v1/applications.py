@@ -736,6 +736,7 @@ def create_application_activity(
     touch_application(db, app)
     db.commit()
     db.refresh(log)
+    evaluate_automove_rules(db, app, user)
     return _activity_log_to_out(log)
 
 
@@ -1747,6 +1748,8 @@ def bulk_change_customer_status(
             updated_count += 1
 
     db.commit()
+    for app in editable_apps:
+        evaluate_automove_rules(db, app, user)
     return {
         "message": f"Successfully updated Customer Status for {updated_count} record(s)",
         "count": updated_count,

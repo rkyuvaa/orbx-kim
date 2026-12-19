@@ -301,6 +301,9 @@ def create_planned_activity(
 
     db.commit()
     db.refresh(act)
+    from app.services.automove_service import evaluate_automove_rules
+
+    evaluate_automove_rules(db, app, user)
     return _to_planned_out(act)
 
 
@@ -337,4 +340,7 @@ def update_planned_activity(
     db.add(act)
     db.commit()
     db.refresh(act)
+    from app.services.automove_service import evaluate_automove_rules
+
+    evaluate_automove_rules(db, app, user)
     return _to_planned_out(act)

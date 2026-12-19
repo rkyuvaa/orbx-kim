@@ -25,9 +25,11 @@ import { z } from 'zod';
 import { useAppSelector } from '@/app/hooks';
 import { usePermission } from '@/context/AuthPermissionContext';
 import {
+  useAllTabFieldsQuery,
   useAutomoveRulesQuery,
   useCreateAutomoveRuleMutation,
   useDeleteAutomoveRuleMutation,
+  useDropdownOptionsQuery,
   useStagesByModuleQuery,
   useUpdateAutomoveRuleMutation,
 } from '@/api/mastersApi';
@@ -40,22 +42,36 @@ import type { StageAutomoveRule } from '@/types';
 type RuleModule = 'LEAD' | 'OPPORTUNITY';
 
 const STANDARD_FIELDS = [
+  { name: 'customer_status', label: 'Customer Status' },
+  { name: 'vehicle_number', label: 'Vehicle Number' },
+  { name: 'vehicle_model_id', label: 'Vehicle Model' },
+  { name: 'vehicle_year', label: 'Vehicle Year' },
+  { name: 'fuel_type', label: 'Fuel Type' },
+  { name: 'lead_source', label: 'Source' },
+  { name: 'coupon_code', label: 'Coupon Code' },
+  { name: 'assigned_to', label: 'Responsible' },
+  { name: 'notes', label: 'Notes' },
   { name: 'customer_phone', label: 'Mobile Number' },
   { name: 'customer_name', label: 'Customer Name' },
-  { name: 'vehicle_model_id', label: 'Vehicle Model' },
   { name: 'vehicle_price', label: 'Vehicle Price' },
   { name: 'down_payment', label: 'Down Payment' },
   { name: 'amount', label: 'Loan Amount' },
   { name: 'finance_company_id', label: 'Finance Company' },
 ];
 
+const ACTIVITY_EVENTS = [
+  { name: 'user_log_added', label: 'User Log Added (Change Log)' },
+  { name: 'planned_activity_scheduled', label: 'Planned Activity Scheduled' },
+  { name: 'planned_activity_completed', label: 'Planned Activity Completed' },
+];
+
 const formSchema = z.object({
   name: z.string().min(2, 'Rule name is required'),
   module: z.enum(['LEAD', 'OPPORTUNITY']),
-  trigger_type: z.enum(['standard_field', 'custom_field', 'document_verification']),
+  trigger_type: z.enum(['standard_field', 'custom_field', 'document_verification', 'activity_event']),
   field_name: z.string().optional(),
   field_id: z.coerce.number().optional(),
-  condition_operator: z.enum(['is_filled', 'is_verified', 'equals', 'greater_than']),
+  condition_operator: z.enum(['is_filled', 'is_verified', 'equals', 'not_equals', 'greater_than']),
   condition_value: z.string().optional(),
   source_stage_key: z.string().optional(),
   target_stage_key: z.string().min(1, 'Target stage is required'),
@@ -106,6 +122,8 @@ function AutomoveRuleDialog({
   const triggerType = watch('trigger_type');
 
   const { data: stages = [] } = useStagesByModuleQuery(selectedModule);
+  const { data: allTabFields = [] } = useAllTabFieldsQuery();
+  const { data: customerStatuses = [] } = useDropdownOptionsQuery('customer_status');
   const enabledStages = stages.filter((s) => s.enabled);
 
   useEffect(() => {
@@ -132,9 +150,12 @@ function AutomoveRuleDialog({
       name: values.name,
       module: values.module,
       trigger_type: values.trigger_type,
-      field_name: values.trigger_type === 'standard_field' ? values.field_name || null : null,
+      field_name:
+        values.trigger_type === 'standard_field' || values.trigger_type === 'activity_event'
+          ? values.field_name || null
+          : null,
       field_id: values.trigger_type === 'custom_field' ? Number(values.field_id) || null : null,
-      condition_operator: values.condition_operator,
+      condition_operator: values.trigger_type === 'activity_event' ? 'is_filled' : values.condition_operator,
       condition_value: values.condition_value || null,
       source_stage_key: values.source_stage_key || null,
       target_status: targetStatus,
@@ -206,9 +227,20 @@ function AutomoveRuleDialog({
                 fullWidth
                 size="small"
                 value={triggerType}
-                onChange={(e) => setValue('trigger_type', e.target.value as any)}
+                onChange={(e) => {
+                  const nextType = e.target.value as FormValues['trigger_type'];
+                  setValue('trigger_type', nextType);
+                  if (nextType === 'activity_event') {
+                    setValue('field_name', 'user_log_added');
+                    setValue('condition_operator', 'is_filled');
+                  } else if (nextType === 'standard_field') {
+                    setValue('field_name', 'customer_status');
+                  }
+                }}
               >
                 <MenuItem value="standard_field">Standard Field</MenuItem>
+                <MenuItem value="custom_field">Custom Field</MenuItem>
+                <MenuItem value="activity_event">Activity / Log Event</MenuItem>
                 <MenuItem value="document_verification">Document Verification</MenuItem>
               </Select>
             </div>
@@ -221,11 +253,14 @@ function AutomoveRuleDialog({
                 fullWidth
                 size="small"
                 value={watch('condition_operator')}
+                disabled={triggerType === 'activity_event'}
                 onChange={(e) => setValue('condition_operator', e.target.value as any)}
               >
                 <MenuItem value="is_filled">Is Provided / Filled</MenuItem>
                 <MenuItem value="is_verified">Is Verified (Doc)</MenuItem>
-                <MenuItem value="equals">Equals Specific Value</MenuItem>
+                <MenuItem value="equals">Equals (comma-separated for multiple)</MenuItem>
+                <MenuItem value="not_equals">Not Equals</MenuItem>
+                <MenuItem value="greater_than">Greater Than (Numeric)</MenuItem>
               </Select>
             </div>
           </div>
@@ -250,16 +285,68 @@ function AutomoveRuleDialog({
             </div>
           )}
 
-          {watch('condition_operator') === 'equals' && (
-            <ControlledTextField
-              name="condition_value"
-              control={control}
-              fullWidth
-              label="Expected Trigger Value"
-              margin="dense"
-              placeholder="e.g. Yes"
-            />
+          {triggerType === 'custom_field' && (
+            <div style={{ marginTop: 12 }}>
+              <span style={{ fontSize: 12, fontWeight: 600, color: '#44584C', display: 'block', marginBottom: 4 }}>
+                Custom Field
+              </span>
+              <Select
+                fullWidth
+                size="small"
+                value={watch('field_id') || ''}
+                onChange={(e) => setValue('field_id', Number(e.target.value))}
+              >
+                {allTabFields.map((f) => (
+                  <MenuItem key={f.id} value={f.id}>
+                    {f.label} ({f.name})
+                  </MenuItem>
+                ))}
+              </Select>
+            </div>
           )}
+
+          {triggerType === 'activity_event' && (
+            <div style={{ marginTop: 12 }}>
+              <span style={{ fontSize: 12, fontWeight: 600, color: '#44584C', display: 'block', marginBottom: 4 }}>
+                Activity / Log Event
+              </span>
+              <Select
+                fullWidth
+                size="small"
+                value={watch('field_name') || 'user_log_added'}
+                onChange={(e) => setValue('field_name', e.target.value)}
+              >
+                {ACTIVITY_EVENTS.map((ev) => (
+                  <MenuItem key={ev.name} value={ev.name}>
+                    {ev.label}
+                  </MenuItem>
+                ))}
+              </Select>
+            </div>
+          )}
+
+          {triggerType !== 'activity_event' &&
+            ['equals', 'not_equals', 'greater_than'].includes(watch('condition_operator')) && (
+              <div style={{ marginTop: 6 }}>
+                <ControlledTextField
+                  name="condition_value"
+                  control={control}
+                  fullWidth
+                  label="Expected Trigger Value"
+                  margin="dense"
+                  placeholder={
+                    watch('field_name') === 'customer_status'
+                      ? `e.g. ${customerStatuses.map((c) => c.value).join(', ') || 'hot, warm'}`
+                      : 'e.g. Yes or 10000'
+                  }
+                  helperText={
+                    watch('field_name') === 'customer_status' && customerStatuses.length > 0
+                      ? `Available values: ${customerStatuses.map((c) => `${c.label} (${c.value})`).join(', ')}`
+                      : 'Use comma-separated values for multiple matches (e.g. warm, hot)'
+                  }
+                />
+              </div>
+            )}
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginTop: 14 }}>
             <div>
@@ -451,7 +538,10 @@ export default function StageAutomovePanel() {
               <tbody>
                 {rules.map((r) => {
                   const fieldLabel =
-                    STANDARD_FIELDS.find((f) => f.name === r.field_name)?.label || r.field_name || r.field_label;
+                    STANDARD_FIELDS.find((f) => f.name === r.field_name)?.label ||
+                    ACTIVITY_EVENTS.find((ev) => ev.name === r.field_name)?.label ||
+                    r.field_name ||
+                    r.field_label;
 
                   return (
                     <tr key={r.id} style={{ opacity: r.is_enabled ? 1 : 0.55 }}>
