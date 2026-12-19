@@ -32,6 +32,7 @@ import {
   Typography,
 } from '@mui/material';
 import {
+  ArrowLeft,
   Copy,
   Edit2,
   FileSpreadsheet,
@@ -512,8 +513,266 @@ export function KitInstallationConfigView() {
     [invItems, prodInvItemId],
   );
 
+  if (bomDialogOpen) {
+    return (
+      <Box sx={{ width: '100%' }}>
+        {/* Full-Width BOM Editor Top Bar */}
+        <Stack
+          direction={{ xs: 'column', sm: 'row' }}
+          justifyContent="space-between"
+          alignItems={{ xs: 'flex-start', sm: 'center' }}
+          spacing={2}
+          sx={{ mb: 2.5 }}
+        >
+          <Stack direction="row" spacing={1.5} alignItems="center">
+            <Button
+              variant="outlined"
+              size="small"
+              startIcon={<ArrowLeft size={16} />}
+              onClick={() => setBomDialogOpen(false)}
+            >
+              Back to BOM Templates
+            </Button>
+            <Box>
+              <Typography variant="h5" fontWeight={700}>
+                {editingBom ? `Edit BOM Template: ${editingBom.bom_code}` : 'Create BOM Template'}
+              </Typography>
+              <Typography variant="body2" color="text.secondary">
+                Configure BOM header details and component lines with mandatory serial number rules.
+              </Typography>
+            </Box>
+          </Stack>
+
+          <Stack direction="row" spacing={1.5}>
+            <Button variant="outlined" onClick={() => setBomDialogOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              variant="contained"
+              onClick={handleSaveBom}
+              disabled={isCreatingBom || isUpdatingBom}
+            >
+              {editingBom ? 'Save Changes' : 'Create BOM Template'}
+            </Button>
+          </Stack>
+        </Stack>
+
+        {/* BOM Header Card */}
+        <Paper sx={{ p: 2.5, mb: 2.5, width: '100%' }}>
+          <Grid container spacing={2}>
+            <Grid item xs={12} sm={3}>
+              <TextField
+                fullWidth
+                size="small"
+                label="BOM Code *"
+                value={bomCode}
+                onChange={(e) => setBomCode(e.target.value)}
+                placeholder="e.g. BOM-EV-001"
+              />
+            </Grid>
+            <Grid item xs={12} sm={4}>
+              <TextField
+                fullWidth
+                size="small"
+                label="BOM Name *"
+                value={bomName}
+                onChange={(e) => setBomName(e.target.value)}
+                placeholder="e.g. 3W Retrofit Kit v1"
+              />
+            </Grid>
+            <Grid item xs={6} sm={2}>
+              <TextField
+                select
+                fullWidth
+                size="small"
+                label="UoM *"
+                value={uomOptions.includes(bomUom) ? bomUom : ''}
+                onChange={(e) => setBomUom(e.target.value)}
+              >
+                {uomOptions.map((u) => (
+                  <MenuItem key={u} value={u}>
+                    {u}
+                  </MenuItem>
+                ))}
+              </TextField>
+            </Grid>
+            <Grid item xs={6} sm={1.5}>
+              <TextField
+                fullWidth
+                size="small"
+                label="Version"
+                value={bomVersion}
+                onChange={(e) => setBomVersion(e.target.value)}
+              />
+            </Grid>
+            <Grid item xs={12} sm={1.5} sx={{ display: 'flex', alignItems: 'center' }}>
+              <FormControlLabel
+                control={
+                  <Switch checked={bomIsActive} onChange={(e) => setBomIsActive(e.target.checked)} />
+                }
+                label="Active"
+              />
+            </Grid>
+            <Grid item xs={12}>
+              <TextField
+                fullWidth
+                size="small"
+                label="Description"
+                value={bomDescription}
+                onChange={(e) => setBomDescription(e.target.value)}
+              />
+            </Grid>
+          </Grid>
+        </Paper>
+
+        {/* Full-Width BOM Components Table */}
+        <Paper sx={{ p: 2.5, width: '100%' }}>
+          <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 1.5 }}>
+            <Typography variant="subtitle1" fontWeight={600}>
+              BOM Components ({bomLines.length})
+            </Typography>
+            <Button
+              size="small"
+              variant="outlined"
+              startIcon={<Plus size={15} />}
+              onClick={() => setBomLines((prev) => [...prev, makeEmptyLine(uomOptions[0] || '')])}
+            >
+              Add Component
+            </Button>
+          </Stack>
+
+          <TableContainer className="table-scroll-wrap" component={Paper} variant="outlined">
+            <Table size="small" sx={{ width: '100%' }}>
+              <TableHead>
+                <TableRow>
+                  <TableCell sx={{ minWidth: 220 }}>Part Number *</TableCell>
+                  <TableCell sx={{ minWidth: 260 }}>Product Name *</TableCell>
+                  <TableCell sx={{ minWidth: 180 }}>Serial Number</TableCell>
+                  <TableCell sx={{ width: 120 }}>Quantity *</TableCell>
+                  <TableCell sx={{ width: 150 }}>UoM *</TableCell>
+                  <TableCell align="center" sx={{ width: 180 }}>
+                    Mandatory Serial Number
+                  </TableCell>
+                  <TableCell align="right" sx={{ width: 60 }} />
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {bomLines.map((ln) => (
+                  <TableRow key={ln.key}>
+                    <TableCell>
+                      <Autocomplete
+                        freeSolo
+                        size="small"
+                        options={allProducts}
+                        getOptionLabel={(opt) =>
+                          typeof opt === 'string' ? opt : `${opt.part_number} — ${opt.name}`
+                        }
+                        inputValue={ln.part_number}
+                        onInputChange={(_, val, reason) => {
+                          if (reason === 'input') {
+                            handleBomLineChange(ln.key, 'part_number', val);
+                          }
+                        }}
+                        onChange={(_, val) => {
+                          if (typeof val === 'string') {
+                            handleBomLineChange(ln.key, 'part_number', val);
+                          } else {
+                            handleSelectProductForLine(ln.key, val);
+                          }
+                        }}
+                        renderInput={(params) => (
+                          <TextField {...params} placeholder="Pick or enter part #" />
+                        )}
+                      />
+                    </TableCell>
+                    <TableCell>
+                      <TextField
+                        fullWidth
+                        size="small"
+                        value={ln.product_name}
+                        onChange={(e) =>
+                          handleBomLineChange(ln.key, 'product_name', e.target.value)
+                        }
+                        placeholder="Product Name"
+                      />
+                    </TableCell>
+                    <TableCell>
+                      <TextField
+                        fullWidth
+                        size="small"
+                        value={ln.serial_number}
+                        onChange={(e) =>
+                          handleBomLineChange(ln.key, 'serial_number', e.target.value)
+                        }
+                        placeholder="Optional / prefix"
+                      />
+                    </TableCell>
+                    <TableCell>
+                      <TextField
+                        fullWidth
+                        size="small"
+                        type="number"
+                        inputProps={{ min: 0.001, step: 'any' }}
+                        value={ln.quantity}
+                        onChange={(e) => handleBomLineChange(ln.key, 'quantity', e.target.value)}
+                      />
+                    </TableCell>
+                    <TableCell>
+                      <TextField
+                        select
+                        fullWidth
+                        size="small"
+                        value={uomOptions.includes(ln.uom) ? ln.uom : ''}
+                        onChange={(e) => handleBomLineChange(ln.key, 'uom', e.target.value)}
+                      >
+                        {uomOptions.map((u) => (
+                          <MenuItem key={u} value={u}>
+                            {u}
+                          </MenuItem>
+                        ))}
+                      </TextField>
+                    </TableCell>
+                    <TableCell align="center">
+                      <Stack direction="row" spacing={0.5} justifyContent="center" alignItems="center">
+                        <Switch
+                          size="small"
+                          color="warning"
+                          checked={ln.is_serial_mandatory}
+                          onChange={(e) =>
+                            handleBomLineChange(ln.key, 'is_serial_mandatory', e.target.checked)
+                          }
+                        />
+                        {ln.is_serial_mandatory && (
+                          <Tooltip title="Serial number is mandatory during installation">
+                            <ShieldAlert size={15} color="#ed6c02" />
+                          </Tooltip>
+                        )}
+                      </Stack>
+                    </TableCell>
+                    <TableCell align="right">
+                      <IconButton
+                        size="small"
+                        color="error"
+                        disabled={bomLines.length === 1}
+                        onClick={() =>
+                          setBomLines((prev) => prev.filter((r) => r.key !== ln.key))
+                        }
+                      >
+                        <Trash2 size={15} />
+                      </IconButton>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </TableContainer>
+        </Paper>
+      </Box>
+    );
+  }
+
   return (
-    <Box sx={{ p: 3 }}>
+    <Box sx={{ width: '100%' }}>
       {/* Header */}
       <Stack
         direction={{ xs: 'column', sm: 'row' }}
@@ -867,236 +1126,6 @@ export function KitInstallationConfigView() {
           </Box>
         )}
       </Paper>
-
-      {/* =================================================================== */}
-      {/* BOM Template Create / Edit Dialog                                    */}
-      {/* =================================================================== */}
-      <Dialog
-        open={bomDialogOpen}
-        onClose={() => setBomDialogOpen(false)}
-        maxWidth="lg"
-        fullWidth
-      >
-        <DialogTitle>
-          {editingBom ? `Edit BOM Template: ${editingBom.bom_code}` : 'Create BOM Template'}
-        </DialogTitle>
-        <DialogContent dividers>
-          <Grid container spacing={2} sx={{ mb: 3 }}>
-            <Grid item xs={12} sm={3}>
-              <TextField
-                fullWidth
-                size="small"
-                label="BOM Code *"
-                value={bomCode}
-                onChange={(e) => setBomCode(e.target.value)}
-                placeholder="e.g. BOM-EV-001"
-              />
-            </Grid>
-            <Grid item xs={12} sm={4}>
-              <TextField
-                fullWidth
-                size="small"
-                label="BOM Name *"
-                value={bomName}
-                onChange={(e) => setBomName(e.target.value)}
-                placeholder="e.g. 3W Retrofit Kit v1"
-              />
-            </Grid>
-            <Grid item xs={6} sm={2}>
-              <TextField
-                select
-                fullWidth
-                size="small"
-                label="UoM *"
-                value={uomOptions.includes(bomUom) ? bomUom : ''}
-                onChange={(e) => setBomUom(e.target.value)}
-              >
-                {uomOptions.map((u) => (
-                  <MenuItem key={u} value={u}>
-                    {u}
-                  </MenuItem>
-                ))}
-              </TextField>
-            </Grid>
-            <Grid item xs={6} sm={1.5}>
-              <TextField
-                fullWidth
-                size="small"
-                label="Version"
-                value={bomVersion}
-                onChange={(e) => setBomVersion(e.target.value)}
-              />
-            </Grid>
-            <Grid item xs={12} sm={1.5} sx={{ display: 'flex', alignItems: 'center' }}>
-              <FormControlLabel
-                control={
-                  <Switch checked={bomIsActive} onChange={(e) => setBomIsActive(e.target.checked)} />
-                }
-                label="Active"
-              />
-            </Grid>
-            <Grid item xs={12}>
-              <TextField
-                fullWidth
-                size="small"
-                label="Description"
-                value={bomDescription}
-                onChange={(e) => setBomDescription(e.target.value)}
-              />
-            </Grid>
-          </Grid>
-
-          <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 1.5 }}>
-            <Typography variant="subtitle1" fontWeight={600}>
-              BOM Components ({bomLines.length})
-            </Typography>
-            <Button
-              size="small"
-              variant="outlined"
-              startIcon={<Plus size={15} />}
-              onClick={() => setBomLines((prev) => [...prev, makeEmptyLine(uomOptions[0] || '')])}
-            >
-              Add Component
-            </Button>
-          </Stack>
-
-          <TableContainer component={Paper} variant="outlined">
-            <Table size="small">
-              <TableHead>
-                <TableRow>
-                  <TableCell sx={{ minWidth: 190 }}>Part Number *</TableCell>
-                  <TableCell sx={{ minWidth: 200 }}>Product Name *</TableCell>
-                  <TableCell sx={{ minWidth: 150 }}>Serial Number</TableCell>
-                  <TableCell sx={{ width: 100 }}>Quantity *</TableCell>
-                  <TableCell sx={{ width: 110 }}>UoM *</TableCell>
-                  <TableCell align="center" sx={{ width: 170 }}>
-                    Mandatory Serial Number
-                  </TableCell>
-                  <TableCell align="right" sx={{ width: 60 }} />
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {bomLines.map((ln) => (
-                  <TableRow key={ln.key}>
-                    <TableCell>
-                      <Autocomplete
-                        freeSolo
-                        size="small"
-                        options={allProducts}
-                        getOptionLabel={(opt) =>
-                          typeof opt === 'string' ? opt : `${opt.part_number} — ${opt.name}`
-                        }
-                        inputValue={ln.part_number}
-                        onInputChange={(_, val, reason) => {
-                          if (reason === 'input') {
-                            handleBomLineChange(ln.key, 'part_number', val);
-                          }
-                        }}
-                        onChange={(_, val) => {
-                          if (typeof val === 'string') {
-                            handleBomLineChange(ln.key, 'part_number', val);
-                          } else {
-                            handleSelectProductForLine(ln.key, val);
-                          }
-                        }}
-                        renderInput={(params) => (
-                          <TextField {...params} placeholder="Pick or enter part #" />
-                        )}
-                      />
-                    </TableCell>
-                    <TableCell>
-                      <TextField
-                        fullWidth
-                        size="small"
-                        value={ln.product_name}
-                        onChange={(e) =>
-                          handleBomLineChange(ln.key, 'product_name', e.target.value)
-                        }
-                        placeholder="Product Name"
-                      />
-                    </TableCell>
-                    <TableCell>
-                      <TextField
-                        fullWidth
-                        size="small"
-                        value={ln.serial_number}
-                        onChange={(e) =>
-                          handleBomLineChange(ln.key, 'serial_number', e.target.value)
-                        }
-                        placeholder="Optional / prefix"
-                      />
-                    </TableCell>
-                    <TableCell>
-                      <TextField
-                        fullWidth
-                        size="small"
-                        type="number"
-                        inputProps={{ min: 0.001, step: 'any' }}
-                        value={ln.quantity}
-                        onChange={(e) => handleBomLineChange(ln.key, 'quantity', e.target.value)}
-                      />
-                    </TableCell>
-                    <TableCell>
-                      <TextField
-                        select
-                        fullWidth
-                        size="small"
-                        value={uomOptions.includes(ln.uom) ? ln.uom : ''}
-                        onChange={(e) => handleBomLineChange(ln.key, 'uom', e.target.value)}
-                      >
-                        {uomOptions.map((u) => (
-                          <MenuItem key={u} value={u}>
-                            {u}
-                          </MenuItem>
-                        ))}
-                      </TextField>
-                    </TableCell>
-                    <TableCell align="center">
-                      <Stack direction="row" spacing={0.5} justifyContent="center" alignItems="center">
-                        <Switch
-                          size="small"
-                          color="warning"
-                          checked={ln.is_serial_mandatory}
-                          onChange={(e) =>
-                            handleBomLineChange(ln.key, 'is_serial_mandatory', e.target.checked)
-                          }
-                        />
-                        {ln.is_serial_mandatory && (
-                          <Tooltip title="Serial number is mandatory during installation">
-                            <ShieldAlert size={15} color="#ed6c02" />
-                          </Tooltip>
-                        )}
-                      </Stack>
-                    </TableCell>
-                    <TableCell align="right">
-                      <IconButton
-                        size="small"
-                        color="error"
-                        disabled={bomLines.length === 1}
-                        onClick={() =>
-                          setBomLines((prev) => prev.filter((r) => r.key !== ln.key))
-                        }
-                      >
-                        <Trash2 size={15} />
-                      </IconButton>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </TableContainer>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setBomDialogOpen(false)}>Cancel</Button>
-          <Button
-            variant="contained"
-            onClick={handleSaveBom}
-            disabled={isCreatingBom || isUpdatingBom}
-          >
-            {editingBom ? 'Save Changes' : 'Create BOM Template'}
-          </Button>
-        </DialogActions>
-      </Dialog>
 
       {/* =================================================================== */}
       {/* BOM Import Pre-Config Dialog                                         */}
