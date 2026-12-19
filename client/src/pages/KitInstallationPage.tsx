@@ -1,9 +1,12 @@
 import { useLocation } from 'react-router-dom';
-import { BarChart3, ClipboardCheck, Settings2 } from 'lucide-react';
+import { Button } from '@mui/material';
+import { BarChart3, ClipboardCheck, Plus, Settings2 } from 'lucide-react';
 import { KitInstallationConfigView } from '@/features/kitInstallation/KitInstallationConfigView';
+import { useToast } from '@/components/ui/ToastHost';
 
 export function KitInstallationPage() {
   const { pathname } = useLocation();
+  const { showToast } = useToast();
 
   const isReports = pathname === '/kit-installation/reports';
   const isConfiguration = pathname === '/kit-installation/configuration';
@@ -50,6 +53,29 @@ export function KitInstallationPage() {
             <p className="text-sm text-muted-foreground">{subtitle}</p>
           </div>
         </div>
+
+        {!isReports && (
+          <Button
+            variant="contained"
+            startIcon={<Plus size={16} />}
+            onClick={() =>
+              showToast('Create Installation form is ready to be configured next.', 'info')
+            }
+            sx={{
+              borderRadius: 2,
+              textTransform: 'none',
+              fontWeight: 700,
+              bgcolor: '#2563eb',
+              '&:hover': { bgcolor: '#1d4ed8' },
+              px: 2.2,
+              py: 1,
+              boxShadow: '0 2px 6px rgba(37,99,235,0.25)',
+              flexShrink: 0,
+            }}
+          >
+            Create Installation
+          </Button>
+        )}
       </div>
 
       <div className="flex flex-col items-center justify-center rounded-xl border border-dashed bg-card p-12 text-center">
