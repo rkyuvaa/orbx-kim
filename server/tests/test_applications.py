@@ -1074,7 +1074,7 @@ def test_bulk_import_city_state_and_application_roundtrip(seeded_client, db):
     assert state_imp.status_code == 201, state_imp.text
     assert state_imp.json()["created_count"] == 2
 
-    # 3. Create Lead with city & state and read back from DB
+    # 3. Create Lead with area, city & state and read back from DB
     create_resp = seeded_client.post(
         "/api/v1/applications",
         headers=admin_headers,
@@ -1082,27 +1082,31 @@ def test_bulk_import_city_state_and_application_roundtrip(seeded_client, db):
             "customer_name": "City State Lead",
             "customer_phone": "9811112233",
             "status": "LEAD",
+            "area": "Indiranagar",
             "city": "bengaluru",
             "state": "karnataka",
         },
     )
     assert create_resp.status_code == 201, create_resp.text
     created = create_resp.json()
+    assert created["area"] == "Indiranagar"
     assert created["city"] == "bengaluru"
     assert created["state"] == "karnataka"
 
     get_resp = seeded_client.get(f"/api/v1/applications/{created['id']}", headers=admin_headers)
     assert get_resp.status_code == 200
+    assert get_resp.json()["area"] == "Indiranagar"
     assert get_resp.json()["city"] == "bengaluru"
     assert get_resp.json()["state"] == "karnataka"
 
-    # 4. Update city & state via PATCH and verify persistence + ActivityLog
+    # 4. Update area, city & state via PATCH and verify persistence + ActivityLog
     patch_resp = seeded_client.patch(
         f"/api/v1/applications/{created['id']}",
         headers=admin_headers,
-        json={"city": "mysuru", "state": "tamil_nadu"},
+        json={"area": "Koramangala", "city": "mysuru", "state": "tamil_nadu"},
     )
     assert patch_resp.status_code == 200, patch_resp.text
+    assert patch_resp.json()["area"] == "Koramangala"
     assert patch_resp.json()["city"] == "mysuru"
     assert patch_resp.json()["state"] == "tamil_nadu"
 
@@ -1110,11 +1114,11 @@ def test_bulk_import_city_state_and_application_roundtrip(seeded_client, db):
         db.query(ActivityLog)
         .filter(
             ActivityLog.application_id == created["id"],
-            ActivityLog.field_name.in_(["City", "State"]),
+            ActivityLog.field_name.in_(["Area", "City", "State"]),
         )
         .all()
     )
-    assert {l.field_name for l in logs} == {"City", "State"}
+    assert {l.field_name for l in logs} == {"Area", "City", "State"}
 
 
 

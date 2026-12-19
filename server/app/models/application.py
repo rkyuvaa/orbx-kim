@@ -34,6 +34,7 @@ class Application(Base):
     fuel_type: Mapped[str | None] = mapped_column(String(50), nullable=True)
     customer_status: Mapped[str | None] = mapped_column(String(50), nullable=True)
     coupon_code: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    area: Mapped[str | None] = mapped_column(String(120), nullable=True)
     city: Mapped[str | None] = mapped_column(String(100), nullable=True)
     state: Mapped[str | None] = mapped_column(String(100), nullable=True)
     lost_reason: Mapped[str | None] = mapped_column(String(120), nullable=True)

@@ -63,6 +63,7 @@ const editSchema = z.object({
   customer_status: z.string().optional(),
   lead_source: z.string().optional(),
   coupon_code: z.string().optional(),
+  area: z.string().optional(),
   city: z.string().optional(),
   state: z.string().optional(),
   assigned_to: z.string().optional(),
@@ -200,6 +201,7 @@ export default function LeadDetailPage() {
       customer_status: '',
       lead_source: '',
       coupon_code: '',
+      area: '',
       city: '',
       state: '',
       assigned_to: '',
@@ -256,6 +258,7 @@ export default function LeadDetailPage() {
         customer_status: lead.customer_status || '',
         lead_source: lead.lead_source || '',
         coupon_code: lead.coupon_code || '',
+        area: lead.area || '',
         city: lead.city || '',
         state: lead.state || '',
         assigned_to: lead.assigned_to ? String(lead.assigned_to) : '',
@@ -287,6 +290,7 @@ export default function LeadDetailPage() {
           customer_status: values.customer_status || null,
           lead_source: values.lead_source || null,
           coupon_code: values.coupon_code?.trim() || null,
+          area: values.area?.trim() || null,
           city: values.city?.trim() || null,
           state: values.state?.trim() || null,
           assigned_to: values.assigned_to ? Number(values.assigned_to) : null,
@@ -690,6 +694,41 @@ export default function LeadDetailPage() {
                   />
                 </div>
 
+                {/* Area, City & State (right after Customer Name & Phone Number) */}
+                <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr', gap: 14 }}>
+                  <ControlledTextField
+                    name="area"
+                    control={control}
+                    fullWidth
+                    size="small"
+                    label="Area"
+                  />
+                  <Autocomplete
+                    size="small"
+                    options={cities}
+                    getOptionLabel={(opt) => opt.label}
+                    value={cities.find((c) => c.value === selectedCity || c.label === selectedCity) || null}
+                    onChange={(_, val) => setValue('city', val ? val.value : '')}
+                    isOptionEqualToValue={(opt, val) => opt.value === val.value}
+                    noOptionsText="No cities configured — add or import in CRM Configuration"
+                    renderInput={(params) => (
+                      <TextField {...params} label="City" placeholder="Select city..." />
+                    )}
+                  />
+                  <Autocomplete
+                    size="small"
+                    options={states}
+                    getOptionLabel={(opt) => opt.label}
+                    value={states.find((s) => s.value === selectedState || s.label === selectedState) || null}
+                    onChange={(_, val) => setValue('state', val ? val.value : '')}
+                    isOptionEqualToValue={(opt, val) => opt.value === val.value}
+                    noOptionsText="No states configured — add or import in CRM Configuration"
+                    renderInput={(params) => (
+                      <TextField {...params} label="State" placeholder="Select state..." />
+                    )}
+                  />
+                </div>
+
                 {/* Vehicle Number & Customer Vehicle Model */}
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 14 }}>
                   <ControlledTextField
@@ -823,34 +862,6 @@ export default function LeadDetailPage() {
                       </MenuItem>
                     ))}
                   </TextField>
-                </div>
-
-                {/* City & State (Configurable Dropdowns) */}
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 14 }}>
-                  <Autocomplete
-                    size="small"
-                    options={cities}
-                    getOptionLabel={(opt) => opt.label}
-                    value={cities.find((c) => c.value === selectedCity || c.label === selectedCity) || null}
-                    onChange={(_, val) => setValue('city', val ? val.value : '')}
-                    isOptionEqualToValue={(opt, val) => opt.value === val.value}
-                    noOptionsText="No cities configured — add or import in CRM Configuration"
-                    renderInput={(params) => (
-                      <TextField {...params} label="City" placeholder="Select city..." />
-                    )}
-                  />
-                  <Autocomplete
-                    size="small"
-                    options={states}
-                    getOptionLabel={(opt) => opt.label}
-                    value={states.find((s) => s.value === selectedState || s.label === selectedState) || null}
-                    onChange={(_, val) => setValue('state', val ? val.value : '')}
-                    isOptionEqualToValue={(opt, val) => opt.value === val.value}
-                    noOptionsText="No states configured — add or import in CRM Configuration"
-                    renderInput={(params) => (
-                      <TextField {...params} label="State" placeholder="Select state..." />
-                    )}
-                  />
                 </div>
 
                 {/* Financier Allocation (Opportunities) */}
