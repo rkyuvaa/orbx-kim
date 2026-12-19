@@ -636,3 +636,58 @@ def test_service_location_and_custom_service_type_persist(client, db):
     saved = db.get(VSComplaint, cid)
     assert saved.service_location == "Chennai Hub"
     assert saved.service_type == "Roadside Assistance"
+
+
+def test_updating_kit_master_does_not_mutate_saved_work_order(client, db):
+    from app.models.crm_dropdown_option import CrmDropdownOption
+    from app.models.vehicle_service import VSKit
+
+    admin = make_user("kit-immutable@kim.com", UserRole.ADMIN)
+    kit = VSKit(
+        kit_number="KIT-IMM-01",
+        kit_name="X JET 180",
+        vehicle_number="KA05ORIG01",
+        customer_name="Original Owner",
+        customer_phone="9000000001",
+        is_active=True,
+    )
+    src_opt = CrmDropdownOption(
+        category="source",
+        label="Direct",
+        value="Direct",
+        order_index=0,
+        is_active=True,
+    )
+    db.add_all([admin, kit, src_opt])
+    db.commit()
+
+    headers = auth_headers(login(client, email=admin.email))
+    created = client.post(
+        "/api/v1/vehicle-service/complaints",
+        json={
+            "kit_id": kit.id,
+            "vehicle_number": "KA05ORIG01",
+            "reported_by": "Original Owner",
+            "reported_phone": "9000000001",
+            "source": "Direct",
+            "category": "BREAKDOWN",
+            "severity": "MEDIUM",
+            "description": "Saved work order",
+        },
+        headers=headers,
+    )
+    assert created.status_code == 201, created.text
+    cid = created.json()["id"]
+    assert created.json()["vehicle_number"] == "KA05ORIG01"
+
+    kit_patch = client.patch(
+        f"/api/v1/vehicle-service/kits/{kit.id}",
+        json={"vehicle_number": "KA05NEW99", "customer_name": "Changed Owner"},
+        headers=headers,
+    )
+    assert kit_patch.status_code == 200, kit_patch.text
+
+    fetched = client.get(f"/api/v1/vehicle-service/complaints/{cid}", headers=headers)
+    assert fetched.status_code == 200, fetched.text
+    assert fetched.json()["vehicle_number"] == "KA05ORIG01"
+    assert fetched.json()["reported_by"] == "Original Owner"

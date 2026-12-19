@@ -302,9 +302,11 @@ _PLACEHOLDER_VEHICLE_NOS = {"", "UNKNOWN", "UNKNOWN_KIT", "PENDING TO UPDATE", "
 def _resolve_vehicle_number(v: Optional[VSVehicle]) -> Optional[str]:
     if not v:
         return None
+    v_no = (v.vehicle_number or "").strip()
+    if v_no and v_no.upper() not in _PLACEHOLDER_VEHICLE_NOS:
+        return v_no
     if v.kit and v.kit.vehicle_number and v.kit.vehicle_number.strip().upper() not in _PLACEHOLDER_VEHICLE_NOS:
         return v.kit.vehicle_number.strip().upper()
-    v_no = (v.vehicle_number or "").strip()
     return v_no or None
 
 
@@ -1237,7 +1239,12 @@ def update_kit(
             )
             if not conflict:
                 for lv in linked_vehicles:
-                    lv.vehicle_number = clean_v_no
+                    lv_no = (lv.vehicle_number or "").strip().upper()
+                    has_saved_wo = (
+                        db.query(VSComplaint.id).filter(VSComplaint.vehicle_id == lv.id).first() is not None
+                    )
+                    if (not lv_no or lv_no in _PLACEHOLDER_VEHICLE_NOS) and not has_saved_wo:
+                        lv.vehicle_number = clean_v_no
     if payload.installed_on is not None:
         kit.installed_on = payload.installed_on
     if payload.description is not None:
