@@ -102,6 +102,7 @@ class SalesQuotation(Base):
     # Vehicle & Finance details
     vehicle_number: Mapped[Optional[str]] = mapped_column(String(60), nullable=True)
     chassis_number: Mapped[Optional[str]] = mapped_column(String(80), nullable=True)
+    vehicle_year: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)
     do_number: Mapped[Optional[str]] = mapped_column(String(80), nullable=True)
     down_payment: Mapped[float] = mapped_column(Numeric(14, 2), default=0, server_default="0", nullable=False)
     balance_by_finance: Mapped[float] = mapped_column(Numeric(14, 2), default=0, server_default="0", nullable=False)

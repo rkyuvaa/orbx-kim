@@ -98,6 +98,7 @@ class SalesQuotationCreate(BaseModel):
 
     vehicle_number: Optional[str] = Field(None, max_length=60)
     chassis_number: Optional[str] = Field(None, max_length=80)
+    vehicle_year: Optional[str] = Field(None, max_length=20)
     do_number: Optional[str] = Field(None, max_length=80)
     down_payment: float = Field(0.0, ge=0)
     balance_by_finance: Optional[float] = Field(None, ge=0)
@@ -126,6 +127,7 @@ class SalesQuotationUpdate(BaseModel):
 
     vehicle_number: Optional[str] = Field(None, max_length=60)
     chassis_number: Optional[str] = Field(None, max_length=80)
+    vehicle_year: Optional[str] = Field(None, max_length=20)
     do_number: Optional[str] = Field(None, max_length=80)
     down_payment: Optional[float] = Field(None, ge=0)
     balance_by_finance: Optional[float] = Field(None, ge=0)
@@ -160,6 +162,7 @@ class SalesQuotationOut(BaseModel):
 
     vehicle_number: Optional[str] = None
     chassis_number: Optional[str] = None
+    vehicle_year: Optional[str] = None
     do_number: Optional[str] = None
     down_payment: float
     balance_by_finance: float

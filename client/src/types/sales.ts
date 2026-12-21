@@ -65,6 +65,7 @@ export interface SalesQuotation {
 
   vehicle_number?: string | null;
   chassis_number?: string | null;
+  vehicle_year?: string | null;
   do_number?: string | null;
   down_payment: number;
   balance_by_finance: number;
@@ -94,6 +95,7 @@ export interface SalesQuotationInput {
 
   vehicle_number?: string | null;
   chassis_number?: string | null;
+  vehicle_year?: string | null;
   do_number?: string | null;
   down_payment: number;
   balance_by_finance?: number;

@@ -99,6 +99,7 @@ def test_sales_template_and_quotation_full_flow(client, db):
             "finance_company_id": fc.id,
             "vehicle_number": "KA01AB1234",
             "chassis_number": "CHASSIS998877",
+            "vehicle_year": "2026",
             "do_number": "DO-2026-001",
             "down_payment": 18000.0,
             "lines": [
@@ -130,15 +131,17 @@ def test_sales_template_and_quotation_full_flow(client, db):
     get_resp = client.get(f"/api/v1/sales/quotations/{q_data['id']}", headers=headers)
     assert get_resp.status_code == 200
     assert get_resp.json()["chassis_number"] == "CHASSIS998877"
+    assert get_resp.json()["vehicle_year"] == "2026"
 
     # 4. Update in DRAFT
     upd_resp = client.patch(
         f"/api/v1/sales/quotations/{q_data['id']}",
-        json={"down_payment": 28000.0},
+        json={"down_payment": 28000.0, "vehicle_year": "2025"},
         headers=headers,
     )
     assert upd_resp.status_code == 200
     assert upd_resp.json()["balance_by_finance"] == 90000.0
+    assert upd_resp.json()["vehicle_year"] == "2025"
 
     # 5. Confirm Sales Order -> deducts stock (qty 2 from 10 => 8)
     conf_resp = client.post(

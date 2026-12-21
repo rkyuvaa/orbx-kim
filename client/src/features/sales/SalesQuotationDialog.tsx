@@ -97,6 +97,7 @@ export default function SalesQuotationDialog({ open, onClose, editing }: Props) 
 
   const [vehicleNumber, setVehicleNumber] = useState('');
   const [chassisNumber, setChassisNumber] = useState('');
+  const [vehicleYear, setVehicleYear] = useState('');
   const [doNumber, setDoNumber] = useState('');
   const [downPayment, setDownPayment] = useState<number>(0);
   const [balanceOverride, setBalanceOverride] = useState<number | null>(null);
@@ -119,6 +120,7 @@ export default function SalesQuotationDialog({ open, onClose, editing }: Props) 
       setFinanceCompanyId(editing.finance_company_id ? String(editing.finance_company_id) : '');
       setVehicleNumber(editing.vehicle_number || '');
       setChassisNumber(editing.chassis_number || '');
+      setVehicleYear(editing.vehicle_year || '');
       setDoNumber(editing.do_number || '');
       setDownPayment(Number(editing.down_payment || 0));
       setBalanceOverride(Number(editing.balance_by_finance || 0));
@@ -138,6 +140,7 @@ export default function SalesQuotationDialog({ open, onClose, editing }: Props) 
       setFinanceCompanyId('');
       setVehicleNumber('');
       setChassisNumber('');
+      setVehicleYear('');
       setDoNumber('');
       setDownPayment(0);
       setBalanceOverride(null);
@@ -237,6 +240,7 @@ export default function SalesQuotationDialog({ open, onClose, editing }: Props) 
       finance_company_id: financeCompanyId ? Number(financeCompanyId) : null,
       vehicle_number: vehicleNumber.trim() || null,
       chassis_number: chassisNumber.trim() || null,
+      vehicle_year: vehicleYear.trim() || null,
       do_number: doNumber.trim() || null,
       down_payment: Number(downPayment) || 0,
       balance_by_finance: Number(totals.balanceByFinance) || 0,
@@ -330,6 +334,7 @@ export default function SalesQuotationDialog({ open, onClose, editing }: Props) 
       finance_company_name: financeCompanies.find((f) => String(f.id) === financeCompanyId)?.name || null,
       vehicle_number: vehicleNumber || null,
       chassis_number: chassisNumber || null,
+      vehicle_year: vehicleYear || null,
       do_number: doNumber || null,
       down_payment: Number(downPayment) || 0,
       balance_by_finance: totals.balanceByFinance,
@@ -498,7 +503,7 @@ export default function SalesQuotationDialog({ open, onClose, editing }: Props) 
                 />
               </OdooFieldRow>
               <OdooFieldRow label="City / Pin Code">
-                <Box sx={{ display: 'flex', gap: 1.5, width: '100%' }}>
+                <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 120px', gap: 1.5, width: '100%' }}>
                   <TextField
                     variant="standard"
                     placeholder="City"
@@ -511,7 +516,8 @@ export default function SalesQuotationDialog({ open, onClose, editing }: Props) 
                   <TextField
                     variant="standard"
                     placeholder="Pin Code"
-                    sx={{ ...odooStandardInputSx, width: 120 }}
+                    fullWidth
+                    sx={odooStandardInputSx}
                     disabled={isReadOnly}
                     value={pinCode}
                     onChange={(e) => setPinCode(e.target.value)}
@@ -542,7 +548,7 @@ export default function SalesQuotationDialog({ open, onClose, editing }: Props) 
                 </TextField>
               </OdooFieldRow>
               <OdooFieldRow label="Date / Expiry">
-                <Box sx={{ display: 'flex', gap: 1.5, width: '100%' }}>
+                <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1.5, width: '100%' }}>
                   <TextField
                     variant="standard"
                     type="date"
@@ -585,7 +591,7 @@ export default function SalesQuotationDialog({ open, onClose, editing }: Props) 
                 </TextField>
               </OdooFieldRow>
               <OdooFieldRow label="Vehicle / Chassis">
-                <Box sx={{ display: 'flex', gap: 1.5, width: '100%' }}>
+                <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr 90px', gap: 1.5, width: '100%' }}>
                   <TextField
                     variant="standard"
                     placeholder="Vehicle No"
@@ -604,10 +610,19 @@ export default function SalesQuotationDialog({ open, onClose, editing }: Props) 
                     onChange={(e) => setChassisNumber(e.target.value)}
                     sx={odooStandardInputSx}
                   />
+                  <TextField
+                    variant="standard"
+                    placeholder="Year"
+                    fullWidth
+                    disabled={isReadOnly}
+                    value={vehicleYear}
+                    onChange={(e) => setVehicleYear(e.target.value)}
+                    sx={odooStandardInputSx}
+                  />
                 </Box>
               </OdooFieldRow>
               <OdooFieldRow label="DO No / Down Pmt">
-                <Box sx={{ display: 'flex', gap: 1.5, width: '100%' }}>
+                <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 140px', gap: 1.5, width: '100%' }}>
                   <TextField
                     variant="standard"
                     placeholder="DO Number"
@@ -621,7 +636,8 @@ export default function SalesQuotationDialog({ open, onClose, editing }: Props) 
                     variant="standard"
                     type="number"
                     placeholder="Down Payment"
-                    sx={{ ...odooStandardInputSx, width: 140 }}
+                    fullWidth
+                    sx={odooStandardInputSx}
                     disabled={isReadOnly}
                     value={downPayment}
                     onChange={(e) => {
