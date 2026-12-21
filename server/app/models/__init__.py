@@ -241,6 +241,8 @@ from app.models.kit_installation import (
     KitProduct,
     KitBomTemplate,
     KitBomLine,
+    KitInstallationRecord,
+    KitInstallationComponent,
 )
 
 __all__ = [
@@ -461,4 +463,6 @@ __all__ = [
     "KitProduct",
     "KitBomTemplate",
     "KitBomLine",
+    "KitInstallationRecord",
+    "KitInstallationComponent",
     ]

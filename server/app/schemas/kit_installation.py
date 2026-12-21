@@ -1,6 +1,6 @@
 """Pydantic schemas for KIT Installation Configuration (Products & BOM Templates)."""
 
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Any, Dict, List, Optional
 
@@ -193,3 +193,136 @@ class KitBomImportRequest(BaseModel):
     auto_create_products: bool = True
     replace_existing_lines: bool = False
     rows: List[Dict[str, Any]]
+
+
+# ---------------------------------------------------------------------------
+# Installation Records
+# ---------------------------------------------------------------------------
+class KitInstallationComponentIn(BaseModel):
+    bom_line_id: Optional[int] = None
+    part_number: str = Field(..., min_length=1, max_length=80)
+    product_name: str = Field(..., min_length=1, max_length=200)
+    serial_number: Optional[str] = Field(None, max_length=120)
+    quantity: Decimal = Field(default=Decimal("1"), gt=0)
+    uom: str = Field(..., min_length=1, max_length=30)
+    is_serial_mandatory: bool = False
+    sort_order: int = 0
+
+
+class KitInstallationComponentOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    installation_id: int
+    bom_line_id: Optional[int] = None
+    part_number: str
+    product_name: str
+    serial_number: Optional[str] = None
+    quantity: float
+    uom: str
+    is_serial_mandatory: bool
+    sort_order: int
+
+
+class KitInstallationCreate(BaseModel):
+    status: str = Field(default="SCHEDULED", pattern="^(SCHEDULED|IN_PROGRESS|COMPLETED|CANCELLED)$")
+    bom_id: Optional[int] = None
+
+    # Customer Details
+    invoice_number: Optional[str] = Field(None, max_length=80)
+    customer_name: str = Field(..., min_length=1, max_length=200)
+    contact_number: Optional[str] = Field(None, max_length=40)
+    product_name: Optional[str] = Field(None, max_length=200)
+    vehicle_model: Optional[str] = Field(None, max_length=120)
+    vehicle_year: Optional[str] = Field(None, max_length=20)
+    installation_scheduled: Optional[date] = None
+
+    # Vehicle Details
+    chassis_number: Optional[str] = Field(None, max_length=100)
+    engine_number: Optional[str] = Field(None, max_length=100)
+    kit_number: Optional[str] = Field(None, max_length=100)
+    retro_fitment_centre: Optional[str] = Field(None, max_length=200)
+    installation_completed_on: Optional[date] = None
+    odometer_reading: Optional[str] = Field(None, max_length=60)
+    prir_form_url: Optional[str] = Field(None, max_length=500)
+    prir_form_name: Optional[str] = Field(None, max_length=255)
+    final_qc_url: Optional[str] = Field(None, max_length=500)
+    final_qc_name: Optional[str] = Field(None, max_length=255)
+
+    notes: Optional[str] = None
+    components: List[KitInstallationComponentIn] = Field(default_factory=list)
+
+    @field_validator("customer_name")
+    @classmethod
+    def strip_customer_name(cls, v: str) -> str:
+        cleaned = (v or "").strip()
+        if not cleaned:
+            raise ValueError("Customer Name is required")
+        return cleaned
+
+
+class KitInstallationUpdate(BaseModel):
+    status: Optional[str] = Field(None, pattern="^(SCHEDULED|IN_PROGRESS|COMPLETED|CANCELLED)$")
+    bom_id: Optional[int] = None
+
+    invoice_number: Optional[str] = Field(None, max_length=80)
+    customer_name: Optional[str] = Field(None, min_length=1, max_length=200)
+    contact_number: Optional[str] = Field(None, max_length=40)
+    product_name: Optional[str] = Field(None, max_length=200)
+    vehicle_model: Optional[str] = Field(None, max_length=120)
+    vehicle_year: Optional[str] = Field(None, max_length=20)
+    installation_scheduled: Optional[date] = None
+
+    chassis_number: Optional[str] = Field(None, max_length=100)
+    engine_number: Optional[str] = Field(None, max_length=100)
+    kit_number: Optional[str] = Field(None, max_length=100)
+    retro_fitment_centre: Optional[str] = Field(None, max_length=200)
+    installation_completed_on: Optional[date] = None
+    odometer_reading: Optional[str] = Field(None, max_length=60)
+    prir_form_url: Optional[str] = Field(None, max_length=500)
+    prir_form_name: Optional[str] = Field(None, max_length=255)
+    final_qc_url: Optional[str] = Field(None, max_length=500)
+    final_qc_name: Optional[str] = Field(None, max_length=255)
+
+    notes: Optional[str] = None
+    components: Optional[List[KitInstallationComponentIn]] = None
+
+
+class KitInstallationOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    installation_number: str
+    status: str
+    bom_id: Optional[int] = None
+    bom_code: Optional[str] = None
+    bom_name: Optional[str] = None
+
+    invoice_number: Optional[str] = None
+    customer_name: str
+    contact_number: Optional[str] = None
+    product_name: Optional[str] = None
+    vehicle_model: Optional[str] = None
+    vehicle_year: Optional[str] = None
+    installation_scheduled: Optional[date] = None
+
+    chassis_number: Optional[str] = None
+    engine_number: Optional[str] = None
+    kit_number: Optional[str] = None
+    retro_fitment_centre: Optional[str] = None
+    installation_completed_on: Optional[date] = None
+    odometer_reading: Optional[str] = None
+    prir_form_url: Optional[str] = None
+    prir_form_name: Optional[str] = None
+    final_qc_url: Optional[str] = None
+    final_qc_name: Optional[str] = None
+
+    notes: Optional[str] = None
+    components: List[KitInstallationComponentOut] = Field(default_factory=list)
+    created_at: datetime
+    updated_at: datetime
+
+
+class KitFileUploadOut(BaseModel):
+    url: str
+    filename: str

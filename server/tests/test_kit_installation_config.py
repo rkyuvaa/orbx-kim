@@ -259,3 +259,142 @@ def test_bom_import_matches_uom_name_and_blocks_unknown_uom(client, db):
     assert boms[0]["line_count"] == 2
     assert boms[0]["mandatory_serial_count"] == 1
     assert boms[0]["lines"][1]["uom"] == "Numbers"
+
+
+def test_installation_record_crud_upload_and_mandatory_serial(client, db):
+    headers = _auth_headers(db)
+    _seed_units(db)
+
+    # Create a BOM with 1 mandatory serial component
+    bom = client.post(
+        "/api/v1/kit-installation/boms",
+        json={
+            "bom_code": "BOM-INST-01",
+            "name": "Dhoor 120 Kit",
+            "uom": "Kit",
+            "lines": [
+                {
+                    "part_number": "PN-MCU-01",
+                    "product_name": "MCU Controller",
+                    "quantity": 1,
+                    "uom": "Numbers",
+                    "is_serial_mandatory": True,
+                    "sort_order": 0,
+                }
+            ],
+        },
+        headers=headers,
+    ).json()
+
+    # Upload PRIR Form & Final Quality Check List
+    prir_up = client.post(
+        "/api/v1/kit-installation/installations/upload?doc_type=prir_form",
+        files={"file": ("prir.pdf", b"%PDF-1.4 test", "application/pdf")},
+        headers=headers,
+    )
+    assert prir_up.status_code == 200, prir_up.text
+    prir_data = prir_up.json()
+
+    qc_up = client.post(
+        "/api/v1/kit-installation/installations/upload?doc_type=final_qc",
+        files={"file": ("final_qc.pdf", b"%PDF-1.4 qc", "application/pdf")},
+        headers=headers,
+    )
+    assert qc_up.status_code == 200, qc_up.text
+    qc_data = qc_up.json()
+
+    # Attempting COMPLETED without mandatory serial number is blocked (422)
+    blocked = client.post(
+        "/api/v1/kit-installation/installations",
+        json={
+            "status": "COMPLETED",
+            "bom_id": bom["id"],
+            "customer_name": "Ramesh Kumar",
+            "components": [
+                {
+                    "part_number": "PN-MCU-01",
+                    "product_name": "MCU Controller",
+                    "serial_number": "",
+                    "quantity": 1,
+                    "uom": "Numbers",
+                    "is_serial_mandatory": True,
+                }
+            ],
+        },
+        headers=headers,
+    )
+    assert blocked.status_code == 422
+
+    # Create SCHEDULED installation with all Customer & Vehicle details
+    created_res = client.post(
+        "/api/v1/kit-installation/installations",
+        json={
+            "status": "SCHEDULED",
+            "bom_id": bom["id"],
+            "invoice_number": "INV-2026-088",
+            "customer_name": "Ramesh Kumar",
+            "contact_number": "9876543210",
+            "product_name": "Dhoor 120 Kit",
+            "vehicle_model": "Ape E-City",
+            "vehicle_year": "2025",
+            "installation_scheduled": "2026-12-22",
+            "chassis_number": "CHS-998877",
+            "engine_number": "ENG-112233",
+            "kit_number": "KIT-4455",
+            "retro_fitment_centre": "Chennai Hub",
+            "installation_completed_on": "2026-12-23",
+            "odometer_reading": "15200",
+            "prir_form_url": prir_data["url"],
+            "prir_form_name": prir_data["filename"],
+            "final_qc_url": qc_data["url"],
+            "final_qc_name": qc_data["filename"],
+            "components": [
+                {
+                    "part_number": "PN-MCU-01",
+                    "product_name": "MCU Controller",
+                    "serial_number": "SN-MCU-9001",
+                    "quantity": 1,
+                    "uom": "Numbers",
+                    "is_serial_mandatory": True,
+                }
+            ],
+        },
+        headers=headers,
+    )
+    assert created_res.status_code == 201, created_res.text
+    inst = created_res.json()
+    assert inst["installation_number"].startswith("INST-")
+    assert inst["invoice_number"] == "INV-2026-088"
+    assert inst["customer_name"] == "Ramesh Kumar"
+    assert inst["contact_number"] == "9876543210"
+    assert inst["product_name"] == "Dhoor 120 Kit"
+    assert inst["vehicle_model"] == "Ape E-City"
+    assert inst["vehicle_year"] == "2025"
+    assert inst["installation_scheduled"] == "2026-12-22"
+    assert inst["chassis_number"] == "CHS-998877"
+    assert inst["engine_number"] == "ENG-112233"
+    assert inst["kit_number"] == "KIT-4455"
+    assert inst["retro_fitment_centre"] == "Chennai Hub"
+    assert inst["installation_completed_on"] == "2026-12-23"
+    assert inst["odometer_reading"] == "15200"
+    assert inst["prir_form_url"] == prir_data["url"]
+    assert inst["final_qc_url"] == qc_data["url"]
+
+    # Update to COMPLETED with serial number present
+    upd_res = client.put(
+        f"/api/v1/kit-installation/installations/{inst['id']}",
+        json={"status": "COMPLETED"},
+        headers=headers,
+    )
+    assert upd_res.status_code == 200
+    assert upd_res.json()["status"] == "COMPLETED"
+
+    # List & Delete
+    lst = client.get("/api/v1/kit-installation/installations", headers=headers)
+    assert lst.status_code == 200
+    assert len(lst.json()) == 1
+
+    dlt = client.delete(
+        f"/api/v1/kit-installation/installations/{inst['id']}", headers=headers
+    )
+    assert dlt.status_code == 204

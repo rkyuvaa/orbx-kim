@@ -139,6 +139,7 @@ export const baseApi = createApi({
       'VSServices',
       'KitProducts',
       'KitBoms',
+      'KitInstallations',
     ],
   endpoints: () => ({}),
 });

@@ -1,16 +1,26 @@
 """KIT Installation module API: Configuration (Products & BOM Templates)."""
 
+from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
+from pathlib import Path
+import shutil
 from typing import Any, Dict, List, Optional
+import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
 from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 from app.core.deps import get_current_user
 from app.db.session import get_db
 from app.models.inventory import InvItem, InvUnit
-from app.models.kit_installation import KitBomLine, KitBomTemplate, KitProduct
+from app.models.kit_installation import (
+    KitBomLine,
+    KitBomTemplate,
+    KitInstallationComponent,
+    KitInstallationRecord,
+    KitProduct,
+)
 from app.models.user import User
 from app.schemas.kit_installation import (
     KitBomImportRequest,
@@ -18,7 +28,12 @@ from app.schemas.kit_installation import (
     KitBomTemplateCreate,
     KitBomTemplateOut,
     KitBomTemplateUpdate,
+    KitFileUploadOut,
     KitImportResult,
+    KitInstallationComponentOut,
+    KitInstallationCreate,
+    KitInstallationOut,
+    KitInstallationUpdate,
     KitProductCreate,
     KitProductImportRequest,
     KitProductOut,
@@ -355,6 +370,312 @@ def import_kit_products(
 
 
 # ---------------------------------------------------------------------------
+# Installation Records Endpoints
+# ---------------------------------------------------------------------------
+KIT_UPLOADS_DIR = Path(__file__).resolve().parents[3] / "uploads" / "kit_installation"
+ALLOWED_UPLOAD_EXTS = {".pdf", ".png", ".jpg", ".jpeg", ".webp", ".doc", ".docx", ".xlsx", ".xls", ".csv"}
+
+
+def _generate_installation_number(db: Session) -> str:
+    year = datetime.now(timezone.utc).year
+    prefix = f"INST-{year}-"
+    last = (
+        db.query(KitInstallationRecord.installation_number)
+        .filter(KitInstallationRecord.installation_number.like(f"{prefix}%"))
+        .order_by(KitInstallationRecord.id.desc())
+        .first()
+    )
+    seq = 1
+    if last and last[0]:
+        try:
+            seq = int(last[0].replace(prefix, "")) + 1
+        except ValueError:
+            seq = (db.query(KitInstallationRecord).count() or 0) + 1
+    return f"{prefix}{seq:04d}"
+
+
+def _serialize_installation(inst: KitInstallationRecord) -> KitInstallationOut:
+    comps = [
+        KitInstallationComponentOut(
+            id=c.id,
+            installation_id=c.installation_id,
+            bom_line_id=c.bom_line_id,
+            part_number=c.part_number,
+            product_name=c.product_name,
+            serial_number=c.serial_number,
+            quantity=float(c.quantity),
+            uom=c.uom,
+            is_serial_mandatory=c.is_serial_mandatory,
+            sort_order=c.sort_order,
+        )
+        for c in (inst.components or [])
+    ]
+    return KitInstallationOut(
+        id=inst.id,
+        installation_number=inst.installation_number,
+        status=inst.status,
+        bom_id=inst.bom_id,
+        bom_code=inst.bom.bom_code if inst.bom else None,
+        bom_name=inst.bom.name if inst.bom else None,
+        invoice_number=inst.invoice_number,
+        customer_name=inst.customer_name,
+        contact_number=inst.contact_number,
+        product_name=inst.product_name,
+        vehicle_model=inst.vehicle_model,
+        vehicle_year=inst.vehicle_year,
+        installation_scheduled=inst.installation_scheduled,
+        chassis_number=inst.chassis_number,
+        engine_number=inst.engine_number,
+        kit_number=inst.kit_number,
+        retro_fitment_centre=inst.retro_fitment_centre,
+        installation_completed_on=inst.installation_completed_on,
+        odometer_reading=inst.odometer_reading,
+        prir_form_url=inst.prir_form_url,
+        prir_form_name=inst.prir_form_name,
+        final_qc_url=inst.final_qc_url,
+        final_qc_name=inst.final_qc_name,
+        notes=inst.notes,
+        components=comps,
+        created_at=inst.created_at,
+        updated_at=inst.updated_at,
+    )
+
+
+def _validate_installation_completion(status_val: str, components: list) -> None:
+    if status_val == "COMPLETED":
+        missing = [
+            f"{c.part_number} ({c.product_name})"
+            for c in components
+            if c.is_serial_mandatory and not (c.serial_number or "").strip()
+        ]
+        if missing:
+            raise HTTPException(
+                status_code=422,
+                detail=f"Mandatory Serial Number missing for: {', '.join(missing[:5])}",
+            )
+
+
+@router.post("/installations/upload", response_model=KitFileUploadOut)
+def upload_installation_document(
+    doc_type: str = Query("general", pattern="^(prir_form|final_qc|general)$"),
+    file: UploadFile = File(...),
+    current_user: User = Depends(get_current_user),
+):
+    ext = Path(file.filename or "").suffix.lower()
+    if ext not in ALLOWED_UPLOAD_EXTS:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Unsupported file type '{ext}'. Allowed: {', '.join(sorted(ALLOWED_UPLOAD_EXTS))}",
+        )
+    target_dir = KIT_UPLOADS_DIR / doc_type
+    target_dir.mkdir(parents=True, exist_ok=True)
+    unique_name = f"{uuid.uuid4().hex}{ext}"
+    dest = target_dir / unique_name
+    with dest.open("wb") as buffer:
+        shutil.copyfileobj(file.file, buffer)
+    return KitFileUploadOut(
+        url=f"/uploads/kit_installation/{doc_type}/{unique_name}",
+        filename=file.filename or unique_name,
+    )
+
+
+@router.get("/installations", response_model=List[KitInstallationOut])
+def list_installations(
+    search: Optional[str] = Query(None),
+    status_filter: Optional[str] = Query(None, alias="status"),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    query = db.query(KitInstallationRecord)
+    if status_filter and status_filter.strip():
+        query = query.filter(KitInstallationRecord.status == status_filter.strip().upper())
+    if search and search.strip():
+        term = f"%{search.strip()}%"
+        query = query.filter(
+            or_(
+                KitInstallationRecord.installation_number.ilike(term),
+                KitInstallationRecord.invoice_number.ilike(term),
+                KitInstallationRecord.customer_name.ilike(term),
+                KitInstallationRecord.contact_number.ilike(term),
+                KitInstallationRecord.chassis_number.ilike(term),
+                KitInstallationRecord.kit_number.ilike(term),
+                KitInstallationRecord.product_name.ilike(term),
+            )
+        )
+    records = query.order_by(KitInstallationRecord.id.desc()).all()
+    return [_serialize_installation(r) for r in records]
+
+
+@router.get("/installations/{installation_id}", response_model=KitInstallationOut)
+def get_installation(
+    installation_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    inst = (
+        db.query(KitInstallationRecord)
+        .filter(KitInstallationRecord.id == installation_id)
+        .first()
+    )
+    if not inst:
+        raise HTTPException(status_code=404, detail="Installation record not found")
+    return _serialize_installation(inst)
+
+
+@router.post("/installations", response_model=KitInstallationOut, status_code=status.HTTP_201_CREATED)
+def create_installation(
+    payload: KitInstallationCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    if payload.bom_id is not None:
+        bom = db.query(KitBomTemplate).filter(KitBomTemplate.id == payload.bom_id).first()
+        if not bom:
+            raise HTTPException(status_code=404, detail=f"BOM template {payload.bom_id} not found")
+
+    _validate_installation_completion(payload.status, payload.components)
+
+    inst = KitInstallationRecord(
+        installation_number=_generate_installation_number(db),
+        status=payload.status,
+        bom_id=payload.bom_id,
+        invoice_number=(payload.invoice_number or "").strip() or None,
+        customer_name=payload.customer_name,
+        contact_number=(payload.contact_number or "").strip() or None,
+        product_name=(payload.product_name or "").strip() or None,
+        vehicle_model=(payload.vehicle_model or "").strip() or None,
+        vehicle_year=(payload.vehicle_year or "").strip() or None,
+        installation_scheduled=payload.installation_scheduled,
+        chassis_number=(payload.chassis_number or "").strip() or None,
+        engine_number=(payload.engine_number or "").strip() or None,
+        kit_number=(payload.kit_number or "").strip() or None,
+        retro_fitment_centre=(payload.retro_fitment_centre or "").strip() or None,
+        installation_completed_on=payload.installation_completed_on,
+        odometer_reading=(payload.odometer_reading or "").strip() or None,
+        prir_form_url=payload.prir_form_url,
+        prir_form_name=payload.prir_form_name,
+        final_qc_url=payload.final_qc_url,
+        final_qc_name=payload.final_qc_name,
+        notes=payload.notes,
+        created_by_id=current_user.id,
+    )
+    for idx, comp in enumerate(payload.components):
+        inst.components.append(
+            KitInstallationComponent(
+                bom_line_id=comp.bom_line_id,
+                part_number=comp.part_number,
+                product_name=comp.product_name,
+                serial_number=(comp.serial_number or "").strip() or None,
+                quantity=comp.quantity,
+                uom=comp.uom,
+                is_serial_mandatory=comp.is_serial_mandatory,
+                sort_order=comp.sort_order if comp.sort_order else idx,
+            )
+        )
+
+    db.add(inst)
+    db.commit()
+    db.refresh(inst)
+    return _serialize_installation(inst)
+
+
+@router.put("/installations/{installation_id}", response_model=KitInstallationOut)
+def update_installation(
+    installation_id: int,
+    payload: KitInstallationUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    inst = (
+        db.query(KitInstallationRecord)
+        .filter(KitInstallationRecord.id == installation_id)
+        .first()
+    )
+    if not inst:
+        raise HTTPException(status_code=404, detail="Installation record not found")
+
+    data = payload.model_dump(exclude_unset=True)
+    if "bom_id" in data and data["bom_id"] is not None:
+        bom = db.query(KitBomTemplate).filter(KitBomTemplate.id == data["bom_id"]).first()
+        if not bom:
+            raise HTTPException(status_code=404, detail=f"BOM template {data['bom_id']} not found")
+
+    next_status = data.get("status", inst.status)
+    next_components = payload.components if payload.components is not None else inst.components
+    _validate_installation_completion(next_status, next_components)
+
+    scalar_fields = (
+        "status",
+        "bom_id",
+        "invoice_number",
+        "customer_name",
+        "contact_number",
+        "product_name",
+        "vehicle_model",
+        "vehicle_year",
+        "installation_scheduled",
+        "chassis_number",
+        "engine_number",
+        "kit_number",
+        "retro_fitment_centre",
+        "installation_completed_on",
+        "odometer_reading",
+        "prir_form_url",
+        "prir_form_name",
+        "final_qc_url",
+        "final_qc_name",
+        "notes",
+    )
+    for field in scalar_fields:
+        if field in data:
+            val = data[field]
+            if isinstance(val, str) and field != "notes":
+                val = val.strip() or None
+                if field == "customer_name" and not val:
+                    raise HTTPException(status_code=422, detail="Customer Name cannot be empty")
+            setattr(inst, field, val)
+
+    if payload.components is not None:
+        inst.components.clear()
+        db.flush()
+        for idx, comp in enumerate(payload.components):
+            inst.components.append(
+                KitInstallationComponent(
+                    bom_line_id=comp.bom_line_id,
+                    part_number=comp.part_number,
+                    product_name=comp.product_name,
+                    serial_number=(comp.serial_number or "").strip() or None,
+                    quantity=comp.quantity,
+                    uom=comp.uom,
+                    is_serial_mandatory=comp.is_serial_mandatory,
+                    sort_order=comp.sort_order if comp.sort_order else idx,
+                )
+            )
+
+    db.commit()
+    db.refresh(inst)
+    return _serialize_installation(inst)
+
+
+@router.delete("/installations/{installation_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_installation(
+    installation_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    inst = (
+        db.query(KitInstallationRecord)
+        .filter(KitInstallationRecord.id == installation_id)
+        .first()
+    )
+    if not inst:
+        raise HTTPException(status_code=404, detail="Installation record not found")
+    db.delete(inst)
+    db.commit()
+    return None
+
+
+# ---------------------------------------------------------------------------
 # BOM Templates Endpoints
 # ---------------------------------------------------------------------------
 @router.get("/boms", response_model=List[KitBomTemplateOut])
@@ -677,3 +998,309 @@ def import_kit_boms(
 
     db.commit()
     return result
+
+
+# ---------------------------------------------------------------------------
+# Installation Records Endpoints
+# ---------------------------------------------------------------------------
+KIT_UPLOADS_DIR = Path(__file__).resolve().parents[3] / "uploads" / "kit_installation"
+ALLOWED_UPLOAD_EXTS = {".pdf", ".png", ".jpg", ".jpeg", ".webp", ".doc", ".docx", ".xlsx", ".xls", ".csv"}
+
+
+def _generate_installation_number(db: Session) -> str:
+    year = datetime.now(timezone.utc).year
+    prefix = f"INST-{year}-"
+    last = (
+        db.query(KitInstallationRecord.installation_number)
+        .filter(KitInstallationRecord.installation_number.like(f"{prefix}%"))
+        .order_by(KitInstallationRecord.id.desc())
+        .first()
+    )
+    seq = 1
+    if last and last[0]:
+        try:
+            seq = int(last[0].replace(prefix, "")) + 1
+        except ValueError:
+            seq = (db.query(KitInstallationRecord).count() or 0) + 1
+    return f"{prefix}{seq:04d}"
+
+
+def _serialize_installation(inst: KitInstallationRecord) -> KitInstallationOut:
+    comps = [
+        KitInstallationComponentOut(
+            id=c.id,
+            installation_id=c.installation_id,
+            bom_line_id=c.bom_line_id,
+            part_number=c.part_number,
+            product_name=c.product_name,
+            serial_number=c.serial_number,
+            quantity=float(c.quantity),
+            uom=c.uom,
+            is_serial_mandatory=c.is_serial_mandatory,
+            sort_order=c.sort_order,
+        )
+        for c in (inst.components or [])
+    ]
+    return KitInstallationOut(
+        id=inst.id,
+        installation_number=inst.installation_number,
+        status=inst.status,
+        bom_id=inst.bom_id,
+        bom_code=inst.bom.bom_code if inst.bom else None,
+        bom_name=inst.bom.name if inst.bom else None,
+        invoice_number=inst.invoice_number,
+        customer_name=inst.customer_name,
+        contact_number=inst.contact_number,
+        product_name=inst.product_name,
+        vehicle_model=inst.vehicle_model,
+        vehicle_year=inst.vehicle_year,
+        installation_scheduled=inst.installation_scheduled,
+        chassis_number=inst.chassis_number,
+        engine_number=inst.engine_number,
+        kit_number=inst.kit_number,
+        retro_fitment_centre=inst.retro_fitment_centre,
+        installation_completed_on=inst.installation_completed_on,
+        odometer_reading=inst.odometer_reading,
+        prir_form_url=inst.prir_form_url,
+        prir_form_name=inst.prir_form_name,
+        final_qc_url=inst.final_qc_url,
+        final_qc_name=inst.final_qc_name,
+        notes=inst.notes,
+        components=comps,
+        created_at=inst.created_at,
+        updated_at=inst.updated_at,
+    )
+
+
+def _validate_installation_completion(status_val: str, components: list) -> None:
+    if status_val == "COMPLETED":
+        missing = [
+            f"{c.part_number} ({c.product_name})"
+            for c in components
+            if c.is_serial_mandatory and not (c.serial_number or "").strip()
+        ]
+        if missing:
+            raise HTTPException(
+                status_code=422,
+                detail=f"Mandatory Serial Number missing for: {', '.join(missing[:5])}",
+            )
+
+
+@router.post("/installations/upload", response_model=KitFileUploadOut)
+def upload_installation_document(
+    doc_type: str = Query("general", pattern="^(prir_form|final_qc|general)$"),
+    file: UploadFile = File(...),
+    current_user: User = Depends(get_current_user),
+):
+    ext = Path(file.filename or "").suffix.lower()
+    if ext not in ALLOWED_UPLOAD_EXTS:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Unsupported file type '{ext}'. Allowed: {', '.join(sorted(ALLOWED_UPLOAD_EXTS))}",
+        )
+    target_dir = KIT_UPLOADS_DIR / doc_type
+    target_dir.mkdir(parents=True, exist_ok=True)
+    unique_name = f"{uuid.uuid4().hex}{ext}"
+    dest = target_dir / unique_name
+    with dest.open("wb") as buffer:
+        shutil.copyfileobj(file.file, buffer)
+    return KitFileUploadOut(
+        url=f"/uploads/kit_installation/{doc_type}/{unique_name}",
+        filename=file.filename or unique_name,
+    )
+
+
+@router.get("/installations", response_model=List[KitInstallationOut])
+def list_installations(
+    search: Optional[str] = Query(None),
+    status_filter: Optional[str] = Query(None, alias="status"),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    query = db.query(KitInstallationRecord)
+    if status_filter and status_filter.strip():
+        query = query.filter(KitInstallationRecord.status == status_filter.strip().upper())
+    if search and search.strip():
+        term = f"%{search.strip()}%"
+        query = query.filter(
+            or_(
+                KitInstallationRecord.installation_number.ilike(term),
+                KitInstallationRecord.invoice_number.ilike(term),
+                KitInstallationRecord.customer_name.ilike(term),
+                KitInstallationRecord.contact_number.ilike(term),
+                KitInstallationRecord.chassis_number.ilike(term),
+                KitInstallationRecord.kit_number.ilike(term),
+                KitInstallationRecord.product_name.ilike(term),
+            )
+        )
+    records = query.order_by(KitInstallationRecord.id.desc()).all()
+    return [_serialize_installation(r) for r in records]
+
+
+@router.get("/installations/{installation_id}", response_model=KitInstallationOut)
+def get_installation(
+    installation_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    inst = (
+        db.query(KitInstallationRecord)
+        .filter(KitInstallationRecord.id == installation_id)
+        .first()
+    )
+    if not inst:
+        raise HTTPException(status_code=404, detail="Installation record not found")
+    return _serialize_installation(inst)
+
+
+@router.post("/installations", response_model=KitInstallationOut, status_code=status.HTTP_201_CREATED)
+def create_installation(
+    payload: KitInstallationCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    if payload.bom_id is not None:
+        bom = db.query(KitBomTemplate).filter(KitBomTemplate.id == payload.bom_id).first()
+        if not bom:
+            raise HTTPException(status_code=404, detail=f"BOM template {payload.bom_id} not found")
+
+    _validate_installation_completion(payload.status, payload.components)
+
+    inst = KitInstallationRecord(
+        installation_number=_generate_installation_number(db),
+        status=payload.status,
+        bom_id=payload.bom_id,
+        invoice_number=(payload.invoice_number or "").strip() or None,
+        customer_name=payload.customer_name,
+        contact_number=(payload.contact_number or "").strip() or None,
+        product_name=(payload.product_name or "").strip() or None,
+        vehicle_model=(payload.vehicle_model or "").strip() or None,
+        vehicle_year=(payload.vehicle_year or "").strip() or None,
+        installation_scheduled=payload.installation_scheduled,
+        chassis_number=(payload.chassis_number or "").strip() or None,
+        engine_number=(payload.engine_number or "").strip() or None,
+        kit_number=(payload.kit_number or "").strip() or None,
+        retro_fitment_centre=(payload.retro_fitment_centre or "").strip() or None,
+        installation_completed_on=payload.installation_completed_on,
+        odometer_reading=(payload.odometer_reading or "").strip() or None,
+        prir_form_url=payload.prir_form_url,
+        prir_form_name=payload.prir_form_name,
+        final_qc_url=payload.final_qc_url,
+        final_qc_name=payload.final_qc_name,
+        notes=payload.notes,
+        created_by_id=current_user.id,
+    )
+    for idx, comp in enumerate(payload.components):
+        inst.components.append(
+            KitInstallationComponent(
+                bom_line_id=comp.bom_line_id,
+                part_number=comp.part_number,
+                product_name=comp.product_name,
+                serial_number=(comp.serial_number or "").strip() or None,
+                quantity=comp.quantity,
+                uom=comp.uom,
+                is_serial_mandatory=comp.is_serial_mandatory,
+                sort_order=comp.sort_order if comp.sort_order else idx,
+            )
+        )
+
+    db.add(inst)
+    db.commit()
+    db.refresh(inst)
+    return _serialize_installation(inst)
+
+
+@router.put("/installations/{installation_id}", response_model=KitInstallationOut)
+def update_installation(
+    installation_id: int,
+    payload: KitInstallationUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    inst = (
+        db.query(KitInstallationRecord)
+        .filter(KitInstallationRecord.id == installation_id)
+        .first()
+    )
+    if not inst:
+        raise HTTPException(status_code=404, detail="Installation record not found")
+
+    data = payload.model_dump(exclude_unset=True)
+    if "bom_id" in data and data["bom_id"] is not None:
+        bom = db.query(KitBomTemplate).filter(KitBomTemplate.id == data["bom_id"]).first()
+        if not bom:
+            raise HTTPException(status_code=404, detail=f"BOM template {data['bom_id']} not found")
+
+    next_status = data.get("status", inst.status)
+    next_components = payload.components if payload.components is not None else inst.components
+    _validate_installation_completion(next_status, next_components)
+
+    scalar_fields = (
+        "status",
+        "bom_id",
+        "invoice_number",
+        "customer_name",
+        "contact_number",
+        "product_name",
+        "vehicle_model",
+        "vehicle_year",
+        "installation_scheduled",
+        "chassis_number",
+        "engine_number",
+        "kit_number",
+        "retro_fitment_centre",
+        "installation_completed_on",
+        "odometer_reading",
+        "prir_form_url",
+        "prir_form_name",
+        "final_qc_url",
+        "final_qc_name",
+        "notes",
+    )
+    for field in scalar_fields:
+        if field in data:
+            val = data[field]
+            if isinstance(val, str) and field != "notes":
+                val = val.strip() or None
+                if field == "customer_name" and not val:
+                    raise HTTPException(status_code=422, detail="Customer Name cannot be empty")
+            setattr(inst, field, val)
+
+    if payload.components is not None:
+        inst.components.clear()
+        db.flush()
+        for idx, comp in enumerate(payload.components):
+            inst.components.append(
+                KitInstallationComponent(
+                    bom_line_id=comp.bom_line_id,
+                    part_number=comp.part_number,
+                    product_name=comp.product_name,
+                    serial_number=(comp.serial_number or "").strip() or None,
+                    quantity=comp.quantity,
+                    uom=comp.uom,
+                    is_serial_mandatory=comp.is_serial_mandatory,
+                    sort_order=comp.sort_order if comp.sort_order else idx,
+                )
+            )
+
+    db.commit()
+    db.refresh(inst)
+    return _serialize_installation(inst)
+
+
+@router.delete("/installations/{installation_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_installation(
+    installation_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    inst = (
+        db.query(KitInstallationRecord)
+        .filter(KitInstallationRecord.id == installation_id)
+        .first()
+    )
+    if not inst:
+        raise HTTPException(status_code=404, detail="Installation record not found")
+    db.delete(inst)
+    db.commit()
+    return None

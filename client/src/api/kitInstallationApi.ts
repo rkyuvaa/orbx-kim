@@ -91,6 +91,78 @@ export interface KitBomImportPayload {
   rows: Record<string, string>[];
 }
 
+export type KitInstallationStatus = 'SCHEDULED' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED';
+
+export interface KitInstallationComponent {
+  id?: number;
+  installation_id?: number;
+  bom_line_id?: number | null;
+  part_number: string;
+  product_name: string;
+  serial_number?: string | null;
+  quantity: number;
+  uom: string;
+  is_serial_mandatory: boolean;
+  sort_order: number;
+}
+
+export interface KitInstallationRecord {
+  id: number;
+  installation_number: string;
+  status: KitInstallationStatus;
+  bom_id?: number | null;
+  bom_code?: string | null;
+  bom_name?: string | null;
+
+  invoice_number?: string | null;
+  customer_name: string;
+  contact_number?: string | null;
+  product_name?: string | null;
+  vehicle_model?: string | null;
+  vehicle_year?: string | null;
+  installation_scheduled?: string | null;
+
+  chassis_number?: string | null;
+  engine_number?: string | null;
+  kit_number?: string | null;
+  retro_fitment_centre?: string | null;
+  installation_completed_on?: string | null;
+  odometer_reading?: string | null;
+  prir_form_url?: string | null;
+  prir_form_name?: string | null;
+  final_qc_url?: string | null;
+  final_qc_name?: string | null;
+
+  notes?: string | null;
+  components: KitInstallationComponent[];
+  created_at: string;
+  updated_at: string;
+}
+
+export interface KitInstallationPayload {
+  status: KitInstallationStatus;
+  bom_id?: number | null;
+  invoice_number?: string | null;
+  customer_name: string;
+  contact_number?: string | null;
+  product_name?: string | null;
+  vehicle_model?: string | null;
+  vehicle_year?: string | null;
+  installation_scheduled?: string | null;
+  chassis_number?: string | null;
+  engine_number?: string | null;
+  kit_number?: string | null;
+  retro_fitment_centre?: string | null;
+  installation_completed_on?: string | null;
+  odometer_reading?: string | null;
+  prir_form_url?: string | null;
+  prir_form_name?: string | null;
+  final_qc_url?: string | null;
+  final_qc_name?: string | null;
+  notes?: string | null;
+  components: Omit<KitInstallationComponent, 'id' | 'installation_id'>[];
+}
+
 export const kitInstallationApi = baseApi.injectEndpoints({
   endpoints: (build) => ({
     listKitProducts: build.query<
@@ -189,6 +261,57 @@ export const kitInstallationApi = baseApi.injectEndpoints({
       }),
       invalidatesTags: ['KitBoms', 'KitProducts'],
     }),
+
+    listInstallations: build.query<
+      KitInstallationRecord[],
+      { search?: string; status?: string } | void
+    >({
+      query: (params) => ({
+        url: '/kit-installation/installations',
+        params: params || undefined,
+      }),
+      providesTags: ['KitInstallations'],
+    }),
+    createInstallation: build.mutation<KitInstallationRecord, KitInstallationPayload>({
+      query: (body) => ({
+        url: '/kit-installation/installations',
+        method: 'POST',
+        body,
+      }),
+      invalidatesTags: ['KitInstallations'],
+    }),
+    updateInstallation: build.mutation<
+      KitInstallationRecord,
+      { id: number; body: Partial<KitInstallationPayload> }
+    >({
+      query: ({ id, body }) => ({
+        url: `/kit-installation/installations/${id}`,
+        method: 'PUT',
+        body,
+      }),
+      invalidatesTags: ['KitInstallations'],
+    }),
+    deleteInstallation: build.mutation<void, number>({
+      query: (id) => ({
+        url: `/kit-installation/installations/${id}`,
+        method: 'DELETE',
+      }),
+      invalidatesTags: ['KitInstallations'],
+    }),
+    uploadInstallationFile: build.mutation<
+      { url: string; filename: string },
+      { docType: 'prir_form' | 'final_qc' | 'general'; file: File }
+    >({
+      query: ({ docType, file }) => {
+        const formData = new FormData();
+        formData.append('file', file);
+        return {
+          url: `/kit-installation/installations/upload?doc_type=${docType}`,
+          method: 'POST',
+          body: formData,
+        };
+      },
+    }),
   }),
 });
 
@@ -204,4 +327,9 @@ export const {
   useUpdateKitBomMutation,
   useDeleteKitBomMutation,
   useImportKitBomsMutation,
+  useListInstallationsQuery,
+  useCreateInstallationMutation,
+  useUpdateInstallationMutation,
+  useDeleteInstallationMutation,
+  useUploadInstallationFileMutation,
 } = kitInstallationApi;
