@@ -8,6 +8,7 @@ import {
   Grid,
   IconButton,
   InputAdornment,
+  Menu,
   MenuItem,
   Paper,
   Stack,
@@ -20,14 +21,21 @@ import {
   TableRow,
   Tabs,
   TextField,
+  ToggleButton,
+  ToggleButtonGroup,
   Tooltip,
   Typography,
+  useMediaQuery,
 } from '@mui/material';
 import {
-  ClipboardCheck,
+  ChevronLeft,
+  ChevronRight,
   Edit2,
   ExternalLink,
   FileText,
+  LayoutGrid,
+  List,
+  MoreVertical,
   Plus,
   Search,
   ShieldAlert,
@@ -50,6 +58,9 @@ import {
 } from '@/api/kitInstallationApi';
 import { useVehicleModelsQuery } from '@/api/mastersApi';
 import Pipeline from '@/components/ui/Pipeline';
+import EmptyState from '@/components/ui/EmptyState';
+import ErpSortHeaderCell from '@/components/ui/ErpSortHeaderCell';
+import { useTableSort } from '@/hooks/useTableSort';
 import { useToast } from '@/components/ui/ToastHost';
 import {
   OdooFieldRow,
@@ -85,16 +96,29 @@ function extractErrorMessage(err: any, fallback: string): string {
 
 export function KitInstallationListView() {
   const { showToast } = useToast();
+  const isSmallMobile = useMediaQuery('(max-width:600px)');
 
-  // Filters
+  // Filters & View Mode (matching CRM LeadsPage)
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('');
+  const [viewMode, setViewMode] = useState<'list' | 'kanban'>('list');
+  const [page, setPage] = useState(0);
+  const rowsPerPage = 20;
+  const [menuAnchor, setMenuAnchor] = useState<null | HTMLElement>(null);
+  const [menuRec, setMenuRec] = useState<KitInstallationRecord | null>(null);
 
   // Queries
   const { data: installations = [], isLoading } = useListInstallationsQuery({
     search: search.trim() || undefined,
     status: statusFilter || undefined,
   });
+  const { sortState, handleSort, sortData } = useTableSort<KitInstallationRecord>();
+  const sortedInstallations = useMemo(() => sortData(installations), [installations, sortData]);
+  const totalPages = Math.max(1, Math.ceil(sortedInstallations.length / rowsPerPage));
+  const pagedInstallations = useMemo(
+    () => sortedInstallations.slice(page * rowsPerPage, (page + 1) * rowsPerPage),
+    [sortedInstallations, page],
+  );
   const { data: stages = [] } = useListInstallationStagesQuery({ enabled_only: true });
   const { data: boms = [] } = useListKitBomsQuery({ is_active: true });
   const { data: vehicleModels = [] } = useVehicleModelsQuery();
@@ -824,260 +848,484 @@ export function KitInstallationListView() {
   }
 
   // =========================================================================
-  // Installation Records List View (with CRM-style Status Pills)
+  // Installation Records List / Kanban View (matching CRM LeadsPage UI)
   // =========================================================================
   return (
-    <Box sx={{ width: '100%' }}>
-      {/* Top Header with Create Installation button */}
-      <Stack
-        direction={{ xs: 'column', sm: 'row' }}
-        justifyContent="space-between"
-        alignItems={{ xs: 'flex-start', sm: 'center' }}
-        spacing={2}
-        sx={{ mb: 2 }}
-      >
-        <Stack direction="row" spacing={1.5} alignItems="center">
-          <Box
-            sx={{
-              width: 42,
-              height: 42,
-              borderRadius: 2,
-              bgcolor: 'primary.main',
-              color: 'primary.contrastText',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <ClipboardCheck size={22} />
-          </Box>
-          <Box>
-            <Typography variant="h5" fontWeight={700}>
-              KIT Installation
-            </Typography>
-            <Typography variant="body2" color="text.secondary">
-              Manage and track kit installation records, vehicle details, and QC forms.
-            </Typography>
-          </Box>
-        </Stack>
-
-        <Button
-          variant="contained"
-          startIcon={<Plus size={16} />}
-          onClick={openCreateForm}
-          sx={{
-            borderRadius: 2,
-            textTransform: 'none',
-            fontWeight: 700,
-            bgcolor: '#2563eb',
-            '&:hover': { bgcolor: '#1d4ed8' },
-            px: 2.2,
-            py: 1,
-            boxShadow: '0 2px 6px rgba(37,99,235,0.25)',
-            flexShrink: 0,
-          }}
-        >
-          Create Installation
-        </Button>
-      </Stack>
-
-      {/* CRM-Style Configurable Status Pills */}
+    <div>
+      {/* 1. Full-width Stage Pills row */}
       {pipelineStages.length > 0 && (
-        <Box sx={{ mb: 1.5 }}>
+        <div style={{ marginBottom: 12 }}>
           <Pipeline
             stages={pipelineStages}
             selectedStageKey={statusFilter || undefined}
-            onStageClick={(stage) =>
-              setStatusFilter((prev) => (prev === stage.key ? '' : stage.key))
-            }
+            onStageClick={(stage) => {
+              setStatusFilter((prev) => (prev === stage.key ? '' : stage.key));
+              setPage(0);
+            }}
           />
-        </Box>
+        </div>
       )}
 
-      <Paper sx={{ p: 2.5, width: '100%' }}>
-        <Stack
-          direction={{ xs: 'column', sm: 'row' }}
-          justifyContent="space-between"
-          alignItems={{ xs: 'stretch', sm: 'center' }}
-          spacing={1.5}
-          sx={{ mb: 2 }}
+      {/* 2. Action row below stage pills */}
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          marginBottom: 14,
+          flexWrap: 'wrap',
+          gap: 10,
+          width: '100%',
+        }}
+      >
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 10,
+            flex: 1,
+            flexWrap: 'wrap',
+            minWidth: isSmallMobile ? '100%' : 260,
+            width: isSmallMobile ? '100%' : undefined,
+          }}
         >
           <TextField
             size="small"
-            placeholder="Search installation #, invoice #, customer, chassis, or KIT #..."
+            placeholder="Search Installations (invoice, customer, chassis, KIT #)..."
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            sx={{ width: { xs: '100%', sm: 380 } }}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setPage(0);
+            }}
             InputProps={{
               startAdornment: (
                 <InputAdornment position="start">
-                  <Search size={16} />
+                  <Search size={16} color="#64748B" />
                 </InputAdornment>
               ),
+              endAdornment: search ? (
+                <InputAdornment position="end">
+                  <IconButton
+                    size="small"
+                    onClick={() => {
+                      setSearch('');
+                      setPage(0);
+                    }}
+                  >
+                    <X size={14} />
+                  </IconButton>
+                </InputAdornment>
+              ) : null,
+            }}
+            sx={{
+              bgcolor: '#ffffff',
+              borderRadius: '8px',
+              flex: isSmallMobile ? '1 1 100%' : '1 1 240px',
+              maxWidth: isSmallMobile ? '100%' : 360,
+              minWidth: isSmallMobile ? '100%' : 200,
+              '& .MuiOutlinedInput-root': {
+                borderRadius: '8px',
+                fontSize: '13px',
+                height: 38,
+              },
             }}
           />
-          <TextField
-            select
-            size="small"
-            label="Status"
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            sx={{ minWidth: 170 }}
-          >
-            <MenuItem value="">All Statuses</MenuItem>
-            {statusOptions.map((opt) => (
-              <MenuItem key={opt.key} value={opt.key}>
-                {opt.label}
-              </MenuItem>
-            ))}
-          </TextField>
-        </Stack>
 
-        {!isLoading && installations.length === 0 ? (
-          <Card
-            variant="outlined"
+          {statusFilter && (
+            <Chip
+              label={`Filtered by: ${statusMap.get(statusFilter.toLowerCase())?.label ?? statusFilter}`}
+              size="small"
+              onDelete={() => {
+                setStatusFilter('');
+                setPage(0);
+              }}
+              color="primary"
+              variant="outlined"
+              sx={{ fontSize: 11, fontWeight: 600, borderRadius: '6px' }}
+            />
+          )}
+        </div>
+
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 10,
+            flexWrap: 'wrap',
+            justifyContent: isSmallMobile ? 'space-between' : 'flex-end',
+          }}
+        >
+          <ToggleButtonGroup
+            value={viewMode}
+            exclusive
+            onChange={(_, val) => {
+              if (val) setViewMode(val);
+            }}
+            size="small"
             sx={{
-              p: 6,
-              textAlign: 'center',
-              borderStyle: 'dashed',
-              bgcolor: 'background.default',
+              height: 38,
+              bgcolor: '#ffffff',
+              borderRadius: '10px',
+              '& .MuiToggleButton-root': {
+                textTransform: 'none',
+                fontWeight: 600,
+                fontSize: 12,
+                px: 1.5,
+                gap: 0.75,
+                borderColor: '#cbd5e1',
+              },
             }}
           >
-            <ClipboardCheck size={40} style={{ opacity: 0.45, margin: '0 auto 12px' }} />
-            <Typography variant="h6" gutterBottom>
-              No kit installations found
-            </Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 2.5 }}>
-              Click &ldquo;Create Installation&rdquo; to record a new customer &amp; vehicle kit installation.
-            </Typography>
-            <Button
-              variant="contained"
-              startIcon={<Plus size={16} />}
-              onClick={openCreateForm}
-              sx={{
-                borderRadius: 2,
-                textTransform: 'none',
-                fontWeight: 700,
-                bgcolor: '#2563eb',
-                '&:hover': { bgcolor: '#1d4ed8' },
-              }}
-            >
-              Create Installation
-            </Button>
-          </Card>
-        ) : (
-          <TableContainer className="table-scroll-wrap">
-            <Table size="small" sx={{ width: '100%' }}>
-              <TableHead>
-                <TableRow>
-                  <TableCell>Installation #</TableCell>
-                  <TableCell>Status</TableCell>
-                  <TableCell>Invoice #</TableCell>
-                  <TableCell>Customer</TableCell>
-                  <TableCell>Contact</TableCell>
-                  <TableCell>Product</TableCell>
-                  <TableCell>Vehicle</TableCell>
-                  <TableCell>Chassis / KIT #</TableCell>
-                  <TableCell>Scheduled</TableCell>
-                  <TableCell>Completed On</TableCell>
-                  <TableCell>Documents</TableCell>
-                  <TableCell align="right">Actions</TableCell>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {installations.map((rec) => {
-                  const meta = statusMap.get(rec.status.toLowerCase()) || {
-                    label: rec.status,
-                    color: '#64748B',
-                  };
-                  return (
-                    <TableRow key={rec.id} hover>
-                      <TableCell sx={{ fontWeight: 600 }}>{rec.installation_number}</TableCell>
-                      <TableCell>
-                        <Chip
-                          size="small"
-                          label={meta.label}
-                          variant="outlined"
-                          sx={{
-                            bgcolor: `${meta.color}18`,
-                            color: meta.color,
-                            borderColor: `${meta.color}55`,
-                            fontWeight: 700,
-                          }}
-                        />
-                      </TableCell>
-                      <TableCell>{rec.invoice_number || '—'}</TableCell>
-                      <TableCell>{rec.customer_name}</TableCell>
-                      <TableCell>{rec.contact_number || '—'}</TableCell>
-                      <TableCell>{rec.product_name || '—'}</TableCell>
-                      <TableCell>
-                        {rec.vehicle_model
-                          ? `${rec.vehicle_model}${rec.vehicle_year ? ` (${rec.vehicle_year})` : ''}`
-                          : '—'}
-                      </TableCell>
-                      <TableCell>
-                        <Typography variant="body2">{rec.chassis_number || '—'}</Typography>
-                        {rec.kit_number && (
-                          <Typography variant="caption" color="text.secondary">
-                            KIT: {rec.kit_number}
+            <ToggleButton value="list">
+              <List size={15} />
+              List
+            </ToggleButton>
+            <ToggleButton value="kanban">
+              <LayoutGrid size={15} />
+              Kanban
+            </ToggleButton>
+          </ToggleButtonGroup>
+
+          <Button
+            variant="contained"
+            startIcon={<Plus size={16} />}
+            onClick={openCreateForm}
+            sx={{ height: 38, borderRadius: '10px', px: 2.5 }}
+          >
+            Create Installation
+          </Button>
+        </div>
+      </div>
+
+      {/* 3. Main List or Kanban Card */}
+      {viewMode === 'list' ? (
+        <Paper sx={{ border: '1px solid', borderColor: 'divider', borderRadius: '14px', overflow: 'hidden' }}>
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              padding: '10px 16px',
+              borderBottom: '1px solid var(--border)',
+            }}
+          >
+            <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--text)' }}>
+              All Installations ({sortedInstallations.length})
+            </span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <IconButton
+                size="small"
+                aria-label="Previous page"
+                disabled={page <= 0}
+                onClick={() => setPage((p) => Math.max(0, p - 1))}
+              >
+                <ChevronLeft size={16} />
+              </IconButton>
+              <span style={{ fontSize: 12, color: 'var(--text-secondary)', fontWeight: 600 }}>
+                Page {page + 1} of {totalPages}
+              </span>
+              <IconButton
+                size="small"
+                aria-label="Next page"
+                disabled={page + 1 >= totalPages}
+                onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
+              >
+                <ChevronRight size={16} />
+              </IconButton>
+            </div>
+          </div>
+
+          {!isLoading && sortedInstallations.length === 0 ? (
+            <Box sx={{ p: 4 }}>
+              <EmptyState
+                title="No kit installations found"
+                hint="Click 'Create Installation' to record a new customer & vehicle kit installation."
+              />
+            </Box>
+          ) : (
+            <TableContainer className="table-scroll-wrap">
+              <Table size="small" sx={{ width: '100%' }}>
+                <TableHead>
+                  <TableRow>
+                    <ErpSortHeaderCell
+                      field="installation_number"
+                      label="Installation #"
+                      sortState={sortState}
+                      onSort={handleSort}
+                    />
+                    <ErpSortHeaderCell
+                      field="invoice_number"
+                      label="Invoice #"
+                      sortState={sortState}
+                      onSort={handleSort}
+                    />
+                    <ErpSortHeaderCell
+                      field="customer_name"
+                      label="Customer"
+                      sortState={sortState}
+                      onSort={handleSort}
+                    />
+                    <ErpSortHeaderCell
+                      field="contact_number"
+                      label="Phone Number"
+                      sortState={sortState}
+                      onSort={handleSort}
+                    />
+                    <ErpSortHeaderCell
+                      field="product_name"
+                      label="Product"
+                      sortState={sortState}
+                      onSort={handleSort}
+                    />
+                    <ErpSortHeaderCell
+                      field="vehicle_model"
+                      label="Vehicle"
+                      sortState={sortState}
+                      onSort={handleSort}
+                    />
+                    <ErpSortHeaderCell
+                      field="chassis_number"
+                      label="Chassis / KIT #"
+                      sortState={sortState}
+                      onSort={handleSort}
+                    />
+                    <ErpSortHeaderCell
+                      field="status"
+                      label="Stage"
+                      sortState={sortState}
+                      onSort={handleSort}
+                    />
+                    <ErpSortHeaderCell
+                      field="installation_scheduled"
+                      label="Scheduled"
+                      sortState={sortState}
+                      onSort={handleSort}
+                    />
+                    <ErpSortHeaderCell
+                      field="installation_completed_on"
+                      label="Completed On"
+                      sortState={sortState}
+                      onSort={handleSort}
+                    />
+                    <TableCell sx={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', color: '#64748B' }}>
+                      Documents
+                    </TableCell>
+                    <TableCell align="right" sx={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', color: '#64748B' }}>
+                      Actions
+                    </TableCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {pagedInstallations.map((rec) => {
+                    const meta = statusMap.get(rec.status.toLowerCase()) || {
+                      label: rec.status,
+                      color: '#64748B',
+                    };
+                    return (
+                      <TableRow
+                        key={rec.id}
+                        hover
+                        onClick={() => openEditForm(rec)}
+                        sx={{ cursor: 'pointer' }}
+                      >
+                        <TableCell sx={{ fontWeight: 700 }}>{rec.installation_number}</TableCell>
+                        <TableCell>{rec.invoice_number || '—'}</TableCell>
+                        <TableCell sx={{ fontWeight: 600 }}>{rec.customer_name}</TableCell>
+                        <TableCell>{rec.contact_number || '—'}</TableCell>
+                        <TableCell>{rec.product_name || '—'}</TableCell>
+                        <TableCell>
+                          {rec.vehicle_model
+                            ? `${rec.vehicle_model}${rec.vehicle_year ? ` (${rec.vehicle_year})` : ''}`
+                            : '—'}
+                        </TableCell>
+                        <TableCell>
+                          <Typography variant="body2">{rec.chassis_number || '—'}</Typography>
+                          {rec.kit_number && (
+                            <Typography variant="caption" color="text.secondary">
+                              KIT: {rec.kit_number}
+                            </Typography>
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          <Chip
+                            size="small"
+                            label={meta.label}
+                            variant="outlined"
+                            sx={{
+                              bgcolor: `${meta.color}18`,
+                              color: meta.color,
+                              borderColor: `${meta.color}55`,
+                              fontWeight: 700,
+                            }}
+                          />
+                        </TableCell>
+                        <TableCell>{formatDdMmmYyyy(rec.installation_scheduled)}</TableCell>
+                        <TableCell>{formatDdMmmYyyy(rec.installation_completed_on)}</TableCell>
+                        <TableCell onClick={(e) => e.stopPropagation()}>
+                          <Stack direction="row" spacing={0.5}>
+                            {rec.prir_form_url && (
+                              <Tooltip title={`PRIR Form: ${rec.prir_form_name || 'View'}`}>
+                                <Chip
+                                  size="small"
+                                  variant="outlined"
+                                  label="PRIR"
+                                  icon={<ExternalLink size={12} />}
+                                  component="a"
+                                  href={rec.prir_form_url}
+                                  target="_blank"
+                                  clickable
+                                />
+                              </Tooltip>
+                            )}
+                            {rec.final_qc_url && (
+                              <Tooltip title={`Final QC: ${rec.final_qc_name || 'View'}`}>
+                                <Chip
+                                  size="small"
+                                  variant="outlined"
+                                  label="Final QC"
+                                  icon={<ExternalLink size={12} />}
+                                  component="a"
+                                  href={rec.final_qc_url}
+                                  target="_blank"
+                                  clickable
+                                />
+                              </Tooltip>
+                            )}
+                            {!rec.prir_form_url && !rec.final_qc_url && '—'}
+                          </Stack>
+                        </TableCell>
+                        <TableCell align="right" onClick={(e) => e.stopPropagation()}>
+                          <IconButton
+                            size="small"
+                            onClick={(e) => {
+                              setMenuAnchor(e.currentTarget);
+                              setMenuRec(rec);
+                            }}
+                          >
+                            <MoreVertical size={16} />
+                          </IconButton>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </TableContainer>
+          )}
+        </Paper>
+      ) : (
+        /* Kanban View grouped by Status Pills */
+        <div
+          className="table-scroll-wrap scroll-touch"
+          style={{ display: 'flex', gap: 14, overflowX: 'auto', paddingBottom: 8 }}
+        >
+          {statusOptions.map((col) => {
+            const colItems = sortedInstallations.filter(
+              (r) => r.status.toLowerCase() === col.key.toLowerCase(),
+            );
+            return (
+              <div
+                key={col.key}
+                style={{
+                  width: 280,
+                  flexShrink: 0,
+                  background: '#F8FAFC',
+                  borderRadius: 14,
+                  border: '1px solid #E4EBE1',
+                  borderTop: `4px solid ${col.color}`,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  maxHeight: 'calc(100dvh - 220px)',
+                  minHeight: 420,
+                }}
+              >
+                <div
+                  style={{
+                    padding: '12px 14px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    borderBottom: '1px solid #E2E8F0',
+                  }}
+                >
+                  <span style={{ fontWeight: 700, fontSize: 13, color: '#0F172A' }}>
+                    {col.label}
+                  </span>
+                  <Chip size="small" label={colItems.length} />
+                </div>
+                <div style={{ padding: 10, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 10 }}>
+                  {colItems.length === 0 ? (
+                    <Typography variant="caption" color="text.secondary" sx={{ p: 1, textAlign: 'center' }}>
+                      No installations
+                    </Typography>
+                  ) : (
+                    colItems.map((rec) => (
+                      <Card
+                        key={rec.id}
+                        variant="outlined"
+                        onClick={() => openEditForm(rec)}
+                        sx={{
+                          p: 1.5,
+                          borderRadius: 2,
+                          cursor: 'pointer',
+                          '&:hover': { borderColor: col.color, boxShadow: 1 },
+                        }}
+                      >
+                        <Typography variant="caption" fontWeight={700} color="primary">
+                          {rec.installation_number}
+                        </Typography>
+                        <Typography variant="body2" fontWeight={700} noWrap>
+                          {rec.customer_name}
+                        </Typography>
+                        {rec.product_name && (
+                          <Typography variant="caption" color="text.secondary" display="block" noWrap>
+                            {rec.product_name}
                           </Typography>
                         )}
-                      </TableCell>
-                      <TableCell>{formatDdMmmYyyy(rec.installation_scheduled)}</TableCell>
-                      <TableCell>{formatDdMmmYyyy(rec.installation_completed_on)}</TableCell>
-                      <TableCell>
-                        <Stack direction="row" spacing={0.5}>
-                          {rec.prir_form_url && (
-                            <Tooltip title={`PRIR Form: ${rec.prir_form_name || 'View'}`}>
-                              <Chip
-                                size="small"
-                                variant="outlined"
-                                label="PRIR"
-                                icon={<ExternalLink size={12} />}
-                                component="a"
-                                href={rec.prir_form_url}
-                                target="_blank"
-                                clickable
-                              />
-                            </Tooltip>
-                          )}
-                          {rec.final_qc_url && (
-                            <Tooltip title={`Final QC: ${rec.final_qc_name || 'View'}`}>
-                              <Chip
-                                size="small"
-                                variant="outlined"
-                                label="Final QC"
-                                icon={<ExternalLink size={12} />}
-                                component="a"
-                                href={rec.final_qc_url}
-                                target="_blank"
-                                clickable
-                              />
-                            </Tooltip>
-                          )}
-                          {!rec.prir_form_url && !rec.final_qc_url && '—'}
+                        <Stack direction="row" justifyContent="space-between" sx={{ mt: 1 }}>
+                          <Typography variant="caption" color="text.secondary">
+                            {rec.chassis_number || rec.kit_number || '—'}
+                          </Typography>
+                          <Typography variant="caption" color="text.secondary">
+                            {formatDdMmmYyyy(rec.installation_scheduled)}
+                          </Typography>
                         </Stack>
-                      </TableCell>
-                      <TableCell align="right">
-                        <Tooltip title="Edit Installation">
-                          <IconButton size="small" onClick={() => openEditForm(rec)}>
-                            <Edit2 size={16} />
-                          </IconButton>
-                        </Tooltip>
-                        <Tooltip title="Delete Installation">
-                          <IconButton size="small" color="error" onClick={() => handleDelete(rec)}>
-                            <Trash2 size={16} />
-                          </IconButton>
-                        </Tooltip>
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          </TableContainer>
-        )}
-      </Paper>
-    </Box>
+                      </Card>
+                    ))
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      <Menu
+        anchorEl={menuAnchor}
+        open={Boolean(menuAnchor)}
+        onClose={() => {
+          setMenuAnchor(null);
+          setMenuRec(null);
+        }}
+      >
+        <MenuItem
+          onClick={() => {
+            if (menuRec) openEditForm(menuRec);
+            setMenuAnchor(null);
+          }}
+        >
+          <Edit2 size={15} style={{ marginRight: 8 }} /> Edit
+        </MenuItem>
+        <MenuItem
+          sx={{ color: 'error.main' }}
+          onClick={() => {
+            if (menuRec) handleDelete(menuRec);
+            setMenuAnchor(null);
+          }}
+        >
+          <Trash2 size={15} style={{ marginRight: 8 }} /> Delete
+        </MenuItem>
+      </Menu>
+    </div>
   );
 }

@@ -32,6 +32,9 @@ const BREADCRUMBS: Record<string, [string, string]> = {
   '/reports': ['Reports', 'Analytics & Reports'],
   '/notifications': ['Notifications', 'Inbox'],
   '/settings': ['Settings', 'System Settings'],
+  '/kit-installation': ['KIT Installation', 'Installation'],
+  '/kit-installation/reports': ['KIT Installation', 'Reports'],
+  '/kit-installation/configuration': ['KIT Installation', 'Configuration'],
 };
 
 interface TopbarProps {
