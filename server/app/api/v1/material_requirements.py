@@ -5,7 +5,7 @@ import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile, File, status
 from pydantic import BaseModel
-from sqlalchemy import func
+from sqlalchemy import func, or_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from typing import Optional
@@ -14,7 +14,8 @@ from app.core.deps import get_current_user
 from app.db.session import get_db
 from app.models.user import User
 from app.models.document_sequence import DocumentSequence
-from app.models import AppDataDocument
+from app.models import AppDataDocument, RequirementApprovalToken
+from app.services.rbac_service import can_user
 
 router = APIRouter(prefix="/material-requirements", tags=["material-requirements"])
 
@@ -278,4 +279,81 @@ def update_store_manager_status(
         "request_no": req_item.get("request_no") or request_no,
         "status": target_status,
         "message": f"Status updated to {target_status}",
+    }
+
+
+@router.delete(
+    "/items/{requirement_id:path}",
+    response_model=dict,
+    tags=["material-requirements"],
+)
+def delete_requirement_item(
+    requirement_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Permanently delete a Material or IT requirement from crm_requirements_items_data."""
+    key = _requirement_items_key()
+    record = db.query(AppDataDocument).filter(AppDataDocument.key == key).first()
+    if record is None or not isinstance(record.value, list):
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Requirement not found",
+        )
+
+    requirements = record.value
+    idx = _find_requirement_index(requirements, requirement_id)
+    if idx == -1:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Requirement not found",
+        )
+
+    target_item = requirements[idx]
+    req_type = str(target_item.get("type", "MATERIAL")).upper()
+    resource_code = "req_it" if req_type == "IT" else "req_material"
+    if not can_user(db, current_user, "delete", resource_code):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f"Permission denied: require {resource_code}:delete",
+        )
+
+    target_id = str(target_item.get("id") or "")
+    target_req_no = str(target_item.get("request_no") or "")
+
+    # Revoke any pending email approval tokens for the deleted requirement
+    token_filters = []
+    if target_id:
+        token_filters.append(RequirementApprovalToken.requirement_id == target_id)
+    if target_req_no:
+        token_filters.append(RequirementApprovalToken.request_no == target_req_no)
+    if token_filters:
+        db.query(RequirementApprovalToken).filter(
+            RequirementApprovalToken.status == "PENDING",
+            or_(*token_filters),
+        ).update(
+            {
+                RequirementApprovalToken.status: "REVOKED",
+                RequirementApprovalToken.decided_at: datetime.now(timezone.utc),
+                RequirementApprovalToken.decision_reason: "Requirement deleted",
+            },
+            synchronize_session=False,
+        )
+
+    updated_requirements = [item for i, item in enumerate(requirements) if i != idx]
+    success, _ = _update_requirement_in_db_from_record(
+        db, updated_requirements, idx, record.revision, record
+    )
+    if not success:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Concurrent modification, please try again",
+        )
+
+    return {
+        "ok": True,
+        "id": target_id or requirement_id,
+        "request_no": target_req_no or requirement_id,
+        "message": f"Requisition {target_req_no or target_id or requirement_id} deleted",
     }

@@ -73,6 +73,7 @@ import {
   useDeleteMaterialRequirementAttachmentMutation,
   useSubmitMaterialRequirementMutation,
   useUpdateStoreManagerStatusMutation,
+  useDeleteMaterialRequirementMutation,
 } from '@/api/materialRequirementsApi';
 import { useGetAppDataQuery } from '@/api/appDataApi';
 import { useMeQuery } from '@/api/authApi';
@@ -370,6 +371,7 @@ export default function RequirementsPage() {
     usePreviewCurrentDocumentNumberMutation();
   const [submitMaterialRequirement] = useSubmitMaterialRequirementMutation();
   const [updateStoreManagerStatus] = useUpdateStoreManagerStatusMutation();
+  const [deleteMaterialRequirement] = useDeleteMaterialRequirementMutation();
 
   // Filters & Search
   const [searchQuery, setSearchQuery] = useState('');
@@ -863,13 +865,20 @@ export default function RequirementsPage() {
     resetForm();
   };
 
-  const handleDeleteItem = (id: string) => {
-    if (window.confirm(`Are you sure you want to delete requisition ${id}?`)) {
+  const handleDeleteItem = async (id: string) => {
+    if (!window.confirm(`Are you sure you want to delete requisition ${id}?`)) {
+      return;
+    }
+    try {
+      const result = await deleteMaterialRequirement(id).unwrap();
       setRequirements((prev) => prev.filter((item) => item.id !== id));
-      showSuccess(`Requisition ${id} deleted`);
       if (selectedDetailItem?.id === id) {
         setSelectedDetailItem(null);
       }
+      showSuccess(result.message || `Requisition ${id} deleted`);
+    } catch (err: any) {
+      await refetchRequirements();
+      showError(err?.data?.detail || err?.data?.message || `Failed to delete requisition ${id}`);
     }
   };
 

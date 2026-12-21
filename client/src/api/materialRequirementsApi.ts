@@ -60,6 +60,16 @@ export const materialRequirementsApi = baseApi.injectEndpoints({
       }),
       invalidatesTags: (result, _error, _arg) => (result ? [{ type: 'AppData', id: 'crm_requirements_items_data' }] : []),
     }),
+    deleteMaterialRequirement: build.mutation<
+      { ok: boolean; id: string; request_no: string; message?: string },
+      string
+    >({
+      query: (requirement_id) => ({
+        url: `/material-requirements/items/${encodeRequestNo(requirement_id)}`,
+        method: 'DELETE',
+      }),
+      invalidatesTags: (result, _error, _arg) => (result ? [{ type: 'AppData', id: 'crm_requirements_items_data' }] : []),
+    }),
   }),
 });
 
@@ -69,4 +79,5 @@ export const {
   useDeleteMaterialRequirementAttachmentMutation,
   useSubmitMaterialRequirementMutation,
   useUpdateStoreManagerStatusMutation,
+  useDeleteMaterialRequirementMutation,
 } = materialRequirementsApi;
