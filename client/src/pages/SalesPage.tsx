@@ -5,19 +5,32 @@ import {
   Button,
   Chip,
   IconButton,
+  InputAdornment,
   Paper,
   Tab,
-  Tabs,
   Table,
   TableBody,
   TableCell,
+  TableContainer,
   TableHead,
   TableRow,
+  Tabs,
   TextField,
   Tooltip,
   Typography,
+  useMediaQuery,
 } from '@mui/material';
-import { BarChart3, FileText, Pencil, Plus, Settings2, Trash2 } from 'lucide-react';
+import {
+  BarChart3,
+  ChevronLeft,
+  ChevronRight,
+  Pencil,
+  Plus,
+  Search,
+  Settings2,
+  Trash2,
+  X,
+} from 'lucide-react';
 
 import {
   useDeleteSalesQuotationMutation,
@@ -49,13 +62,16 @@ const STATUS_LABEL: Record<SalesQuoteStatus, string> = {
 export function SalesPage() {
   const { pathname } = useLocation();
   const toast = useToast();
+  const isSmallMobile = useMediaQuery('(max-width:600px)');
 
   const isReports = pathname === '/sales/reports';
   const isConfiguration = pathname === '/sales/configuration';
 
   const [search, setSearch] = useState('');
   const [activeTab, setActiveTab] = useState<'all' | 'quotations' | 'orders' | 'invoice'>('all');
-  const [dialogOpen, setDialogOpen] = useState(false);
+  const [page, setPage] = useState(0);
+  const rowsPerPage = 20;
+  const [editorOpen, setEditorOpen] = useState(false);
   const [editing, setEditing] = useState<SalesQuotation | null>(null);
 
   const {
@@ -63,7 +79,7 @@ export function SalesPage() {
     isLoading,
     error,
     refetch,
-  } = useListSalesQuotationsQuery(search ? { q: search } : undefined);
+  } = useListSalesQuotationsQuery(search.trim() ? { q: search.trim() } : undefined);
   const [deleteQuotation] = useDeleteSalesQuotationMutation();
 
   const filteredQuotations = useMemo(() => {
@@ -78,6 +94,12 @@ export function SalesPage() {
     }
     return quotations;
   }, [quotations, activeTab]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredQuotations.length / rowsPerPage));
+  const pagedQuotations = useMemo(
+    () => filteredQuotations.slice(page * rowsPerPage, (page + 1) * rowsPerPage),
+    [filteredQuotations, page],
+  );
 
   const reportStats = useMemo(() => {
     const total = quotations.length;
@@ -102,67 +124,41 @@ export function SalesPage() {
     }
   };
 
-  const title = isReports
-    ? 'Sales Reports'
-    : isConfiguration
-      ? 'Sales Configuration'
-      : 'Sales Quotations';
-
-  const subtitle = isReports
-    ? 'View quotation summaries, confirmed orders, and finance totals.'
-    : isConfiguration
-      ? 'Configure combo templates with items and pricings.'
-      : 'Click any row to open, confirm Sales Order / Invoice, or print.';
-
-  const Icon = isReports ? BarChart3 : isConfiguration ? Settings2 : FileText;
-
-  return (
-    <Box sx={{ p: 1.5, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-      <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 1.5 }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
-          <Box
-            sx={{
-              display: 'flex',
-              height: 36,
-              width: 36,
-              alignItems: 'center',
-              justifyContent: 'center',
-              borderRadius: '8px',
-              bgcolor: 'rgba(2, 48, 32, 0.08)',
-              color: '#023020',
-            }}
-          >
-            <Icon size={18} />
-          </Box>
-          <Box>
-            <Typography variant="h6" sx={{ fontWeight: 800, fontSize: 18, lineHeight: 1.2, color: '#023020' }}>
-              {title}
-            </Typography>
-            <Typography variant="caption" color="text.secondary">
-              {subtitle}
-            </Typography>
-          </Box>
-        </Box>
-        {!isReports && !isConfiguration && (
-          <Button
-            size="small"
-            variant="contained"
-            startIcon={<Plus size={15} />}
-            onClick={() => {
-              setEditing(null);
-              setDialogOpen(true);
-            }}
-            sx={{ textTransform: 'none', borderRadius: '8px', fontWeight: 700, px: 1.75 }}
-          >
-            New Quotation
-          </Button>
-        )}
-      </Box>
-
-      {isConfiguration ? (
+  if (isConfiguration) {
+    return (
+      <Box sx={{ width: '100%' }}>
+        <div className="mb-4 flex items-center gap-3">
+          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
+            <Settings2 className="h-5 w-5" />
+          </div>
+          <div>
+            <h1 className="text-xl font-semibold tracking-tight">Sales Configuration</h1>
+            <p className="text-sm text-muted-foreground">Configure combo templates with items and pricings.</p>
+          </div>
+        </div>
         <SalesTemplatesPanel />
-      ) : isReports ? (
-        isLoading ? (
+      </Box>
+    );
+  }
+
+  if (isReports) {
+    return (
+      <div className="w-full space-y-6">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
+              <BarChart3 className="h-5 w-5" />
+            </div>
+            <div>
+              <h1 className="text-2xl font-semibold tracking-tight">Sales Reports</h1>
+              <p className="text-sm text-muted-foreground">
+                View quotation summaries, confirmed orders, and finance totals.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {isLoading ? (
           <PageLoader />
         ) : error ? (
           <ErrorState onRetry={refetch} />
@@ -173,189 +169,288 @@ export function SalesPage() {
           />
         ) : (
           <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', md: 'repeat(4, 1fr)' }, gap: 1.5 }}>
-            <Paper elevation={0} sx={{ p: 2, border: '1px solid #E4EBE1', borderRadius: '10px' }}>
+            <Paper elevation={0} sx={{ p: 2, border: '1px solid #E4EBE1', borderRadius: '14px' }}>
               <Typography variant="caption" color="text.secondary">Total Quotations</Typography>
               <Typography variant="h5" fontWeight={700} sx={{ mt: 0.25 }}>{reportStats.total}</Typography>
             </Paper>
-            <Paper elevation={0} sx={{ p: 2, border: '1px solid #E4EBE1', borderRadius: '10px' }}>
+            <Paper elevation={0} sx={{ p: 2, border: '1px solid #E4EBE1', borderRadius: '14px' }}>
               <Typography variant="caption" color="text.secondary">Confirmed Orders</Typography>
               <Typography variant="h5" fontWeight={700} color="success.main" sx={{ mt: 0.25 }}>{reportStats.confirmed}</Typography>
             </Paper>
-            <Paper elevation={0} sx={{ p: 2, border: '1px solid #E4EBE1', borderRadius: '10px' }}>
+            <Paper elevation={0} sx={{ p: 2, border: '1px solid #E4EBE1', borderRadius: '14px' }}>
               <Typography variant="caption" color="text.secondary">Total Sales Value</Typography>
               <Typography variant="h5" fontWeight={700} sx={{ mt: 0.25 }}>
                 ₹{reportStats.totalValue.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
               </Typography>
             </Paper>
-            <Paper elevation={0} sx={{ p: 2, border: '1px solid #E4EBE1', borderRadius: '10px' }}>
+            <Paper elevation={0} sx={{ p: 2, border: '1px solid #E4EBE1', borderRadius: '14px' }}>
               <Typography variant="caption" color="text.secondary">Total Financed Balance</Typography>
               <Typography variant="h5" fontWeight={700} color="primary.main" sx={{ mt: 0.25 }}>
                 ₹{reportStats.financedValue.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
               </Typography>
             </Paper>
           </Box>
-        )
-      ) : (
-        <>
-          <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' }}>
-            <Tabs
-              value={activeTab}
-              onChange={(_, val) => setActiveTab(val)}
-              sx={{
-                minHeight: 36,
-                bgcolor: '#F8FAF7',
-                border: '1px solid #E4EBE1',
-                borderRadius: '8px',
-                p: 0.35,
-                '& .MuiTabs-indicator': { display: 'none' },
-                '& .MuiTab-root': {
-                  minHeight: 30,
-                  py: 0.5,
-                  px: 1.75,
-                  fontSize: 12.5,
-                  fontWeight: 700,
-                  textTransform: 'none',
-                  borderRadius: '6px',
-                  color: '#475569',
-                  '&.Mui-selected': {
-                    bgcolor: '#023020',
-                    color: '#FFFFFF',
-                  },
-                },
-              }}
-            >
-              <Tab value="all" label="All" />
-              <Tab value="quotations" label="Quotations" />
-              <Tab value="orders" label="Orders" />
-              <Tab value="invoice" label="Invoice" />
-            </Tabs>
+        )}
+      </div>
+    );
+  }
 
-            <TextField
-              size="small"
-              placeholder="Search quote #, customer, phone, vehicle, DO..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              sx={{ minWidth: 280, flex: { xs: 1, sm: '0 0 300px' }, backgroundColor: '#fff' }}
-            />
-          </Box>
-
-          {isLoading ? (
-            <PageLoader />
-          ) : error ? (
-            <ErrorState onRetry={refetch} />
-          ) : filteredQuotations.length === 0 ? (
-            <EmptyState
-              title="No records found"
-              hint="No matching sales records found for the selected tab."
-            />
-          ) : (
-            <Paper elevation={0} sx={{ border: '1px solid #E4EBE1', borderRadius: '10px', overflowX: 'auto' }}>
-              <Table size="small">
-                <TableHead sx={{ backgroundColor: '#F8FAF7' }}>
-                  <TableRow>
-                    <TableCell sx={{ fontWeight: 700, fontSize: 12, py: 1 }}>Quote #</TableCell>
-                    <TableCell sx={{ fontWeight: 700, fontSize: 12, py: 1 }}>Customer</TableCell>
-                    <TableCell sx={{ fontWeight: 700, fontSize: 12, py: 1 }}>Date / Expiry</TableCell>
-                    <TableCell sx={{ fontWeight: 700, fontSize: 12, py: 1 }}>Finance</TableCell>
-                    <TableCell sx={{ fontWeight: 700, fontSize: 12, py: 1 }}>Vehicle / DO</TableCell>
-                    <TableCell align="right" sx={{ fontWeight: 700, fontSize: 12, py: 1 }}>Total (₹)</TableCell>
-                    <TableCell align="right" sx={{ fontWeight: 700, fontSize: 12, py: 1 }}>Balance Finance (₹)</TableCell>
-                    <TableCell sx={{ fontWeight: 700, fontSize: 12, py: 1 }}>Status</TableCell>
-                    <TableCell align="right" sx={{ fontWeight: 700, fontSize: 12, py: 1 }}>Actions</TableCell>
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {filteredQuotations.map((q) => (
-                    <TableRow
-                      key={q.id}
-                      hover
-                      onClick={() => {
-                        setEditing(q);
-                        setDialogOpen(true);
-                      }}
-                      sx={{ cursor: 'pointer' }}
-                    >
-                      <TableCell sx={{ fontWeight: 700, fontSize: 12.5, py: 0.75 }}>
-                        {q.status === 'INVOICED'
-                          ? (q.invoice_no || q.quote_no)
-                          : q.status === 'CONFIRMED'
-                            ? (q.order_no || q.quote_no)
-                            : q.quote_no}
-                        {((q.status === 'INVOICED' && q.invoice_no && q.invoice_no !== q.quote_no) ||
-                          (q.status === 'CONFIRMED' && q.order_no && q.order_no !== q.quote_no)) && (
-                          <Typography variant="caption" display="block" color="text.secondary" sx={{ fontSize: 10.5 }}>
-                            Ref: {q.quote_no}
-                          </Typography>
-                        )}
-                      </TableCell>
-                      <TableCell sx={{ py: 0.75 }}>
-                        <Typography variant="body2" fontWeight={600} sx={{ fontSize: 12.5 }}>{q.customer_name}</Typography>
-                        <Typography variant="caption" color="text.secondary" sx={{ fontSize: 11 }}>
-                          {[q.customer_phone, q.city].filter(Boolean).join(' • ') || '-'}
-                        </Typography>
-                      </TableCell>
-                      <TableCell sx={{ py: 0.75 }}>
-                        <Typography variant="body2" sx={{ fontSize: 12.5 }}>{q.quote_date}</Typography>
-                        <Typography variant="caption" color="text.secondary" sx={{ fontSize: 11 }}>
-                          Exp: {q.expiry_date}
-                        </Typography>
-                      </TableCell>
-                      <TableCell sx={{ fontSize: 12.5, py: 0.75 }}>{q.finance_company_name || '-'}</TableCell>
-                      <TableCell sx={{ py: 0.75 }}>
-                        <Typography variant="body2" sx={{ fontSize: 12.5 }}>{q.vehicle_number || '-'}</Typography>
-                        <Typography variant="caption" color="text.secondary" sx={{ fontSize: 11 }}>
-                          {q.do_number ? `DO: ${q.do_number}` : ''}
-                        </Typography>
-                      </TableCell>
-                      <TableCell align="right" sx={{ fontWeight: 600, fontSize: 12.5, py: 0.75 }}>
-                        ₹{Number(q.grand_total).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-                      </TableCell>
-                      <TableCell align="right" sx={{ fontSize: 12.5, py: 0.75 }}>
-                        ₹{Number(q.balance_by_finance).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-                      </TableCell>
-                      <TableCell sx={{ py: 0.75 }}>
-                        <Chip
-                          size="small"
-                          label={STATUS_LABEL[q.status]}
-                          color={STATUS_COLORS[q.status]}
-                          sx={{ height: 20, fontSize: 10.5, fontWeight: 700 }}
-                        />
-                      </TableCell>
-                      <TableCell align="right" sx={{ whiteSpace: 'nowrap', py: 0.75 }}>
-                        <Tooltip title="Edit">
-                          <IconButton
-                            size="small"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setEditing(q);
-                              setDialogOpen(true);
-                            }}
-                          >
-                            <Pencil size={14} />
-                          </IconButton>
-                        </Tooltip>
-                        {(q.status === 'DRAFT' || q.status === 'CANCELLED') && (
-                          <Tooltip title="Delete">
-                            <IconButton size="small" color="error" onClick={(e) => handleDelete(e, q)}>
-                              <Trash2 size={14} />
-                            </IconButton>
-                          </Tooltip>
-                        )}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </Paper>
-          )}
-        </>
-      )}
-
+  // Inline KIT-Installation-style Form View
+  if (editorOpen) {
+    return (
       <SalesQuotationDialog
-        open={dialogOpen}
-        onClose={() => setDialogOpen(false)}
+        open={editorOpen}
+        onClose={() => setEditorOpen(false)}
         editing={editing}
       />
-    </Box>
+    );
+  }
+
+  // KIT-Installation-style List View
+  return (
+    <div>
+      {/* 1. 4-Tab Filter Row (All - Quotations - Orders - Invoice) */}
+      <div style={{ marginBottom: 12 }}>
+        <Tabs
+          value={activeTab}
+          onChange={(_, val) => {
+            setActiveTab(val);
+            setPage(0);
+          }}
+          sx={{
+            minHeight: 36,
+            bgcolor: '#FFFFFF',
+            border: '1px solid',
+            borderColor: 'divider',
+            borderRadius: '10px',
+            p: 0.4,
+            display: 'inline-flex',
+            '& .MuiTabs-indicator': { display: 'none' },
+            '& .MuiTab-root': {
+              minHeight: 30,
+              py: 0.5,
+              px: 2,
+              fontSize: 12.5,
+              fontWeight: 700,
+              textTransform: 'none',
+              borderRadius: '7px',
+              color: '#475569',
+              '&.Mui-selected': {
+                bgcolor: '#023020',
+                color: '#FFFFFF',
+              },
+            },
+          }}
+        >
+          <Tab value="all" label="All" />
+          <Tab value="quotations" label="Quotations" />
+          <Tab value="orders" label="Orders" />
+          <Tab value="invoice" label="Invoice" />
+        </Tabs>
+      </div>
+
+      {/* 2. Action row below tabs (matching KitInstallationListView) */}
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          marginBottom: 14,
+          flexWrap: 'wrap',
+          gap: 10,
+          width: '100%',
+        }}
+      >
+        <TextField
+          size="small"
+          placeholder="Search Sales (quote #, customer, phone, vehicle, DO)..."
+          value={search}
+          onChange={(e) => {
+            setSearch(e.target.value);
+            setPage(0);
+          }}
+          InputProps={{
+            startAdornment: (
+              <InputAdornment position="start">
+                <Search size={16} color="#64748B" />
+              </InputAdornment>
+            ),
+            endAdornment: search ? (
+              <InputAdornment position="end">
+                <IconButton
+                  size="small"
+                  onClick={() => {
+                    setSearch('');
+                    setPage(0);
+                  }}
+                >
+                  <X size={14} />
+                </IconButton>
+              </InputAdornment>
+            ) : null,
+          }}
+          sx={{
+            bgcolor: '#ffffff',
+            borderRadius: '8px',
+            flex: isSmallMobile ? '1 1 100%' : '1 1 240px',
+            maxWidth: isSmallMobile ? '100%' : 360,
+            minWidth: isSmallMobile ? '100%' : 200,
+            '& .MuiOutlinedInput-root': {
+              borderRadius: '8px',
+              fontSize: '13px',
+              height: 38,
+            },
+          }}
+        />
+
+        <Button
+          variant="contained"
+          startIcon={<Plus size={16} />}
+          onClick={() => {
+            setEditing(null);
+            setEditorOpen(true);
+          }}
+          sx={{ height: 38, borderRadius: '10px', px: 2.5, textTransform: 'none', fontWeight: 700 }}
+        >
+          New Quotation
+        </Button>
+      </div>
+
+      {/* 3. Main List Card (matching KitInstallationListView) */}
+      <Paper sx={{ border: '1px solid', borderColor: 'divider', borderRadius: '14px', overflow: 'hidden' }}>
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            padding: '10px 16px',
+            borderBottom: '1px solid var(--border)',
+          }}
+        >
+          <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--text)' }}>
+            All Sales ({filteredQuotations.length})
+          </span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <IconButton
+              size="small"
+              aria-label="Previous page"
+              disabled={page <= 0}
+              onClick={() => setPage((p) => Math.max(0, p - 1))}
+            >
+              <ChevronLeft size={16} />
+            </IconButton>
+            <span style={{ fontSize: 12, color: 'var(--text-secondary)', fontWeight: 600 }}>
+              Page {page + 1} of {totalPages}
+            </span>
+            <IconButton
+              size="small"
+              aria-label="Next page"
+              disabled={page + 1 >= totalPages}
+              onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
+            >
+              <ChevronRight size={16} />
+            </IconButton>
+          </div>
+        </div>
+
+        {isLoading ? (
+          <PageLoader />
+        ) : error ? (
+          <ErrorState onRetry={refetch} />
+        ) : pagedQuotations.length === 0 ? (
+          <EmptyState
+            title="No sales records found"
+            hint="No matching sales records found. Click New Quotation to create one."
+          />
+        ) : (
+          <TableContainer>
+            <Table size="small">
+              <TableHead sx={{ backgroundColor: '#F8FAF7' }}>
+                <TableRow>
+                  <TableCell sx={{ fontWeight: 700, fontSize: 12, py: 1 }}>Quote #</TableCell>
+                  <TableCell sx={{ fontWeight: 700, fontSize: 12, py: 1 }}>Customer</TableCell>
+                  <TableCell sx={{ fontWeight: 700, fontSize: 12, py: 1 }}>Date / Expiry</TableCell>
+                  <TableCell sx={{ fontWeight: 700, fontSize: 12, py: 1 }}>Finance</TableCell>
+                  <TableCell sx={{ fontWeight: 700, fontSize: 12, py: 1 }}>Vehicle / DO</TableCell>
+                  <TableCell align="right" sx={{ fontWeight: 700, fontSize: 12, py: 1 }}>Total (₹)</TableCell>
+                  <TableCell align="right" sx={{ fontWeight: 700, fontSize: 12, py: 1 }}>Balance Finance (₹)</TableCell>
+                  <TableCell sx={{ fontWeight: 700, fontSize: 12, py: 1 }}>Status</TableCell>
+                  <TableCell align="right" sx={{ fontWeight: 700, fontSize: 12, py: 1 }}>Actions</TableCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {pagedQuotations.map((q) => (
+                  <TableRow
+                    key={q.id}
+                    hover
+                    onClick={() => {
+                      setEditing(q);
+                      setEditorOpen(true);
+                    }}
+                    sx={{ cursor: 'pointer' }}
+                  >
+                    <TableCell sx={{ fontWeight: 700, fontSize: 12.5, py: 0.75 }}>{q.quote_no}</TableCell>
+                    <TableCell sx={{ py: 0.75 }}>
+                      <Typography variant="body2" fontWeight={600} sx={{ fontSize: 12.5 }}>{q.customer_name}</Typography>
+                      <Typography variant="caption" color="text.secondary" sx={{ fontSize: 11 }}>
+                        {[q.customer_phone, q.city].filter(Boolean).join(' • ') || '-'}
+                      </Typography>
+                    </TableCell>
+                    <TableCell sx={{ py: 0.75 }}>
+                      <Typography variant="body2" sx={{ fontSize: 12.5 }}>{q.quote_date}</Typography>
+                      <Typography variant="caption" color="text.secondary" sx={{ fontSize: 11 }}>
+                        Exp: {q.expiry_date}
+                      </Typography>
+                    </TableCell>
+                    <TableCell sx={{ fontSize: 12.5, py: 0.75 }}>{q.finance_company_name || '-'}</TableCell>
+                    <TableCell sx={{ py: 0.75 }}>
+                      <Typography variant="body2" sx={{ fontSize: 12.5 }}>{q.vehicle_number || '-'}</Typography>
+                      <Typography variant="caption" color="text.secondary" sx={{ fontSize: 11 }}>
+                        {q.do_number ? `DO: ${q.do_number}` : ''}
+                      </Typography>
+                    </TableCell>
+                    <TableCell align="right" sx={{ fontWeight: 600, fontSize: 12.5, py: 0.75 }}>
+                      ₹{Number(q.grand_total).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                    </TableCell>
+                    <TableCell align="right" sx={{ fontSize: 12.5, py: 0.75 }}>
+                      ₹{Number(q.balance_by_finance).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                    </TableCell>
+                    <TableCell sx={{ py: 0.75 }}>
+                      <Chip
+                        size="small"
+                        label={STATUS_LABEL[q.status]}
+                        color={STATUS_COLORS[q.status]}
+                        sx={{ height: 20, fontSize: 10.5, fontWeight: 700 }}
+                      />
+                    </TableCell>
+                    <TableCell align="right" sx={{ whiteSpace: 'nowrap', py: 0.75 }}>
+                      <Tooltip title="Edit">
+                        <IconButton
+                          size="small"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setEditing(q);
+                            setEditorOpen(true);
+                          }}
+                        >
+                          <Pencil size={14} />
+                        </IconButton>
+                      </Tooltip>
+                      {(q.status === 'DRAFT' || q.status === 'CANCELLED') && (
+                        <Tooltip title="Delete">
+                          <IconButton size="small" color="error" onClick={(e) => handleDelete(e, q)}>
+                            <Trash2 size={14} />
+                          </IconButton>
+                        </Tooltip>
+                      )}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </TableContainer>
+        )}
+      </Paper>
+    </div>
   );
 }

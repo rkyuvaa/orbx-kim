@@ -3,15 +3,12 @@ import {
   Box,
   Button,
   Chip,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
   Divider,
   Grid,
   IconButton,
   MenuItem,
   Paper,
+  Stack,
   Table,
   TableBody,
   TableCell,
@@ -354,61 +351,18 @@ export default function SalesQuotationDialog({ open, onClose, editing }: Props) 
     await printSalesQuotation(docToPrint);
   };
 
-  return (
-    <Dialog
-      open={open}
-      onClose={onClose}
-      fullWidth
-      maxWidth={false}
-      sx={{
-        '& .MuiDialog-container': {
-          p: '12px',
-          pl: { xs: '12px', md: 'calc(var(--current-sidebar-width, 244px) + 12px)' },
-          justifyContent: 'center',
-          alignItems: 'center',
-        },
-      }}
-      PaperProps={{
-        sx: {
-          width: '100%',
-          maxWidth: 'none',
-          height: '100%',
-          maxHeight: 'none',
-          borderRadius: '10px',
-          display: 'flex',
-          flexDirection: 'column',
-          bgcolor: '#FFFFFF',
-          m: 0,
-        },
-      }}
-    >
-      {/* Compact Header with Right-Side Confirm as SO / Confirm as Invoice & Print */}
-      <DialogTitle
-        sx={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: 1.5,
-          py: 1.25,
-          px: 2.25,
-          borderBottom: '1px solid #DCE3DC',
-          flexShrink: 0,
-        }}
-      >
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, minWidth: 0 }}>
-          <Typography variant="subtitle1" fontWeight={800} color="#023020" noWrap>
-            {currentDoc ? `${currentDoc.quote_no} — ${currentDoc.customer_name}` : 'New Sales Quotation'}
-          </Typography>
-          <Chip
-            size="small"
-            label={STATUS_CHIP[docStatus].label}
-            color={STATUS_CHIP[docStatus].color}
-            sx={{ height: 22, fontSize: 11, fontWeight: 700 }}
-          />
-        </Box>
+  if (!open) return null;
 
-        {/* Right Side Action Buttons: Confirm as SO -> Confirm as Invoice, then Print, then Close */}
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexShrink: 0 }}>
+  return (
+    <Box sx={{ width: '100%' }}>
+      {/* KIT-Installation-Style Top Header */}
+      <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 2, flexWrap: 'wrap', gap: 1.5 }}>
+        <Typography variant="h6" fontWeight={700} color="#0F172A">
+          {currentDoc ? `${currentDoc.quote_no} — ${currentDoc.customer_name}` : 'New Sales Quotation'}
+        </Typography>
+
+        {/* Right Side Action Buttons: Confirm as SO -> Confirm as Invoice, Print, Status Chip, Close */}
+        <Stack direction="row" spacing={1.25} alignItems="center">
           {(docStatus === 'DRAFT' || docStatus === 'SENT') && (
             <Button
               size="small"
@@ -417,7 +371,7 @@ export default function SalesQuotationDialog({ open, onClose, editing }: Props) 
               startIcon={<CheckCircle2 size={14} />}
               disabled={isUpdatingStatus || isCreating || isUpdating}
               onClick={handleWorkflowAction}
-              sx={{ textTransform: 'none', fontWeight: 700, fontSize: 12, borderRadius: '7px' }}
+              sx={{ textTransform: 'none', fontWeight: 700, fontSize: 12, borderRadius: '8px' }}
             >
               Confirm as SO
             </Button>
@@ -430,7 +384,7 @@ export default function SalesQuotationDialog({ open, onClose, editing }: Props) 
               startIcon={<FileCheck2 size={14} />}
               disabled={isUpdatingStatus}
               onClick={handleWorkflowAction}
-              sx={{ textTransform: 'none', fontWeight: 700, fontSize: 12, borderRadius: '7px' }}
+              sx={{ textTransform: 'none', fontWeight: 700, fontSize: 12, borderRadius: '8px' }}
             >
               Confirm as Invoice
             </Button>
@@ -445,7 +399,7 @@ export default function SalesQuotationDialog({ open, onClose, editing }: Props) 
               textTransform: 'none',
               fontWeight: 700,
               fontSize: 12,
-              borderRadius: '7px',
+              borderRadius: '8px',
               borderColor: '#C8D3C8',
               color: '#023020',
             }}
@@ -453,19 +407,32 @@ export default function SalesQuotationDialog({ open, onClose, editing }: Props) 
             Print
           </Button>
 
+          <Chip
+            size="small"
+            label={STATUS_CHIP[docStatus].label}
+            color={STATUS_CHIP[docStatus].color}
+            sx={{ height: 24, fontSize: 11, fontWeight: 800, borderRadius: 1.5 }}
+          />
+
           <IconButton size="small" aria-label="Close" onClick={onClose}>
             <X size={18} />
           </IconButton>
-        </Box>
-      </DialogTitle>
+        </Stack>
+      </Stack>
 
-      {/* Compact Work-Order-Style Body */}
-      <DialogContent sx={{ p: 2, overflowY: 'auto', flex: 1 }}>
-        <Paper
-          variant="outlined"
-          sx={{ borderRadius: '6px', borderColor: '#DCE3DC', p: 1.75, mb: 1.5, bgcolor: '#FFFFFF' }}
-        >
-          <Grid container spacing={2.5}>
+      {/* Main Odoo / KIT Installation Form Card */}
+      <Paper
+        elevation={0}
+        sx={{
+          border: '1px solid #DCE3DC',
+          borderRadius: '14px',
+          bgcolor: '#FFFFFF',
+          overflow: 'hidden',
+          mb: 2,
+        }}
+      >
+        <Box sx={{ p: { xs: 2, sm: 3 } }}>
+          <Grid container spacing={{ xs: 2.5, md: 4 }}>
             {/* Left Column: Customer Info */}
             <Grid item xs={12} md={6}>
               <OdooSectionHeader title="CUSTOMER DETAILS" />
@@ -660,13 +627,14 @@ export default function SalesQuotationDialog({ open, onClose, editing }: Props) 
               </OdooFieldRow>
             </Grid>
           </Grid>
-        </Paper>
+        </Box>
+      </Paper>
 
-        {/* Compact Products Table */}
-        <Paper
-          variant="outlined"
-          sx={{ borderRadius: '6px', borderColor: '#DCE3DC', overflow: 'hidden', bgcolor: '#FFFFFF' }}
-        >
+      {/* Products & Pricing Card */}
+      <Paper
+        elevation={0}
+        sx={{ borderRadius: '14px', border: '1px solid #DCE3DC', overflow: 'hidden', bgcolor: '#FFFFFF' }}
+      >
           <Box
             sx={{
               display: 'flex',
@@ -872,12 +840,12 @@ export default function SalesQuotationDialog({ open, onClose, editing }: Props) 
               </Typography>
             </Box>
           </Box>
-        </Paper>
-      </DialogContent>
+      </Paper>
 
-      <DialogActions sx={{ px: 2.25, py: 1, borderTop: '1px solid #DCE3DC', flexShrink: 0 }}>
-        <Button size="small" onClick={onClose} sx={{ textTransform: 'none' }}>
-          Close
+      {/* Footer Actions */}
+      <Stack direction="row" justifyContent="flex-end" spacing={1.25} sx={{ mt: 2 }}>
+        <Button size="small" variant="outlined" onClick={onClose} sx={{ textTransform: 'none', borderRadius: '8px' }}>
+          Back to List
         </Button>
         {!isReadOnly && (
           <Button
@@ -885,12 +853,12 @@ export default function SalesQuotationDialog({ open, onClose, editing }: Props) 
             variant="contained"
             onClick={handleSave}
             disabled={isCreating || isUpdating}
-            sx={{ textTransform: 'none', fontWeight: 700 }}
+            sx={{ textTransform: 'none', fontWeight: 700, borderRadius: '8px', px: 2.5 }}
           >
             {currentDoc ? 'Save Changes' : 'Save Quotation'}
           </Button>
         )}
-      </DialogActions>
-    </Dialog>
+      </Stack>
+    </Box>
   );
 }
