@@ -455,71 +455,6 @@ export function KitInstallationListView() {
                   />
                 </OdooFieldRow>
 
-                <OdooFieldRow label="Product Name" labelWidth={175}>
-                  <Autocomplete
-                    freeSolo
-                    size="small"
-                    options={boms}
-                    value={boms.find((b) => b.id === bomId) || productName}
-                    getOptionLabel={(opt) =>
-                      typeof opt === 'string' ? opt : `${opt.name} (${opt.bom_code})`
-                    }
-                    inputValue={productName}
-                    onInputChange={(_, val, reason) => {
-                      if (reason === 'input') {
-                        setProductName(val);
-                        setBomId(null);
-                      }
-                    }}
-                    onChange={(_, val) => {
-                      if (typeof val === 'string') {
-                        setProductName(val);
-                        setBomId(null);
-                      } else {
-                        handleSelectBomProduct(val);
-                      }
-                    }}
-                    renderInput={(params) => (
-                      <TextField
-                        {...params}
-                        variant="standard"
-                        placeholder="Select BOM product or type..."
-                        sx={odooStandardInputSx}
-                      />
-                    )}
-                  />
-                </OdooFieldRow>
-
-                <OdooFieldRow label="Vehicle Model" labelWidth={175}>
-                  <Autocomplete
-                    freeSolo
-                    size="small"
-                    options={vehicleModelNames}
-                    inputValue={vehicleModel}
-                    onInputChange={(_, val) => setVehicleModel(val)}
-                    renderInput={(params) => (
-                      <TextField
-                        {...params}
-                        variant="standard"
-                        placeholder="Select or enter vehicle model..."
-                        sx={odooStandardInputSx}
-                      />
-                    )}
-                  />
-                </OdooFieldRow>
-
-                <OdooFieldRow label="Vehicle Year" labelWidth={175}>
-                  <TextField
-                    fullWidth
-                    variant="standard"
-                    size="small"
-                    value={vehicleYear}
-                    onChange={(e) => setVehicleYear(e.target.value)}
-                    placeholder="e.g. 2025"
-                    sx={odooStandardInputSx}
-                  />
-                </OdooFieldRow>
-
                 <OdooFieldRow label="Installation Scheduled" labelWidth={175}>
                   <TextField
                     fullWidth
@@ -533,21 +468,98 @@ export function KitInstallationListView() {
                 </OdooFieldRow>
               </Grid>
 
-              {/* Right Column: FITMENT & COMPLETION DETAILS */}
+              {/* Right Column: FITMENT DETAILS */}
               <Grid item xs={12} md={6}>
-                <OdooSectionHeader title="Fitment & Completion Details" />
+                <OdooSectionHeader title="Fitment Details" />
 
-                <OdooFieldRow label="KIT Number" labelWidth={175}>
-                  <TextField
-                    fullWidth
-                    variant="standard"
-                    size="small"
-                    value={kitNumber}
-                    onChange={(e) => setKitNumber(e.target.value)}
-                    placeholder="Enter KIT number..."
-                    sx={odooStandardInputSx}
-                  />
-                </OdooFieldRow>
+                {/* 50% / 50% Row 1: Product Name & KIT Number */}
+                <Grid container spacing={2}>
+                  <Grid item xs={12} sm={6}>
+                    <OdooFieldRow label="Product Name" labelWidth={115}>
+                      <Autocomplete
+                        freeSolo
+                        size="small"
+                        options={boms}
+                        value={boms.find((b) => b.id === bomId) || productName}
+                        getOptionLabel={(opt) =>
+                          typeof opt === 'string' ? opt : `${opt.name} (${opt.bom_code})`
+                        }
+                        inputValue={productName}
+                        onInputChange={(_, val, reason) => {
+                          if (reason === 'input') {
+                            setProductName(val);
+                            setBomId(null);
+                          }
+                        }}
+                        onChange={(_, val) => {
+                          if (typeof val === 'string') {
+                            setProductName(val);
+                            setBomId(null);
+                          } else {
+                            handleSelectBomProduct(val);
+                          }
+                        }}
+                        renderInput={(params) => (
+                          <TextField
+                            {...params}
+                            variant="standard"
+                            placeholder="Select BOM product..."
+                            sx={odooStandardInputSx}
+                          />
+                        )}
+                      />
+                    </OdooFieldRow>
+                  </Grid>
+                  <Grid item xs={12} sm={6}>
+                    <OdooFieldRow label="KIT Number" labelWidth={105}>
+                      <TextField
+                        fullWidth
+                        variant="standard"
+                        size="small"
+                        value={kitNumber}
+                        onChange={(e) => setKitNumber(e.target.value)}
+                        placeholder="Enter KIT #..."
+                        sx={odooStandardInputSx}
+                      />
+                    </OdooFieldRow>
+                  </Grid>
+                </Grid>
+
+                {/* 50% / 50% Row 2: Vehicle Model & Vehicle Year */}
+                <Grid container spacing={2}>
+                  <Grid item xs={12} sm={6}>
+                    <OdooFieldRow label="Vehicle Model" labelWidth={115}>
+                      <Autocomplete
+                        freeSolo
+                        size="small"
+                        options={vehicleModelNames}
+                        inputValue={vehicleModel}
+                        onInputChange={(_, val) => setVehicleModel(val)}
+                        renderInput={(params) => (
+                          <TextField
+                            {...params}
+                            variant="standard"
+                            placeholder="Select model..."
+                            sx={odooStandardInputSx}
+                          />
+                        )}
+                      />
+                    </OdooFieldRow>
+                  </Grid>
+                  <Grid item xs={12} sm={6}>
+                    <OdooFieldRow label="Vehicle Year" labelWidth={105}>
+                      <TextField
+                        fullWidth
+                        variant="standard"
+                        size="small"
+                        value={vehicleYear}
+                        onChange={(e) => setVehicleYear(e.target.value)}
+                        placeholder="e.g. 2025"
+                        sx={odooStandardInputSx}
+                      />
+                    </OdooFieldRow>
+                  </Grid>
+                </Grid>
 
                 <OdooFieldRow label="Retro Fitment Centre" labelWidth={175}>
                   <TextField
@@ -559,25 +571,6 @@ export function KitInstallationListView() {
                     placeholder="Enter fitment centre..."
                     sx={odooStandardInputSx}
                   />
-                </OdooFieldRow>
-
-                <OdooFieldRow label="Installation Completed on" labelWidth={175}>
-                  <Stack direction="row" spacing={1.5} alignItems="center">
-                    <TextField
-                      fullWidth
-                      variant="standard"
-                      size="small"
-                      type="date"
-                      value={installationCompletedOn}
-                      onChange={(e) => setInstallationCompletedOn(e.target.value)}
-                      sx={odooStandardInputSx}
-                    />
-                    {installationCompletedOn && (
-                      <Typography variant="caption" color="text.secondary" sx={{ flexShrink: 0 }}>
-                        {formatDdMmmYyyy(installationCompletedOn)}
-                      </Typography>
-                    )}
-                  </Stack>
                 </OdooFieldRow>
 
                 <OdooFieldRow label="OdoMeter Reading" labelWidth={175}>
@@ -626,6 +619,25 @@ export function KitInstallationListView() {
                           setFinalQcName('');
                         }}
                       />
+                    )}
+                  </Stack>
+                </OdooFieldRow>
+
+                <OdooFieldRow label="Installation Completed on" labelWidth={175}>
+                  <Stack direction="row" spacing={1.5} alignItems="center">
+                    <TextField
+                      fullWidth
+                      variant="standard"
+                      size="small"
+                      type="date"
+                      value={installationCompletedOn}
+                      onChange={(e) => setInstallationCompletedOn(e.target.value)}
+                      sx={odooStandardInputSx}
+                    />
+                    {installationCompletedOn && (
+                      <Typography variant="caption" color="text.secondary" sx={{ flexShrink: 0 }}>
+                        {formatDdMmmYyyy(installationCompletedOn)}
+                      </Typography>
                     )}
                   </Stack>
                 </OdooFieldRow>
