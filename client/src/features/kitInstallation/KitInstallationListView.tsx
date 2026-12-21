@@ -48,11 +48,13 @@ import {
   type KitInstallationComponent,
   type KitInstallationRecord,
   type KitInstallationStatus,
+  type KitSalesOrderVehicle,
   useCreateInstallationMutation,
   useDeleteInstallationMutation,
   useListInstallationsQuery,
   useListInstallationStagesQuery,
   useListKitBomsQuery,
+  useListSalesOrderVehiclesQuery,
   useUpdateInstallationMutation,
   useUploadInstallationFileMutation,
 } from '@/api/kitInstallationApi';
@@ -121,6 +123,7 @@ export function KitInstallationListView() {
   );
   const { data: stages = [] } = useListInstallationStagesQuery({ enabled_only: true });
   const { data: boms = [] } = useListKitBomsQuery({ is_active: true });
+  const { data: salesOrderVehicles = [] } = useListSalesOrderVehiclesQuery();
   const { data: vehicleModels = [] } = useVehicleModelsQuery();
 
   // Mutations
@@ -174,8 +177,10 @@ export function KitInstallationListView() {
   const [notebookTab, setNotebookTab] = useState<number>(0);
   const [status, setStatus] = useState<KitInstallationStatus>('SCHEDULED');
   const [bomId, setBomId] = useState<number | null>(null);
+  const [salesOrderId, setSalesOrderId] = useState<number | null>(null);
 
   // Customer Details
+  const [vehicleNumber, setVehicleNumber] = useState('');
   const [invoiceNumber, setInvoiceNumber] = useState('');
   const [customerName, setCustomerName] = useState('');
   const [contactNumber, setContactNumber] = useState('');
@@ -206,6 +211,8 @@ export function KitInstallationListView() {
     setNotebookTab(0);
     setStatus(statusOptions[0]?.key || 'SCHEDULED');
     setBomId(null);
+    setSalesOrderId(null);
+    setVehicleNumber('');
     setInvoiceNumber('');
     setCustomerName('');
     setContactNumber('');
@@ -233,6 +240,8 @@ export function KitInstallationListView() {
     setNotebookTab(0);
     setStatus(rec.status);
     setBomId(rec.bom_id ?? null);
+    setSalesOrderId(rec.sales_order_id ?? null);
+    setVehicleNumber(rec.vehicle_number || '');
     setInvoiceNumber(rec.invoice_number || '');
     setCustomerName(rec.customer_name || '');
     setContactNumber(rec.contact_number || '');
@@ -253,6 +262,31 @@ export function KitInstallationListView() {
     setNotes(rec.notes || '');
     setComponents(rec.components || []);
     setEditorOpen(true);
+  };
+
+  const handleSelectSalesOrderVehicle = (so: KitSalesOrderVehicle | null) => {
+    if (!so) {
+      setSalesOrderId(null);
+      return;
+    }
+    setSalesOrderId(so.sales_order_id);
+    setVehicleNumber(so.vehicle_number);
+    setInvoiceNumber(so.invoice_no || so.order_no || '');
+    setCustomerName(so.customer_name || '');
+    setContactNumber(so.contact_number || '');
+    setVehicleYear(so.vehicle_year || '');
+    setChassisNumber(so.chassis_number || '');
+
+    if (so.bom_id) {
+      const matchedBom = boms.find((b) => b.id === so.bom_id);
+      if (matchedBom) {
+        handleSelectBomProduct(matchedBom);
+        return;
+      }
+    }
+    if (so.product_name) {
+      setProductName(so.product_name);
+    }
   };
 
   const handleSelectBomProduct = (bom: KitBomTemplate | null) => {
@@ -309,6 +343,8 @@ export function KitInstallationListView() {
     const payload = {
       status,
       bom_id: bomId,
+      sales_order_id: salesOrderId,
+      vehicle_number: vehicleNumber.trim() || null,
       invoice_number: invoiceNumber.trim() || null,
       customer_name: customerName.trim(),
       contact_number: contactNumber.trim() || null,
@@ -418,6 +454,46 @@ export function KitInstallationListView() {
               {/* Left Column: CUSTOMER DETAILS */}
               <Grid item xs={12} md={6}>
                 <OdooSectionHeader title="Customer Details" />
+
+                <OdooFieldRow label="Vehicle Number" labelWidth={175}>
+                  <Autocomplete
+                    freeSolo
+                    size="small"
+                    options={salesOrderVehicles}
+                    value={
+                      salesOrderVehicles.find((v) => v.vehicle_number === vehicleNumber) ||
+                      vehicleNumber
+                    }
+                    getOptionLabel={(opt) =>
+                      typeof opt === 'string'
+                        ? opt
+                        : `${opt.vehicle_number}${opt.order_no ? ` (${opt.order_no})` : ''} — ${opt.customer_name}`
+                    }
+                    inputValue={vehicleNumber}
+                    onInputChange={(_, val, reason) => {
+                      if (reason === 'input') {
+                        setVehicleNumber(val);
+                        setSalesOrderId(null);
+                      }
+                    }}
+                    onChange={(_, val) => {
+                      if (typeof val === 'string') {
+                        setVehicleNumber(val);
+                        setSalesOrderId(null);
+                      } else {
+                        handleSelectSalesOrderVehicle(val);
+                      }
+                    }}
+                    renderInput={(params) => (
+                      <TextField
+                        {...params}
+                        variant="standard"
+                        placeholder="Select vehicle from Sales Order..."
+                        sx={odooStandardInputSx}
+                      />
+                    )}
+                  />
+                </OdooFieldRow>
 
                 <OdooFieldRow label="Invoice Number" labelWidth={175}>
                   <TextField
@@ -1067,6 +1143,12 @@ export function KitInstallationListView() {
                       onSort={handleSort}
                     />
                     <ErpSortHeaderCell
+                      field="vehicle_number"
+                      label="Vehicle #"
+                      sortState={sortState}
+                      onSort={handleSort}
+                    />
+                    <ErpSortHeaderCell
                       field="invoice_number"
                       label="Invoice #"
                       sortState={sortState}
@@ -1142,6 +1224,7 @@ export function KitInstallationListView() {
                         sx={{ cursor: 'pointer' }}
                       >
                         <TableCell sx={{ fontWeight: 700 }}>{rec.installation_number}</TableCell>
+                        <TableCell sx={{ fontWeight: 600 }}>{rec.vehicle_number || '—'}</TableCell>
                         <TableCell>{rec.invoice_number || '—'}</TableCell>
                         <TableCell sx={{ fontWeight: 600 }}>{rec.customer_name}</TableCell>
                         <TableCell>{rec.contact_number || '—'}</TableCell>

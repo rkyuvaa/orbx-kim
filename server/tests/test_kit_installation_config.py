@@ -1,8 +1,11 @@
 """Tests for KIT Installation Configuration: Products, BOM Templates, and Import."""
 
+from datetime import date
+
 from app.core.security import create_access_token
 from app.models.enums import UserRole
 from app.models.inventory import InvItem, InvUnit
+from app.models.sales import SalesQuotation, SalesQuotationLine, SalesQuoteStatus
 from tests.conftest import make_user
 
 
@@ -481,3 +484,78 @@ def test_installation_status_pills_crud_and_counts(client, db):
         f"/api/v1/kit-installation/stages/{s2.json()['id']}", headers=headers
     )
     assert del_s.status_code == 204
+
+
+def test_sales_order_vehicle_lookup_only_confirmed_and_roundtrip(client, db):
+    headers = _auth_headers(db)
+
+    q_draft = SalesQuotation(
+        quote_no="QT-001",
+        status=SalesQuoteStatus.DRAFT,
+        customer_name="Draft Quote Customer",
+        quote_date=date(2026, 12, 1),
+        expiry_date=date(2026, 12, 31),
+        vehicle_number="TN-QUOTE-01",
+    )
+    q_invoiced = SalesQuotation(
+        quote_no="QT-002",
+        order_no="SO-002",
+        invoice_no="INV-002",
+        status=SalesQuoteStatus.INVOICED,
+        customer_name="Invoiced Customer",
+        quote_date=date(2026, 12, 1),
+        expiry_date=date(2026, 12, 31),
+        vehicle_number="TN-INV-02",
+    )
+    q_so = SalesQuotation(
+        quote_no="QT-003",
+        order_no="SO-2026-003",
+        status=SalesQuoteStatus.CONFIRMED,
+        customer_name="Sales Order Customer",
+        customer_phone="9988776655",
+        quote_date=date(2026, 12, 1),
+        expiry_date=date(2026, 12, 31),
+        vehicle_number="TN-SO-03",
+        chassis_number="CHS-SO-99",
+        vehicle_year="2025",
+    )
+    q_so.lines.append(SalesQuotationLine(product_name="Dhoor 120 Kit", qty=1, unit_price=1000))
+    db.add_all([q_draft, q_invoiced, q_so])
+    db.commit()
+    db.refresh(q_so)
+
+    res = client.get("/api/v1/kit-installation/sales-orders/vehicles", headers=headers)
+    assert res.status_code == 200, res.text
+    vehicles = res.json()
+    assert len(vehicles) == 1
+    assert vehicles[0]["vehicle_number"] == "TN-SO-03"
+    assert vehicles[0]["sales_order_id"] == q_so.id
+    assert vehicles[0]["order_no"] == "SO-2026-003"
+    assert vehicles[0]["customer_name"] == "Sales Order Customer"
+    assert vehicles[0]["contact_number"] == "9988776655"
+    assert vehicles[0]["product_name"] == "Dhoor 120 Kit"
+    assert vehicles[0]["chassis_number"] == "CHS-SO-99"
+    assert vehicles[0]["vehicle_year"] == "2025"
+
+    # DB round-trip for vehicle_number & sales_order_id on KitInstallationRecord
+    created = client.post(
+        "/api/v1/kit-installation/installations",
+        json={
+            "status": "SCHEDULED",
+            "sales_order_id": q_so.id,
+            "vehicle_number": "TN-SO-03",
+            "invoice_number": "SO-2026-003",
+            "customer_name": "Sales Order Customer",
+        },
+        headers=headers,
+    )
+    assert created.status_code == 201, created.text
+    inst = created.json()
+    assert inst["vehicle_number"] == "TN-SO-03"
+    assert inst["sales_order_id"] == q_so.id
+
+    fetched = client.get(
+        f"/api/v1/kit-installation/installations/{inst['id']}", headers=headers
+    ).json()
+    assert fetched["vehicle_number"] == "TN-SO-03"
+    assert fetched["sales_order_id"] == q_so.id

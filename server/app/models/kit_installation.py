@@ -132,8 +132,12 @@ class KitInstallationRecord(Base):
     bom_id: Mapped[Optional[int]] = mapped_column(
         ForeignKey("kit_bom_templates.id", ondelete="SET NULL"), index=True, nullable=True
     )
+    sales_order_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("sales_quotations.id", ondelete="SET NULL"), index=True, nullable=True
+    )
 
     # Customer Details
+    vehicle_number: Mapped[Optional[str]] = mapped_column(String(60), index=True, nullable=True)
     invoice_number: Mapped[Optional[str]] = mapped_column(String(80), index=True, nullable=True)
     customer_name: Mapped[str] = mapped_column(String(200), nullable=False)
     contact_number: Mapped[Optional[str]] = mapped_column(String(40), nullable=True)

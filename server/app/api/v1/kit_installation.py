@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 from app.core.deps import get_current_user
 from app.db.session import get_db
 from app.models.inventory import InvItem, InvUnit
+from app.models.sales import SalesQuotation, SalesQuoteStatus
 from app.models.kit_installation import (
     KitBomLine,
     KitBomTemplate,
@@ -42,6 +43,7 @@ from app.schemas.kit_installation import (
     KitProductImportRequest,
     KitProductOut,
     KitProductUpdate,
+    KitSalesOrderVehicleOut,
 )
 
 router = APIRouter(prefix="/kit-installation", tags=["kit-installation"])
@@ -421,6 +423,8 @@ def _serialize_installation(inst: KitInstallationRecord) -> KitInstallationOut:
         bom_id=inst.bom_id,
         bom_code=inst.bom.bom_code if inst.bom else None,
         bom_name=inst.bom.name if inst.bom else None,
+        sales_order_id=inst.sales_order_id,
+        vehicle_number=inst.vehicle_number,
         invoice_number=inst.invoice_number,
         customer_name=inst.customer_name,
         contact_number=inst.contact_number,
@@ -509,6 +513,7 @@ def list_installations(
         query = query.filter(
             or_(
                 KitInstallationRecord.installation_number.ilike(term),
+                KitInstallationRecord.vehicle_number.ilike(term),
                 KitInstallationRecord.invoice_number.ilike(term),
                 KitInstallationRecord.customer_name.ilike(term),
                 KitInstallationRecord.contact_number.ilike(term),
@@ -554,6 +559,8 @@ def create_installation(
         installation_number=_generate_installation_number(db),
         status=payload.status,
         bom_id=payload.bom_id,
+        sales_order_id=payload.sales_order_id,
+        vehicle_number=(payload.vehicle_number or "").strip() or None,
         invoice_number=(payload.invoice_number or "").strip() or None,
         customer_name=payload.customer_name,
         contact_number=(payload.contact_number or "").strip() or None,
@@ -622,6 +629,8 @@ def update_installation(
     scalar_fields = (
         "status",
         "bom_id",
+        "sales_order_id",
+        "vehicle_number",
         "invoice_number",
         "customer_name",
         "contact_number",
@@ -828,6 +837,67 @@ def delete_installation_stage(
     db.delete(stage)
     db.commit()
     return None
+
+
+# ---------------------------------------------------------------------------
+# Sales Order Vehicle Lookup (ONLY Sales Orders: status == CONFIRMED)
+# ---------------------------------------------------------------------------
+@router.get("/sales-orders/vehicles", response_model=List[KitSalesOrderVehicleOut])
+def list_sales_order_vehicles(
+    search: Optional[str] = Query(None),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Return vehicles from Sales Orders ONLY (status == CONFIRMED, excluding Quotes & Invoices)."""
+    query = db.query(SalesQuotation).filter(
+        SalesQuotation.status == SalesQuoteStatus.CONFIRMED,
+        SalesQuotation.vehicle_number.isnot(None),
+        SalesQuotation.vehicle_number != "",
+    )
+    if search and search.strip():
+        term = f"%{search.strip()}%"
+        query = query.filter(
+            or_(
+                SalesQuotation.vehicle_number.ilike(term),
+                SalesQuotation.order_no.ilike(term),
+                SalesQuotation.customer_name.ilike(term),
+            )
+        )
+    orders = query.order_by(SalesQuotation.id.desc()).all()
+
+    boms = db.query(KitBomTemplate).filter(KitBomTemplate.is_active == True).all()  # noqa: E712
+    bom_by_item_id = {b.inv_item_id: b.id for b in boms if b.inv_item_id is not None}
+    bom_by_name = {b.name.strip().lower(): b.id for b in boms if b.name}
+
+    results: List[KitSalesOrderVehicleOut] = []
+    for so in orders:
+        first_line = so.lines[0] if so.lines else None
+        product_name = (
+            first_line.product_name
+            if first_line and first_line.product_name
+            else (so.template.name if so.template else None)
+        )
+        matched_bom_id = None
+        if first_line and first_line.item_id and first_line.item_id in bom_by_item_id:
+            matched_bom_id = bom_by_item_id[first_line.item_id]
+        elif product_name and product_name.strip().lower() in bom_by_name:
+            matched_bom_id = bom_by_name[product_name.strip().lower()]
+
+        results.append(
+            KitSalesOrderVehicleOut(
+                sales_order_id=so.id,
+                order_no=so.order_no,
+                invoice_no=so.invoice_no,
+                vehicle_number=so.vehicle_number or "",
+                customer_name=so.customer_name,
+                contact_number=so.customer_phone,
+                product_name=product_name,
+                bom_id=matched_bom_id,
+                vehicle_year=so.vehicle_year,
+                chassis_number=so.chassis_number,
+            )
+        )
+    return results
 
 
 # ---------------------------------------------------------------------------
@@ -1203,6 +1273,8 @@ def _serialize_installation(inst: KitInstallationRecord) -> KitInstallationOut:
         bom_id=inst.bom_id,
         bom_code=inst.bom.bom_code if inst.bom else None,
         bom_name=inst.bom.name if inst.bom else None,
+        sales_order_id=inst.sales_order_id,
+        vehicle_number=inst.vehicle_number,
         invoice_number=inst.invoice_number,
         customer_name=inst.customer_name,
         contact_number=inst.contact_number,
@@ -1291,6 +1363,7 @@ def list_installations(
         query = query.filter(
             or_(
                 KitInstallationRecord.installation_number.ilike(term),
+                KitInstallationRecord.vehicle_number.ilike(term),
                 KitInstallationRecord.invoice_number.ilike(term),
                 KitInstallationRecord.customer_name.ilike(term),
                 KitInstallationRecord.contact_number.ilike(term),
@@ -1336,6 +1409,8 @@ def create_installation(
         installation_number=_generate_installation_number(db),
         status=payload.status,
         bom_id=payload.bom_id,
+        sales_order_id=payload.sales_order_id,
+        vehicle_number=(payload.vehicle_number or "").strip() or None,
         invoice_number=(payload.invoice_number or "").strip() or None,
         customer_name=payload.customer_name,
         contact_number=(payload.contact_number or "").strip() or None,
@@ -1404,6 +1479,8 @@ def update_installation(
     scalar_fields = (
         "status",
         "bom_id",
+        "sales_order_id",
+        "vehicle_number",
         "invoice_number",
         "customer_name",
         "contact_number",
@@ -1610,3 +1687,64 @@ def delete_installation_stage(
     db.delete(stage)
     db.commit()
     return None
+
+
+# ---------------------------------------------------------------------------
+# Sales Order Vehicle Lookup (ONLY Sales Orders: status == CONFIRMED)
+# ---------------------------------------------------------------------------
+@router.get("/sales-orders/vehicles", response_model=List[KitSalesOrderVehicleOut])
+def list_sales_order_vehicles(
+    search: Optional[str] = Query(None),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Return vehicles from Sales Orders ONLY (status == CONFIRMED, excluding Quotes & Invoices)."""
+    query = db.query(SalesQuotation).filter(
+        SalesQuotation.status == SalesQuoteStatus.CONFIRMED,
+        SalesQuotation.vehicle_number.isnot(None),
+        SalesQuotation.vehicle_number != "",
+    )
+    if search and search.strip():
+        term = f"%{search.strip()}%"
+        query = query.filter(
+            or_(
+                SalesQuotation.vehicle_number.ilike(term),
+                SalesQuotation.order_no.ilike(term),
+                SalesQuotation.customer_name.ilike(term),
+            )
+        )
+    orders = query.order_by(SalesQuotation.id.desc()).all()
+
+    boms = db.query(KitBomTemplate).filter(KitBomTemplate.is_active == True).all()  # noqa: E712
+    bom_by_item_id = {b.inv_item_id: b.id for b in boms if b.inv_item_id is not None}
+    bom_by_name = {b.name.strip().lower(): b.id for b in boms if b.name}
+
+    results: List[KitSalesOrderVehicleOut] = []
+    for so in orders:
+        first_line = so.lines[0] if so.lines else None
+        product_name = (
+            first_line.product_name
+            if first_line and first_line.product_name
+            else (so.template.name if so.template else None)
+        )
+        matched_bom_id = None
+        if first_line and first_line.item_id and first_line.item_id in bom_by_item_id:
+            matched_bom_id = bom_by_item_id[first_line.item_id]
+        elif product_name and product_name.strip().lower() in bom_by_name:
+            matched_bom_id = bom_by_name[product_name.strip().lower()]
+
+        results.append(
+            KitSalesOrderVehicleOut(
+                sales_order_id=so.id,
+                order_no=so.order_no,
+                invoice_no=so.invoice_no,
+                vehicle_number=so.vehicle_number or "",
+                customer_name=so.customer_name,
+                contact_number=so.customer_phone,
+                product_name=product_name,
+                bom_id=matched_bom_id,
+                vehicle_year=so.vehicle_year,
+                chassis_number=so.chassis_number,
+            )
+        )
+    return results

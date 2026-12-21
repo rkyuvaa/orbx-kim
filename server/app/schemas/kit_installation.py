@@ -227,8 +227,10 @@ class KitInstallationComponentOut(BaseModel):
 class KitInstallationCreate(BaseModel):
     status: str = Field(default="SCHEDULED", min_length=1, max_length=60)
     bom_id: Optional[int] = None
+    sales_order_id: Optional[int] = None
 
     # Customer Details
+    vehicle_number: Optional[str] = Field(None, max_length=60)
     invoice_number: Optional[str] = Field(None, max_length=80)
     customer_name: str = Field(..., min_length=1, max_length=200)
     contact_number: Optional[str] = Field(None, max_length=40)
@@ -264,7 +266,9 @@ class KitInstallationCreate(BaseModel):
 class KitInstallationUpdate(BaseModel):
     status: Optional[str] = Field(None, min_length=1, max_length=60)
     bom_id: Optional[int] = None
+    sales_order_id: Optional[int] = None
 
+    vehicle_number: Optional[str] = Field(None, max_length=60)
     invoice_number: Optional[str] = Field(None, max_length=80)
     customer_name: Optional[str] = Field(None, min_length=1, max_length=200)
     contact_number: Optional[str] = Field(None, max_length=40)
@@ -297,7 +301,9 @@ class KitInstallationOut(BaseModel):
     bom_id: Optional[int] = None
     bom_code: Optional[str] = None
     bom_name: Optional[str] = None
+    sales_order_id: Optional[int] = None
 
+    vehicle_number: Optional[str] = None
     invoice_number: Optional[str] = None
     customer_name: str
     contact_number: Optional[str] = None
@@ -326,6 +332,19 @@ class KitInstallationOut(BaseModel):
 class KitFileUploadOut(BaseModel):
     url: str
     filename: str
+
+
+class KitSalesOrderVehicleOut(BaseModel):
+    sales_order_id: int
+    order_no: Optional[str] = None
+    invoice_no: Optional[str] = None
+    vehicle_number: str
+    customer_name: str
+    contact_number: Optional[str] = None
+    product_name: Optional[str] = None
+    bom_id: Optional[int] = None
+    vehicle_year: Optional[str] = None
+    chassis_number: Optional[str] = None
 
 
 # ---------------------------------------------------------------------------

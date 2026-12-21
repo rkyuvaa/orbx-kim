@@ -115,6 +115,19 @@ export interface KitInstallationStagePayload {
   is_completed: boolean;
 }
 
+export interface KitSalesOrderVehicle {
+  sales_order_id: number;
+  order_no?: string | null;
+  invoice_no?: string | null;
+  vehicle_number: string;
+  customer_name: string;
+  contact_number?: string | null;
+  product_name?: string | null;
+  bom_id?: number | null;
+  vehicle_year?: string | null;
+  chassis_number?: string | null;
+}
+
 export interface KitInstallationComponent {
   id?: number;
   installation_id?: number;
@@ -135,7 +148,9 @@ export interface KitInstallationRecord {
   bom_id?: number | null;
   bom_code?: string | null;
   bom_name?: string | null;
+  sales_order_id?: number | null;
 
+  vehicle_number?: string | null;
   invoice_number?: string | null;
   customer_name: string;
   contact_number?: string | null;
@@ -164,6 +179,8 @@ export interface KitInstallationRecord {
 export interface KitInstallationPayload {
   status: KitInstallationStatus;
   bom_id?: number | null;
+  sales_order_id?: number | null;
+  vehicle_number?: string | null;
   invoice_number?: string | null;
   customer_name: string;
   contact_number?: string | null;
@@ -374,6 +391,16 @@ export const kitInstallationApi = baseApi.injectEndpoints({
       }),
       invalidatesTags: ['KitInstallationStages'],
     }),
+
+    listSalesOrderVehicles: build.query<
+      KitSalesOrderVehicle[],
+      { search?: string } | void
+    >({
+      query: (params) => ({
+        url: '/kit-installation/sales-orders/vehicles',
+        params: params || undefined,
+      }),
+    }),
   }),
 });
 
@@ -398,4 +425,5 @@ export const {
   useCreateInstallationStageMutation,
   useUpdateInstallationStageMutation,
   useDeleteInstallationStageMutation,
+  useListSalesOrderVehiclesQuery,
 } = kitInstallationApi;
