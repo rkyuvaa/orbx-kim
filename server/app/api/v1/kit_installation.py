@@ -22,6 +22,7 @@ from app.models.kit_installation import (
     KitInstallationRecord,
     KitInstallationStage,
     KitProduct,
+    KitVehicleModel,
 )
 from app.models.user import User
 from app.schemas.kit_installation import (
@@ -44,6 +45,9 @@ from app.schemas.kit_installation import (
     KitProductOut,
     KitProductUpdate,
     KitSalesOrderVehicleOut,
+    KitVehicleModelCreate,
+    KitVehicleModelOut,
+    KitVehicleModelUpdate,
 )
 
 router = APIRouter(prefix="/kit-installation", tags=["kit-installation"])
@@ -901,6 +905,97 @@ def list_sales_order_vehicles(
 
 
 # ---------------------------------------------------------------------------
+# Configurable Vehicle Models Endpoints
+# ---------------------------------------------------------------------------
+@router.get("/vehicle-models", response_model=List[KitVehicleModelOut])
+def list_kit_vehicle_models(
+    is_active: Optional[bool] = Query(None),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    query = db.query(KitVehicleModel)
+    if is_active is not None:
+        query = query.filter(KitVehicleModel.is_active == is_active)
+    return query.order_by(KitVehicleModel.name.asc()).all()
+
+
+@router.post("/vehicle-models", response_model=KitVehicleModelOut, status_code=status.HTTP_201_CREATED)
+def create_kit_vehicle_model(
+    payload: KitVehicleModelCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    existing = (
+        db.query(KitVehicleModel)
+        .filter(func.lower(KitVehicleModel.name) == payload.name.strip().lower())
+        .first()
+    )
+    if existing:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"Vehicle Model '{payload.name}' already exists",
+        )
+    vm = KitVehicleModel(
+        name=payload.name.strip(),
+        make=(payload.make or "").strip() or None,
+        is_active=payload.is_active,
+    )
+    db.add(vm)
+    db.commit()
+    db.refresh(vm)
+    return vm
+
+
+@router.put("/vehicle-models/{model_id}", response_model=KitVehicleModelOut)
+def update_kit_vehicle_model(
+    model_id: int,
+    payload: KitVehicleModelUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    vm = db.query(KitVehicleModel).filter(KitVehicleModel.id == model_id).first()
+    if not vm:
+        raise HTTPException(status_code=404, detail="Vehicle Model not found")
+    data = payload.model_dump(exclude_unset=True)
+    if "name" in data and data["name"] is not None:
+        cleaned = data["name"].strip()
+        if not cleaned:
+            raise HTTPException(status_code=422, detail="Vehicle Model name cannot be empty")
+        dup = (
+            db.query(KitVehicleModel)
+            .filter(func.lower(KitVehicleModel.name) == cleaned.lower(), KitVehicleModel.id != model_id)
+            .first()
+        )
+        if dup:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=f"Vehicle Model '{cleaned}' already exists",
+            )
+        vm.name = cleaned
+    if "make" in data:
+        vm.make = (data["make"] or "").strip() or None
+    if "is_active" in data and data["is_active"] is not None:
+        vm.is_active = data["is_active"]
+    db.commit()
+    db.refresh(vm)
+    return vm
+
+
+@router.delete("/vehicle-models/{model_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_kit_vehicle_model(
+    model_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    vm = db.query(KitVehicleModel).filter(KitVehicleModel.id == model_id).first()
+    if not vm:
+        raise HTTPException(status_code=404, detail="Vehicle Model not found")
+    db.delete(vm)
+    db.commit()
+    return None
+
+
+# ---------------------------------------------------------------------------
 # BOM Templates Endpoints
 # ---------------------------------------------------------------------------
 @router.get("/boms", response_model=List[KitBomTemplateOut])
@@ -1748,3 +1843,94 @@ def list_sales_order_vehicles(
             )
         )
     return results
+
+
+# ---------------------------------------------------------------------------
+# Configurable Vehicle Models Endpoints
+# ---------------------------------------------------------------------------
+@router.get("/vehicle-models", response_model=List[KitVehicleModelOut])
+def list_kit_vehicle_models(
+    is_active: Optional[bool] = Query(None),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    query = db.query(KitVehicleModel)
+    if is_active is not None:
+        query = query.filter(KitVehicleModel.is_active == is_active)
+    return query.order_by(KitVehicleModel.name.asc()).all()
+
+
+@router.post("/vehicle-models", response_model=KitVehicleModelOut, status_code=status.HTTP_201_CREATED)
+def create_kit_vehicle_model(
+    payload: KitVehicleModelCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    existing = (
+        db.query(KitVehicleModel)
+        .filter(func.lower(KitVehicleModel.name) == payload.name.strip().lower())
+        .first()
+    )
+    if existing:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"Vehicle Model '{payload.name}' already exists",
+        )
+    vm = KitVehicleModel(
+        name=payload.name.strip(),
+        make=(payload.make or "").strip() or None,
+        is_active=payload.is_active,
+    )
+    db.add(vm)
+    db.commit()
+    db.refresh(vm)
+    return vm
+
+
+@router.put("/vehicle-models/{model_id}", response_model=KitVehicleModelOut)
+def update_kit_vehicle_model(
+    model_id: int,
+    payload: KitVehicleModelUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    vm = db.query(KitVehicleModel).filter(KitVehicleModel.id == model_id).first()
+    if not vm:
+        raise HTTPException(status_code=404, detail="Vehicle Model not found")
+    data = payload.model_dump(exclude_unset=True)
+    if "name" in data and data["name"] is not None:
+        cleaned = data["name"].strip()
+        if not cleaned:
+            raise HTTPException(status_code=422, detail="Vehicle Model name cannot be empty")
+        dup = (
+            db.query(KitVehicleModel)
+            .filter(func.lower(KitVehicleModel.name) == cleaned.lower(), KitVehicleModel.id != model_id)
+            .first()
+        )
+        if dup:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=f"Vehicle Model '{cleaned}' already exists",
+            )
+        vm.name = cleaned
+    if "make" in data:
+        vm.make = (data["make"] or "").strip() or None
+    if "is_active" in data and data["is_active"] is not None:
+        vm.is_active = data["is_active"]
+    db.commit()
+    db.refresh(vm)
+    return vm
+
+
+@router.delete("/vehicle-models/{model_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_kit_vehicle_model(
+    model_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    vm = db.query(KitVehicleModel).filter(KitVehicleModel.id == model_id).first()
+    if not vm:
+        raise HTTPException(status_code=404, detail="Vehicle Model not found")
+    db.delete(vm)
+    db.commit()
+    return None

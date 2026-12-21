@@ -348,6 +348,40 @@ class KitSalesOrderVehicleOut(BaseModel):
 
 
 # ---------------------------------------------------------------------------
+# Configurable Vehicle Models
+# ---------------------------------------------------------------------------
+class KitVehicleModelCreate(BaseModel):
+    name: str = Field(..., min_length=1, max_length=120)
+    make: Optional[str] = Field(None, max_length=120)
+    is_active: bool = True
+
+    @field_validator("name")
+    @classmethod
+    def strip_name(cls, v: str) -> str:
+        cleaned = (v or "").strip()
+        if not cleaned:
+            raise ValueError("Vehicle Model name is required")
+        return cleaned
+
+
+class KitVehicleModelUpdate(BaseModel):
+    name: Optional[str] = Field(None, min_length=1, max_length=120)
+    make: Optional[str] = Field(None, max_length=120)
+    is_active: Optional[bool] = None
+
+
+class KitVehicleModelOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    make: Optional[str] = None
+    is_active: bool
+    created_at: datetime
+    updated_at: datetime
+
+
+# ---------------------------------------------------------------------------
 # Configurable Status Pills (Stages)
 # ---------------------------------------------------------------------------
 class KitInstallationStageCreate(BaseModel):

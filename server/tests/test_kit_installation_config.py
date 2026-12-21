@@ -559,3 +559,42 @@ def test_sales_order_vehicle_lookup_only_confirmed_and_roundtrip(client, db):
     ).json()
     assert fetched["vehicle_number"] == "TN-SO-03"
     assert fetched["sales_order_id"] == q_so.id
+
+
+def test_kit_vehicle_models_crud(client, db):
+    headers = _auth_headers(db)
+
+    res = client.post(
+        "/api/v1/kit-installation/vehicle-models",
+        json={"name": "Piaggio Ape Xtra", "make": "Piaggio", "is_active": True},
+        headers=headers,
+    )
+    assert res.status_code == 201, res.text
+    vm = res.json()
+    assert vm["name"] == "Piaggio Ape Xtra"
+    assert vm["make"] == "Piaggio"
+
+    dup = client.post(
+        "/api/v1/kit-installation/vehicle-models",
+        json={"name": "piaggio ape xtra"},
+        headers=headers,
+    )
+    assert dup.status_code == 409
+
+    upd = client.put(
+        f"/api/v1/kit-installation/vehicle-models/{vm['id']}",
+        json={"is_active": False},
+        headers=headers,
+    )
+    assert upd.status_code == 200
+    assert upd.json()["is_active"] is False
+
+    active_only = client.get(
+        "/api/v1/kit-installation/vehicle-models?is_active=true", headers=headers
+    ).json()
+    assert active_only == []
+
+    dlt = client.delete(
+        f"/api/v1/kit-installation/vehicle-models/{vm['id']}", headers=headers
+    )
+    assert dlt.status_code == 204

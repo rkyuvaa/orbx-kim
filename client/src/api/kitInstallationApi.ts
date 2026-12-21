@@ -128,6 +128,21 @@ export interface KitSalesOrderVehicle {
   chassis_number?: string | null;
 }
 
+export interface KitVehicleModel {
+  id: number;
+  name: string;
+  make?: string | null;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface KitVehicleModelPayload {
+  name: string;
+  make?: string | null;
+  is_active: boolean;
+}
+
 export interface KitInstallationComponent {
   id?: number;
   installation_id?: number;
@@ -401,6 +416,43 @@ export const kitInstallationApi = baseApi.injectEndpoints({
         params: params || undefined,
       }),
     }),
+
+    listKitVehicleModels: build.query<
+      KitVehicleModel[],
+      { is_active?: boolean } | void
+    >({
+      query: (params) => ({
+        url: '/kit-installation/vehicle-models',
+        params: params || undefined,
+      }),
+      providesTags: ['KitVehicleModels'],
+    }),
+    createKitVehicleModel: build.mutation<KitVehicleModel, KitVehicleModelPayload>({
+      query: (body) => ({
+        url: '/kit-installation/vehicle-models',
+        method: 'POST',
+        body,
+      }),
+      invalidatesTags: ['KitVehicleModels'],
+    }),
+    updateKitVehicleModel: build.mutation<
+      KitVehicleModel,
+      { id: number; body: Partial<KitVehicleModelPayload> }
+    >({
+      query: ({ id, body }) => ({
+        url: `/kit-installation/vehicle-models/${id}`,
+        method: 'PUT',
+        body,
+      }),
+      invalidatesTags: ['KitVehicleModels'],
+    }),
+    deleteKitVehicleModel: build.mutation<void, number>({
+      query: (id) => ({
+        url: `/kit-installation/vehicle-models/${id}`,
+        method: 'DELETE',
+      }),
+      invalidatesTags: ['KitVehicleModels'],
+    }),
   }),
 });
 
@@ -426,4 +478,8 @@ export const {
   useUpdateInstallationStageMutation,
   useDeleteInstallationStageMutation,
   useListSalesOrderVehiclesQuery,
+  useListKitVehicleModelsQuery,
+  useCreateKitVehicleModelMutation,
+  useUpdateKitVehicleModelMutation,
+  useDeleteKitVehicleModelMutation,
 } = kitInstallationApi;

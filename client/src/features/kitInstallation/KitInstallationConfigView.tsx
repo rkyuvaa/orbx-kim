@@ -33,6 +33,7 @@ import {
 } from '@mui/material';
 import {
   ArrowLeft,
+  Car,
   Copy,
   Edit2,
   FileSpreadsheet,
@@ -46,6 +47,7 @@ import {
   Upload,
 } from 'lucide-react';
 import { KitInstallationStagesPanel } from './KitInstallationStagesPanel';
+import { KitVehicleModelsPanel } from './KitVehicleModelsPanel';
 import {
   type KitBomLine,
   type KitBomTemplate,
@@ -720,6 +722,7 @@ export function KitInstallationConfigView() {
         >
           <Tab icon={<Layers size={16} />} iconPosition="start" label={`BOM Templates (${boms.length})`} />
           <Tab icon={<Tag size={16} />} iconPosition="start" label="Status Pills" />
+          <Tab icon={<Car size={16} />} iconPosition="start" label="Vehicle Models" />
         </Tabs>
 
         {configTab === 0 && (
@@ -866,6 +869,12 @@ export function KitInstallationConfigView() {
         {configTab === 1 && (
           <Box sx={{ p: 2.5 }}>
             <KitInstallationStagesPanel />
+          </Box>
+        )}
+
+        {configTab === 2 && (
+          <Box sx={{ p: 2.5 }}>
+            <KitVehicleModelsPanel />
           </Box>
         )}
       </Paper>

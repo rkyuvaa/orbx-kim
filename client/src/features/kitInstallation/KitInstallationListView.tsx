@@ -54,11 +54,11 @@ import {
   useListInstallationsQuery,
   useListInstallationStagesQuery,
   useListKitBomsQuery,
+  useListKitVehicleModelsQuery,
   useListSalesOrderVehiclesQuery,
   useUpdateInstallationMutation,
   useUploadInstallationFileMutation,
 } from '@/api/kitInstallationApi';
-import { useVehicleModelsQuery } from '@/api/mastersApi';
 import Pipeline from '@/components/ui/Pipeline';
 import EmptyState from '@/components/ui/EmptyState';
 import ErpSortHeaderCell from '@/components/ui/ErpSortHeaderCell';
@@ -124,7 +124,7 @@ export function KitInstallationListView() {
   const { data: stages = [] } = useListInstallationStagesQuery({ enabled_only: true });
   const { data: boms = [] } = useListKitBomsQuery({ is_active: true });
   const { data: salesOrderVehicles = [] } = useListSalesOrderVehiclesQuery();
-  const { data: vehicleModels = [] } = useVehicleModelsQuery();
+  const { data: vehicleModels = [] } = useListKitVehicleModelsQuery({ is_active: true });
 
   // Mutations
   const [createInstallation, { isLoading: isCreating }] = useCreateInstallationMutation();
