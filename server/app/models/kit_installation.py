@@ -200,3 +200,21 @@ class KitInstallationComponent(Base):
     installation: Mapped["KitInstallationRecord"] = relationship(
         "KitInstallationRecord", back_populates="components"
     )
+
+
+class KitInstallationStage(Base):
+    """Configurable Status Pills for KIT Installation (like CRM PipelineStages)."""
+
+    __tablename__ = "kit_installation_stages"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    key: Mapped[str] = mapped_column(String(60), unique=True, index=True, nullable=False)
+    label: Mapped[str] = mapped_column(String(120), nullable=False)
+    color: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)
+    order_index: Mapped[int] = mapped_column(Integer, default=0, server_default="0", nullable=False)
+    enabled: Mapped[bool] = mapped_column(Boolean, default=True, server_default="1", nullable=False)
+    is_completed: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0", nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )

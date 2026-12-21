@@ -140,6 +140,7 @@ export const baseApi = createApi({
       'KitProducts',
       'KitBoms',
       'KitInstallations',
+      'KitInstallationStages',
     ],
   endpoints: () => ({}),
 });

@@ -11,18 +11,19 @@ import {
   MenuItem,
   Paper,
   Stack,
+  Tab,
   Table,
   TableBody,
   TableCell,
   TableContainer,
   TableHead,
   TableRow,
+  Tabs,
   TextField,
   Tooltip,
   Typography,
 } from '@mui/material';
 import {
-  ArrowLeft,
   ClipboardCheck,
   Edit2,
   ExternalLink,
@@ -42,12 +43,19 @@ import {
   useCreateInstallationMutation,
   useDeleteInstallationMutation,
   useListInstallationsQuery,
+  useListInstallationStagesQuery,
   useListKitBomsQuery,
   useUpdateInstallationMutation,
   useUploadInstallationFileMutation,
 } from '@/api/kitInstallationApi';
 import { useVehicleModelsQuery } from '@/api/mastersApi';
+import Pipeline from '@/components/ui/Pipeline';
 import { useToast } from '@/components/ui/ToastHost';
+import {
+  OdooFieldRow,
+  OdooSectionHeader,
+  odooStandardInputSx,
+} from '@/components/vehicleService/WorkOrderForm';
 
 const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -61,15 +69,12 @@ function formatDdMmmYyyy(isoDate?: string | null): string {
   return `${dd}-${mmm}-${yyyy}`;
 }
 
-const STATUS_META: Record<
-  KitInstallationStatus,
-  { label: string; color: 'default' | 'info' | 'warning' | 'success' | 'error' }
-> = {
-  SCHEDULED: { label: 'Scheduled', color: 'info' },
-  IN_PROGRESS: { label: 'In Progress', color: 'warning' },
-  COMPLETED: { label: 'Completed', color: 'success' },
-  CANCELLED: { label: 'Cancelled', color: 'error' },
-};
+const FALLBACK_STATUS_OPTIONS = [
+  { key: 'SCHEDULED', label: 'Scheduled', color: '#2563EB' },
+  { key: 'IN_PROGRESS', label: 'In Progress', color: '#D97706' },
+  { key: 'COMPLETED', label: 'Completed', color: '#059669' },
+  { key: 'CANCELLED', label: 'Cancelled', color: '#E11D48' },
+];
 
 function extractErrorMessage(err: any, fallback: string): string {
   const detail = err?.data?.detail;
@@ -90,6 +95,7 @@ export function KitInstallationListView() {
     search: search.trim() || undefined,
     status: statusFilter || undefined,
   });
+  const { data: stages = [] } = useListInstallationStagesQuery({ enabled_only: true });
   const { data: boms = [] } = useListKitBomsQuery({ is_active: true });
   const { data: vehicleModels = [] } = useVehicleModelsQuery();
 
@@ -98,6 +104,33 @@ export function KitInstallationListView() {
   const [updateInstallation, { isLoading: isUpdating }] = useUpdateInstallationMutation();
   const [deleteInstallation] = useDeleteInstallationMutation();
   const [uploadFile, { isLoading: isUploading }] = useUploadInstallationFileMutation();
+
+  const statusOptions = useMemo(
+    () =>
+      stages.length > 0
+        ? stages.map((s) => ({ key: s.key, label: s.label, color: s.color || '#2563EB' }))
+        : FALLBACK_STATUS_OPTIONS,
+    [stages],
+  );
+
+  const statusMap = useMemo(() => {
+    const map = new Map<string, { label: string; color: string }>();
+    statusOptions.forEach((s) => map.set(s.key.toLowerCase(), { label: s.label, color: s.color }));
+    return map;
+  }, [statusOptions]);
+
+  const pipelineStages = useMemo(
+    () =>
+      stages.map((s) => ({
+        key: s.key,
+        status: 'LEAD' as const,
+        label: s.label,
+        count: s.count,
+        tip: `${s.label} (${s.count})`,
+        color: s.color || undefined,
+      })),
+    [stages],
+  );
 
   const vehicleModelNames = useMemo(
     () =>
@@ -114,6 +147,7 @@ export function KitInstallationListView() {
   // Editor state
   const [editorOpen, setEditorOpen] = useState(false);
   const [editingRecord, setEditingRecord] = useState<KitInstallationRecord | null>(null);
+  const [notebookTab, setNotebookTab] = useState<number>(0);
   const [status, setStatus] = useState<KitInstallationStatus>('SCHEDULED');
   const [bomId, setBomId] = useState<number | null>(null);
 
@@ -145,7 +179,8 @@ export function KitInstallationListView() {
 
   const openCreateForm = () => {
     setEditingRecord(null);
-    setStatus('SCHEDULED');
+    setNotebookTab(0);
+    setStatus(statusOptions[0]?.key || 'SCHEDULED');
     setBomId(null);
     setInvoiceNumber('');
     setCustomerName('');
@@ -171,6 +206,7 @@ export function KitInstallationListView() {
 
   const openEditForm = (rec: KitInstallationRecord) => {
     setEditingRecord(rec);
+    setNotebookTab(0);
     setStatus(rec.status);
     setBomId(rec.bom_id ?? null);
     setInvoiceNumber(rec.invoice_number || '');
@@ -303,475 +339,502 @@ export function KitInstallationListView() {
   };
 
   // =========================================================================
-  // Full-Width Create / Edit Installation Form
+  // Work-Order-Style Full-Width Create / Edit Installation Form
   // =========================================================================
   if (editorOpen) {
+    const activeStatusMeta = statusMap.get(status.toLowerCase()) || {
+      label: status,
+      color: '#059669',
+    };
+
     return (
       <Box sx={{ width: '100%' }}>
+        {/* Work-Order-Style Top Header */}
         <Stack
-          direction={{ xs: 'column', sm: 'row' }}
+          direction="row"
           justifyContent="space-between"
-          alignItems={{ xs: 'flex-start', sm: 'center' }}
-          spacing={2}
-          sx={{ mb: 2.5 }}
+          alignItems="center"
+          sx={{ mb: 2 }}
         >
+          <Typography variant="h6" fontWeight={700} color="#0F172A">
+            {editingRecord
+              ? `Installation: ${editingRecord.installation_number}`
+              : 'Create New Installation'}
+          </Typography>
           <Stack direction="row" spacing={1.5} alignItems="center">
-            <Button
-              variant="outlined"
+            <Chip
               size="small"
-              startIcon={<ArrowLeft size={16} />}
-              onClick={() => setEditorOpen(false)}
-            >
-              Back to Installations
-            </Button>
-            <Box>
-              <Typography variant="h5" fontWeight={700}>
-                {editingRecord
-                  ? `Edit Installation: ${editingRecord.installation_number}`
-                  : 'New Installation Record'}
-              </Typography>
-              <Typography variant="body2" color="text.secondary">
-                Enter customer details, vehicle details, and upload PRIR & Final Quality Check List documents.
-              </Typography>
-            </Box>
-          </Stack>
-
-          <Stack direction="row" spacing={1.5} alignItems="center">
-            <TextField
-              select
-              size="small"
-              label="Status"
-              value={status}
-              onChange={(e) => setStatus(e.target.value as KitInstallationStatus)}
-              sx={{ minWidth: 150 }}
-            >
-              <MenuItem value="SCHEDULED">Scheduled</MenuItem>
-              <MenuItem value="IN_PROGRESS">In Progress</MenuItem>
-              <MenuItem value="COMPLETED">Completed</MenuItem>
-              <MenuItem value="CANCELLED">Cancelled</MenuItem>
-            </TextField>
-            <Button variant="outlined" onClick={() => setEditorOpen(false)}>
-              Cancel
-            </Button>
-            <Button
-              variant="contained"
-              onClick={handleSave}
-              disabled={isCreating || isUpdating || isUploading}
+              label={editingRecord ? activeStatusMeta.label.toUpperCase() : 'NEW'}
               sx={{
-                bgcolor: '#2563eb',
-                '&:hover': { bgcolor: '#1d4ed8' },
-                textTransform: 'none',
-                fontWeight: 700,
+                bgcolor: `${activeStatusMeta.color}1F`,
+                color: activeStatusMeta.color,
+                fontWeight: 800,
+                fontSize: 11,
+                borderRadius: 1.5,
               }}
-            >
-              {editingRecord ? 'Save Changes' : 'Create Installation'}
-            </Button>
+            />
+            <IconButton size="small" onClick={() => setEditorOpen(false)} aria-label="Close">
+              <X size={18} />
+            </IconButton>
           </Stack>
         </Stack>
 
-        {/* Section 1: Customer Details */}
-        <Paper sx={{ p: 2.5, mb: 2.5, width: '100%' }}>
-          <Typography variant="subtitle1" fontWeight={700} sx={{ mb: 2 }}>
-            Customer Details
-          </Typography>
-          <Grid container spacing={2}>
-            <Grid item xs={12} sm={4} md={3}>
-              <TextField
-                fullWidth
-                size="small"
-                label="Invoice Number"
-                value={invoiceNumber}
-                onChange={(e) => setInvoiceNumber(e.target.value)}
-                placeholder="e.g. INV-2026-001"
-              />
-            </Grid>
-            <Grid item xs={12} sm={4} md={3}>
-              <TextField
-                fullWidth
-                size="small"
-                label="Customer Name *"
-                value={customerName}
-                onChange={(e) => setCustomerName(e.target.value)}
-                placeholder="Enter customer name"
-              />
-            </Grid>
-            <Grid item xs={12} sm={4} md={3}>
-              <TextField
-                fullWidth
-                size="small"
-                label="Contact Number"
-                value={contactNumber}
-                onChange={(e) => setContactNumber(e.target.value)}
-                placeholder="Phone / Mobile"
-              />
-            </Grid>
-            <Grid item xs={12} sm={4} md={3}>
-              <Autocomplete
-                freeSolo
-                size="small"
-                options={boms}
-                value={boms.find((b) => b.id === bomId) || productName}
-                getOptionLabel={(opt) =>
-                  typeof opt === 'string' ? opt : `${opt.name} (${opt.bom_code})`
-                }
-                inputValue={productName}
-                onInputChange={(_, val, reason) => {
-                  if (reason === 'input') {
-                    setProductName(val);
-                    setBomId(null);
-                  }
-                }}
-                onChange={(_, val) => {
-                  if (typeof val === 'string') {
-                    setProductName(val);
-                    setBomId(null);
-                  } else {
-                    handleSelectBomProduct(val);
-                  }
-                }}
-                renderInput={(params) => (
+        {/* Main Odoo / WorkOrderForm Card */}
+        <Paper
+          elevation={0}
+          sx={{
+            border: '1px solid #DCE3DC',
+            borderRadius: '14px',
+            bgcolor: '#FFFFFF',
+            overflow: 'hidden',
+          }}
+        >
+          <Box sx={{ p: { xs: 2, sm: 3 } }}>
+            <Grid container spacing={{ xs: 2.5, md: 4 }}>
+              {/* Left Column: CUSTOMER DETAILS */}
+              <Grid item xs={12} md={6}>
+                <OdooSectionHeader title="Customer Details" />
+
+                <OdooFieldRow label="Invoice Number">
                   <TextField
-                    {...params}
-                    label="Product Name"
-                    placeholder="Select BOM product or type..."
+                    fullWidth
+                    variant="standard"
+                    size="small"
+                    value={invoiceNumber}
+                    onChange={(e) => setInvoiceNumber(e.target.value)}
+                    placeholder="Enter invoice number..."
+                    sx={odooStandardInputSx}
                   />
-                )}
-              />
-            </Grid>
-            <Grid item xs={12} sm={4} md={3}>
-              <Autocomplete
-                freeSolo
-                size="small"
-                options={vehicleModelNames}
-                inputValue={vehicleModel}
-                onInputChange={(_, val) => setVehicleModel(val)}
-                renderInput={(params) => (
-                  <TextField {...params} label="Vehicle Model" placeholder="Select or type model" />
-                )}
-              />
-            </Grid>
-            <Grid item xs={12} sm={4} md={3}>
-              <TextField
-                fullWidth
-                size="small"
-                label="Vehicle Year"
-                value={vehicleYear}
-                onChange={(e) => setVehicleYear(e.target.value)}
-                placeholder="e.g. 2025"
-              />
-            </Grid>
-            <Grid item xs={12} sm={4} md={3}>
-              <TextField
-                fullWidth
-                size="small"
-                type="date"
-                label="Installation Scheduled"
-                InputLabelProps={{ shrink: true }}
-                value={installationScheduled}
-                onChange={(e) => setInstallationScheduled(e.target.value)}
-                helperText={
-                  installationScheduled ? `Formatted: ${formatDdMmmYyyy(installationScheduled)}` : undefined
-                }
-              />
-            </Grid>
-          </Grid>
-        </Paper>
+                </OdooFieldRow>
 
-        {/* Section 2: Vehicle Details */}
-        <Paper sx={{ p: 2.5, mb: 2.5, width: '100%' }}>
-          <Typography variant="subtitle1" fontWeight={700} sx={{ mb: 2 }}>
-            Vehicle Details
-          </Typography>
-          <Grid container spacing={2}>
-            <Grid item xs={12} sm={4} md={3}>
-              <TextField
-                fullWidth
-                size="small"
-                label="Chassis Number"
-                value={chassisNumber}
-                onChange={(e) => setChassisNumber(e.target.value)}
-              />
-            </Grid>
-            <Grid item xs={12} sm={4} md={3}>
-              <TextField
-                fullWidth
-                size="small"
-                label="Engine Number"
-                value={engineNumber}
-                onChange={(e) => setEngineNumber(e.target.value)}
-              />
-            </Grid>
-            <Grid item xs={12} sm={4} md={3}>
-              <TextField
-                fullWidth
-                size="small"
-                label="KIT Number"
-                value={kitNumber}
-                onChange={(e) => setKitNumber(e.target.value)}
-              />
-            </Grid>
-            <Grid item xs={12} sm={4} md={3}>
-              <TextField
-                fullWidth
-                size="small"
-                label="Retro Fitment Centre"
-                value={retroFitmentCentre}
-                onChange={(e) => setRetroFitmentCentre(e.target.value)}
-              />
-            </Grid>
-            <Grid item xs={12} sm={4} md={3}>
-              <TextField
-                fullWidth
-                size="small"
-                type="date"
-                label="Installation Completed on (dd-mmm-yyyy)"
-                InputLabelProps={{ shrink: true }}
-                value={installationCompletedOn}
-                onChange={(e) => setInstallationCompletedOn(e.target.value)}
-                helperText={
-                  installationCompletedOn
-                    ? `Date: ${formatDdMmmYyyy(installationCompletedOn)}`
-                    : 'Format: dd-mmm-yyyy'
-                }
-              />
-            </Grid>
-            <Grid item xs={12} sm={4} md={3}>
-              <TextField
-                fullWidth
-                size="small"
-                label="OdoMeter Reading"
-                value={odometerReading}
-                onChange={(e) => setOdometerReading(e.target.value)}
-                placeholder="e.g. 12450 km"
-              />
-            </Grid>
+                <OdooFieldRow label="Customer Name" required>
+                  <TextField
+                    fullWidth
+                    variant="standard"
+                    size="small"
+                    value={customerName}
+                    onChange={(e) => setCustomerName(e.target.value)}
+                    placeholder="Enter customer name..."
+                    sx={odooStandardInputSx}
+                  />
+                </OdooFieldRow>
 
-            {/* PRIR Form Upload */}
-            <Grid item xs={12} sm={6} md={3}>
-              <input
-                ref={prirInputRef}
-                type="file"
-                hidden
-                accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx,.xlsx,.xls,.csv"
-                onChange={(e) => handleUploadDoc(e, 'prir_form')}
-              />
-              <Box
-                sx={{
-                  border: '1px dashed',
-                  borderColor: 'divider',
-                  borderRadius: 1.5,
-                  p: 1.5,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: 1,
-                }}
-              >
-                <Box sx={{ minWidth: 0 }}>
-                  <Typography variant="caption" color="text.secondary" display="block">
-                    PRIR Form
-                  </Typography>
-                  {prirFormName ? (
-                    <Stack direction="row" spacing={0.5} alignItems="center">
-                      <FileText size={14} />
-                      <Typography
-                        variant="body2"
-                        noWrap
+                <OdooFieldRow label="Contact Number">
+                  <TextField
+                    fullWidth
+                    variant="standard"
+                    size="small"
+                    value={contactNumber}
+                    onChange={(e) => setContactNumber(e.target.value)}
+                    placeholder="Enter contact phone..."
+                    sx={odooStandardInputSx}
+                  />
+                </OdooFieldRow>
+
+                <OdooFieldRow label="Product Name">
+                  <Autocomplete
+                    freeSolo
+                    size="small"
+                    options={boms}
+                    value={boms.find((b) => b.id === bomId) || productName}
+                    getOptionLabel={(opt) =>
+                      typeof opt === 'string' ? opt : `${opt.name} (${opt.bom_code})`
+                    }
+                    inputValue={productName}
+                    onInputChange={(_, val, reason) => {
+                      if (reason === 'input') {
+                        setProductName(val);
+                        setBomId(null);
+                      }
+                    }}
+                    onChange={(_, val) => {
+                      if (typeof val === 'string') {
+                        setProductName(val);
+                        setBomId(null);
+                      } else {
+                        handleSelectBomProduct(val);
+                      }
+                    }}
+                    renderInput={(params) => (
+                      <TextField
+                        {...params}
+                        variant="standard"
+                        placeholder="Select BOM product or type..."
+                        sx={odooStandardInputSx}
+                      />
+                    )}
+                  />
+                </OdooFieldRow>
+
+                <OdooFieldRow label="Vehicle Model">
+                  <Autocomplete
+                    freeSolo
+                    size="small"
+                    options={vehicleModelNames}
+                    inputValue={vehicleModel}
+                    onInputChange={(_, val) => setVehicleModel(val)}
+                    renderInput={(params) => (
+                      <TextField
+                        {...params}
+                        variant="standard"
+                        placeholder="Select or enter vehicle model..."
+                        sx={odooStandardInputSx}
+                      />
+                    )}
+                  />
+                </OdooFieldRow>
+
+                <OdooFieldRow label="Vehicle Year">
+                  <TextField
+                    fullWidth
+                    variant="standard"
+                    size="small"
+                    value={vehicleYear}
+                    onChange={(e) => setVehicleYear(e.target.value)}
+                    placeholder="e.g. 2025"
+                    sx={odooStandardInputSx}
+                  />
+                </OdooFieldRow>
+
+                <OdooFieldRow label="Installation Scheduled">
+                  <TextField
+                    fullWidth
+                    variant="standard"
+                    size="small"
+                    type="date"
+                    value={installationScheduled}
+                    onChange={(e) => setInstallationScheduled(e.target.value)}
+                    sx={odooStandardInputSx}
+                  />
+                </OdooFieldRow>
+              </Grid>
+
+              {/* Right Column: VEHICLE DETAILS */}
+              <Grid item xs={12} md={6}>
+                <OdooSectionHeader title="Vehicle Details" />
+
+                <OdooFieldRow label="Status">
+                  <TextField
+                    select
+                    fullWidth
+                    variant="standard"
+                    size="small"
+                    value={status}
+                    onChange={(e) => setStatus(e.target.value)}
+                    sx={odooStandardInputSx}
+                  >
+                    {statusOptions.map((opt) => (
+                      <MenuItem key={opt.key} value={opt.key}>
+                        {opt.label}
+                      </MenuItem>
+                    ))}
+                  </TextField>
+                </OdooFieldRow>
+
+                <OdooFieldRow label="Chassis Number">
+                  <TextField
+                    fullWidth
+                    variant="standard"
+                    size="small"
+                    value={chassisNumber}
+                    onChange={(e) => setChassisNumber(e.target.value)}
+                    placeholder="Enter chassis number..."
+                    sx={odooStandardInputSx}
+                  />
+                </OdooFieldRow>
+
+                <OdooFieldRow label="Engine Number">
+                  <TextField
+                    fullWidth
+                    variant="standard"
+                    size="small"
+                    value={engineNumber}
+                    onChange={(e) => setEngineNumber(e.target.value)}
+                    placeholder="Enter engine number..."
+                    sx={odooStandardInputSx}
+                  />
+                </OdooFieldRow>
+
+                <OdooFieldRow label="KIT Number">
+                  <TextField
+                    fullWidth
+                    variant="standard"
+                    size="small"
+                    value={kitNumber}
+                    onChange={(e) => setKitNumber(e.target.value)}
+                    placeholder="Enter KIT number..."
+                    sx={odooStandardInputSx}
+                  />
+                </OdooFieldRow>
+
+                <OdooFieldRow label="Retro Fitment Centre">
+                  <TextField
+                    fullWidth
+                    variant="standard"
+                    size="small"
+                    value={retroFitmentCentre}
+                    onChange={(e) => setRetroFitmentCentre(e.target.value)}
+                    placeholder="Enter fitment centre..."
+                    sx={odooStandardInputSx}
+                  />
+                </OdooFieldRow>
+
+                <OdooFieldRow label="Installation Completed on">
+                  <Stack direction="row" spacing={1.5} alignItems="center">
+                    <TextField
+                      fullWidth
+                      variant="standard"
+                      size="small"
+                      type="date"
+                      value={installationCompletedOn}
+                      onChange={(e) => setInstallationCompletedOn(e.target.value)}
+                      sx={odooStandardInputSx}
+                    />
+                    {installationCompletedOn && (
+                      <Typography variant="caption" color="text.secondary" sx={{ flexShrink: 0 }}>
+                        {formatDdMmmYyyy(installationCompletedOn)}
+                      </Typography>
+                    )}
+                  </Stack>
+                </OdooFieldRow>
+
+                <OdooFieldRow label="OdoMeter Reading">
+                  <TextField
+                    fullWidth
+                    variant="standard"
+                    size="small"
+                    value={odometerReading}
+                    onChange={(e) => setOdometerReading(e.target.value)}
+                    placeholder="Enter reading..."
+                    sx={odooStandardInputSx}
+                  />
+                </OdooFieldRow>
+
+                <OdooFieldRow label="PRIR Form">
+                  <input
+                    ref={prirInputRef}
+                    type="file"
+                    hidden
+                    accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx,.xlsx,.xls,.csv"
+                    onChange={(e) => handleUploadDoc(e, 'prir_form')}
+                  />
+                  <Stack direction="row" spacing={1} alignItems="center">
+                    <Tooltip title="Upload PRIR Form">
+                      <IconButton
+                        size="small"
+                        disabled={isUploading}
+                        onClick={() => prirInputRef.current?.click()}
+                        sx={{ color: '#475569' }}
+                      >
+                        <Upload size={16} />
+                      </IconButton>
+                    </Tooltip>
+                    {prirFormName && (
+                      <Chip
+                        size="small"
+                        variant="outlined"
+                        icon={<FileText size={13} />}
+                        label={prirFormName}
                         component="a"
                         href={prirFormUrl}
                         target="_blank"
-                        rel="noreferrer"
-                        sx={{ color: 'primary.main', textDecoration: 'none' }}
-                      >
-                        {prirFormName}
-                      </Typography>
-                    </Stack>
-                  ) : (
-                    <Typography variant="body2" color="text.secondary">
-                      No file uploaded
-                    </Typography>
-                  )}
-                </Box>
-                <Stack direction="row" spacing={0.5}>
-                  <Button
-                    size="small"
-                    variant="outlined"
-                    startIcon={<Upload size={14} />}
-                    disabled={isUploading}
-                    onClick={() => prirInputRef.current?.click()}
-                  >
-                    Upload
-                  </Button>
-                  {prirFormUrl && (
-                    <IconButton
-                      size="small"
-                      color="error"
-                      onClick={() => {
-                        setPrirFormUrl('');
-                        setPrirFormName('');
-                      }}
-                    >
-                      <X size={14} />
-                    </IconButton>
-                  )}
-                </Stack>
-              </Box>
-            </Grid>
+                        clickable
+                        onDelete={() => {
+                          setPrirFormUrl('');
+                          setPrirFormName('');
+                        }}
+                      />
+                    )}
+                  </Stack>
+                </OdooFieldRow>
 
-            {/* Final Quality Check List Upload */}
-            <Grid item xs={12} sm={6} md={3}>
-              <input
-                ref={finalQcInputRef}
-                type="file"
-                hidden
-                accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx,.xlsx,.xls,.csv"
-                onChange={(e) => handleUploadDoc(e, 'final_qc')}
-              />
-              <Box
-                sx={{
-                  border: '1px dashed',
-                  borderColor: 'divider',
-                  borderRadius: 1.5,
-                  p: 1.5,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: 1,
-                }}
-              >
-                <Box sx={{ minWidth: 0 }}>
-                  <Typography variant="caption" color="text.secondary" display="block">
-                    Final Quality Check List
-                  </Typography>
-                  {finalQcName ? (
-                    <Stack direction="row" spacing={0.5} alignItems="center">
-                      <FileText size={14} />
-                      <Typography
-                        variant="body2"
-                        noWrap
+                <OdooFieldRow label="Final Quality Check List">
+                  <input
+                    ref={finalQcInputRef}
+                    type="file"
+                    hidden
+                    accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx,.xlsx,.xls,.csv"
+                    onChange={(e) => handleUploadDoc(e, 'final_qc')}
+                  />
+                  <Stack direction="row" spacing={1} alignItems="center">
+                    <Tooltip title="Upload Final Quality Check List">
+                      <IconButton
+                        size="small"
+                        disabled={isUploading}
+                        onClick={() => finalQcInputRef.current?.click()}
+                        sx={{ color: '#475569' }}
+                      >
+                        <Upload size={16} />
+                      </IconButton>
+                    </Tooltip>
+                    {finalQcName && (
+                      <Chip
+                        size="small"
+                        variant="outlined"
+                        icon={<FileText size={13} />}
+                        label={finalQcName}
                         component="a"
                         href={finalQcUrl}
                         target="_blank"
-                        rel="noreferrer"
-                        sx={{ color: 'primary.main', textDecoration: 'none' }}
-                      >
-                        {finalQcName}
-                      </Typography>
-                    </Stack>
-                  ) : (
-                    <Typography variant="body2" color="text.secondary">
-                      No file uploaded
-                    </Typography>
-                  )}
-                </Box>
-                <Stack direction="row" spacing={0.5}>
-                  <Button
-                    size="small"
-                    variant="outlined"
-                    startIcon={<Upload size={14} />}
-                    disabled={isUploading}
-                    onClick={() => finalQcInputRef.current?.click()}
-                  >
-                    Upload
-                  </Button>
-                  {finalQcUrl && (
-                    <IconButton
-                      size="small"
-                      color="error"
-                      onClick={() => {
-                        setFinalQcUrl('');
-                        setFinalQcName('');
-                      }}
-                    >
-                      <X size={14} />
-                    </IconButton>
-                  )}
-                </Stack>
-              </Box>
+                        clickable
+                        onDelete={() => {
+                          setFinalQcUrl('');
+                          setFinalQcName('');
+                        }}
+                      />
+                    )}
+                  </Stack>
+                </OdooFieldRow>
+              </Grid>
             </Grid>
-          </Grid>
+          </Box>
+
+          {/* Bottom Notebook Tabs (matching WorkOrderForm) */}
+          <Box sx={{ borderTop: '1px solid #DCE3DC' }}>
+            <Tabs
+              value={notebookTab}
+              onChange={(_, v) => setNotebookTab(v)}
+              sx={{
+                px: 2.5,
+                borderBottom: '1px solid #E2E8F0',
+                minHeight: 40,
+                '& .MuiTab-root': {
+                  textTransform: 'none',
+                  fontWeight: 600,
+                  fontSize: 13,
+                  minHeight: 40,
+                },
+              }}
+            >
+              <Tab label={`BOM Components (${components.length})`} />
+              <Tab label="Notes" />
+            </Tabs>
+
+            <Box sx={{ p: 2.5 }}>
+              {notebookTab === 0 && (
+                components.length === 0 ? (
+                  <Typography variant="body2" color="text.secondary">
+                    No BOM components linked. Select a BOM template in Product Name above to capture component serial numbers.
+                  </Typography>
+                ) : (
+                  <TableContainer className="table-scroll-wrap">
+                    <Table size="small" sx={{ width: '100%' }}>
+                      <TableHead>
+                        <TableRow>
+                          <TableCell>Part Number</TableCell>
+                          <TableCell>Product Name</TableCell>
+                          <TableCell>Quantity</TableCell>
+                          <TableCell>UoM</TableCell>
+                          <TableCell sx={{ minWidth: 240 }}>Serial Number</TableCell>
+                        </TableRow>
+                      </TableHead>
+                      <TableBody>
+                        {components.map((comp, idx) => (
+                          <TableRow key={`${comp.part_number}-${idx}`}>
+                            <TableCell sx={{ fontWeight: 600 }}>{comp.part_number}</TableCell>
+                            <TableCell>
+                              <Stack direction="row" spacing={1} alignItems="center">
+                                <span>{comp.product_name}</span>
+                                {comp.is_serial_mandatory && (
+                                  <Chip
+                                    size="small"
+                                    color="warning"
+                                    icon={<ShieldAlert size={13} />}
+                                    label="Mandatory Serial"
+                                  />
+                                )}
+                              </Stack>
+                            </TableCell>
+                            <TableCell>{comp.quantity}</TableCell>
+                            <TableCell>{comp.uom}</TableCell>
+                            <TableCell>
+                              <TextField
+                                fullWidth
+                                variant="standard"
+                                size="small"
+                                required={comp.is_serial_mandatory}
+                                value={comp.serial_number || ''}
+                                onChange={(e) => {
+                                  const val = e.target.value;
+                                  setComponents((prev) =>
+                                    prev.map((row, rIdx) =>
+                                      rIdx === idx ? { ...row, serial_number: val } : row,
+                                    ),
+                                  );
+                                }}
+                                placeholder={
+                                  comp.is_serial_mandatory
+                                    ? 'Required before Completed *'
+                                    : 'Optional serial number'
+                                }
+                                sx={odooStandardInputSx}
+                              />
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </TableContainer>
+                )
+              )}
+
+              {notebookTab === 1 && (
+                <TextField
+                  fullWidth
+                  variant="standard"
+                  multiline
+                  minRows={3}
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  placeholder="Enter installation notes or technician observations..."
+                  sx={odooStandardInputSx}
+                />
+              )}
+            </Box>
+          </Box>
         </Paper>
 
-        {/* Section 3: BOM Component Serial Numbers (shown if BOM selected) */}
-        {components.length > 0 && (
-          <Paper sx={{ p: 2.5, width: '100%' }}>
-            <Typography variant="subtitle1" fontWeight={700} sx={{ mb: 1.5 }}>
-              BOM Components & Serial Numbers ({components.length})
-            </Typography>
-            <TableContainer className="table-scroll-wrap" component={Paper} variant="outlined">
-              <Table size="small" sx={{ width: '100%' }}>
-                <TableHead>
-                  <TableRow>
-                    <TableCell>Part Number</TableCell>
-                    <TableCell>Product Name</TableCell>
-                    <TableCell>Quantity</TableCell>
-                    <TableCell>UoM</TableCell>
-                    <TableCell sx={{ minWidth: 240 }}>Serial Number</TableCell>
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {components.map((comp, idx) => (
-                    <TableRow key={`${comp.part_number}-${idx}`}>
-                      <TableCell sx={{ fontWeight: 600 }}>{comp.part_number}</TableCell>
-                      <TableCell>
-                        <Stack direction="row" spacing={1} alignItems="center">
-                          <span>{comp.product_name}</span>
-                          {comp.is_serial_mandatory && (
-                            <Chip
-                              size="small"
-                              color="warning"
-                              icon={<ShieldAlert size={13} />}
-                              label="Mandatory Serial"
-                            />
-                          )}
-                        </Stack>
-                      </TableCell>
-                      <TableCell>{comp.quantity}</TableCell>
-                      <TableCell>{comp.uom}</TableCell>
-                      <TableCell>
-                        <TextField
-                          fullWidth
-                          size="small"
-                          required={comp.is_serial_mandatory}
-                          value={comp.serial_number || ''}
-                          onChange={(e) => {
-                            const val = e.target.value;
-                            setComponents((prev) =>
-                              prev.map((row, rIdx) =>
-                                rIdx === idx ? { ...row, serial_number: val } : row,
-                              ),
-                            );
-                          }}
-                          placeholder={
-                            comp.is_serial_mandatory
-                              ? 'Required before Completed *'
-                              : 'Optional serial number'
-                          }
-                        />
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </TableContainer>
-          </Paper>
-        )}
+        {/* Bottom Action Bar (matching WorkOrderForm screenshot) */}
+        <Stack direction="row" justifyContent="flex-end" spacing={1.5} sx={{ mt: 2 }}>
+          <Button
+            variant="text"
+            onClick={() => setEditorOpen(false)}
+            sx={{ textTransform: 'none', fontWeight: 600, color: '#334155' }}
+          >
+            Cancel
+          </Button>
+          <Button
+            variant="contained"
+            onClick={handleSave}
+            disabled={isCreating || isUpdating || isUploading}
+            sx={{
+              bgcolor: '#2563eb',
+              '&:hover': { bgcolor: '#1d4ed8' },
+              textTransform: 'none',
+              fontWeight: 700,
+              borderRadius: 2,
+              px: 2.5,
+            }}
+          >
+            {editingRecord ? 'Save Changes' : 'Create Installation'}
+          </Button>
+        </Stack>
       </Box>
     );
   }
 
   // =========================================================================
-  // Installation Records List View
+  // Installation Records List View (with CRM-style Status Pills)
   // =========================================================================
   return (
     <Box sx={{ width: '100%' }}>
-      {/* Top Header with Create Installation button (Work Order style) */}
+      {/* Top Header with Create Installation button */}
       <Stack
         direction={{ xs: 'column', sm: 'row' }}
         justifyContent="space-between"
         alignItems={{ xs: 'flex-start', sm: 'center' }}
         spacing={2}
-        sx={{ mb: 3 }}
+        sx={{ mb: 2 }}
       >
         <Stack direction="row" spacing={1.5} alignItems="center">
           <Box
@@ -818,6 +881,19 @@ export function KitInstallationListView() {
         </Button>
       </Stack>
 
+      {/* CRM-Style Configurable Status Pills */}
+      {pipelineStages.length > 0 && (
+        <Box sx={{ mb: 1.5 }}>
+          <Pipeline
+            stages={pipelineStages}
+            selectedStageKey={statusFilter || undefined}
+            onStageClick={(stage) =>
+              setStatusFilter((prev) => (prev === stage.key ? '' : stage.key))
+            }
+          />
+        </Box>
+      )}
+
       <Paper sx={{ p: 2.5, width: '100%' }}>
         <Stack
           direction={{ xs: 'column', sm: 'row' }}
@@ -849,10 +925,11 @@ export function KitInstallationListView() {
             sx={{ minWidth: 170 }}
           >
             <MenuItem value="">All Statuses</MenuItem>
-            <MenuItem value="SCHEDULED">Scheduled</MenuItem>
-            <MenuItem value="IN_PROGRESS">In Progress</MenuItem>
-            <MenuItem value="COMPLETED">Completed</MenuItem>
-            <MenuItem value="CANCELLED">Cancelled</MenuItem>
+            {statusOptions.map((opt) => (
+              <MenuItem key={opt.key} value={opt.key}>
+                {opt.label}
+              </MenuItem>
+            ))}
           </TextField>
         </Stack>
 
@@ -909,12 +986,25 @@ export function KitInstallationListView() {
               </TableHead>
               <TableBody>
                 {installations.map((rec) => {
-                  const meta = STATUS_META[rec.status] || { label: rec.status, color: 'default' };
+                  const meta = statusMap.get(rec.status.toLowerCase()) || {
+                    label: rec.status,
+                    color: '#64748B',
+                  };
                   return (
                     <TableRow key={rec.id} hover>
                       <TableCell sx={{ fontWeight: 600 }}>{rec.installation_number}</TableCell>
                       <TableCell>
-                        <Chip size="small" color={meta.color} label={meta.label} />
+                        <Chip
+                          size="small"
+                          label={meta.label}
+                          variant="outlined"
+                          sx={{
+                            bgcolor: `${meta.color}18`,
+                            color: meta.color,
+                            borderColor: `${meta.color}55`,
+                            fontWeight: 700,
+                          }}
+                        />
                       </TableCell>
                       <TableCell>{rec.invoice_number || '—'}</TableCell>
                       <TableCell>{rec.customer_name}</TableCell>

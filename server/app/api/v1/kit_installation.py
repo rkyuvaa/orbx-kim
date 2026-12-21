@@ -8,7 +8,7 @@ from typing import Any, Dict, List, Optional
 import uuid
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
-from sqlalchemy import or_
+from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
 from app.core.deps import get_current_user
@@ -19,6 +19,7 @@ from app.models.kit_installation import (
     KitBomTemplate,
     KitInstallationComponent,
     KitInstallationRecord,
+    KitInstallationStage,
     KitProduct,
 )
 from app.models.user import User
@@ -33,6 +34,9 @@ from app.schemas.kit_installation import (
     KitInstallationComponentOut,
     KitInstallationCreate,
     KitInstallationOut,
+    KitInstallationStageCreate,
+    KitInstallationStageOut,
+    KitInstallationStageUpdate,
     KitInstallationUpdate,
     KitProductCreate,
     KitProductImportRequest,
@@ -441,8 +445,17 @@ def _serialize_installation(inst: KitInstallationRecord) -> KitInstallationOut:
     )
 
 
-def _validate_installation_completion(status_val: str, components: list) -> None:
-    if status_val == "COMPLETED":
+def _validate_installation_completion(db: Session, status_val: str, components: list) -> None:
+    is_completed_status = status_val.strip().upper() == "COMPLETED"
+    if not is_completed_status:
+        stage = (
+            db.query(KitInstallationStage)
+            .filter(func.lower(KitInstallationStage.key) == status_val.strip().lower())
+            .first()
+        )
+        is_completed_status = bool(stage and stage.is_completed)
+
+    if is_completed_status:
         missing = [
             f"{c.part_number} ({c.product_name})"
             for c in components
@@ -488,7 +501,9 @@ def list_installations(
 ):
     query = db.query(KitInstallationRecord)
     if status_filter and status_filter.strip():
-        query = query.filter(KitInstallationRecord.status == status_filter.strip().upper())
+        query = query.filter(
+            func.lower(KitInstallationRecord.status) == status_filter.strip().lower()
+        )
     if search and search.strip():
         term = f"%{search.strip()}%"
         query = query.filter(
@@ -533,7 +548,7 @@ def create_installation(
         if not bom:
             raise HTTPException(status_code=404, detail=f"BOM template {payload.bom_id} not found")
 
-    _validate_installation_completion(payload.status, payload.components)
+    _validate_installation_completion(db, payload.status, payload.components)
 
     inst = KitInstallationRecord(
         installation_number=_generate_installation_number(db),
@@ -602,7 +617,7 @@ def update_installation(
 
     next_status = data.get("status", inst.status)
     next_components = payload.components if payload.components is not None else inst.components
-    _validate_installation_completion(next_status, next_components)
+    _validate_installation_completion(db, next_status, next_components)
 
     scalar_fields = (
         "status",
@@ -671,6 +686,146 @@ def delete_installation(
     if not inst:
         raise HTTPException(status_code=404, detail="Installation record not found")
     db.delete(inst)
+    db.commit()
+    return None
+
+
+# ---------------------------------------------------------------------------
+# Configurable Status Pills (Stages) Endpoints
+# ---------------------------------------------------------------------------
+@router.get("/stages", response_model=List[KitInstallationStageOut])
+def list_installation_stages(
+    enabled_only: bool = Query(False),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    query = db.query(KitInstallationStage)
+    if enabled_only:
+        query = query.filter(KitInstallationStage.enabled == True)  # noqa: E712
+    stages = query.order_by(
+        KitInstallationStage.order_index.asc(), KitInstallationStage.id.asc()
+    ).all()
+
+    counts_rows = (
+        db.query(func.lower(KitInstallationRecord.status), func.count(KitInstallationRecord.id))
+        .group_by(func.lower(KitInstallationRecord.status))
+        .all()
+    )
+    counts_map = {k: cnt for k, cnt in counts_rows if k}
+
+    return [
+        KitInstallationStageOut(
+            id=st.id,
+            key=st.key,
+            label=st.label,
+            color=st.color,
+            order_index=st.order_index,
+            enabled=st.enabled,
+            is_completed=st.is_completed,
+            count=counts_map.get(st.key.lower(), 0),
+            created_at=st.created_at,
+            updated_at=st.updated_at,
+        )
+        for st in stages
+    ]
+
+
+@router.post("/stages", response_model=KitInstallationStageOut, status_code=status.HTTP_201_CREATED)
+def create_installation_stage(
+    payload: KitInstallationStageCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    existing = (
+        db.query(KitInstallationStage)
+        .filter(func.lower(KitInstallationStage.key) == payload.key.strip().lower())
+        .first()
+    )
+    if existing:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"Status pill with key '{payload.key}' already exists",
+        )
+    stage = KitInstallationStage(
+        key=payload.key.strip().lower(),
+        label=payload.label.strip(),
+        color=payload.color.strip() if payload.color else None,
+        order_index=payload.order_index,
+        enabled=payload.enabled,
+        is_completed=payload.is_completed,
+    )
+    db.add(stage)
+    db.commit()
+    db.refresh(stage)
+    return KitInstallationStageOut(
+        id=stage.id,
+        key=stage.key,
+        label=stage.label,
+        color=stage.color,
+        order_index=stage.order_index,
+        enabled=stage.enabled,
+        is_completed=stage.is_completed,
+        count=0,
+        created_at=stage.created_at,
+        updated_at=stage.updated_at,
+    )
+
+
+@router.put("/stages/{stage_id}", response_model=KitInstallationStageOut)
+def update_installation_stage(
+    stage_id: int,
+    payload: KitInstallationStageUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    stage = db.query(KitInstallationStage).filter(KitInstallationStage.id == stage_id).first()
+    if not stage:
+        raise HTTPException(status_code=404, detail="Status pill not found")
+
+    data = payload.model_dump(exclude_unset=True)
+    if "label" in data and data["label"] is not None:
+        stage.label = data["label"].strip()
+    if "color" in data:
+        stage.color = data["color"].strip() if data["color"] else None
+    if "order_index" in data and data["order_index"] is not None:
+        stage.order_index = data["order_index"]
+    if "enabled" in data and data["enabled"] is not None:
+        stage.enabled = data["enabled"]
+    if "is_completed" in data and data["is_completed"] is not None:
+        stage.is_completed = data["is_completed"]
+
+    db.commit()
+    db.refresh(stage)
+    cnt = (
+        db.query(func.count(KitInstallationRecord.id))
+        .filter(func.lower(KitInstallationRecord.status) == stage.key.lower())
+        .scalar()
+        or 0
+    )
+    return KitInstallationStageOut(
+        id=stage.id,
+        key=stage.key,
+        label=stage.label,
+        color=stage.color,
+        order_index=stage.order_index,
+        enabled=stage.enabled,
+        is_completed=stage.is_completed,
+        count=cnt,
+        created_at=stage.created_at,
+        updated_at=stage.updated_at,
+    )
+
+
+@router.delete("/stages/{stage_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_installation_stage(
+    stage_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    stage = db.query(KitInstallationStage).filter(KitInstallationStage.id == stage_id).first()
+    if not stage:
+        raise HTTPException(status_code=404, detail="Status pill not found")
+    db.delete(stage)
     db.commit()
     return None
 
@@ -1072,8 +1227,17 @@ def _serialize_installation(inst: KitInstallationRecord) -> KitInstallationOut:
     )
 
 
-def _validate_installation_completion(status_val: str, components: list) -> None:
-    if status_val == "COMPLETED":
+def _validate_installation_completion(db: Session, status_val: str, components: list) -> None:
+    is_completed_status = status_val.strip().upper() == "COMPLETED"
+    if not is_completed_status:
+        stage = (
+            db.query(KitInstallationStage)
+            .filter(func.lower(KitInstallationStage.key) == status_val.strip().lower())
+            .first()
+        )
+        is_completed_status = bool(stage and stage.is_completed)
+
+    if is_completed_status:
         missing = [
             f"{c.part_number} ({c.product_name})"
             for c in components
@@ -1119,7 +1283,9 @@ def list_installations(
 ):
     query = db.query(KitInstallationRecord)
     if status_filter and status_filter.strip():
-        query = query.filter(KitInstallationRecord.status == status_filter.strip().upper())
+        query = query.filter(
+            func.lower(KitInstallationRecord.status) == status_filter.strip().lower()
+        )
     if search and search.strip():
         term = f"%{search.strip()}%"
         query = query.filter(
@@ -1164,7 +1330,7 @@ def create_installation(
         if not bom:
             raise HTTPException(status_code=404, detail=f"BOM template {payload.bom_id} not found")
 
-    _validate_installation_completion(payload.status, payload.components)
+    _validate_installation_completion(db, payload.status, payload.components)
 
     inst = KitInstallationRecord(
         installation_number=_generate_installation_number(db),
@@ -1233,7 +1399,7 @@ def update_installation(
 
     next_status = data.get("status", inst.status)
     next_components = payload.components if payload.components is not None else inst.components
-    _validate_installation_completion(next_status, next_components)
+    _validate_installation_completion(db, next_status, next_components)
 
     scalar_fields = (
         "status",
@@ -1302,5 +1468,145 @@ def delete_installation(
     if not inst:
         raise HTTPException(status_code=404, detail="Installation record not found")
     db.delete(inst)
+    db.commit()
+    return None
+
+
+# ---------------------------------------------------------------------------
+# Configurable Status Pills (Stages) Endpoints
+# ---------------------------------------------------------------------------
+@router.get("/stages", response_model=List[KitInstallationStageOut])
+def list_installation_stages(
+    enabled_only: bool = Query(False),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    query = db.query(KitInstallationStage)
+    if enabled_only:
+        query = query.filter(KitInstallationStage.enabled == True)  # noqa: E712
+    stages = query.order_by(
+        KitInstallationStage.order_index.asc(), KitInstallationStage.id.asc()
+    ).all()
+
+    counts_rows = (
+        db.query(func.lower(KitInstallationRecord.status), func.count(KitInstallationRecord.id))
+        .group_by(func.lower(KitInstallationRecord.status))
+        .all()
+    )
+    counts_map = {k: cnt for k, cnt in counts_rows if k}
+
+    return [
+        KitInstallationStageOut(
+            id=st.id,
+            key=st.key,
+            label=st.label,
+            color=st.color,
+            order_index=st.order_index,
+            enabled=st.enabled,
+            is_completed=st.is_completed,
+            count=counts_map.get(st.key.lower(), 0),
+            created_at=st.created_at,
+            updated_at=st.updated_at,
+        )
+        for st in stages
+    ]
+
+
+@router.post("/stages", response_model=KitInstallationStageOut, status_code=status.HTTP_201_CREATED)
+def create_installation_stage(
+    payload: KitInstallationStageCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    existing = (
+        db.query(KitInstallationStage)
+        .filter(func.lower(KitInstallationStage.key) == payload.key.strip().lower())
+        .first()
+    )
+    if existing:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"Status pill with key '{payload.key}' already exists",
+        )
+    stage = KitInstallationStage(
+        key=payload.key.strip().lower(),
+        label=payload.label.strip(),
+        color=payload.color.strip() if payload.color else None,
+        order_index=payload.order_index,
+        enabled=payload.enabled,
+        is_completed=payload.is_completed,
+    )
+    db.add(stage)
+    db.commit()
+    db.refresh(stage)
+    return KitInstallationStageOut(
+        id=stage.id,
+        key=stage.key,
+        label=stage.label,
+        color=stage.color,
+        order_index=stage.order_index,
+        enabled=stage.enabled,
+        is_completed=stage.is_completed,
+        count=0,
+        created_at=stage.created_at,
+        updated_at=stage.updated_at,
+    )
+
+
+@router.put("/stages/{stage_id}", response_model=KitInstallationStageOut)
+def update_installation_stage(
+    stage_id: int,
+    payload: KitInstallationStageUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    stage = db.query(KitInstallationStage).filter(KitInstallationStage.id == stage_id).first()
+    if not stage:
+        raise HTTPException(status_code=404, detail="Status pill not found")
+
+    data = payload.model_dump(exclude_unset=True)
+    if "label" in data and data["label"] is not None:
+        stage.label = data["label"].strip()
+    if "color" in data:
+        stage.color = data["color"].strip() if data["color"] else None
+    if "order_index" in data and data["order_index"] is not None:
+        stage.order_index = data["order_index"]
+    if "enabled" in data and data["enabled"] is not None:
+        stage.enabled = data["enabled"]
+    if "is_completed" in data and data["is_completed"] is not None:
+        stage.is_completed = data["is_completed"]
+
+    db.commit()
+    db.refresh(stage)
+    cnt = (
+        db.query(func.count(KitInstallationRecord.id))
+        .filter(func.lower(KitInstallationRecord.status) == stage.key.lower())
+        .scalar()
+        or 0
+    )
+    return KitInstallationStageOut(
+        id=stage.id,
+        key=stage.key,
+        label=stage.label,
+        color=stage.color,
+        order_index=stage.order_index,
+        enabled=stage.enabled,
+        is_completed=stage.is_completed,
+        count=cnt,
+        created_at=stage.created_at,
+        updated_at=stage.updated_at,
+    )
+
+
+@router.delete("/stages/{stage_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_installation_stage(
+    stage_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    stage = db.query(KitInstallationStage).filter(KitInstallationStage.id == stage_id).first()
+    if not stage:
+        raise HTTPException(status_code=404, detail="Status pill not found")
+    db.delete(stage)
     db.commit()
     return None

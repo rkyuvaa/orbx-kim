@@ -19,12 +19,14 @@ import {
   Paper,
   Stack,
   Switch,
+  Tab,
   Table,
   TableBody,
   TableCell,
   TableContainer,
   TableHead,
   TableRow,
+  Tabs,
   TextField,
   Tooltip,
   Typography,
@@ -34,13 +36,16 @@ import {
   Copy,
   Edit2,
   FileSpreadsheet,
+  Layers,
   Plus,
   Search,
   Settings2,
   ShieldAlert,
+  Tag,
   Trash2,
   Upload,
 } from 'lucide-react';
+import { KitInstallationStagesPanel } from './KitInstallationStagesPanel';
 import {
   type KitBomLine,
   type KitBomTemplate,
@@ -99,6 +104,7 @@ function extractErrorMessage(err: any, fallback: string): string {
 
 export function KitInstallationConfigView() {
   const { showToast } = useToast();
+  const [configTab, setConfigTab] = useState<number>(0);
 
   // Queries
   const [bomSearch, setBomSearch] = useState('');
@@ -686,26 +692,38 @@ export function KitInstallationConfigView() {
           </Box>
         </Stack>
 
-        <Stack direction="row" spacing={1.5}>
-          <Button
-            variant="outlined"
-            startIcon={<Upload size={16} />}
-            onClick={handleStartBomImport}
-          >
-            Import BOM
-          </Button>
-          <Button
-            variant="contained"
-            startIcon={<Plus size={16} />}
-            onClick={openCreateBomDialog}
-          >
-            Create BOM Template
-          </Button>
-        </Stack>
+        {configTab === 0 && (
+          <Stack direction="row" spacing={1.5}>
+            <Button
+              variant="outlined"
+              startIcon={<Upload size={16} />}
+              onClick={handleStartBomImport}
+            >
+              Import BOM
+            </Button>
+            <Button
+              variant="contained"
+              startIcon={<Plus size={16} />}
+              onClick={openCreateBomDialog}
+            >
+              Create BOM Template
+            </Button>
+          </Stack>
+        )}
       </Stack>
 
       <Paper sx={{ mb: 3, width: '100%' }}>
-        <Box sx={{ p: 2.5 }}>
+        <Tabs
+          value={configTab}
+          onChange={(_, v) => setConfigTab(v)}
+          sx={{ borderBottom: 1, borderColor: 'divider', px: 2 }}
+        >
+          <Tab icon={<Layers size={16} />} iconPosition="start" label={`BOM Templates (${boms.length})`} />
+          <Tab icon={<Tag size={16} />} iconPosition="start" label="Status Pills" />
+        </Tabs>
+
+        {configTab === 0 && (
+          <Box sx={{ p: 2.5 }}>
             <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 2 }}>
               <TextField
                 size="small"
@@ -843,6 +861,13 @@ export function KitInstallationConfigView() {
               </TableContainer>
             )}
           </Box>
+        )}
+
+        {configTab === 1 && (
+          <Box sx={{ p: 2.5 }}>
+            <KitInstallationStagesPanel />
+          </Box>
+        )}
       </Paper>
 
       {/* =================================================================== */}

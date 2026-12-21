@@ -398,3 +398,86 @@ def test_installation_record_crud_upload_and_mandatory_serial(client, db):
         f"/api/v1/kit-installation/installations/{inst['id']}", headers=headers
     )
     assert dlt.status_code == 204
+
+
+def test_installation_status_pills_crud_and_counts(client, db):
+    headers = _auth_headers(db)
+
+    # Create two status pills
+    s1 = client.post(
+        "/api/v1/kit-installation/stages",
+        json={
+            "key": "scheduled",
+            "label": "Scheduled",
+            "color": "#2563EB",
+            "order_index": 0,
+            "enabled": True,
+            "is_completed": False,
+        },
+        headers=headers,
+    )
+    assert s1.status_code == 201, s1.text
+
+    s2 = client.post(
+        "/api/v1/kit-installation/stages",
+        json={
+            "key": "qc_done",
+            "label": "QC Done",
+            "color": "#059669",
+            "order_index": 1,
+            "enabled": True,
+            "is_completed": True,
+        },
+        headers=headers,
+    )
+    assert s2.status_code == 201, s2.text
+
+    # Create an installation in 'scheduled' status
+    inst = client.post(
+        "/api/v1/kit-installation/installations",
+        json={
+            "status": "scheduled",
+            "customer_name": "Pill Test Customer",
+            "components": [
+                {
+                    "part_number": "PN-1",
+                    "product_name": "Battery",
+                    "serial_number": "",
+                    "quantity": 1,
+                    "uom": "Numbers",
+                    "is_serial_mandatory": True,
+                }
+            ],
+        },
+        headers=headers,
+    )
+    assert inst.status_code == 201, inst.text
+    inst_id = inst.json()["id"]
+
+    # Verify stage counts reflect the created installation
+    stages = client.get("/api/v1/kit-installation/stages", headers=headers).json()
+    assert len(stages) == 2
+    assert stages[0]["count"] == 1
+    assert stages[1]["count"] == 0
+
+    # Moving to 'qc_done' (is_completed=True) without serial number is blocked (422)
+    blocked = client.put(
+        f"/api/v1/kit-installation/installations/{inst_id}",
+        json={"status": "qc_done"},
+        headers=headers,
+    )
+    assert blocked.status_code == 422
+
+    # Update stage label & delete
+    upd_s = client.put(
+        f"/api/v1/kit-installation/stages/{s2.json()['id']}",
+        json={"label": "Completed & QC"},
+        headers=headers,
+    )
+    assert upd_s.status_code == 200
+    assert upd_s.json()["label"] == "Completed & QC"
+
+    del_s = client.delete(
+        f"/api/v1/kit-installation/stages/{s2.json()['id']}", headers=headers
+    )
+    assert del_s.status_code == 204

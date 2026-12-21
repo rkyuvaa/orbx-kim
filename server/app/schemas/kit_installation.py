@@ -225,7 +225,7 @@ class KitInstallationComponentOut(BaseModel):
 
 
 class KitInstallationCreate(BaseModel):
-    status: str = Field(default="SCHEDULED", pattern="^(SCHEDULED|IN_PROGRESS|COMPLETED|CANCELLED)$")
+    status: str = Field(default="SCHEDULED", min_length=1, max_length=60)
     bom_id: Optional[int] = None
 
     # Customer Details
@@ -262,7 +262,7 @@ class KitInstallationCreate(BaseModel):
 
 
 class KitInstallationUpdate(BaseModel):
-    status: Optional[str] = Field(None, pattern="^(SCHEDULED|IN_PROGRESS|COMPLETED|CANCELLED)$")
+    status: Optional[str] = Field(None, min_length=1, max_length=60)
     bom_id: Optional[int] = None
 
     invoice_number: Optional[str] = Field(None, max_length=80)
@@ -326,3 +326,38 @@ class KitInstallationOut(BaseModel):
 class KitFileUploadOut(BaseModel):
     url: str
     filename: str
+
+
+# ---------------------------------------------------------------------------
+# Configurable Status Pills (Stages)
+# ---------------------------------------------------------------------------
+class KitInstallationStageCreate(BaseModel):
+    key: str = Field(..., min_length=1, max_length=60, pattern="^[a-z0-9_-]+$")
+    label: str = Field(..., min_length=1, max_length=120)
+    color: Optional[str] = Field(None, max_length=20)
+    order_index: int = Field(default=0, ge=0)
+    enabled: bool = True
+    is_completed: bool = False
+
+
+class KitInstallationStageUpdate(BaseModel):
+    label: Optional[str] = Field(None, min_length=1, max_length=120)
+    color: Optional[str] = Field(None, max_length=20)
+    order_index: Optional[int] = Field(None, ge=0)
+    enabled: Optional[bool] = None
+    is_completed: Optional[bool] = None
+
+
+class KitInstallationStageOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    key: str
+    label: str
+    color: Optional[str] = None
+    order_index: int
+    enabled: bool
+    is_completed: bool
+    count: int = 0
+    created_at: datetime
+    updated_at: datetime

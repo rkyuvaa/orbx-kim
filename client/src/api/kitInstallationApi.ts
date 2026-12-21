@@ -91,7 +91,29 @@ export interface KitBomImportPayload {
   rows: Record<string, string>[];
 }
 
-export type KitInstallationStatus = 'SCHEDULED' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED';
+export type KitInstallationStatus = string;
+
+export interface KitInstallationStage {
+  id: number;
+  key: string;
+  label: string;
+  color?: string | null;
+  order_index: number;
+  enabled: boolean;
+  is_completed: boolean;
+  count: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface KitInstallationStagePayload {
+  key: string;
+  label: string;
+  color?: string | null;
+  order_index: number;
+  enabled: boolean;
+  is_completed: boolean;
+}
 
 export interface KitInstallationComponent {
   id?: number;
@@ -278,7 +300,7 @@ export const kitInstallationApi = baseApi.injectEndpoints({
         method: 'POST',
         body,
       }),
-      invalidatesTags: ['KitInstallations'],
+      invalidatesTags: ['KitInstallations', 'KitInstallationStages'],
     }),
     updateInstallation: build.mutation<
       KitInstallationRecord,
@@ -289,14 +311,14 @@ export const kitInstallationApi = baseApi.injectEndpoints({
         method: 'PUT',
         body,
       }),
-      invalidatesTags: ['KitInstallations'],
+      invalidatesTags: ['KitInstallations', 'KitInstallationStages'],
     }),
     deleteInstallation: build.mutation<void, number>({
       query: (id) => ({
         url: `/kit-installation/installations/${id}`,
         method: 'DELETE',
       }),
-      invalidatesTags: ['KitInstallations'],
+      invalidatesTags: ['KitInstallations', 'KitInstallationStages'],
     }),
     uploadInstallationFile: build.mutation<
       { url: string; filename: string },
@@ -311,6 +333,46 @@ export const kitInstallationApi = baseApi.injectEndpoints({
           body: formData,
         };
       },
+    }),
+
+    listInstallationStages: build.query<
+      KitInstallationStage[],
+      { enabled_only?: boolean } | void
+    >({
+      query: (params) => ({
+        url: '/kit-installation/stages',
+        params: params || undefined,
+      }),
+      providesTags: ['KitInstallationStages'],
+    }),
+    createInstallationStage: build.mutation<
+      KitInstallationStage,
+      KitInstallationStagePayload
+    >({
+      query: (body) => ({
+        url: '/kit-installation/stages',
+        method: 'POST',
+        body,
+      }),
+      invalidatesTags: ['KitInstallationStages'],
+    }),
+    updateInstallationStage: build.mutation<
+      KitInstallationStage,
+      { id: number; body: Partial<KitInstallationStagePayload> }
+    >({
+      query: ({ id, body }) => ({
+        url: `/kit-installation/stages/${id}`,
+        method: 'PUT',
+        body,
+      }),
+      invalidatesTags: ['KitInstallationStages'],
+    }),
+    deleteInstallationStage: build.mutation<void, number>({
+      query: (id) => ({
+        url: `/kit-installation/stages/${id}`,
+        method: 'DELETE',
+      }),
+      invalidatesTags: ['KitInstallationStages'],
     }),
   }),
 });
@@ -332,4 +394,8 @@ export const {
   useUpdateInstallationMutation,
   useDeleteInstallationMutation,
   useUploadInstallationFileMutation,
+  useListInstallationStagesQuery,
+  useCreateInstallationStageMutation,
+  useUpdateInstallationStageMutation,
+  useDeleteInstallationStageMutation,
 } = kitInstallationApi;
