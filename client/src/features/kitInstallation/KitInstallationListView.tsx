@@ -419,7 +419,7 @@ export function KitInstallationListView() {
               <Grid item xs={12} md={6}>
                 <OdooSectionHeader title="Customer Details" />
 
-                <OdooFieldRow label="Invoice Number">
+                <OdooFieldRow label="Invoice Number" labelWidth={175}>
                   <TextField
                     fullWidth
                     variant="standard"
@@ -431,7 +431,7 @@ export function KitInstallationListView() {
                   />
                 </OdooFieldRow>
 
-                <OdooFieldRow label="Customer Name" required>
+                <OdooFieldRow label="Customer Name" required labelWidth={175}>
                   <TextField
                     fullWidth
                     variant="standard"
@@ -443,7 +443,7 @@ export function KitInstallationListView() {
                   />
                 </OdooFieldRow>
 
-                <OdooFieldRow label="Contact Number">
+                <OdooFieldRow label="Contact Number" labelWidth={175}>
                   <TextField
                     fullWidth
                     variant="standard"
@@ -455,7 +455,7 @@ export function KitInstallationListView() {
                   />
                 </OdooFieldRow>
 
-                <OdooFieldRow label="Product Name">
+                <OdooFieldRow label="Product Name" labelWidth={175}>
                   <Autocomplete
                     freeSolo
                     size="small"
@@ -490,7 +490,7 @@ export function KitInstallationListView() {
                   />
                 </OdooFieldRow>
 
-                <OdooFieldRow label="Vehicle Model">
+                <OdooFieldRow label="Vehicle Model" labelWidth={175}>
                   <Autocomplete
                     freeSolo
                     size="small"
@@ -508,7 +508,7 @@ export function KitInstallationListView() {
                   />
                 </OdooFieldRow>
 
-                <OdooFieldRow label="Vehicle Year">
+                <OdooFieldRow label="Vehicle Year" labelWidth={175}>
                   <TextField
                     fullWidth
                     variant="standard"
@@ -520,7 +520,7 @@ export function KitInstallationListView() {
                   />
                 </OdooFieldRow>
 
-                <OdooFieldRow label="Installation Scheduled">
+                <OdooFieldRow label="Installation Scheduled" labelWidth={175}>
                   <TextField
                     fullWidth
                     variant="standard"
@@ -533,53 +533,11 @@ export function KitInstallationListView() {
                 </OdooFieldRow>
               </Grid>
 
-              {/* Right Column: VEHICLE DETAILS */}
+              {/* Right Column: FITMENT & COMPLETION DETAILS */}
               <Grid item xs={12} md={6}>
-                <OdooSectionHeader title="Vehicle Details" />
+                <OdooSectionHeader title="Fitment & Completion Details" />
 
-                <OdooFieldRow label="Status">
-                  <TextField
-                    select
-                    fullWidth
-                    variant="standard"
-                    size="small"
-                    value={status}
-                    onChange={(e) => setStatus(e.target.value)}
-                    sx={odooStandardInputSx}
-                  >
-                    {statusOptions.map((opt) => (
-                      <MenuItem key={opt.key} value={opt.key}>
-                        {opt.label}
-                      </MenuItem>
-                    ))}
-                  </TextField>
-                </OdooFieldRow>
-
-                <OdooFieldRow label="Chassis Number">
-                  <TextField
-                    fullWidth
-                    variant="standard"
-                    size="small"
-                    value={chassisNumber}
-                    onChange={(e) => setChassisNumber(e.target.value)}
-                    placeholder="Enter chassis number..."
-                    sx={odooStandardInputSx}
-                  />
-                </OdooFieldRow>
-
-                <OdooFieldRow label="Engine Number">
-                  <TextField
-                    fullWidth
-                    variant="standard"
-                    size="small"
-                    value={engineNumber}
-                    onChange={(e) => setEngineNumber(e.target.value)}
-                    placeholder="Enter engine number..."
-                    sx={odooStandardInputSx}
-                  />
-                </OdooFieldRow>
-
-                <OdooFieldRow label="KIT Number">
+                <OdooFieldRow label="KIT Number" labelWidth={175}>
                   <TextField
                     fullWidth
                     variant="standard"
@@ -591,7 +549,7 @@ export function KitInstallationListView() {
                   />
                 </OdooFieldRow>
 
-                <OdooFieldRow label="Retro Fitment Centre">
+                <OdooFieldRow label="Retro Fitment Centre" labelWidth={175}>
                   <TextField
                     fullWidth
                     variant="standard"
@@ -603,7 +561,7 @@ export function KitInstallationListView() {
                   />
                 </OdooFieldRow>
 
-                <OdooFieldRow label="Installation Completed on">
+                <OdooFieldRow label="Installation Completed on" labelWidth={175}>
                   <Stack direction="row" spacing={1.5} alignItems="center">
                     <TextField
                       fullWidth
@@ -622,7 +580,7 @@ export function KitInstallationListView() {
                   </Stack>
                 </OdooFieldRow>
 
-                <OdooFieldRow label="OdoMeter Reading">
+                <OdooFieldRow label="OdoMeter Reading" labelWidth={175}>
                   <TextField
                     fullWidth
                     variant="standard"
@@ -634,45 +592,7 @@ export function KitInstallationListView() {
                   />
                 </OdooFieldRow>
 
-                <OdooFieldRow label="PRIR Form">
-                  <input
-                    ref={prirInputRef}
-                    type="file"
-                    hidden
-                    accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx,.xlsx,.xls,.csv"
-                    onChange={(e) => handleUploadDoc(e, 'prir_form')}
-                  />
-                  <Stack direction="row" spacing={1} alignItems="center">
-                    <Tooltip title="Upload PRIR Form">
-                      <IconButton
-                        size="small"
-                        disabled={isUploading}
-                        onClick={() => prirInputRef.current?.click()}
-                        sx={{ color: '#475569' }}
-                      >
-                        <Upload size={16} />
-                      </IconButton>
-                    </Tooltip>
-                    {prirFormName && (
-                      <Chip
-                        size="small"
-                        variant="outlined"
-                        icon={<FileText size={13} />}
-                        label={prirFormName}
-                        component="a"
-                        href={prirFormUrl}
-                        target="_blank"
-                        clickable
-                        onDelete={() => {
-                          setPrirFormUrl('');
-                          setPrirFormName('');
-                        }}
-                      />
-                    )}
-                  </Stack>
-                </OdooFieldRow>
-
-                <OdooFieldRow label="Final Quality Check List">
+                <OdooFieldRow label="Final Quality Check List" labelWidth={175}>
                   <input
                     ref={finalQcInputRef}
                     type="file"
@@ -730,12 +650,93 @@ export function KitInstallationListView() {
                 },
               }}
             >
+              <Tab label="Vehicle Details" />
+              <Tab label="PRIR" />
               <Tab label={`BOM Components (${components.length})`} />
               <Tab label="Notes" />
             </Tabs>
 
             <Box sx={{ p: 2.5 }}>
               {notebookTab === 0 && (
+                <Grid container spacing={{ xs: 2, md: 4 }}>
+                  <Grid item xs={12} md={6}>
+                    <OdooFieldRow label="Chassis Number" labelWidth={175}>
+                      <TextField
+                        fullWidth
+                        variant="standard"
+                        size="small"
+                        value={chassisNumber}
+                        onChange={(e) => setChassisNumber(e.target.value)}
+                        placeholder="Enter chassis number..."
+                        sx={odooStandardInputSx}
+                      />
+                    </OdooFieldRow>
+                  </Grid>
+                  <Grid item xs={12} md={6}>
+                    <OdooFieldRow label="Engine Number" labelWidth={175}>
+                      <TextField
+                        fullWidth
+                        variant="standard"
+                        size="small"
+                        value={engineNumber}
+                        onChange={(e) => setEngineNumber(e.target.value)}
+                        placeholder="Enter engine number..."
+                        sx={odooStandardInputSx}
+                      />
+                    </OdooFieldRow>
+                  </Grid>
+                </Grid>
+              )}
+
+              {notebookTab === 1 && (
+                <Grid container spacing={{ xs: 2, md: 4 }}>
+                  <Grid item xs={12} md={6}>
+                    <OdooFieldRow label="PRIR Form" labelWidth={175}>
+                      <input
+                        ref={prirInputRef}
+                        type="file"
+                        hidden
+                        accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx,.xlsx,.xls,.csv"
+                        onChange={(e) => handleUploadDoc(e, 'prir_form')}
+                      />
+                      <Stack direction="row" spacing={1} alignItems="center">
+                        <Tooltip title="Upload PRIR Form">
+                          <IconButton
+                            size="small"
+                            disabled={isUploading}
+                            onClick={() => prirInputRef.current?.click()}
+                            sx={{ color: '#475569' }}
+                          >
+                            <Upload size={16} />
+                          </IconButton>
+                        </Tooltip>
+                        {prirFormName ? (
+                          <Chip
+                            size="small"
+                            variant="outlined"
+                            icon={<FileText size={13} />}
+                            label={prirFormName}
+                            component="a"
+                            href={prirFormUrl}
+                            target="_blank"
+                            clickable
+                            onDelete={() => {
+                              setPrirFormUrl('');
+                              setPrirFormName('');
+                            }}
+                          />
+                        ) : (
+                          <Typography variant="caption" color="text.secondary">
+                            Click upload icon to attach PRIR Form
+                          </Typography>
+                        )}
+                      </Stack>
+                    </OdooFieldRow>
+                  </Grid>
+                </Grid>
+              )}
+
+              {notebookTab === 2 && (
                 components.length === 0 ? (
                   <Typography variant="body2" color="text.secondary">
                     No BOM components linked. Select a BOM template in Product Name above to capture component serial numbers.
@@ -802,7 +803,7 @@ export function KitInstallationListView() {
                 )
               )}
 
-              {notebookTab === 1 && (
+              {notebookTab === 3 && (
                 <TextField
                   fullWidth
                   variant="standard"
