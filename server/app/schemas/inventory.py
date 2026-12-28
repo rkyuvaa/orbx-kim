@@ -279,6 +279,20 @@ class InvStockBalanceOut(ORMModel):
     updated_at: datetime
 
 
+class InvSerialOut(ORMModel):
+    id: int
+    item_id: int
+    serial_no: str
+    status: str
+    store_id: Optional[int] = None
+    location_id: Optional[int] = None
+    complaint_id: Optional[int] = None
+    vehicle_id: Optional[int] = None
+    sales_order_id: Optional[int] = None
+    created_at: datetime
+    updated_at: datetime
+
+
 class InvStockMoveOut(ORMModel):
     id: int
     item_id: int
@@ -541,6 +555,7 @@ class InvIssueMarkDoneRequest(BaseModel):
     line_ids: Optional[List[int]] = None
     store_id: int
     location_id: int
+    serial_numbers: Optional[dict[int, List[str]]] = None
 
 
 class InvIssueCreate(BaseModel):

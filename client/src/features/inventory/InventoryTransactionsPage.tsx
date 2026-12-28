@@ -54,6 +54,7 @@ import {
   useListPurchaseOrdersQuery,
   useListPurchaseRequestsQuery,
   useListReturnsQuery,
+  useListSerialsQuery,
   useListStoresQuery,
   useListSuppliersQuery,
   useListTaxRatesQuery,
@@ -257,6 +258,11 @@ function CreateDocDialog({ tab, initialDoc, onClose }: { tab: TabKey; initialDoc
   const { data: locations = [] } = useListLocationsQuery();
   const { data: units = [] } = useListUnitsQuery();
   const { data: taxRates = [] } = useListTaxRatesQuery();
+  const { data: inStockSerials = [] } = useListSerialsQuery({ status: 'IN_STOCK' });
+  const [bulkOpen, setBulkOpen] = useState(false);
+  const [bulkItemId, setBulkItemId] = useState('');
+  const [bulkText, setBulkText] = useState('');
+  const [bulkCost, setBulkCost] = useState(0);
 
   const createMut = {
     pr: useCreatePurchaseRequestMutation(), po: useCreatePurchaseOrderMutation(), gr: useCreateGoodsReceiptMutation(),
@@ -424,6 +430,21 @@ function CreateDocDialog({ tab, initialDoc, onClose }: { tab: TabKey; initialDoc
     if (storeLoc && lines.some((l) => !l.item_id)) {
       showToast('Select Item on every line.', 'error');
       return;
+    }
+    if (!isPurchaseTab) {
+      for (const l of lines) {
+        const it = itemMap[Number(l.item_id)];
+        if (it?.tracking_mode === 'BY_SERIAL_NUMBER') {
+          if (!String(l.serial_no || '').trim()) {
+            showToast(`Serial number is required for ${it.name}.`, 'error');
+            return;
+          }
+          if (Math.abs(Math.abs(Number(l.qty || 0)) - 1) > 1e-6) {
+            showToast(`${it.name} must have Qty = 1 per serial number.`, 'error');
+            return;
+          }
+        }
+      }
     }
     try {
       if (isEditing) {
@@ -647,53 +668,162 @@ function CreateDocDialog({ tab, initialDoc, onClose }: { tab: TabKey; initialDoc
           </>
         ) : (
           <>
-            {lines.map((l, idx) => (
-              <Box
-                key={idx}
-                sx={{
-                  display: 'grid',
-                  gridTemplateColumns:
-                    tab === 'transfer'
-                      ? '2.5fr 1fr 1.5fr 1.5fr auto'
-                      : showCost
-                        ? '3fr 1fr 1fr auto'
-                        : '3fr 1fr auto',
-                  gap: 1.5,
-                  mb: 1.5,
-                  alignItems: 'center',
-                }}
-              >
-                <SearchableSelect
-                  size="small"
-                  label="Item"
-                  options={items.map((i) => ({ value: i.id, label: i.sku ? `${i.name} (${i.sku})` : i.name }))}
-                  value={l.item_id}
-                  onChange={(val) => setLine(idx, { item_id: val })}
-                />
-                <TextField size="small" label="Qty" type="number" value={l.qty} onChange={(e) => setLine(idx, { qty: e.target.value })} />
-                {showCost && <TextField size="small" label="Unit Cost" type="number" value={l.unit_cost} onChange={(e) => setLine(idx, { unit_cost: e.target.value })} />}
-                {tab === 'transfer' && (
-                  <>
-                    <SearchableSelect
-                      size="small"
-                      label="From Loc"
-                      options={locations.map((loc) => ({ value: loc.id, label: loc.name }))}
-                      value={l.from_location_id}
-                      onChange={(val) => setLine(idx, { from_location_id: val })}
-                    />
-                    <SearchableSelect
-                      size="small"
-                      label="To Loc"
-                      options={locations.map((loc) => ({ value: loc.id, label: loc.name }))}
-                      value={l.to_location_id}
-                      onChange={(val) => setLine(idx, { to_location_id: val })}
-                    />
-                  </>
-                )}
-                <Button size="small" color="error" disabled={lines.length === 1} onClick={() => setLines((prev) => prev.filter((_, i) => i !== idx))}>Remove</Button>
-              </Box>
-            ))}
-            <Button size="small" startIcon={<Plus size={14} />} onClick={() => setLines((prev) => [...prev, emptyLine()])}>Add Line</Button>
+            {lines.map((l, idx) => {
+              const lineItem = itemMap[Number(l.item_id)];
+              const isSerialized = lineItem?.tracking_mode === 'BY_SERIAL_NUMBER';
+              const isOutwardSerial = tab === 'transfer' || (tab === 'return' && header.return_type === 'TO_SUPPLIER');
+              const srcLocId = tab === 'transfer' ? l.from_location_id : header.location_id;
+              const availSerialOpts = inStockSerials
+                .filter((s) => String(s.item_id) === String(l.item_id) && (!srcLocId || String(s.location_id) === String(srcLocId)))
+                .map((s) => ({ value: s.serial_no, label: s.serial_no }));
+              return (
+                <Box
+                  key={idx}
+                  sx={{
+                    display: 'grid',
+                    gridTemplateColumns:
+                      tab === 'transfer'
+                        ? isSerialized ? '2fr 0.7fr 1.3fr 1.3fr 1.3fr auto' : '2.5fr 1fr 1.5fr 1.5fr auto'
+                        : isSerialized
+                          ? showCost ? '2.2fr 0.7fr 1.5fr 1fr auto' : '2.5fr 0.7fr 1.5fr auto'
+                          : showCost ? '3fr 1fr 1fr auto' : '3fr 1fr auto',
+                    gap: 1.5,
+                    mb: 1.5,
+                    alignItems: 'center',
+                  }}
+                >
+                  <SearchableSelect
+                    size="small"
+                    label="Item"
+                    options={items.map((i) => ({ value: i.id, label: i.sku ? `${i.name} (${i.sku})` : i.name }))}
+                    value={l.item_id}
+                    onChange={(val) => {
+                      const it = itemMap[Number(val)];
+                      setLine(idx, {
+                        item_id: val,
+                        qty: it?.tracking_mode === 'BY_SERIAL_NUMBER' ? 1 : l.qty,
+                        serial_no: '',
+                      });
+                    }}
+                  />
+                  <TextField
+                    size="small"
+                    label="Qty"
+                    type="number"
+                    disabled={isSerialized}
+                    value={isSerialized ? 1 : l.qty}
+                    onChange={(e) => setLine(idx, { qty: e.target.value })}
+                  />
+                  {isSerialized && (
+                    isOutwardSerial ? (
+                      <SearchableSelect
+                        size="small"
+                        label="Serial #"
+                        options={availSerialOpts}
+                        value={l.serial_no}
+                        onChange={(val) => setLine(idx, { serial_no: val })}
+                      />
+                    ) : (
+                      <TextField
+                        size="small"
+                        label="Serial #"
+                        value={l.serial_no}
+                        onChange={(e) => setLine(idx, { serial_no: e.target.value })}
+                      />
+                    )
+                  )}
+                  {showCost && <TextField size="small" label="Unit Cost" type="number" value={l.unit_cost} onChange={(e) => setLine(idx, { unit_cost: e.target.value })} />}
+                  {tab === 'transfer' && (
+                    <>
+                      <SearchableSelect
+                        size="small"
+                        label="From Loc"
+                        options={locations.map((loc) => ({ value: loc.id, label: loc.name }))}
+                        value={l.from_location_id}
+                        onChange={(val) => setLine(idx, { from_location_id: val, serial_no: '' })}
+                      />
+                      <SearchableSelect
+                        size="small"
+                        label="To Loc"
+                        options={locations.map((loc) => ({ value: loc.id, label: loc.name }))}
+                        value={l.to_location_id}
+                        onChange={(val) => setLine(idx, { to_location_id: val })}
+                      />
+                    </>
+                  )}
+                  <Button size="small" color="error" disabled={lines.length === 1} onClick={() => setLines((prev) => prev.filter((_, i) => i !== idx))}>Remove</Button>
+                </Box>
+              );
+            })}
+            <Box sx={{ display: 'flex', gap: 1 }}>
+              <Button size="small" startIcon={<Plus size={14} />} onClick={() => setLines((prev) => [...prev, emptyLine()])}>Add Line</Button>
+              {(tab === 'gr' || tab === 'adjustment') && (
+                <Button size="small" variant="outlined" onClick={() => setBulkOpen(true)}>Bulk Add Serials</Button>
+              )}
+            </Box>
+            <Dialog open={bulkOpen} onClose={() => setBulkOpen(false)} fullWidth maxWidth="xs">
+              <DialogTitle>Bulk Add Serial Numbers</DialogTitle>
+              <DialogContent dividers>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: 1 }}>
+                  <SearchableSelect
+                    size="small"
+                    label="Serialized Item"
+                    options={items.filter((i) => i.tracking_mode === 'BY_SERIAL_NUMBER').map((i) => ({ value: i.id, label: `${i.name} (${i.sku})` }))}
+                    value={bulkItemId}
+                    onChange={(val) => {
+                      setBulkItemId(val);
+                      const it = itemMap[Number(val)];
+                      if (it) setBulkCost(Number(it.purchase_price || 0));
+                    }}
+                  />
+                  <TextField
+                    size="small"
+                    label="Unit Cost"
+                    type="number"
+                    value={bulkCost}
+                    onChange={(e) => setBulkCost(Number(e.target.value))}
+                  />
+                  <TextField
+                    multiline
+                    rows={5}
+                    label="Serial Numbers (one per line or comma-separated)"
+                    value={bulkText}
+                    onChange={(e) => setBulkText(e.target.value)}
+                  />
+                </Box>
+              </DialogContent>
+              <DialogActions>
+                <Button onClick={() => setBulkOpen(false)}>Cancel</Button>
+                <Button
+                  variant="contained"
+                  onClick={() => {
+                    const serials = bulkText
+                      .split(/[\n,]+/)
+                      .map((s) => s.trim())
+                      .filter(Boolean);
+                    if (!bulkItemId || serials.length === 0) {
+                      showToast('Select a serialized item and enter at least one serial number.', 'error');
+                      return;
+                    }
+                    const newRows = serials.map((sn) => ({
+                      ...emptyLine(),
+                      item_id: bulkItemId,
+                      qty: 1,
+                      serial_no: sn,
+                      unit_cost: bulkCost,
+                    }));
+                    setLines((prev) => {
+                      const nonEmpty = prev.filter((r) => r.item_id);
+                      return [...nonEmpty, ...newRows];
+                    });
+                    setBulkText('');
+                    setBulkOpen(false);
+                  }}
+                >
+                  Add {bulkText.split(/[\n,]+/).map((s) => s.trim()).filter(Boolean).length} Lines
+                </Button>
+              </DialogActions>
+            </Dialog>
           </>
         )}
       </DialogContent>
@@ -709,6 +839,7 @@ function PartsIssuesPanel({ data }: { data: InvIssue[] }) {
   const { showToast } = useToast();
   const { data: items = [] } = useListItemsQuery({ is_active: true });
   const { data: balances = [] } = useListBalancesQuery();
+  const { data: inStockSerials = [] } = useListSerialsQuery({ status: 'IN_STOCK' });
   const { data: stores = [] } = useListStoresQuery();
   const { data: locations = [] } = useListLocationsQuery();
   const [markDone] = useMarkDoneIssueMutation();
@@ -726,6 +857,8 @@ function PartsIssuesPanel({ data }: { data: InvIssue[] }) {
   const [page, setPage] = useState(0);
   const [selectedIssueId, setSelectedIssueId] = useState<number | null>(null);
   const [busyLine, setBusyLine] = useState<number | null>(null);
+  const [serialPicker, setSerialPicker] = useState<{ issue: InvIssue; line: any } | null>(null);
+  const [pickedSerials, setPickedSerials] = useState<string[]>([]);
 
   if (data.length === 0) {
     return <EmptyState title="No parts issues yet" hint="Component indents from work orders appear here." />;
@@ -734,7 +867,13 @@ function PartsIssuesPanel({ data }: { data: InvIssue[] }) {
   const defaultLoc = locations.find((l) => l.is_default) || locations[0];
   const selectedIssue = selectedIssueId != null ? data.find((d) => d.id === selectedIssueId) || null : null;
 
-  const markLineDone = async (issue: InvIssue, line: any) => {
+  const markLineDone = async (issue: InvIssue, line: any, serials?: string[]) => {
+    const item = itemMap[line.item_id];
+    if (item?.tracking_mode === 'BY_SERIAL_NUMBER' && !serials) {
+      setPickedSerials(line.serial_no ? [line.serial_no] : []);
+      setSerialPicker({ issue, line });
+      return;
+    }
     const storeId = line.store_id || defaultLoc?.store_id || stores[0]?.id;
     const locId = line.location_id || defaultLoc?.id;
     if (!storeId || !locId) {
@@ -749,9 +888,12 @@ function PartsIssuesPanel({ data }: { data: InvIssue[] }) {
           line_ids: [line.id],
           store_id: Number(storeId),
           location_id: Number(locId),
+          ...(serials ? { serial_numbers: { [line.id]: serials } } : {}),
         },
       }).unwrap();
       showToast('Marked done.', 'success');
+      setSerialPicker(null);
+      setPickedSerials([]);
     } catch (e: any) {
       showToast(e?.data?.detail || 'Failed to mark done.', 'error');
     } finally {
@@ -960,6 +1102,64 @@ function PartsIssuesPanel({ data }: { data: InvIssue[] }) {
             </DialogActions>
           </>
         )}
+      </Dialog>
+
+      <Dialog open={Boolean(serialPicker)} onClose={() => setSerialPicker(null)} fullWidth maxWidth="xs">
+        {serialPicker && (() => {
+          const { issue, line } = serialPicker;
+          const item = itemMap[line.item_id];
+          const needed = Math.round(Number(line.qty || 1));
+          const locId = line.location_id || defaultLoc?.id;
+          const candidates = inStockSerials.filter(
+            (s) => s.item_id === line.item_id && (!locId || s.location_id === locId)
+          );
+          return (
+            <>
+              <DialogTitle>Select {needed} Serial Number(s) · {item?.name}</DialogTitle>
+              <DialogContent dividers>
+                {candidates.length === 0 ? (
+                  <Typography variant="body2" color="error">
+                    No in-stock serial numbers available at this location.
+                  </Typography>
+                ) : (
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+                    {candidates.map((s) => {
+                      const checked = pickedSerials.includes(s.serial_no);
+                      return (
+                        <Box
+                          key={s.id}
+                          onClick={() => {
+                            setPickedSerials((prev) =>
+                              prev.includes(s.serial_no)
+                                ? prev.filter((x) => x !== s.serial_no)
+                                : prev.length < needed
+                                  ? [...prev, s.serial_no]
+                                  : prev
+                            );
+                          }}
+                          sx={{ display: 'flex', alignItems: 'center', gap: 1, cursor: 'pointer', py: 0.5 }}
+                        >
+                          <Checkbox size="small" checked={checked} />
+                          <Typography variant="body2">{s.serial_no}</Typography>
+                        </Box>
+                      );
+                    })}
+                  </Box>
+                )}
+              </DialogContent>
+              <DialogActions>
+                <Button onClick={() => setSerialPicker(null)}>Cancel</Button>
+                <Button
+                  variant="contained"
+                  disabled={pickedSerials.length !== needed || busyLine === line.id}
+                  onClick={() => markLineDone(issue, line, pickedSerials)}
+                >
+                  Issue ({pickedSerials.length}/{needed})
+                </Button>
+              </DialogActions>
+            </>
+          );
+        })()}
       </Dialog>
     </Box>
   );

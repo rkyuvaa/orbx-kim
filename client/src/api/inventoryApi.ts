@@ -15,6 +15,7 @@ import type {
   InvPurchaseOrder,
   InvPurchaseRequest,
   InvReturn,
+  InvSerial,
   InvStockBalance,
   InvStockMove,
   InvStore,
@@ -187,6 +188,17 @@ export const inventoryApi = baseApi.injectEndpoints({
     }),
 
     // ---- Stock ----
+    listSerials: build.query<
+      InvSerial[],
+      { item_id?: number; store_id?: number; location_id?: number; status?: string; search?: string } | void
+    >({
+      query: (arg) => ({
+        url: '/inventory/serials',
+        params: arg || undefined,
+      }),
+      providesTags: invTag('InvStock') as any,
+    }),
+
     listBalances: build.query<InvStockBalance[], { item_id?: number; store_id?: number } | void>({
       query: (arg) => ({
         url: '/inventory/stock/balances',
@@ -343,7 +355,10 @@ export const inventoryApi = baseApi.injectEndpoints({
       query: (id) => ({ url: `/inventory/issues/${id}/cancel`, method: 'POST' }),
       invalidatesTags: invTag('InvTransactions') as any,
     }),
-    markDoneIssue: build.mutation<InvIssue, { id: number; body: { line_ids?: number[]; store_id: number; location_id: number } }>({
+    markDoneIssue: build.mutation<
+      InvIssue,
+      { id: number; body: { line_ids?: number[]; store_id: number; location_id: number; serial_numbers?: Record<number, string[]> } }
+    >({
       query: ({ id, body }) => ({ url: `/inventory/issues/${id}/mark-done`, method: 'POST', body }),
       invalidatesTags: [...invTag('InvTransactions'), ...invTag('InvStock')] as any,
     }),
@@ -493,6 +508,7 @@ export const {
   useDeleteItemMutation,
   useImportItemsMutation,
   useListBalancesQuery,
+  useListSerialsQuery,
   useListMovesQuery,
   useListPurchaseRequestsQuery,
   useCreatePurchaseRequestMutation,

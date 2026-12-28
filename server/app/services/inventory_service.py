@@ -15,9 +15,12 @@ from app.models.inventory import (
     InvDocStatus,
     InvGoodsReceipt,
     InvIssue,
+    InvItem,
     InvMoveType,
     InvReturn,
     InvReturnType,
+    InvSerial,
+    InvSerialStatus,
     InvStockBalance,
     InvStockMove,
     InvTransfer,
@@ -93,11 +96,37 @@ def apply_delta(
     insufficient stock for outward moves.
     """
 
+    serial_clean = (serial_no or "").strip()
+    item = db.get(InvItem, item_id)
+    is_serialized = bool(item and item.tracking_mode == "BY_SERIAL_NUMBER")
+
+    if is_serialized:
+        if not serial_clean:
+            raise ValueError(f"Serial number is required for serial-tracked item '{item.name}'.")
+        if abs(abs(delta_qty) - 1.0) > 1e-6:
+            raise ValueError(
+                f"Serial-tracked item '{item.name}' must have Qty = 1 per serial number (got {abs(delta_qty)})."
+            )
+
     bal = _lock_balance(
-        db, item_id, store_id, location_id, batch_no, serial_no, expiry_date
+        db, item_id, store_id, location_id, batch_no, serial_clean, expiry_date
     )
 
     if delta_qty >= 0:
+        if is_serialized:
+            serial_rec = (
+                db.query(InvSerial)
+                .filter(InvSerial.item_id == item_id, InvSerial.serial_no == serial_clean)
+                .first()
+            )
+            if (
+                move_type in (InvMoveType.RECEIPT, InvMoveType.ADJUSTMENT_IN)
+                and serial_rec is not None
+                and serial_rec.status == InvSerialStatus.IN_STOCK
+            ):
+                raise ValueError(
+                    f"Serial number '{serial_clean}' for '{item.name}' is already in stock."
+                )
         cost = float(in_cost or 0)
         new_qty = bal.qty + delta_qty
         if new_qty > 0:
@@ -110,12 +139,44 @@ def apply_delta(
     else:
         out_qty = -delta_qty
         if bal.qty + 1e-9 < out_qty:
+            loc_msg = f" for serial '{serial_clean}'" if is_serialized else ""
             raise ValueError(
-                f"Insufficient stock for item {item_id} at location {location_id}: "
+                f"Insufficient stock for item {item_id} at location {location_id}{loc_msg}: "
                 f"available {bal.qty}, requested {out_qty}"
             )
         unit_cost = float(bal.avg_cost)
         bal.qty = bal.qty - out_qty
+
+    if is_serialized:
+        serial_rec = (
+            db.query(InvSerial)
+            .filter(InvSerial.item_id == item_id, InvSerial.serial_no == serial_clean)
+            .first()
+        )
+        if serial_rec is None:
+            serial_rec = InvSerial(item_id=item_id, serial_no=serial_clean)
+            db.add(serial_rec)
+        if delta_qty >= 0:
+            serial_rec.status = InvSerialStatus.IN_STOCK
+            serial_rec.store_id = store_id
+            serial_rec.location_id = location_id
+            serial_rec.complaint_id = None
+            serial_rec.vehicle_id = None
+        else:
+            if move_type == InvMoveType.ISSUE:
+                serial_rec.status = InvSerialStatus.ISSUED_TO_JOB
+                serial_rec.store_id = None
+                serial_rec.location_id = None
+            elif move_type == InvMoveType.RETURN_OUT:
+                serial_rec.status = InvSerialStatus.RETURNED_TO_SUPPLIER
+                serial_rec.store_id = None
+                serial_rec.location_id = None
+            elif move_type == InvMoveType.ADJUSTMENT_OUT:
+                serial_rec.status = InvSerialStatus.WRITTEN_OFF
+                serial_rec.store_id = None
+                serial_rec.location_id = None
+            # TRANSFER_OUT keeps IN_STOCK until paired TRANSFER_IN updates store/location
+        db.flush()
 
     total_cost = unit_cost * abs(delta_qty)
     move = InvStockMove(
@@ -123,7 +184,7 @@ def apply_delta(
         store_id=store_id,
         location_id=location_id,
         batch_no=batch_no or "",
-        serial_no=serial_no or "",
+        serial_no=serial_clean,
         expiry_date=expiry_date,
         move_type=move_type,
         qty=delta_qty,
@@ -178,6 +239,7 @@ def post_issue_lines(
     line_ids: Optional[list[int]] = None,
     store_id: Optional[int] = None,
     location_id: Optional[int] = None,
+    serial_numbers: Optional[dict[int, list[str]]] = None,
 ) -> None:
     """Post stock + job cost for selected (or all) not-done issue lines.
 
@@ -199,22 +261,65 @@ def post_issue_lines(
         if line_store is None or line_loc is None:
             raise ValueError("Store/location is required to mark a component done")
 
-        unit_cost = apply_delta(
-            db,
-            item_id=line.item_id,
-            store_id=line_store,
-            location_id=line_loc,
-            batch_no=line.batch_no,
-            serial_no=line.serial_no,
-            expiry_date=None,
-            delta_qty=-line.qty,
-            in_cost=None,
-            move_type=InvMoveType.ISSUE,
-            document_no=issue.issue_number,
-            source_doc_type="issue",
-            source_doc_id=issue.id,
-            created_by_id=user_id,
-        )
+        item = db.get(InvItem, line.item_id)
+        if item and item.tracking_mode == "BY_SERIAL_NUMBER":
+            raw_serials = (serial_numbers or {}).get(line.id) or (
+                [line.serial_no] if (line.serial_no or "").strip() else []
+            )
+            cleaned = [s.strip() for s in raw_serials if s and s.strip()]
+            expected_qty = int(round(float(line.qty or 0)))
+            if abs(float(line.qty or 0) - expected_qty) > 1e-6 or expected_qty <= 0:
+                raise ValueError(f"Serial-tracked item '{item.name}' requires a whole-number quantity.")
+            if len(cleaned) != expected_qty or len(set(cleaned)) != expected_qty:
+                raise ValueError(
+                    f"Select {expected_qty} unique serial number(s) for '{item.name}'."
+                )
+            costs = []
+            for sn in cleaned:
+                c = apply_delta(
+                    db,
+                    item_id=line.item_id,
+                    store_id=line_store,
+                    location_id=line_loc,
+                    batch_no=line.batch_no,
+                    serial_no=sn,
+                    expiry_date=None,
+                    delta_qty=-1,
+                    in_cost=None,
+                    move_type=InvMoveType.ISSUE,
+                    document_no=issue.issue_number,
+                    source_doc_type="issue",
+                    source_doc_id=issue.id,
+                    created_by_id=user_id,
+                )
+                costs.append(c)
+                s_rec = (
+                    db.query(InvSerial)
+                    .filter(InvSerial.item_id == line.item_id, InvSerial.serial_no == sn)
+                    .first()
+                )
+                if s_rec:
+                    s_rec.complaint_id = issue.complaint_id
+                    s_rec.vehicle_id = issue.vehicle_id
+            unit_cost = sum(costs) / len(costs) if costs else 0.0
+            line.serial_no = ", ".join(cleaned)
+        else:
+            unit_cost = apply_delta(
+                db,
+                item_id=line.item_id,
+                store_id=line_store,
+                location_id=line_loc,
+                batch_no=line.batch_no,
+                serial_no=line.serial_no,
+                expiry_date=None,
+                delta_qty=-line.qty,
+                in_cost=None,
+                move_type=InvMoveType.ISSUE,
+                document_no=issue.issue_number,
+                source_doc_type="issue",
+                source_doc_id=issue.id,
+                created_by_id=user_id,
+            )
         line.store_id = line_store
         line.location_id = line_loc
         line.unit_cost = unit_cost
@@ -223,7 +328,6 @@ def post_issue_lines(
         line.done_by_id = user_id
         db.add(line)
 
-        item = db.get(InvItem, line.item_id)
         db.add(
             VSServiceCost(
                 complaint_id=issue.complaint_id,

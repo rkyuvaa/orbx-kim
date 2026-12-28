@@ -24,6 +24,8 @@ from app.models.inventory import (
     InvPurchaseRequest,
     InvReturn,
     InvReturnType,
+    InvSerial,
+    InvSerialStatus,
     InvStockBalance,
     InvStockMove,
     InvStore,
@@ -79,6 +81,7 @@ from app.schemas.inventory import (
     InvReturnCreate,
     InvReturnOut,
     InvReturnUpdate,
+    InvSerialOut,
     InvStockBalanceOut,
     InvStockMoveOut,
     InvStoreCreate,
@@ -828,6 +831,30 @@ def list_balances(
     return rows
 
 
+@router.get("/serials", response_model=List[InvSerialOut])
+def list_serials(
+    item_id: Optional[int] = None,
+    store_id: Optional[int] = None,
+    location_id: Optional[int] = None,
+    status_filter: Optional[InvSerialStatus] = Query(None, alias="status"),
+    search: Optional[str] = None,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_permission("view", "inv_stock")),
+):
+    q = db.query(InvSerial)
+    if item_id is not None:
+        q = q.filter(InvSerial.item_id == item_id)
+    if store_id is not None:
+        q = q.filter(InvSerial.store_id == store_id)
+    if location_id is not None:
+        q = q.filter(InvSerial.location_id == location_id)
+    if status_filter is not None:
+        q = q.filter(InvSerial.status == status_filter)
+    if search:
+        q = q.filter(InvSerial.serial_no.ilike(f"%{search.strip()}%"))
+    return q.order_by(InvSerial.id.desc()).limit(500).all()
+
+
 @router.get("/stock/moves", response_model=List[InvStockMoveOut])
 def list_moves(
     item_id: Optional[int] = None,
@@ -1384,6 +1411,32 @@ def _assert_default_receiving_location(db: Session, lines) -> None:
             )
 
 
+def _validate_serial_lines(db: Session, lines) -> None:
+    seen: set[tuple[int, str]] = set()
+    for ln in lines:
+        item = db.get(InvItem, ln.item_id)
+        if not item or item.tracking_mode != "BY_SERIAL_NUMBER":
+            continue
+        sn = (ln.serial_no or "").strip()
+        if not sn:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Serial number is required for serial-tracked item '{item.name}'.",
+            )
+        if abs(abs(float(ln.qty or 0)) - 1.0) > 1e-6:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Serial-tracked item '{item.name}' must have Qty = 1 per serial number.",
+            )
+        key = (item.id, sn)
+        if key in seen:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Duplicate serial number '{sn}' for '{item.name}' in the same document.",
+            )
+        seen.add(key)
+
+
 @router.post("/goods-receipts", response_model=InvGoodsReceiptOut, status_code=201)
 def create_gr(
     payload: InvGoodsReceiptCreate,
@@ -1392,6 +1445,7 @@ def create_gr(
 ):
     from app.models.inventory import InvGoodsReceiptLine
 
+    _validate_serial_lines(db, payload.lines)
     _assert_default_receiving_location(db, payload.lines)
 
     number = generate_next_document_number(
@@ -1694,6 +1748,7 @@ def mark_done_issue(
             line_ids=payload.line_ids,
             store_id=payload.store_id,
             location_id=payload.location_id,
+            serial_numbers=payload.serial_numbers,
         )
     except ValueError as exc:
         db.rollback()
@@ -1726,6 +1781,8 @@ def create_return(
 ):
     from app.models.inventory import InvReturnLine
 
+    _validate_serial_lines(db, payload.lines)
+
     number = generate_next_document_number(
         db, "stock_return", default_prefix="RT-", default_padding=4
     )
@@ -1755,6 +1812,8 @@ def update_return(
     user: User = Depends(require_permission("edit", "inv_transactions")),
 ):
     from app.models.inventory import InvReturnLine
+
+    _validate_serial_lines(db, payload.lines)
 
     obj = _get_doc(db, InvReturn, return_id, "Return not found")
     _assert_editable(obj)
@@ -1847,6 +1906,8 @@ def create_transfer(
 ):
     from app.models.inventory import InvTransferLine
 
+    _validate_serial_lines(db, payload.lines)
+
     if payload.from_store_id == payload.to_store_id:
         raise HTTPException(status_code=400, detail="Source and destination store must differ")
     number = generate_next_document_number(
@@ -1877,6 +1938,8 @@ def update_transfer(
     user: User = Depends(require_permission("edit", "inv_transactions")),
 ):
     from app.models.inventory import InvTransferLine
+
+    _validate_serial_lines(db, payload.lines)
 
     obj = _get_doc(db, InvTransfer, transfer_id, "Transfer not found")
     _assert_editable(obj)
@@ -1969,6 +2032,8 @@ def create_adjustment(
 ):
     from app.models.inventory import InvAdjustmentLine
 
+    _validate_serial_lines(db, payload.lines)
+
     for ln in payload.lines:
         if not ln.location_id or not db.get(InvLocation, ln.location_id):
             raise HTTPException(status_code=400, detail="Valid Location is required on every line")
@@ -2002,6 +2067,8 @@ def update_adjustment(
     user: User = Depends(require_permission("edit", "inv_transactions")),
 ):
     from app.models.inventory import InvAdjustmentLine
+
+    _validate_serial_lines(db, payload.lines)
 
     for ln in payload.lines:
         if not ln.location_id or not db.get(InvLocation, ln.location_id):

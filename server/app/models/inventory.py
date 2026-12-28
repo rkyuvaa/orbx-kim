@@ -51,6 +51,14 @@ class InvAdjustmentType(str, enum.Enum):
     OTHER = "OTHER"
 
 
+class InvSerialStatus(str, enum.Enum):
+    IN_STOCK = "IN_STOCK"
+    ISSUED_TO_JOB = "ISSUED_TO_JOB"
+    SOLD = "SOLD"
+    RETURNED_TO_SUPPLIER = "RETURNED_TO_SUPPLIER"
+    WRITTEN_OFF = "WRITTEN_OFF"
+
+
 # ---------------------------------------------------------------------------
 # Configuration masters
 # ---------------------------------------------------------------------------
@@ -247,6 +255,39 @@ class InvStockBalance(Base):
     qty: Mapped[float] = mapped_column(Float, default=0, server_default="0", nullable=False)
     reserved_qty: Mapped[float] = mapped_column(Float, default=0, server_default="0", nullable=False)
     avg_cost: Mapped[float] = mapped_column(Numeric(14, 4), default=0, server_default="0", nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+
+class InvSerial(Base):
+    __tablename__ = "inv_serials"
+    __table_args__ = (
+        UniqueConstraint("item_id", "serial_no", name="uq_inv_serial_item_serial"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    item_id: Mapped[int] = mapped_column(
+        ForeignKey("inv_items.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    serial_no: Mapped[str] = mapped_column(String(80), index=True, nullable=False)
+    status: Mapped[InvSerialStatus] = mapped_column(
+        SQLEnum(InvSerialStatus), default=InvSerialStatus.IN_STOCK, nullable=False, index=True
+    )
+    store_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("inv_stores.id", ondelete="SET NULL"), index=True, nullable=True
+    )
+    location_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("inv_locations.id", ondelete="SET NULL"), index=True, nullable=True
+    )
+    complaint_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("vs_complaints.id", ondelete="SET NULL"), index=True, nullable=True
+    )
+    vehicle_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("vs_vehicles.id", ondelete="SET NULL"), index=True, nullable=True
+    )
+    sales_order_id: Mapped[Optional[int]] = mapped_column(Integer, nullable=True, index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )

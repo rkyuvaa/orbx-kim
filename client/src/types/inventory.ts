@@ -118,6 +118,20 @@ export interface InvStockBalance {
   avg_cost: number;
   updated_at: string;
 }
+export interface InvSerial {
+  id: number;
+  item_id: number;
+  serial_no: string;
+  status: 'IN_STOCK' | 'ISSUED_TO_JOB' | 'SOLD' | 'RETURNED_TO_SUPPLIER' | 'WRITTEN_OFF';
+  store_id: number | null;
+  location_id: number | null;
+  complaint_id: number | null;
+  vehicle_id: number | null;
+  sales_order_id: number | null;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface InvStockMove {
   id: number;
   item_id: number;
