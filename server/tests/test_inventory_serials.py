@@ -227,3 +227,96 @@ def test_transfer_and_issue_lifecycle(db_session):
     assert s2.complaint_id == comp.id
     assert line.is_done is True
     assert line.serial_no == "SN-A2"
+
+
+def test_sales_order_indent_serialized_issue_and_invoice_gate(db_session):
+    from fastapi import HTTPException
+    from app.models.sales import SalesQuotation, SalesQuotationLine, SalesQuoteStatus
+    from app.api.v1.sales import _create_sales_indent_for_quotation, update_quotation_status
+    from app.schemas.sales import SalesQuotationStatusUpdate
+
+    store, loc1, _, item = _seed_base(db_session)
+    for sn in ("SN-S1", "SN-S2"):
+        inventory_service.apply_delta(
+            db_session,
+            item_id=item.id,
+            store_id=store.id,
+            location_id=loc1.id,
+            batch_no="",
+            serial_no=sn,
+            expiry_date=None,
+            delta_qty=1,
+            in_cost=1000,
+            move_type=InvMoveType.RECEIPT,
+            document_no="GR-S1",
+            source_doc_type="gr",
+            source_doc_id=10,
+            created_by_id=None,
+        )
+
+    sq = SalesQuotation(
+        quote_no="QT-001",
+        order_no="SO-001",
+        status=SalesQuoteStatus.CONFIRMED,
+        customer_name="Acme Motors",
+        quote_date=date(2026, 12, 28),
+        expiry_date=date(2027, 1, 28),
+    )
+    db_session.add(sq)
+    db_session.flush()
+    sq_line = SalesQuotationLine(
+        quotation_id=sq.id,
+        item_id=item.id,
+        product_name=item.name,
+        qty=2,
+        unit_price=1500,
+    )
+    db_session.add(sq_line)
+    db_session.flush()
+
+    _create_sales_indent_for_quotation(db_session, sq, user_id=1)
+    indent = db_session.query(InvIssue).filter(InvIssue.sales_quotation_id == sq.id).one()
+    assert indent.status == InvDocStatus.PENDING_APPROVAL
+    assert len(indent.lines) == 1
+    assert indent.lines[0].sales_quotation_line_id == sq_line.id
+
+    # Strict gate: cannot move to INVOICED before Inventory issues serials
+    with pytest.raises(HTTPException) as exc:
+        update_quotation_status(
+            sq.id,
+            SalesQuotationStatusUpdate(status=SalesQuoteStatus.INVOICED),
+            db=db_session,
+            user=type("U", (), {"id": 1})(),
+        )
+    assert exc.value.status_code == 400
+    assert "must be issued by Inventory" in exc.value.detail
+
+    # Inventory marks indent done with 2 serials
+    inventory_service.post_issue_lines(
+        db_session,
+        indent,
+        user_id=1,
+        line_ids=[indent.lines[0].id],
+        store_id=store.id,
+        location_id=loc1.id,
+        serial_numbers={indent.lines[0].id: ["SN-S1", "SN-S2"]},
+    )
+    db_session.refresh(sq_line)
+    db_session.refresh(sq)
+    assert sq_line.serial_numbers == "SN-S1, SN-S2"
+    assert sq.stock_deducted is True
+
+    for sn in ("SN-S1", "SN-S2"):
+        s_rec = db_session.query(InvSerial).filter(InvSerial.serial_no == sn).one()
+        assert s_rec.status == InvSerialStatus.SOLD
+        assert s_rec.sales_order_id == sq.id
+
+    # Now Tax Invoice succeeds
+    res = update_quotation_status(
+        sq.id,
+        SalesQuotationStatusUpdate(status=SalesQuoteStatus.INVOICED),
+        db=db_session,
+        user=type("U", (), {"id": 1})(),
+    )
+    assert res.status == SalesQuoteStatus.INVOICED
+    assert res.invoice_no is not None

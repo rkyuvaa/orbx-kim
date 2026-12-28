@@ -577,8 +577,10 @@ class InvIssueUpdate(BaseModel):
 class InvIssueOut(ORMModel):
     id: int
     issue_number: str
-    complaint_id: int
+    complaint_id: Optional[int] = None
     work_order_number: Optional[str] = None
+    sales_quotation_id: Optional[int] = None
+    sales_order_number: Optional[str] = None
     vehicle_id: Optional[int] = None
     status: InvDocStatus
     issue_date: date

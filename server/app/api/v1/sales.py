@@ -10,6 +10,9 @@ from app.db.session import get_db
 from app.models.document_sequence import DocumentSequence
 from app.models.finance_company import FinanceCompany
 from app.models.inventory import (
+    InvDocStatus,
+    InvIssue,
+    InvIssueLine,
     InvItem,
     InvLocation,
     InvMoveType,
@@ -598,6 +601,73 @@ def update_quotation(
     return _to_quote_out(obj)
 
 
+def _create_sales_indent_for_quotation(db: Session, q: SalesQuotation, user_id: int) -> None:
+    """Create a single Inventory Indent (InvIssue) for Goods lines when a Sales Order is confirmed."""
+    from app.services.document_numbering import generate_next_document_number
+
+    existing = (
+        db.query(InvIssue)
+        .filter(
+            InvIssue.sales_quotation_id == q.id,
+            InvIssue.status != InvDocStatus.CANCELLED,
+        )
+        .first()
+    )
+    if existing:
+        return
+
+    goods_lines = []
+    for ln in q.lines:
+        if ln.item_id is None or float(ln.qty or 0) <= 0:
+            continue
+        item = db.get(InvItem, ln.item_id)
+        if item and (item.item_type or "").upper() == "SERVICE":
+            continue
+        goods_lines.append(ln)
+
+    if not goods_lines:
+        return
+
+    default_loc = (
+        db.query(InvLocation)
+        .filter(InvLocation.is_active.is_(True))
+        .order_by(InvLocation.is_default.desc(), InvLocation.id.asc())
+        .first()
+    )
+    if not default_loc:
+        raise HTTPException(
+            status_code=400,
+            detail="Cannot create store indent: no active Inventory Location configured.",
+        )
+
+    issue_number = generate_next_document_number(
+        db, "parts_issue", default_prefix="IS-", default_padding=4
+    )
+    issue = InvIssue(
+        issue_number=issue_number,
+        complaint_id=None,
+        sales_quotation_id=q.id,
+        status=InvDocStatus.PENDING_APPROVAL,
+        issue_date=date.today(),
+        issued_by_id=user_id,
+        notes=f"Sales Order {q.order_no or q.quote_no}",
+    )
+    db.add(issue)
+    db.flush()
+
+    for ln in goods_lines:
+        db.add(
+            InvIssueLine(
+                issue_id=issue.id,
+                sales_quotation_line_id=ln.id,
+                item_id=ln.item_id,
+                qty=float(ln.qty),
+                store_id=default_loc.store_id,
+                location_id=default_loc.id,
+            )
+        )
+
+
 @router.post("/quotations/{quotation_id}/status", response_model=SalesQuotationOut)
 def update_quotation_status(
     quotation_id: int,
@@ -618,18 +688,30 @@ def update_quotation_status(
     if obj.status == SalesQuoteStatus.CANCELLED:
         raise HTTPException(status_code=400, detail="Cancelled quotation cannot change status")
     if target == SalesQuoteStatus.CONFIRMED:
-        if not obj.stock_deducted:
-            try:
-                _deduct_stock_for_quotation(db, obj, user.id)
-            except ValueError as exc:
-                db.rollback()
-                raise HTTPException(status_code=400, detail=str(exc))
-            obj.stock_deducted = True
-            obj.confirmed_by_id = user.id
-            obj.confirmed_at = _now()
         if not obj.order_no:
             obj.order_no = _next_order_no(db)
+        if not obj.confirmed_at:
+            obj.confirmed_by_id = user.id
+            obj.confirmed_at = _now()
+        _create_sales_indent_for_quotation(db, obj, user.id)
     elif target == SalesQuoteStatus.INVOICED:
+        for ln in obj.lines:
+            if not ln.item_id or float(ln.qty or 0) <= 0:
+                continue
+            item = db.get(InvItem, ln.item_id)
+            if item and item.tracking_mode == "BY_SERIAL_NUMBER":
+                needed = int(round(float(ln.qty or 0)))
+                issued_serials = [
+                    s.strip() for s in (ln.serial_numbers or "").split(",") if s and s.strip()
+                ]
+                if len(issued_serials) < needed:
+                    raise HTTPException(
+                        status_code=400,
+                        detail=(
+                            f"Serial number(s) for '{item.name}' must be issued by Inventory "
+                            f"(need {needed}, issued {len(issued_serials)}) before creating Tax Invoice."
+                        ),
+                    )
         if not obj.invoice_no:
             obj.invoice_no = _next_invoice_no(db)
 

@@ -276,8 +276,10 @@ export interface InvIssueLine {
 export interface InvIssue {
   id: number;
   issue_number: string;
-  complaint_id: number;
+  complaint_id: number | null;
   work_order_number?: string | null;
+  sales_quotation_id?: number | null;
+  sales_order_number?: string | null;
   vehicle_id: number | null;
   status: InvDocStatus;
   issue_date: string;

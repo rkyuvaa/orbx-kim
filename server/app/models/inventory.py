@@ -494,8 +494,11 @@ class InvIssue(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     issue_number: Mapped[str] = mapped_column(String(64), unique=True, index=True, nullable=False)
-    complaint_id: Mapped[int] = mapped_column(
-        ForeignKey("vs_complaints.id", ondelete="RESTRICT"), nullable=False, index=True
+    complaint_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("vs_complaints.id", ondelete="RESTRICT"), nullable=True, index=True
+    )
+    sales_quotation_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("sales_quotations.id", ondelete="SET NULL"), nullable=True, index=True
     )
     vehicle_id: Mapped[Optional[int]] = mapped_column(
         ForeignKey("vs_vehicles.id", ondelete="SET NULL"), nullable=True, index=True
@@ -529,10 +532,13 @@ class InvIssueLine(Base):
     issue_id: Mapped[int] = mapped_column(
         ForeignKey("inv_issues.id", ondelete="CASCADE"), index=True, nullable=False
     )
+    sales_quotation_line_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("sales_quotation_lines.id", ondelete="SET NULL"), nullable=True
+    )
     item_id: Mapped[int] = mapped_column(ForeignKey("inv_items.id", ondelete="CASCADE"), nullable=False)
     qty: Mapped[float] = mapped_column(Float, nullable=False)
     batch_no: Mapped[str] = mapped_column(String(60), default="", server_default="", nullable=False)
-    serial_no: Mapped[str] = mapped_column(String(80), default="", server_default="", nullable=False)
+    serial_no: Mapped[str] = mapped_column(Text, default="", server_default="", nullable=False)
     unit_cost: Mapped[float] = mapped_column(Numeric(14,4), default=0, server_default="0", nullable=False)
     store_id: Mapped[Optional[int]] = mapped_column(
         ForeignKey("inv_stores.id", ondelete="RESTRICT"), nullable=True, index=True

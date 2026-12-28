@@ -866,13 +866,13 @@ function PartsIssuesPanel({ data }: { data: InvIssue[] }) {
   const q = search.trim().toLowerCase();
   const filtered = data.filter((issue) => {
     if (!q) return true;
-    const wo = (issue.work_order_number || `Job #${issue.complaint_id}`).toLowerCase();
+    const wo = (issue.work_order_number || issue.sales_order_number || (issue.complaint_id ? `Job #${issue.complaint_id}` : '')).toLowerCase();
     const raisedBy = (issue.raised_by_name || '').toLowerCase();
     const issuedBy = (issue.issued_by_name || '').toLowerCase();
     return (
       issue.issue_number.toLowerCase().includes(q) ||
       wo.includes(q) ||
-      String(issue.complaint_id).includes(q) ||
+      (issue.complaint_id ? String(issue.complaint_id).includes(q) : false) ||
       raisedBy.includes(q) ||
       issuedBy.includes(q)
     );
@@ -924,7 +924,7 @@ function PartsIssuesPanel({ data }: { data: InvIssue[] }) {
                     onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}
                   >
                     <td style={{ padding: '10px 16px', fontSize: 13, fontWeight: 700, color: '#023020' }}>{issue.issue_number}</td>
-                    <td style={{ padding: '10px 16px', fontSize: 13 }}>{issue.work_order_number || `Job #${issue.complaint_id}`}</td>
+                    <td style={{ padding: '10px 16px', fontSize: 13 }}>{issue.work_order_number || issue.sales_order_number || (issue.complaint_id ? `Job #${issue.complaint_id}` : '-')}</td>
                     <td style={{ padding: '10px 16px', fontSize: 13 }}>{formatDateTime(issue.created_at, issue.issue_date)}</td>
                     <td style={{ padding: '10px 16px', fontSize: 13 }}>{issue.raised_by_name || '-'}</td>
                     <td style={{ padding: '10px 16px', fontSize: 13 }}>{issue.issued_by_name || '-'}</td>
@@ -963,8 +963,8 @@ function PartsIssuesPanel({ data }: { data: InvIssue[] }) {
             <DialogContent dividers>
               <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 2, mb: 2, p: 1.5, bgcolor: '#F7FAF6', borderRadius: 1.5 }}>
                 <div>
-                  <Typography variant="caption" color="text.secondary">Work Order Number</Typography>
-                  <Typography variant="body2" fontWeight={700}>{selectedIssue.work_order_number || `Job #${selectedIssue.complaint_id}`}</Typography>
+                  <Typography variant="caption" color="text.secondary">Work Order / Sales Order #</Typography>
+                  <Typography variant="body2" fontWeight={700}>{selectedIssue.work_order_number || selectedIssue.sales_order_number || (selectedIssue.complaint_id ? `Job #${selectedIssue.complaint_id}` : '-')}</Typography>
                 </div>
                 <div>
                   <Typography variant="caption" color="text.secondary">Indent Date (Time)</Typography>

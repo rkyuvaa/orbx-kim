@@ -299,10 +299,22 @@ def post_issue_lines(
                     .first()
                 )
                 if s_rec:
-                    s_rec.complaint_id = issue.complaint_id
-                    s_rec.vehicle_id = issue.vehicle_id
+                    if issue.sales_quotation_id:
+                        s_rec.status = InvSerialStatus.SOLD
+                        s_rec.sales_order_id = issue.sales_quotation_id
+                    else:
+                        s_rec.complaint_id = issue.complaint_id
+                        s_rec.vehicle_id = issue.vehicle_id
             unit_cost = sum(costs) / len(costs) if costs else 0.0
             line.serial_no = ", ".join(cleaned)
+            if line.sales_quotation_line_id:
+                from app.models.sales import SalesQuotationLine
+
+                sq_line = db.get(SalesQuotationLine, line.sales_quotation_line_id)
+                if sq_line:
+                    sq_line.serial_numbers = line.serial_no
+                    db.add(sq_line)
+                    db.flush()
         else:
             unit_cost = apply_delta(
                 db,
@@ -328,60 +340,69 @@ def post_issue_lines(
         line.done_by_id = user_id
         db.add(line)
 
-        db.add(
-            VSServiceCost(
-                complaint_id=issue.complaint_id,
-                item_name=item.name if item else f"Item {line.item_id}",
-                quantity=line.qty,
-                unit_price=unit_cost,
-                total_price=unit_cost * line.qty,
-                created_at=_now(),
+        if issue.complaint_id is not None:
+            db.add(
+                VSServiceCost(
+                    complaint_id=issue.complaint_id,
+                    item_name=item.name if item else f"Item {line.item_id}",
+                    quantity=line.qty,
+                    unit_price=unit_cost,
+                    total_price=unit_cost * line.qty,
+                    created_at=_now(),
+                )
             )
-        )
 
-        # Release any matching Stage 8 VIN stock reservation without altering stock move ledger
-        from app.models.vs_breakdown_workflow import VSPartReservation
+            # Release any matching Stage 8 VIN stock reservation without altering stock move ledger
+            from app.models.vs_breakdown_workflow import VSPartReservation
 
-        reservations = (
-            db.query(VSPartReservation)
-            .filter(
-                VSPartReservation.complaint_id == issue.complaint_id,
-                VSPartReservation.inv_item_id == line.item_id,
-                VSPartReservation.status == "RESERVED",
-                VSPartReservation.qty_reserved > 0,
+            reservations = (
+                db.query(VSPartReservation)
+                .filter(
+                    VSPartReservation.complaint_id == issue.complaint_id,
+                    VSPartReservation.inv_item_id == line.item_id,
+                    VSPartReservation.status == "RESERVED",
+                    VSPartReservation.qty_reserved > 0,
+                )
+                .order_by(VSPartReservation.id.asc())
+                .all()
             )
-            .order_by(VSPartReservation.id.asc())
-            .all()
-        )
-        remaining_to_release = float(line.qty or 0)
-        for res in reservations:
-            if remaining_to_release <= 0:
-                break
-            rel_qty = min(float(res.qty_reserved or 0), remaining_to_release)
-            if rel_qty <= 0:
-                continue
-            res_bal = _lock_balance(
-                db,
-                line.item_id,
-                res.store_id or line_store,
-                res.location_id or line_loc,
-                line.batch_no,
-                line.serial_no,
-                None,
-            )
-            res_bal.reserved_qty = max(0.0, float(res_bal.reserved_qty or 0) - rel_qty)
-            res.qty_reserved = max(0.0, float(res.qty_reserved or 0) - rel_qty)
-            res.inv_issue_id = issue.id
-            if res.qty_reserved <= 1e-9:
-                res.status = "ISSUED"
-            remaining_to_release -= rel_qty
-            db.add(res)
+            remaining_to_release = float(line.qty or 0)
+            for res in reservations:
+                if remaining_to_release <= 0:
+                    break
+                rel_qty = min(float(res.qty_reserved or 0), remaining_to_release)
+                if rel_qty <= 0:
+                    continue
+                res_bal = _lock_balance(
+                    db,
+                    line.item_id,
+                    res.store_id or line_store,
+                    res.location_id or line_loc,
+                    line.batch_no,
+                    line.serial_no,
+                    None,
+                )
+                res_bal.reserved_qty = max(0.0, float(res_bal.reserved_qty or 0) - rel_qty)
+                res.qty_reserved = max(0.0, float(res.qty_reserved or 0) - rel_qty)
+                res.inv_issue_id = issue.id
+                if res.qty_reserved <= 1e-9:
+                    res.status = "ISSUED"
+                remaining_to_release -= rel_qty
+                db.add(res)
 
     if issue.lines and all(ln.is_done for ln in issue.lines):
         issue.status = InvDocStatus.APPROVED
         issue.approved_by_id = user_id
         issue.approved_at = _now()
         db.add(issue)
+        if issue.sales_quotation_id:
+            from app.models.sales import SalesQuotation
+
+            sq = db.get(SalesQuotation, issue.sales_quotation_id)
+            if sq:
+                sq.stock_deducted = True
+                db.add(sq)
+                db.flush()
 
 
 def post_issue(db: Session, issue: InvIssue, user_id: Optional[int]) -> None:

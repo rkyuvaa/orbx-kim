@@ -193,7 +193,14 @@ export default function SalesQuotationPrint({ quotation, items = [], companyConf
                   return (
                     <tr key={ln.id || idx}>
                       <td style={tdStyle()}>{idx + 1}</td>
-                      <td style={tdStyle({ fontWeight: 600 })}>{ln.product_name}</td>
+                      <td style={tdStyle({ fontWeight: 600 })}>
+                        <div>{ln.product_name}</div>
+                        {ln.serial_numbers && (
+                          <div style={{ fontSize: 10, fontWeight: 500, color: '#344054', marginTop: 2 }}>
+                            Serial #: {ln.serial_numbers}
+                          </div>
+                        )}
+                      </td>
                       <td style={tdStyle()}>{item?.hsn_sac_code?.trim() || '—'}</td>
                       <td style={tdStyle({ textAlign: 'right' })}>{ln.qty}</td>
                       <td style={tdStyle()}>{ln.unit_name || '—'}</td>

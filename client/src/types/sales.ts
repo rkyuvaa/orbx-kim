@@ -41,6 +41,7 @@ export interface SalesQuotationLine {
   tax_pct: number;
   tax_amount?: number;
   line_total?: number;
+  serial_numbers?: string | null;
 }
 
 export interface SalesQuotation {

@@ -80,6 +80,7 @@ class SalesQuotationLineOut(BaseModel):
     tax_pct: float
     tax_amount: float
     line_total: float
+    serial_numbers: Optional[str] = None
 
     model_config = {"from_attributes": True}
 

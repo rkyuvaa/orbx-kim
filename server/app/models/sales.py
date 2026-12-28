@@ -157,5 +157,6 @@ class SalesQuotationLine(Base):
     tax_pct: Mapped[float] = mapped_column(Numeric(5, 2), default=0, server_default="0", nullable=False)
     tax_amount: Mapped[float] = mapped_column(Numeric(14, 2), default=0, server_default="0", nullable=False)
     line_total: Mapped[float] = mapped_column(Numeric(14, 2), default=0, server_default="0", nullable=False)
+    serial_numbers: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
 
     quotation: Mapped["SalesQuotation"] = relationship("SalesQuotation", back_populates="lines")

@@ -696,6 +696,25 @@ export default function SalesQuotationDialog({ open, onClose, editing }: Props) 
                           </MenuItem>
                         ))}
                       </TextField>
+                      {(() => {
+                        const matchedItem = items.find((it: any) => it.id === ln.item_id);
+                        const isSer = matchedItem?.tracking_mode === 'BY_SERIAL_NUMBER';
+                        if (!isSer && !ln.serial_numbers) return null;
+                        if (docStatus !== 'CONFIRMED' && docStatus !== 'INVOICED' && !ln.serial_numbers) return null;
+                        return (
+                          <Typography
+                            variant="caption"
+                            sx={{
+                              display: 'block',
+                              mt: 0.25,
+                              fontWeight: 600,
+                              color: ln.serial_numbers ? '#067647' : '#B54708',
+                            }}
+                          >
+                            Serial #: {ln.serial_numbers || 'Pending from Inventory'}
+                          </Typography>
+                        );
+                      })()}
                     </TableCell>
                     <TableCell sx={{ py: 0.5 }}>
                       <TextField

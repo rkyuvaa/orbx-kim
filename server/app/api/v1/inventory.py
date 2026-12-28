@@ -1564,6 +1564,7 @@ def list_issues(
     issues = q.order_by(InvIssue.id.desc()).all()
 
     complaint_ids = {i.complaint_id for i in issues if i.complaint_id}
+    sales_ids = {i.sales_quotation_id for i in issues if i.sales_quotation_id}
     user_ids = {i.issued_by_id for i in issues if i.issued_by_id} | {
         i.approved_by_id for i in issues if i.approved_by_id
     }
@@ -1573,6 +1574,17 @@ def list_issues(
         for cid, cno in db.query(VSComplaint.id, VSComplaint.complaint_no).filter(VSComplaint.id.in_(complaint_ids)).all():
             comp_map[cid] = cno
 
+    sales_map = {}
+    if sales_ids:
+        from app.models.sales import SalesQuotation
+
+        for sid, ono, qno in (
+            db.query(SalesQuotation.id, SalesQuotation.order_no, SalesQuotation.quote_no)
+            .filter(SalesQuotation.id.in_(sales_ids))
+            .all()
+        ):
+            sales_map[sid] = ono or qno
+
     user_map = {}
     if user_ids:
         for uid, full_name, email in db.query(User.id, User.full_name, User.email).filter(User.id.in_(user_ids)).all():
@@ -1581,7 +1593,10 @@ def list_issues(
     out = []
     for iss in issues:
         item = InvIssueOut.model_validate(iss)
-        item.work_order_number = comp_map.get(iss.complaint_id)
+        if iss.complaint_id:
+            item.work_order_number = comp_map.get(iss.complaint_id)
+        if iss.sales_quotation_id:
+            item.sales_order_number = sales_map.get(iss.sales_quotation_id)
         if iss.issued_by_id:
             item.raised_by_name = user_map.get(iss.issued_by_id)
         if iss.approved_by_id:
