@@ -1,7 +1,7 @@
 """add inv_serials table for strict serial number tracking
 
 Revision ID: 20261228_add_inv_serials_table
-Revises: 20261221_add_kit_vehicle_models
+Revises: 20261221_add_kit_vehicle_models, 20261221_sales_vehicle_year
 Create Date: 2026-12-28
 """
 
@@ -9,15 +9,35 @@ from typing import Sequence, Union
 
 from alembic import op
 import sqlalchemy as sa
+from sqlalchemy.dialects import postgresql
 
 
 revision: str = "20261228_add_inv_serials_table"
-down_revision: Union[str, None] = "20261221_add_kit_vehicle_models"
+down_revision: Union[str, Sequence[str], None] = (
+    "20261221_add_kit_vehicle_models",
+    "20261221_sales_vehicle_year",
+)
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
 
 def upgrade() -> None:
+    bind = op.get_bind()
+    inspector = sa.inspect(bind)
+    if inspector.has_table("inv_serials"):
+        return
+
+    status_enum = postgresql.ENUM(
+        "IN_STOCK",
+        "ISSUED_TO_JOB",
+        "SOLD",
+        "RETURNED_TO_SUPPLIER",
+        "WRITTEN_OFF",
+        name="invserialstatus",
+        create_type=False,
+    )
+    status_enum.create(bind, checkfirst=True)
+
     op.create_table(
         "inv_serials",
         sa.Column("id", sa.Integer(), primary_key=True),
@@ -25,14 +45,7 @@ def upgrade() -> None:
         sa.Column("serial_no", sa.String(length=80), nullable=False),
         sa.Column(
             "status",
-            sa.Enum(
-                "IN_STOCK",
-                "ISSUED_TO_JOB",
-                "SOLD",
-                "RETURNED_TO_SUPPLIER",
-                "WRITTEN_OFF",
-                name="invserialstatus",
-            ),
+            status_enum,
             nullable=False,
             server_default="IN_STOCK",
         ),

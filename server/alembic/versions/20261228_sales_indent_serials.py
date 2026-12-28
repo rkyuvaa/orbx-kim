@@ -18,27 +18,34 @@ depends_on: Union[str, Sequence[str], None] = None
 
 
 def upgrade() -> None:
-    op.alter_column("inv_issues", "complaint_id", existing_type=sa.Integer(), nullable=True)
-    op.add_column(
-        "inv_issues",
-        sa.Column(
-            "sales_quotation_id",
-            sa.Integer(),
-            sa.ForeignKey("sales_quotations.id", ondelete="SET NULL"),
-            nullable=True,
-        ),
-    )
-    op.create_index("ix_inv_issues_sales_quotation_id", "inv_issues", ["sales_quotation_id"])
+    bind = op.get_bind()
+    inspector = sa.inspect(bind)
 
-    op.add_column(
-        "inv_issue_lines",
-        sa.Column(
-            "sales_quotation_line_id",
-            sa.Integer(),
-            sa.ForeignKey("sales_quotation_lines.id", ondelete="SET NULL"),
-            nullable=True,
-        ),
-    )
+    op.alter_column("inv_issues", "complaint_id", existing_type=sa.Integer(), nullable=True)
+    issue_cols = {c["name"] for c in inspector.get_columns("inv_issues")}
+    if "sales_quotation_id" not in issue_cols:
+        op.add_column(
+            "inv_issues",
+            sa.Column(
+                "sales_quotation_id",
+                sa.Integer(),
+                sa.ForeignKey("sales_quotations.id", ondelete="SET NULL"),
+                nullable=True,
+            ),
+        )
+        op.create_index("ix_inv_issues_sales_quotation_id", "inv_issues", ["sales_quotation_id"])
+
+    issue_line_cols = {c["name"] for c in inspector.get_columns("inv_issue_lines")}
+    if "sales_quotation_line_id" not in issue_line_cols:
+        op.add_column(
+            "inv_issue_lines",
+            sa.Column(
+                "sales_quotation_line_id",
+                sa.Integer(),
+                sa.ForeignKey("sales_quotation_lines.id", ondelete="SET NULL"),
+                nullable=True,
+            ),
+        )
     op.alter_column(
         "inv_issue_lines",
         "serial_no",
@@ -47,10 +54,12 @@ def upgrade() -> None:
         existing_nullable=False,
     )
 
-    op.add_column(
-        "sales_quotation_lines",
-        sa.Column("serial_numbers", sa.Text(), nullable=True),
-    )
+    sq_line_cols = {c["name"] for c in inspector.get_columns("sales_quotation_lines")}
+    if "serial_numbers" not in sq_line_cols:
+        op.add_column(
+            "sales_quotation_lines",
+            sa.Column("serial_numbers", sa.Text(), nullable=True),
+        )
 
 
 def downgrade() -> None:
