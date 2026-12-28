@@ -19,6 +19,7 @@ import { Plus } from 'lucide-react';
 
 import EmptyState from '@/components/ui/EmptyState';
 import { ErrorState, PageLoader } from '@/components/ui/PageState';
+import SearchableSelect from '@/components/ui/SearchableSelect';
 import { useToast } from '@/components/ui/ToastHost';
 import {
   useApproveAdjustmentMutation,
@@ -292,6 +293,8 @@ function CreateDocDialog({ tab, initialDoc, onClose }: { tab: TabKey; initialDoc
       vendor_reference: '',
       notes: '',
       complaint_id: '',
+      store_id: tab === 'gr' && defaultLoc ? defaultLoc.store_id : '',
+      location_id: tab === 'gr' && defaultLoc ? defaultLoc.id : '',
       from_store_id: '',
       to_store_id: '',
       return_type: 'FROM_JOB',
@@ -392,9 +395,9 @@ function CreateDocDialog({ tab, initialDoc, onClose }: { tab: TabKey; initialDoc
     }
     const baseLines = lines.map((l) => {
       const o: any = { item_id: Number(l.item_id), qty: Number(l.qty), batch_no: l.batch_no || '', serial_no: l.serial_no || '' };
-      if (tab === 'gr' || tab === 'adjustment') { o.unit_cost = Number(l.unit_cost); o.store_id = Number(l.store_id); o.location_id = Number(l.location_id); }
+      if (tab === 'gr' || tab === 'adjustment') { o.unit_cost = Number(l.unit_cost); o.store_id = Number(header.store_id); o.location_id = Number(header.location_id); }
       if (tab === 'gr') o.expiry_date = null;
-      if (tab === 'issue' || tab === 'return') { o.store_id = Number(l.store_id); o.location_id = Number(l.location_id); }
+      if (tab === 'issue' || tab === 'return') { o.store_id = Number(header.store_id); o.location_id = Number(header.location_id); }
       if (tab === 'transfer') { o.from_location_id = Number(l.from_location_id); o.to_location_id = Number(l.to_location_id); }
       return o;
     });
@@ -414,8 +417,12 @@ function CreateDocDialog({ tab, initialDoc, onClose }: { tab: TabKey; initialDoc
       showToast('Select a Product and valid Qty on every line.', 'error');
       return;
     }
-    if (storeLoc && lines.some((l) => !l.item_id || !l.store_id || !l.location_id)) {
-      showToast('Select Item, Store, and Location on every line.', 'error');
+    if (storeLoc && (!header.store_id || !header.location_id)) {
+      showToast('Select Store and Location in the header.', 'error');
+      return;
+    }
+    if (storeLoc && lines.some((l) => !l.item_id)) {
+      showToast('Select Item on every line.', 'error');
       return;
     }
     try {
@@ -439,23 +446,20 @@ function CreateDocDialog({ tab, initialDoc, onClose }: { tab: TabKey; initialDoc
   const isSaving = createMut[1].isLoading || updatePr[1].isLoading || updatePo[1].isLoading;
 
   return (
-    <Dialog open onClose={onClose} fullWidth maxWidth={isPurchaseTab ? 'lg' : 'md'}>
+    <Dialog open onClose={onClose} fullWidth maxWidth="lg">
       <DialogTitle>
         {isEditing ? `Edit ${numberField(tab, initialDoc)}` : `New ${TABS.find((t) => t.key === tab)?.label.replace(/s$/, '')}`}
       </DialogTitle>
       <DialogContent dividers>
         <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 2, pt: 1 }}>
           {needsSupplier && (
-            <TextField
-              select
+            <SearchableSelect
               required={tab === 'po'}
               label="Supplier Name"
+              options={suppliers.map((s) => ({ value: s.id, label: s.name }))}
               value={header.supplier_id}
-              onChange={(e) => setHeader({ ...header, supplier_id: e.target.value })}
-            >
-              {tab === 'pr' && <MenuItem value="">— None —</MenuItem>}
-              {suppliers.map((s) => <MenuItem key={s.id} value={s.id}>{s.name}</MenuItem>)}
-            </TextField>
+              onChange={(val) => setHeader({ ...header, supplier_id: val })}
+            />
           )}
           {isPurchaseTab && (
             <>
@@ -517,18 +521,44 @@ function CreateDocDialog({ tab, initialDoc, onClose }: { tab: TabKey; initialDoc
           )}
           {tab === 'transfer' ? (
             <>
-              <TextField select label="From Store" value={header.from_store_id} onChange={(e) => setHeader({ ...header, from_store_id: e.target.value })}>
-                {stores.map((s) => <MenuItem key={s.id} value={s.id}>{s.name}</MenuItem>)}
-              </TextField>
-              <TextField select label="To Store" value={header.to_store_id} onChange={(e) => setHeader({ ...header, to_store_id: e.target.value })}>
-                {stores.map((s) => <MenuItem key={s.id} value={s.id}>{s.name}</MenuItem>)}
-              </TextField>
+              <SearchableSelect
+                label="From Store"
+                options={stores.map((s) => ({ value: s.id, label: s.name }))}
+                value={header.from_store_id}
+                onChange={(val) => setHeader({ ...header, from_store_id: val })}
+              />
+              <SearchableSelect
+                label="To Store"
+                options={stores.map((s) => ({ value: s.id, label: s.name }))}
+                value={header.to_store_id}
+                onChange={(val) => setHeader({ ...header, to_store_id: val })}
+              />
             </>
           ) : !isPurchaseTab ? (
             <TextField label={tab === 'gr' ? 'Receipt Date' : tab === 'issue' ? 'Issue Date' : tab === 'return' ? 'Return Date' : 'Date'} type="date" value={header.date} onChange={(e) => setHeader({ ...header, date: e.target.value })} InputLabelProps={{ shrink: true }} />
           ) : null}
           {tab === 'adjustment' && (
             <TextField label="Reason" value={header.reason} onChange={(e) => setHeader({ ...header, reason: e.target.value })} />
+          )}
+          {storeLoc && (
+            <>
+              <SearchableSelect
+                label="Store"
+                disabled={tab === 'gr'}
+                options={stores.map((s) => ({ value: s.id, label: s.name }))}
+                value={tab === 'gr' && defaultLoc ? defaultLoc.store_id : header.store_id}
+                onChange={(val) => setHeader({ ...header, store_id: val, location_id: '' })}
+              />
+              <SearchableSelect
+                label="Location"
+                disabled={tab === 'gr'}
+                options={locations
+                  .filter((loc) => !header.store_id || String(loc.store_id) === String(header.store_id))
+                  .map((loc) => ({ value: loc.id, label: loc.name }))}
+                value={tab === 'gr' && defaultLoc ? defaultLoc.id : header.location_id}
+                onChange={(val) => setHeader({ ...header, location_id: val })}
+              />
+            </>
           )}
         </Box>
 
@@ -547,14 +577,13 @@ function CreateDocDialog({ tab, initialDoc, onClose }: { tab: TabKey; initialDoc
               const lineAmount = Number(l.qty || 0) * Number(l.unit_price || 0);
               return (
                 <Box key={idx} sx={{ display: 'grid', gridTemplateColumns: '2.5fr 0.8fr 1fr 1fr 1.3fr 1fr auto', gap: 1, mb: 1, alignItems: 'center' }}>
-                  <TextField
-                    select
+                  <SearchableSelect
                     size="small"
+                    label="Product"
+                    options={items.map((i) => ({ value: i.id, label: i.sku ? `${i.name} (${i.sku})` : i.name }))}
                     value={l.item_id}
-                    onChange={(e) => onSelectPurchaseProduct(idx, e.target.value)}
-                  >
-                    {items.map((i) => <MenuItem key={i.id} value={i.id}>{i.name}</MenuItem>)}
-                  </TextField>
+                    onChange={(val) => onSelectPurchaseProduct(idx, val)}
+                  />
                   <TextField
                     size="small"
                     type="number"
@@ -619,33 +648,49 @@ function CreateDocDialog({ tab, initialDoc, onClose }: { tab: TabKey; initialDoc
         ) : (
           <>
             {lines.map((l, idx) => (
-              <Box key={idx} sx={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1fr', gap: 1.5, mb: 1.5, alignItems: 'center' }}>
-                <TextField select size="small" label="Item" value={l.item_id} onChange={(e) => setLine(idx, { item_id: e.target.value })}>
-                  {items.map((i) => <MenuItem key={i.id} value={i.id}>{i.name} ({i.sku})</MenuItem>)}
-                </TextField>
+              <Box
+                key={idx}
+                sx={{
+                  display: 'grid',
+                  gridTemplateColumns:
+                    tab === 'transfer'
+                      ? '2.5fr 1fr 1.5fr 1.5fr auto'
+                      : showCost
+                        ? '3fr 1fr 1fr auto'
+                        : '3fr 1fr auto',
+                  gap: 1.5,
+                  mb: 1.5,
+                  alignItems: 'center',
+                }}
+              >
+                <SearchableSelect
+                  size="small"
+                  label="Item"
+                  options={items.map((i) => ({ value: i.id, label: i.sku ? `${i.name} (${i.sku})` : i.name }))}
+                  value={l.item_id}
+                  onChange={(val) => setLine(idx, { item_id: val })}
+                />
                 <TextField size="small" label="Qty" type="number" value={l.qty} onChange={(e) => setLine(idx, { qty: e.target.value })} />
                 {showCost && <TextField size="small" label="Unit Cost" type="number" value={l.unit_cost} onChange={(e) => setLine(idx, { unit_cost: e.target.value })} />}
-                {storeLoc && (
-                  <TextField select size="small" label="Store" disabled={tab === 'gr'} value={tab === 'gr' && defaultLoc ? defaultLoc.store_id : l.store_id} onChange={(e) => setLine(idx, { store_id: e.target.value })}>
-                    {stores.map((s) => <MenuItem key={s.id} value={s.id}>{s.name}</MenuItem>)}
-                  </TextField>
-                )}
                 {tab === 'transfer' && (
                   <>
-                    <TextField select size="small" label="From Loc" value={l.from_location_id} onChange={(e) => setLine(idx, { from_location_id: e.target.value })}>
-                      {locations.map((loc) => <MenuItem key={loc.id} value={loc.id}>{loc.name}</MenuItem>)}
-                    </TextField>
-                    <TextField select size="small" label="To Loc" value={l.to_location_id} onChange={(e) => setLine(idx, { to_location_id: e.target.value })}>
-                      {locations.map((loc) => <MenuItem key={loc.id} value={loc.id}>{loc.name}</MenuItem>)}
-                    </TextField>
+                    <SearchableSelect
+                      size="small"
+                      label="From Loc"
+                      options={locations.map((loc) => ({ value: loc.id, label: loc.name }))}
+                      value={l.from_location_id}
+                      onChange={(val) => setLine(idx, { from_location_id: val })}
+                    />
+                    <SearchableSelect
+                      size="small"
+                      label="To Loc"
+                      options={locations.map((loc) => ({ value: loc.id, label: loc.name }))}
+                      value={l.to_location_id}
+                      onChange={(val) => setLine(idx, { to_location_id: val })}
+                    />
                   </>
                 )}
-                {storeLoc && (
-                  <TextField select size="small" label="Location" disabled={tab === 'gr'} value={tab === 'gr' && defaultLoc ? defaultLoc.id : l.location_id} onChange={(e) => setLine(idx, { location_id: e.target.value })}>
-                    {locations.map((loc) => <MenuItem key={loc.id} value={loc.id}>{loc.name}</MenuItem>)}
-                  </TextField>
-                )}
-                <Button size="small" color="error" onClick={() => setLines((prev) => prev.filter((_, i) => i !== idx))}>Remove</Button>
+                <Button size="small" color="error" disabled={lines.length === 1} onClick={() => setLines((prev) => prev.filter((_, i) => i !== idx))}>Remove</Button>
               </Box>
             ))}
             <Button size="small" startIcon={<Plus size={14} />} onClick={() => setLines((prev) => [...prev, emptyLine()])}>Add Line</Button>
