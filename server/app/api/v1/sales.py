@@ -13,6 +13,8 @@ from app.models.inventory import (
     InvItem,
     InvLocation,
     InvMoveType,
+    InvSerial,
+    InvSerialStatus,
     InvStockBalance,
     InvTaxRate,
     InvUnit,
@@ -196,6 +198,55 @@ def _deduct_stock_for_quotation(db: Session, q: SalesQuotation, user_id: int) ->
     for ln in item_lines:
         item = db.query(InvItem).filter(InvItem.id == ln.item_id).first()
         if item and (item.item_type or "").upper() == "SERVICE":
+            continue
+        if item and item.tracking_mode == "BY_SERIAL_NUMBER":
+            needed = int(round(float(ln.qty or 0)))
+            if abs(float(ln.qty or 0) - needed) > 1e-6 or needed <= 0:
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"Serial-tracked item '{item.name}' requires a whole-number quantity.",
+                )
+            bals = (
+                db.query(InvStockBalance)
+                .filter(
+                    InvStockBalance.item_id == ln.item_id,
+                    InvStockBalance.qty >= 1,
+                    InvStockBalance.serial_no != "",
+                )
+                .order_by(InvStockBalance.id.asc())
+                .limit(needed)
+                .all()
+            )
+            if len(bals) < needed:
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"Insufficient serialized stock for '{item.name}': need {needed}, available {len(bals)}.",
+                )
+            for b in bals:
+                inventory_service.apply_delta(
+                    db,
+                    item_id=ln.item_id,
+                    store_id=b.store_id,
+                    location_id=b.location_id,
+                    batch_no=b.batch_no,
+                    serial_no=b.serial_no,
+                    expiry_date=b.expiry_date,
+                    delta_qty=-1,
+                    in_cost=None,
+                    move_type=InvMoveType.ISSUE,
+                    document_no=q.quote_no,
+                    source_doc_type="sales_quotation",
+                    source_doc_id=q.id,
+                    created_by_id=user_id,
+                )
+                s_rec = (
+                    db.query(InvSerial)
+                    .filter(InvSerial.item_id == ln.item_id, InvSerial.serial_no == b.serial_no)
+                    .first()
+                )
+                if s_rec:
+                    s_rec.status = InvSerialStatus.SOLD
+                    s_rec.sales_order_id = q.id
             continue
         # Prefer a stock balance that actually holds stock for this item, else fall back to default location
         bal = (

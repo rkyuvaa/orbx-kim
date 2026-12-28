@@ -259,10 +259,6 @@ function CreateDocDialog({ tab, initialDoc, onClose }: { tab: TabKey; initialDoc
   const { data: units = [] } = useListUnitsQuery();
   const { data: taxRates = [] } = useListTaxRatesQuery();
   const { data: inStockSerials = [] } = useListSerialsQuery({ status: 'IN_STOCK' });
-  const [bulkOpen, setBulkOpen] = useState(false);
-  const [bulkItemId, setBulkItemId] = useState('');
-  const [bulkText, setBulkText] = useState('');
-  const [bulkCost, setBulkCost] = useState(0);
 
   const createMut = {
     pr: useCreatePurchaseRequestMutation(), po: useCreatePurchaseOrderMutation(), gr: useCreateGoodsReceiptMutation(),
@@ -671,7 +667,10 @@ function CreateDocDialog({ tab, initialDoc, onClose }: { tab: TabKey; initialDoc
             {lines.map((l, idx) => {
               const lineItem = itemMap[Number(l.item_id)];
               const isSerialized = lineItem?.tracking_mode === 'BY_SERIAL_NUMBER';
-              const isOutwardSerial = tab === 'transfer' || (tab === 'return' && header.return_type === 'TO_SUPPLIER');
+              const isOutwardSerial =
+                tab === 'transfer' ||
+                (tab === 'return' && header.return_type === 'TO_SUPPLIER') ||
+                (tab === 'adjustment' && (header.adjustment_type === 'DAMAGE' || header.adjustment_type === 'WRITE_OFF'));
               const srcLocId = tab === 'transfer' ? l.from_location_id : header.location_id;
               const availSerialOpts = inStockSerials
                 .filter((s) => String(s.item_id) === String(l.item_id) && (!srcLocId || String(s.location_id) === String(srcLocId)))
@@ -755,75 +754,7 @@ function CreateDocDialog({ tab, initialDoc, onClose }: { tab: TabKey; initialDoc
                 </Box>
               );
             })}
-            <Box sx={{ display: 'flex', gap: 1 }}>
-              <Button size="small" startIcon={<Plus size={14} />} onClick={() => setLines((prev) => [...prev, emptyLine()])}>Add Line</Button>
-              {(tab === 'gr' || tab === 'adjustment') && (
-                <Button size="small" variant="outlined" onClick={() => setBulkOpen(true)}>Bulk Add Serials</Button>
-              )}
-            </Box>
-            <Dialog open={bulkOpen} onClose={() => setBulkOpen(false)} fullWidth maxWidth="xs">
-              <DialogTitle>Bulk Add Serial Numbers</DialogTitle>
-              <DialogContent dividers>
-                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: 1 }}>
-                  <SearchableSelect
-                    size="small"
-                    label="Serialized Item"
-                    options={items.filter((i) => i.tracking_mode === 'BY_SERIAL_NUMBER').map((i) => ({ value: i.id, label: `${i.name} (${i.sku})` }))}
-                    value={bulkItemId}
-                    onChange={(val) => {
-                      setBulkItemId(val);
-                      const it = itemMap[Number(val)];
-                      if (it) setBulkCost(Number(it.purchase_price || 0));
-                    }}
-                  />
-                  <TextField
-                    size="small"
-                    label="Unit Cost"
-                    type="number"
-                    value={bulkCost}
-                    onChange={(e) => setBulkCost(Number(e.target.value))}
-                  />
-                  <TextField
-                    multiline
-                    rows={5}
-                    label="Serial Numbers (one per line or comma-separated)"
-                    value={bulkText}
-                    onChange={(e) => setBulkText(e.target.value)}
-                  />
-                </Box>
-              </DialogContent>
-              <DialogActions>
-                <Button onClick={() => setBulkOpen(false)}>Cancel</Button>
-                <Button
-                  variant="contained"
-                  onClick={() => {
-                    const serials = bulkText
-                      .split(/[\n,]+/)
-                      .map((s) => s.trim())
-                      .filter(Boolean);
-                    if (!bulkItemId || serials.length === 0) {
-                      showToast('Select a serialized item and enter at least one serial number.', 'error');
-                      return;
-                    }
-                    const newRows = serials.map((sn) => ({
-                      ...emptyLine(),
-                      item_id: bulkItemId,
-                      qty: 1,
-                      serial_no: sn,
-                      unit_cost: bulkCost,
-                    }));
-                    setLines((prev) => {
-                      const nonEmpty = prev.filter((r) => r.item_id);
-                      return [...nonEmpty, ...newRows];
-                    });
-                    setBulkText('');
-                    setBulkOpen(false);
-                  }}
-                >
-                  Add {bulkText.split(/[\n,]+/).map((s) => s.trim()).filter(Boolean).length} Lines
-                </Button>
-              </DialogActions>
-            </Dialog>
+            <Button size="small" startIcon={<Plus size={14} />} onClick={() => setLines((prev) => [...prev, emptyLine()])}>Add Line</Button>
           </>
         )}
       </DialogContent>
