@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import {
+  Autocomplete,
   Box,
   Button,
   Checkbox,
@@ -9,6 +10,7 @@ import {
   DialogTitle,
   MenuItem,
   Paper,
+  Switch,
   Tab,
   TablePagination,
   Tabs,
@@ -787,9 +789,9 @@ function PartsIssuesPanel({ data }: { data: InvIssue[] }) {
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(0);
   const [selectedIssueId, setSelectedIssueId] = useState<number | null>(null);
-  const [busyLine, setBusyLine] = useState<number | null>(null);
-  const [serialPicker, setSerialPicker] = useState<{ issue: InvIssue; line: any } | null>(null);
-  const [pickedSerials, setPickedSerials] = useState<string[]>([]);
+  const [submitting, setSubmitting] = useState(false);
+  const [lineSerials, setLineSerials] = useState<Record<number, string[]>>({});
+  const [manualAck, setManualAck] = useState<Record<number, boolean>>({});
 
   if (data.length === 0) {
     return <EmptyState title="No parts issues yet" hint="Component indents from work orders appear here." />;
@@ -798,49 +800,84 @@ function PartsIssuesPanel({ data }: { data: InvIssue[] }) {
   const defaultLoc = locations.find((l) => l.is_default) || locations[0];
   const selectedIssue = selectedIssueId != null ? data.find((d) => d.id === selectedIssueId) || null : null;
 
-  const markLineDone = async (issue: InvIssue, line: any, serials?: string[]) => {
+  const isLineAcknowledged = (line: any) => {
+    if (line.is_done) return false;
     const item = itemMap[line.item_id];
-    if (item?.tracking_mode === 'BY_SERIAL_NUMBER' && !serials) {
-      setPickedSerials(line.serial_no ? [line.serial_no] : []);
-      setSerialPicker({ issue, line });
+    if (item?.tracking_mode === 'BY_SERIAL_NUMBER') {
+      const needed = Math.round(Number(line.qty || 1));
+      const entered = (lineSerials[line.id] || []).map((s) => s.trim()).filter(Boolean);
+      return entered.length === needed && new Set(entered).size === needed;
+    }
+    return Boolean(manualAck[line.id]);
+  };
+
+  const submitAcknowledged = async (issue: InvIssue) => {
+    const ackLines = issue.lines.filter((l) => !l.is_done && isLineAcknowledged(l));
+    if (ackLines.length === 0) {
+      showToast('Acknowledge at least one item before submitting.', 'error');
       return;
     }
-    const storeId = line.store_id || defaultLoc?.store_id || stores[0]?.id;
-    const locId = line.location_id || defaultLoc?.id;
+    const firstLine = ackLines[0];
+    const storeId = firstLine.store_id || defaultLoc?.store_id || stores[0]?.id;
+    const locId = firstLine.location_id || defaultLoc?.id;
     if (!storeId || !locId) {
       showToast('Configure at least one Store and Location first.', 'error');
       return;
     }
-    setBusyLine(line.id);
+    const serialNumbers: Record<number, string[]> = {};
+    for (const ln of ackLines) {
+      const item = itemMap[ln.item_id];
+      if (item?.tracking_mode === 'BY_SERIAL_NUMBER') {
+        serialNumbers[ln.id] = (lineSerials[ln.id] || []).map((s) => s.trim()).filter(Boolean);
+      }
+    }
+    setSubmitting(true);
     try {
       await markDone({
         id: issue.id,
         body: {
-          line_ids: [line.id],
+          line_ids: ackLines.map((l) => l.id),
           store_id: Number(storeId),
           location_id: Number(locId),
-          ...(serials ? { serial_numbers: { [line.id]: serials } } : {}),
+          ...(Object.keys(serialNumbers).length > 0 ? { serial_numbers: serialNumbers } : {}),
         },
       }).unwrap();
-      showToast('Marked done.', 'success');
-      setSerialPicker(null);
-      setPickedSerials([]);
+      showToast(`Issued ${ackLines.length} item(s).`, 'success');
+      setLineSerials((prev) => {
+        const next = { ...prev };
+        ackLines.forEach((l) => delete next[l.id]);
+        return next;
+      });
+      setManualAck((prev) => {
+        const next = { ...prev };
+        ackLines.forEach((l) => delete next[l.id]);
+        return next;
+      });
+      if (ackLines.length === issue.lines.filter((l) => !l.is_done).length) {
+        setSelectedIssueId(null);
+      }
     } catch (e: any) {
-      showToast(e?.data?.detail || 'Failed to mark done.', 'error');
+      showToast(e?.data?.detail || 'Failed to issue items.', 'error');
     } finally {
-      setBusyLine(null);
+      setSubmitting(false);
     }
   };
 
-  const issueStatusLabel = (status: InvDocStatus) => {
-    if (status === 'APPROVED') return 'Issued';
-    if (status === 'CANCELLED') return 'Cancelled';
+  const issueStatusLabel = (issue: InvIssue) => {
+    if (issue.status === 'APPROVED') return 'Issued';
+    if (issue.status === 'CANCELLED') return 'Cancelled';
+    if (issue.lines.some((l) => l.is_done) && issue.lines.some((l) => !l.is_done)) {
+      return 'Partial Pending';
+    }
     return 'Pending';
   };
 
-  const issueStatusStyle = (status: InvDocStatus) => {
-    if (status === 'APPROVED') return { background: '#E7F7EF', color: '#067647' };
-    if (status === 'CANCELLED') return { background: '#FDECEC', color: '#B42318' };
+  const issueStatusStyle = (issue: InvIssue) => {
+    if (issue.status === 'APPROVED') return { background: '#E7F7EF', color: '#067647' };
+    if (issue.status === 'CANCELLED') return { background: '#FDECEC', color: '#B42318' };
+    if (issue.lines.some((l) => l.is_done) && issue.lines.some((l) => !l.is_done)) {
+      return { background: '#EFF8FF', color: '#175CD3' };
+    }
     return { background: '#FEF3E7', color: '#B54708' };
   };
 
@@ -914,11 +951,15 @@ function PartsIssuesPanel({ data }: { data: InvIssue[] }) {
               paged.map((issue) => {
                 const totalQty = issue.lines.reduce((s, l) => s + Number(l.qty || 0), 0);
                 const totalAmount = issue.lines.reduce((s, l) => s + lineSalesAmount(l), 0);
-                const st = issueStatusStyle(issue.status);
+                const st = issueStatusStyle(issue);
                 return (
                   <tr
                     key={issue.id}
-                    onClick={() => setSelectedIssueId(issue.id)}
+                    onClick={() => {
+                      setSelectedIssueId(issue.id);
+                      setLineSerials({});
+                      setManualAck({});
+                    }}
                     style={{ borderTop: '1px solid #F0F4EE', cursor: 'pointer' }}
                     onMouseEnter={(e) => { e.currentTarget.style.background = '#F7FAF6'; }}
                     onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}
@@ -932,7 +973,7 @@ function PartsIssuesPanel({ data }: { data: InvIssue[] }) {
                     <td style={{ padding: '10px 16px', fontSize: 13 }}>{money(totalAmount)}</td>
                     <td style={{ padding: '10px 16px', fontSize: 13 }}>
                       <span style={{ fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 10, ...st }}>
-                        {issueStatusLabel(issue.status)}
+                        {issueStatusLabel(issue)}
                       </span>
                     </td>
                   </tr>
@@ -951,13 +992,16 @@ function PartsIssuesPanel({ data }: { data: InvIssue[] }) {
         />
       </Paper>
 
-      <Dialog open={Boolean(selectedIssue)} onClose={() => setSelectedIssueId(null)} fullWidth maxWidth="md">
-        {selectedIssue && (
+      <Dialog open={Boolean(selectedIssue)} onClose={() => setSelectedIssueId(null)} fullWidth maxWidth="lg">
+        {selectedIssue && (() => {
+          const pendingCount = selectedIssue.lines.filter((l) => !l.is_done).length;
+          const ackCount = selectedIssue.lines.filter((l) => !l.is_done && isLineAcknowledged(l)).length;
+          return (
           <>
             <DialogTitle sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <span>Parts Issue · {selectedIssue.issue_number}</span>
-              <span style={{ fontSize: 11, fontWeight: 700, padding: '3px 10px', borderRadius: 10, ...issueStatusStyle(selectedIssue.status) }}>
-                {issueStatusLabel(selectedIssue.status)}
+              <span style={{ fontSize: 11, fontWeight: 700, padding: '3px 10px', borderRadius: 10, ...issueStatusStyle(selectedIssue) }}>
+                {issueStatusLabel(selectedIssue)}
               </span>
             </DialogTitle>
             <DialogContent dividers>
@@ -984,16 +1028,24 @@ function PartsIssuesPanel({ data }: { data: InvIssue[] }) {
                 <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                   <thead>
                     <tr style={{ background: '#F7FAF6' }}>
-                      {['Item', 'Requested Qty', 'Available Stock', 'Sales Value', 'Status', 'Action'].map((h) => (
-                        <th key={h} style={{ textAlign: h === 'Action' ? 'right' : 'left', padding: '8px 12px', fontSize: 11, color: '#7A8B80', textTransform: 'uppercase' }}>{h}</th>
+                      {['Item', 'Requested Qty', 'Available Stock', 'Sales Value', 'Serial # / Acknowledge', 'Status'].map((h) => (
+                        <th key={h} style={{ textAlign: 'left', padding: '8px 12px', fontSize: 11, color: '#7A8B80', textTransform: 'uppercase' }}>{h}</th>
                       ))}
                     </tr>
                   </thead>
                   <tbody>
                     {selectedIssue.lines.map((line) => {
                       const item = itemMap[line.item_id];
+                      const isSerialized = item?.tracking_mode === 'BY_SERIAL_NUMBER';
+                      const needed = Math.round(Number(line.qty || 1));
                       const avail = stockMap[line.item_id] ?? 0;
                       const sufficient = avail >= Number(line.qty || 0);
+                      const locId = line.location_id || defaultLoc?.id;
+                      const availSerialOpts = inStockSerials
+                        .filter((s) => s.item_id === line.item_id && (!locId || s.location_id === locId))
+                        .map((s) => s.serial_no);
+                      const acked = isLineAcknowledged(line);
+
                       return (
                         <tr key={line.id} style={{ borderTop: '1px solid #F0F4EE' }}>
                           <td style={{ padding: '8px 12px', fontSize: 13 }}>
@@ -1004,22 +1056,83 @@ function PartsIssuesPanel({ data }: { data: InvIssue[] }) {
                             {avail} {sufficient ? '(In Stock)' : '(Low Stock)'}
                           </td>
                           <td style={{ padding: '8px 12px', fontSize: 13 }}>{money(lineSalesAmount(line))}</td>
-                          <td style={{ padding: '8px 12px', fontSize: 13 }}>
-                            <span style={{ fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 10, background: line.is_done ? '#E7F7EF' : '#FEF3E7', color: line.is_done ? '#067647' : '#B54708' }}>
-                              {line.is_done ? 'Issued' : 'Pending'}
-                            </span>
-                          </td>
-                          <td style={{ padding: '8px 12px', textAlign: 'right' }}>
-                            {!line.is_done && (
-                              <Button
-                                size="small"
-                                variant="contained"
-                                disabled={busyLine === line.id}
-                                onClick={() => markLineDone(selectedIssue, line)}
-                              >
-                                Mark Done
-                              </Button>
+                          <td style={{ padding: '8px 12px', fontSize: 13, minWidth: 260 }}>
+                            {line.is_done ? (
+                              <Typography variant="body2" sx={{ fontSize: 12.5, color: '#067647', fontWeight: 600 }}>
+                                {line.serial_no ? `Serial: ${line.serial_no}` : 'Acknowledged'}
+                              </Typography>
+                            ) : isSerialized ? (
+                              needed === 1 ? (
+                                <Autocomplete
+                                  freeSolo
+                                  size="small"
+                                  options={availSerialOpts}
+                                  value={(lineSerials[line.id] || [])[0] || ''}
+                                  onChange={(_, val) => {
+                                    const s = typeof val === 'string' ? val.trim() : '';
+                                    setLineSerials((prev) => ({ ...prev, [line.id]: s ? [s] : [] }));
+                                  }}
+                                  onInputChange={(_, val) => {
+                                    const s = val.trim();
+                                    setLineSerials((prev) => ({ ...prev, [line.id]: s ? [s] : [] }));
+                                  }}
+                                  renderInput={(params) => (
+                                    <TextField
+                                      {...params}
+                                      placeholder="Select or scan Serial #"
+                                      size="small"
+                                    />
+                                  )}
+                                />
+                              ) : (
+                                <Autocomplete
+                                  multiple
+                                  freeSolo
+                                  size="small"
+                                  options={availSerialOpts}
+                                  value={lineSerials[line.id] || []}
+                                  onChange={(_, vals) => {
+                                    const cleaned = vals
+                                      .map((v) => String(v).trim())
+                                      .filter(Boolean)
+                                      .slice(0, needed);
+                                    setLineSerials((prev) => ({ ...prev, [line.id]: cleaned }));
+                                  }}
+                                  renderInput={(params) => (
+                                    <TextField
+                                      {...params}
+                                      placeholder={`Scan/select ${needed} serials (${(lineSerials[line.id] || []).length}/${needed})`}
+                                      size="small"
+                                    />
+                                  )}
+                                />
+                              )
+                            ) : (
+                              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                                <Switch
+                                  size="small"
+                                  checked={Boolean(manualAck[line.id])}
+                                  onChange={(e) => setManualAck((prev) => ({ ...prev, [line.id]: e.target.checked }))}
+                                />
+                                <Typography variant="caption" color={acked ? 'success.main' : 'text.secondary'} fontWeight={600}>
+                                  {acked ? 'Acknowledged' : 'Toggle to acknowledge'}
+                                </Typography>
+                              </Box>
                             )}
+                          </td>
+                          <td style={{ padding: '8px 12px', fontSize: 13 }}>
+                            <span
+                              style={{
+                                fontSize: 11,
+                                fontWeight: 700,
+                                padding: '2px 8px',
+                                borderRadius: 10,
+                                background: line.is_done ? '#E7F7EF' : acked ? '#EFF8FF' : '#FEF3E7',
+                                color: line.is_done ? '#067647' : acked ? '#175CD3' : '#B54708',
+                              }}
+                            >
+                              {line.is_done ? 'Issued' : acked ? 'Ready' : 'Pending'}
+                            </span>
                           </td>
                         </tr>
                       );
@@ -1030,65 +1143,17 @@ function PartsIssuesPanel({ data }: { data: InvIssue[] }) {
             </DialogContent>
             <DialogActions>
               <Button onClick={() => setSelectedIssueId(null)}>Close</Button>
-            </DialogActions>
-          </>
-        )}
-      </Dialog>
-
-      <Dialog open={Boolean(serialPicker)} onClose={() => setSerialPicker(null)} fullWidth maxWidth="xs">
-        {serialPicker && (() => {
-          const { issue, line } = serialPicker;
-          const item = itemMap[line.item_id];
-          const needed = Math.round(Number(line.qty || 1));
-          const locId = line.location_id || defaultLoc?.id;
-          const candidates = inStockSerials.filter(
-            (s) => s.item_id === line.item_id && (!locId || s.location_id === locId)
-          );
-          return (
-            <>
-              <DialogTitle>Select {needed} Serial Number(s) · {item?.name}</DialogTitle>
-              <DialogContent dividers>
-                {candidates.length === 0 ? (
-                  <Typography variant="body2" color="error">
-                    No in-stock serial numbers available at this location.
-                  </Typography>
-                ) : (
-                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
-                    {candidates.map((s) => {
-                      const checked = pickedSerials.includes(s.serial_no);
-                      return (
-                        <Box
-                          key={s.id}
-                          onClick={() => {
-                            setPickedSerials((prev) =>
-                              prev.includes(s.serial_no)
-                                ? prev.filter((x) => x !== s.serial_no)
-                                : prev.length < needed
-                                  ? [...prev, s.serial_no]
-                                  : prev
-                            );
-                          }}
-                          sx={{ display: 'flex', alignItems: 'center', gap: 1, cursor: 'pointer', py: 0.5 }}
-                        >
-                          <Checkbox size="small" checked={checked} />
-                          <Typography variant="body2">{s.serial_no}</Typography>
-                        </Box>
-                      );
-                    })}
-                  </Box>
-                )}
-              </DialogContent>
-              <DialogActions>
-                <Button onClick={() => setSerialPicker(null)}>Cancel</Button>
+              {pendingCount > 0 && (
                 <Button
                   variant="contained"
-                  disabled={pickedSerials.length !== needed || busyLine === line.id}
-                  onClick={() => markLineDone(issue, line, pickedSerials)}
+                  disabled={ackCount === 0 || submitting}
+                  onClick={() => submitAcknowledged(selectedIssue)}
                 >
-                  Issue ({pickedSerials.length}/{needed})
+                  {submitting ? 'Submitting...' : `Submit (${ackCount}/${pendingCount})`}
                 </Button>
-              </DialogActions>
-            </>
+              )}
+            </DialogActions>
+          </>
           );
         })()}
       </Dialog>

@@ -320,3 +320,82 @@ def test_sales_order_indent_serialized_issue_and_invoice_gate(db_session):
     )
     assert res.status == SalesQuoteStatus.INVOICED
     assert res.invoice_no is not None
+
+
+def test_partial_issue_keeps_pending_until_all_lines_done(db_session):
+    store, loc1, _, ser_item = _seed_base(db_session)
+    qty_item = InvItem(sku="ITEM-QTY-1", name="Bolts", tracking_mode="BY_QUANTITY")
+    db_session.add(qty_item)
+    db_session.flush()
+
+    inventory_service.apply_delta(
+        db_session,
+        item_id=ser_item.id,
+        store_id=store.id,
+        location_id=loc1.id,
+        batch_no="",
+        serial_no="SN-P1",
+        expiry_date=None,
+        delta_qty=1,
+        in_cost=500,
+        move_type=InvMoveType.RECEIPT,
+        document_no="GR-P1",
+        source_doc_type="gr",
+        source_doc_id=20,
+        created_by_id=None,
+    )
+    inventory_service.apply_delta(
+        db_session,
+        item_id=qty_item.id,
+        store_id=store.id,
+        location_id=loc1.id,
+        batch_no="",
+        serial_no="",
+        expiry_date=None,
+        delta_qty=10,
+        in_cost=5,
+        move_type=InvMoveType.RECEIPT,
+        document_no="GR-P1",
+        source_doc_type="gr",
+        source_doc_id=20,
+        created_by_id=None,
+    )
+
+    issue = InvIssue(
+        issue_number="IS-PART-1",
+        complaint_id=None,
+        issue_date=date(2026, 12, 28),
+        status=InvDocStatus.PENDING_APPROVAL,
+    )
+    db_session.add(issue)
+    db_session.flush()
+    l1 = InvIssueLine(issue_id=issue.id, item_id=ser_item.id, qty=1)
+    l2 = InvIssueLine(issue_id=issue.id, item_id=qty_item.id, qty=4)
+    db_session.add_all([l1, l2])
+    db_session.flush()
+
+    # Acknowledge only line 1
+    inventory_service.post_issue_lines(
+        db_session,
+        issue,
+        user_id=1,
+        line_ids=[l1.id],
+        store_id=store.id,
+        location_id=loc1.id,
+        serial_numbers={l1.id: ["SN-P1"]},
+    )
+    assert l1.is_done is True
+    assert l2.is_done is False
+    assert issue.status == InvDocStatus.PENDING_APPROVAL
+
+    # Acknowledge remaining line 2
+    inventory_service.post_issue_lines(
+        db_session,
+        issue,
+        user_id=1,
+        line_ids=[l2.id],
+        store_id=store.id,
+        location_id=loc1.id,
+    )
+    assert l2.is_done is True
+    assert issue.status == InvDocStatus.APPROVED
