@@ -29,6 +29,7 @@ import {
   useListBalancesQuery,
   useListCategoriesQuery,
   useListItemsQuery,
+  useListLocationsQuery,
   useListMovesQuery,
   useListStoresQuery,
   useUpdateItemMutation,
@@ -83,6 +84,10 @@ function CatalogueTab() {
   const [importOpen, setImportOpen] = useState(false);
   const [menuAnchor, setMenuAnchor] = useState<null | HTMLElement>(null);
   const [menuItem, setMenuItem] = useState<InvItem | null>(null);
+  const [search, setSearch] = useState('');
+  const [catFilter, setCatFilter] = useState('');
+  const [typeFilter, setTypeFilter] = useState('');
+  const [trackFilter, setTrackFilter] = useState('');
   const categoryMap = useMemo(
     () => Object.fromEntries(categories.map((c) => [c.id, c.name])),
     [categories],
@@ -186,6 +191,50 @@ function CatalogueTab() {
           <Button size="small" variant="contained" onClick={openAdd}>Add Item</Button>
         </div>
       </div>
+      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5, p: 2, borderBottom: '1px solid #F0F4EE' }}>
+        <TextField
+          size="small"
+          placeholder="Search name, ref, barcode..."
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          sx={{ minWidth: 240 }}
+        />
+        <TextField
+          select
+          size="small"
+          label="Category"
+          value={catFilter}
+          onChange={(e) => setCatFilter(e.target.value)}
+          sx={{ minWidth: 160 }}
+        >
+          <MenuItem value="">All Categories</MenuItem>
+          {categories.map((c) => <MenuItem key={c.id} value={c.id}>{c.name}</MenuItem>)}
+        </TextField>
+        <TextField
+          select
+          size="small"
+          label="Type"
+          value={typeFilter}
+          onChange={(e) => setTypeFilter(e.target.value)}
+          sx={{ minWidth: 130 }}
+        >
+          <MenuItem value="">All Types</MenuItem>
+          <MenuItem value="GOODS">Goods</MenuItem>
+          <MenuItem value="SERVICE">Service</MenuItem>
+        </TextField>
+        <TextField
+          select
+          size="small"
+          label="Tracking"
+          value={trackFilter}
+          onChange={(e) => setTrackFilter(e.target.value)}
+          sx={{ minWidth: 160 }}
+        >
+          <MenuItem value="">All Tracking</MenuItem>
+          <MenuItem value="BY_QUANTITY">By Quantity</MenuItem>
+          <MenuItem value="BY_SERIAL_NUMBER">By Serial Number</MenuItem>
+        </TextField>
+      </Box>
       {items.length === 0 ? (
         <EmptyState title="No items yet" hint="Add parts and consumables to start tracking stock." />
       ) : (
@@ -193,21 +242,34 @@ function CatalogueTab() {
           <table style={{ width: '100%', borderCollapse: 'collapse' }}>
             <thead>
               <tr style={{ background: '#F7FAF6' }}>
-                {['Internal Reference', 'Name', 'Type', 'Category', 'Stock Qty', 'Barcode', 'Sales Price', 'Actions'].map((h) => (
+                {['Internal Reference', 'Name', 'Type', 'Category', 'Tracking', 'Stock Qty', 'Barcode', 'Sales Price', 'Created', 'Actions'].map((h) => (
                   <th key={h} style={{ textAlign: 'left', padding: '10px 16px', fontSize: 11, color: '#7A8B80', textTransform: 'uppercase' }}>{h}</th>
                 ))}
               </tr>
             </thead>
             <tbody>
-              {items.map((i) => (
+              {items
+                .filter((i) => {
+                  const q = search.trim().toLowerCase();
+                  if (q && !(i.name.toLowerCase().includes(q) || (i.internal_reference || '').toLowerCase().includes(q) || (i.barcode || '').toLowerCase().includes(q))) {
+                    return false;
+                  }
+                  if (catFilter && String(i.category_id) !== String(catFilter)) return false;
+                  if (typeFilter && i.item_type !== typeFilter) return false;
+                  if (trackFilter && i.tracking_mode !== trackFilter) return false;
+                  return true;
+                })
+                .map((i) => (
                 <tr key={i.id} style={{ borderTop: '1px solid #F0F4EE' }}>
                   <td style={{ padding: '10px 16px', fontSize: 13 }}>{i.internal_reference || '-'}</td>
                   <td style={{ padding: '10px 16px', fontSize: 13, fontWeight: 600 }}>{i.name}</td>
                   <td style={{ padding: '10px 16px', fontSize: 13 }}>{i.item_type === 'SERVICE' ? 'Service' : 'Goods'}</td>
                   <td style={{ padding: '10px 16px', fontSize: 13 }}>{i.category_id ? categoryMap[i.category_id as number] || '-' : '-'}</td>
+                  <td style={{ padding: '10px 16px', fontSize: 12 }}>{i.tracking_mode === 'BY_SERIAL_NUMBER' ? 'Serial' : 'Qty'}</td>
                   <td style={{ padding: '10px 16px', fontSize: 13, fontWeight: 600 }}>{i.current_stock_qty}</td>
                   <td style={{ padding: '10px 16px', fontSize: 13 }}>{i.barcode || '-'}</td>
                   <td style={{ padding: '10px 16px', fontSize: 13 }}>{money(i.sales_price)}</td>
+                  <td style={{ padding: '10px 16px', fontSize: 12, color: '#7A8B80' }}>{new Date(i.created_at).toLocaleDateString('en-IN')}</td>
                   <td style={{ padding: '10px 16px' }}>
                     <IconButton
                       size="small"
@@ -300,15 +362,67 @@ function BalancesTab() {
   const { data: balances = [], isLoading, isError, refetch } = useListBalancesQuery();
   const { data: items = [] } = useListItemsQuery({ is_active: true });
   const { data: stores = [] } = useListStoresQuery();
+  const { data: locations = [] } = useListLocationsQuery();
   const itemMap = useMemo(() => Object.fromEntries(items.map((i) => [i.id, i])), [items]);
   const storeMap = useMemo(() => Object.fromEntries(stores.map((s) => [s.id, s.name])), [stores]);
+  const locMap = useMemo(() => Object.fromEntries(locations.map((l) => [l.id, l.name])), [locations]);
+  const [search, setSearch] = useState('');
+  const [storeFilter, setStoreFilter] = useState('');
+  const [locFilter, setLocFilter] = useState('');
 
   if (isLoading) return <PageLoader />;
   if (isError) return <ErrorState onRetry={refetch} />;
 
-  const rows = balances.filter((b) => b.qty !== 0);
+  const q = search.trim().toLowerCase();
+  const rows = balances
+    .filter((b) => b.qty !== 0)
+    .filter((b) => {
+      if (storeFilter && String(b.store_id) !== String(storeFilter)) return false;
+      if (locFilter && String(b.location_id) !== String(locFilter)) return false;
+      if (!q) return true;
+      const it = itemMap[b.item_id];
+      return (
+        (it?.name || '').toLowerCase().includes(q) ||
+        (it?.barcode || '').toLowerCase().includes(q) ||
+        (b.serial_no || '').toLowerCase().includes(q)
+      );
+    });
+
   return (
     <Paper variant="outlined" sx={{ borderColor: '#E4EBE1', borderRadius: 2 }}>
+      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5, p: 2, borderBottom: '1px solid #F0F4EE' }}>
+        <TextField
+          size="small"
+          placeholder="Search item, barcode, or serial..."
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          sx={{ minWidth: 240 }}
+        />
+        <TextField
+          select
+          size="small"
+          label="Store"
+          value={storeFilter}
+          onChange={(e) => { setStoreFilter(e.target.value); setLocFilter(''); }}
+          sx={{ minWidth: 160 }}
+        >
+          <MenuItem value="">All Stores</MenuItem>
+          {stores.filter((s) => s.is_active !== false).map((s) => <MenuItem key={s.id} value={s.id}>{s.name}</MenuItem>)}
+        </TextField>
+        <TextField
+          select
+          size="small"
+          label="Location"
+          value={locFilter}
+          onChange={(e) => setLocFilter(e.target.value)}
+          sx={{ minWidth: 160 }}
+        >
+          <MenuItem value="">All Locations</MenuItem>
+          {locations
+            .filter((l) => l.is_active !== false && (!storeFilter || String(l.store_id) === String(storeFilter)))
+            .map((l) => <MenuItem key={l.id} value={l.id}>{l.name}</MenuItem>)}
+        </TextField>
+      </Box>
       {rows.length === 0 ? (
         <EmptyState title="No stock on hand" hint="Approved receipts will populate stock balances." />
       ) : (
@@ -316,7 +430,7 @@ function BalancesTab() {
           <table style={{ width: '100%', borderCollapse: 'collapse' }}>
             <thead>
               <tr style={{ background: '#F7FAF6' }}>
-                {['Item', 'Barcode', 'Store', 'Batch', 'Serial', 'Expiry', 'Qty', 'Avg Cost'].map((h) => (
+                {['Item', 'Barcode', 'Store', 'Location', 'Serial', 'Qty', 'Avg Cost', 'Date'].map((h) => (
                   <th key={h} style={{ textAlign: 'left', padding: '10px 16px', fontSize: 11, color: '#7A8B80', textTransform: 'uppercase' }}>{h}</th>
                 ))}
               </tr>
@@ -327,11 +441,11 @@ function BalancesTab() {
                   <td style={{ padding: '10px 16px', fontSize: 13 }}>{itemMap[b.item_id]?.name ?? b.item_id}</td>
                   <td style={{ padding: '10px 16px', fontSize: 13 }}>{itemMap[b.item_id]?.barcode || '-'}</td>
                   <td style={{ padding: '10px 16px', fontSize: 13 }}>{storeMap[b.store_id] ?? b.store_id}</td>
-                  <td style={{ padding: '10px 16px', fontSize: 13 }}>{b.batch_no || '-'}</td>
+                  <td style={{ padding: '10px 16px', fontSize: 13 }}>{locMap[b.location_id] ?? b.location_id}</td>
                   <td style={{ padding: '10px 16px', fontSize: 13 }}>{b.serial_no || '-'}</td>
-                  <td style={{ padding: '10px 16px', fontSize: 13 }}>{b.expiry_date || '-'}</td>
                   <td style={{ padding: '10px 16px', fontSize: 13, fontWeight: 600 }}>{b.qty}</td>
                   <td style={{ padding: '10px 16px', fontSize: 13 }}>{money(b.avg_cost)}</td>
+                  <td style={{ padding: '10px 16px', fontSize: 12, color: '#7A8B80' }}>{new Date(b.updated_at).toLocaleDateString('en-IN')}</td>
                 </tr>
               ))}
             </tbody>
@@ -346,30 +460,68 @@ function MovesTab() {
   const { data: moves = [], isLoading, isError, refetch } = useListMovesQuery({ limit: 200 });
   const { data: items = [] } = useListItemsQuery({ is_active: true });
   const itemMap = useMemo(() => Object.fromEntries(items.map((i) => [i.id, i])), [items]);
+  const [search, setSearch] = useState('');
+  const [typeFilter, setTypeFilter] = useState('');
 
   if (isLoading) return <PageLoader />;
   if (isError) return <ErrorState onRetry={refetch} />;
 
+  const q = search.trim().toLowerCase();
+  const filteredMoves = moves.filter((m) => {
+    if (typeFilter && m.move_type !== typeFilter) return false;
+    if (!q) return true;
+    const it = itemMap[m.item_id];
+    return (
+      (it?.name || '').toLowerCase().includes(q) ||
+      (it?.barcode || '').toLowerCase().includes(q) ||
+      (m.serial_no || '').toLowerCase().includes(q) ||
+      (m.document_no || '').toLowerCase().includes(q)
+    );
+  });
+
   return (
     <Paper variant="outlined" sx={{ borderColor: '#E4EBE1', borderRadius: 2 }}>
-      {moves.length === 0 ? (
+      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5, p: 2, borderBottom: '1px solid #F0F4EE' }}>
+        <TextField
+          size="small"
+          placeholder="Search item, barcode, serial, or doc #..."
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          sx={{ minWidth: 260 }}
+        />
+        <TextField
+          select
+          size="small"
+          label="Move Type"
+          value={typeFilter}
+          onChange={(e) => setTypeFilter(e.target.value)}
+          sx={{ minWidth: 180 }}
+        >
+          <MenuItem value="">All Types</MenuItem>
+          {['RECEIPT', 'ISSUE', 'TRANSFER_IN', 'TRANSFER_OUT', 'RETURN_IN', 'RETURN_OUT', 'ADJUSTMENT_IN', 'ADJUSTMENT_OUT'].map((t) => (
+            <MenuItem key={t} value={t}>{t.replace('_', ' ')}</MenuItem>
+          ))}
+        </TextField>
+      </Box>
+      {filteredMoves.length === 0 ? (
         <EmptyState title="No stock movements" hint="Every receipt, issue, transfer and adjustment is recorded here." />
       ) : (
         <Box sx={{ overflowX: 'auto' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse' }}>
             <thead>
               <tr style={{ background: '#F7FAF6' }}>
-                {['Date', 'Item', 'Barcode', 'Type', 'Qty', 'Unit Cost', 'Document'].map((h) => (
+                {['Date', 'Item', 'Barcode', 'Serial', 'Type', 'Qty', 'Unit Cost', 'Document'].map((h) => (
                   <th key={h} style={{ textAlign: 'left', padding: '10px 16px', fontSize: 11, color: '#7A8B80', textTransform: 'uppercase' }}>{h}</th>
                 ))}
               </tr>
             </thead>
             <tbody>
-              {moves.map((m) => (
+              {filteredMoves.map((m) => (
                 <tr key={m.id} style={{ borderTop: '1px solid #F0F4EE' }}>
                   <td style={{ padding: '10px 16px', fontSize: 12, color: '#7A8B80' }}>{new Date(m.created_at).toLocaleString('en-IN')}</td>
                   <td style={{ padding: '10px 16px', fontSize: 13 }}>{itemMap[m.item_id]?.name ?? m.item_id}</td>
                   <td style={{ padding: '10px 16px', fontSize: 13 }}>{itemMap[m.item_id]?.barcode || '-'}</td>
+                  <td style={{ padding: '10px 16px', fontSize: 13 }}>{m.serial_no || '-'}</td>
                   <td style={{ padding: '10px 16px', fontSize: 12 }}>{m.move_type}</td>
                   <td style={{ padding: '10px 16px', fontSize: 13, fontWeight: 600, color: m.qty >= 0 ? '#16C47F' : '#F04438' }}>{m.qty >= 0 ? '+' : ''}{m.qty}</td>
                   <td style={{ padding: '10px 16px', fontSize: 13 }}>{money(m.unit_cost)}</td>
