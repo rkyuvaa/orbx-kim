@@ -473,7 +473,7 @@ function CreateDocDialog({ tab, initialDoc, onClose }: { tab: TabKey; initialDoc
             <SearchableSelect
               required={tab === 'po'}
               label="Supplier Name"
-              options={suppliers.map((s) => ({ value: s.id, label: s.name }))}
+              options={suppliers.filter((s) => s.is_active !== false).map((s) => ({ value: s.id, label: s.name }))}
               value={header.supplier_id}
               onChange={(val) => setHeader({ ...header, supplier_id: val })}
             />
@@ -540,13 +540,13 @@ function CreateDocDialog({ tab, initialDoc, onClose }: { tab: TabKey; initialDoc
             <>
               <SearchableSelect
                 label="From Store"
-                options={stores.map((s) => ({ value: s.id, label: s.name }))}
+                options={stores.filter((s) => s.is_active !== false).map((s) => ({ value: s.id, label: s.name }))}
                 value={header.from_store_id}
                 onChange={(val) => setHeader({ ...header, from_store_id: val })}
               />
               <SearchableSelect
                 label="To Store"
-                options={stores.map((s) => ({ value: s.id, label: s.name }))}
+                options={stores.filter((s) => s.is_active !== false).map((s) => ({ value: s.id, label: s.name }))}
                 value={header.to_store_id}
                 onChange={(val) => setHeader({ ...header, to_store_id: val })}
               />
@@ -562,7 +562,7 @@ function CreateDocDialog({ tab, initialDoc, onClose }: { tab: TabKey; initialDoc
               <SearchableSelect
                 label="Store"
                 disabled={tab === 'gr'}
-                options={stores.map((s) => ({ value: s.id, label: s.name }))}
+                options={stores.filter((s) => s.is_active !== false).map((s) => ({ value: s.id, label: s.name }))}
                 value={tab === 'gr' && defaultLoc ? defaultLoc.store_id : header.store_id}
                 onChange={(val) => setHeader({ ...header, store_id: val, location_id: '' })}
               />
@@ -570,7 +570,7 @@ function CreateDocDialog({ tab, initialDoc, onClose }: { tab: TabKey; initialDoc
                 label="Location"
                 disabled={tab === 'gr'}
                 options={locations
-                  .filter((loc) => !header.store_id || String(loc.store_id) === String(header.store_id))
+                  .filter((loc) => loc.is_active !== false && (!header.store_id || String(loc.store_id) === String(header.store_id)))
                   .map((loc) => ({ value: loc.id, label: loc.name }))}
                 value={tab === 'gr' && defaultLoc ? defaultLoc.id : header.location_id}
                 onChange={(val) => setHeader({ ...header, location_id: val })}
@@ -737,14 +737,14 @@ function CreateDocDialog({ tab, initialDoc, onClose }: { tab: TabKey; initialDoc
                       <SearchableSelect
                         size="small"
                         label="From Loc"
-                        options={locations.map((loc) => ({ value: loc.id, label: loc.name }))}
+                        options={locations.filter((loc) => loc.is_active !== false).map((loc) => ({ value: loc.id, label: loc.name }))}
                         value={l.from_location_id}
                         onChange={(val) => setLine(idx, { from_location_id: val, serial_no: '' })}
                       />
                       <SearchableSelect
                         size="small"
                         label="To Loc"
-                        options={locations.map((loc) => ({ value: loc.id, label: loc.name }))}
+                        options={locations.filter((loc) => loc.is_active !== false).map((loc) => ({ value: loc.id, label: loc.name }))}
                         value={l.to_location_id}
                         onChange={(val) => setLine(idx, { to_location_id: val })}
                       />
