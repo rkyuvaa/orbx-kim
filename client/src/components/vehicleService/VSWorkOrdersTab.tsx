@@ -1211,7 +1211,25 @@ export default function VSWorkOrdersTab() {
       technician_remarks: technicianRemarks.trim() || null,
       odometer_reading: odometerReading !== '' ? Number(odometerReading) : null,
       ...(serviceType ? { service_type: serviceType } : {}),
-    }), [estDeliveryDate, canDataCollected, technicianRemarks, odometerReading, serviceType]);
+      ...(manageSource ? { source: manageSource } : {}),
+      job_work_assigned_to_id: manageJobWorkAssignedTo ? Number(manageJobWorkAssignedTo) : null,
+      ...(manageCategory ? { category: manageCategory } : {}),
+      service_location: manageServiceLocation || null,
+      description: manageDescription,
+      severity: manageSeverity,
+    }), [
+      estDeliveryDate,
+      canDataCollected,
+      technicianRemarks,
+      odometerReading,
+      serviceType,
+      manageSource,
+      manageJobWorkAssignedTo,
+      manageCategory,
+      manageServiceLocation,
+      manageDescription,
+      manageSeverity,
+    ]);
 
     const queueWorkflowSave = useCallback((complaintId: number, payload: VSComplaintUpdate, revision: number) => {
       const save = async (): Promise<boolean> => {
@@ -1404,6 +1422,7 @@ export default function VSWorkOrdersTab() {
       return;
     }
     if (!(await flushAutoSaves(selectedComplaint.id))) return;
+    if (!(await saveManageDetailsAndVoices({ showToastOnSuccess: false }))) return;
 
     // Send OTP first
     setOtpSending(true);
@@ -1699,6 +1718,7 @@ export default function VSWorkOrdersTab() {
       return;
     }
     if (!(await flushAutoSaves(selectedComplaint.id))) return;
+    if (!(await saveManageDetailsAndVoices({ showToastOnSuccess: false }))) return;
 
     const now = new Date();
     const payload: VSComplaintUpdate = {
@@ -1734,6 +1754,7 @@ export default function VSWorkOrdersTab() {
       return;
     }
     if (!(await flushAutoSaves(selectedComplaint.id))) return;
+    if (!(await saveManageDetailsAndVoices({ showToastOnSuccess: false }))) return;
 
     const now = new Date();
     const elapsedHours = (now.getTime() - timerStartTime.getTime()) / 1000 / 60 / 60;
@@ -2011,11 +2032,11 @@ export default function VSWorkOrdersTab() {
     }
   }, [selectedComplaint]);
 
-  const handleSaveIntakeDetails = async () => {
-    if (!selectedComplaint) return;
+  const saveManageDetailsAndVoices = async (opts?: { showToastOnSuccess?: boolean }): Promise<boolean> => {
+    if (!selectedComplaint) return false;
     if (!serviceType) {
-      showToast('Please select Service Type.', 'error');
-      return;
+      showToast('Please select Service Type.', 'warning');
+      return false;
     }
     setManageDetailsSaving(true);
     try {
@@ -2053,9 +2074,13 @@ export default function VSWorkOrdersTab() {
         setNewCustomerVoice('');
         setNewTechnicianVoice('');
       }
-      showToast('Complaint details saved.', 'success');
+      if (opts?.showToastOnSuccess !== false) {
+        showToast('Complaint details saved.', 'success');
+      }
+      return true;
     } catch (err: any) {
       showToast(err?.data?.detail || 'Failed to save complaint details.', 'error');
+      return false;
     } finally {
       setManageDetailsSaving(false);
     }
@@ -2116,6 +2141,7 @@ export default function VSWorkOrdersTab() {
   const handleCloseSelectedComplaint = async () => {
     if (!selectedComplaint) return;
     if (!(await flushAutoSaves(selectedComplaint.id))) return;
+    if (!(await saveManageDetailsAndVoices({ showToastOnSuccess: false }))) return;
     setSelectedComplaint(null);
   };
 
@@ -3529,9 +3555,9 @@ export default function VSWorkOrdersTab() {
               assignedTo={selectedComplaint.assigned_to_id ?? ''}
               onAssignedToChange={(v) => { if (v) void handleAssignUser(selectedComplaint.id, Number(v)); }}
               severity={manageSeverity}
-              onSeverityChange={setManageSeverity}
+              onSeverityChange={(v) => { setManageSeverity(v); markWorkflowDirty(); }}
               jobWorkAssignedTo={manageJobWorkAssignedTo}
-              onJobWorkAssignedToChange={(v) => setManageJobWorkAssignedTo(v as number | '')}
+              onJobWorkAssignedToChange={(v) => { setManageJobWorkAssignedTo(v as number | ''); markWorkflowDirty(); }}
               assignmentDisabled={!selectedComplaint.assigned_to_id}
               timers={<Box
                       sx={{
@@ -3715,21 +3741,20 @@ export default function VSWorkOrdersTab() {
               reportedPhone={selectedComplaint.reported_phone || ''}
               reporterAddress={selectedComplaint.reporter_address || ''}
               source={manageSource}
-              onSourceChange={(v) => setManageSource(String(v))}
+              onSourceChange={(v) => { setManageSource(String(v)); markWorkflowDirty(); }}
               sourceOptions={sourceOptions.filter((o) => o.is_active).map((o) => ({ value: o.value, label: o.label }))}
               sourceDisabled={!selectedComplaint.assigned_to_id || isSourceOptionsLoading || sourceOptions.every((o) => !o.is_active)}
               category={manageCategory}
               categoryOptions={complaintCategories.map((c) => ({ value: c.key, label: c.label }))}
-              onCategoryChange={(v) => setManageCategory(String(v))}
+              onCategoryChange={(v) => { setManageCategory(String(v)); markWorkflowDirty(); }}
               categoryDisabled={!selectedComplaint.assigned_to_id || isComplaintCategoriesLoading || isComplaintCategoriesError || !complaintCategories.length}
               serviceLocation={manageServiceLocation}
               serviceLocationOptions={serviceLocationOptions.filter((o) => o.is_active).map((o) => ({ value: o.value, label: o.label }))}
-              onServiceLocationChange={(v) => setManageServiceLocation(String(v))}
+              onServiceLocationChange={(v) => { setManageServiceLocation(String(v)); markWorkflowDirty(); }}
               serviceLocationDisabled={!selectedComplaint.assigned_to_id || isServiceLocationOptionsLoading || serviceLocationOptions.every((o) => !o.is_active)}
               description={manageDescription}
-              onDescriptionChange={setManageDescription}
+              onDescriptionChange={(v) => { setManageDescription(v); markWorkflowDirty(); }}
               descriptionDisabled={!selectedComplaint.assigned_to_id}
-              saveDetails={<Button size="small" variant="contained" onClick={handleSaveIntakeDetails} disabled={manageDetailsSaving || !selectedComplaint.assigned_to_id} sx={{ textTransform: 'none', fontWeight: 700 }}>{manageDetailsSaving ? 'Saving...' : 'Save Details'}</Button>}
                tabs={[{ label: 'Complaints' }, { label: 'Issue Matrix' }, { label: 'Spares & Services' }, { label: 'PDI' }, { label: 'Documents' }]}
                tabValue={selectedWorkOrderTab}
                onTabChange={setSelectedWorkOrderTab}
