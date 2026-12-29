@@ -785,6 +785,7 @@ function PartsIssuesPanel({ data }: { data: InvIssue[] }) {
   }, [balances]);
 
   const [search, setSearch] = useState('');
+  const [requestTypeFilter, setRequestTypeFilter] = useState<string>('ALL');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [page, setPage] = useState(0);
   const [selectedIssueId, setSelectedIssueId] = useState<number | null>(null);
@@ -893,6 +894,8 @@ function PartsIssuesPanel({ data }: { data: InvIssue[] }) {
 
   const q = search.trim().toLowerCase();
   const filtered = data.filter((issue) => {
+    if (requestTypeFilter === 'SERVICE' && !issue.complaint_id) return false;
+    if (requestTypeFilter === 'SALES' && !issue.sales_quotation_id) return false;
     if (statusFilter !== 'ALL' && issueStatusLabel(issue) !== statusFilter) return false;
     if (!q) return true;
     const wo = (issue.work_order_number || issue.sales_order_number || (issue.complaint_id ? `Job #${issue.complaint_id}` : '')).toLowerCase();
@@ -923,6 +926,21 @@ function PartsIssuesPanel({ data }: { data: InvIssue[] }) {
           }}
           sx={{ minWidth: 320, maxWidth: 380, flex: '1 1 320px', background: '#fff' }}
         />
+        <TextField
+          select
+          size="small"
+          label="Request Type"
+          value={requestTypeFilter}
+          onChange={(e) => {
+            setRequestTypeFilter(e.target.value);
+            setPage(0);
+          }}
+          sx={{ minWidth: 160, background: '#fff' }}
+        >
+          <MenuItem value="ALL">All Types</MenuItem>
+          <MenuItem value="SERVICE">Service</MenuItem>
+          <MenuItem value="SALES">Sales</MenuItem>
+        </TextField>
         <TextField
           select
           size="small"
