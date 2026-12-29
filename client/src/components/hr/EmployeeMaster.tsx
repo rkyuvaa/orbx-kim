@@ -1,6 +1,7 @@
 import { useState, useMemo } from 'react';
 import { useGetDepartmentsQuery } from '../../api/rbacApi';
 import { useBranchesQuery } from '../../api/mastersApi';
+import StandardDateInput from '@/components/common/StandardDateInput';
 import {
   Box,
   Button,
@@ -868,13 +869,11 @@ export default function EmployeeMaster() {
               <Typography variant="caption" sx={{ fontWeight: 600, color: '#334155', mb: 0.5, display: 'block' }}>
                 Date of Joining
               </Typography>
-              <TextField
+              <StandardDateInput
                 fullWidth
                 size="small"
-                type="date"
                 value={formData.joining_date}
-                onChange={(e) => setFormData({ ...formData, joining_date: e.target.value })}
-                InputLabelProps={{ shrink: true }}
+                onChange={(val) => setFormData({ ...formData, joining_date: val })}
               />
             </Grid>
 

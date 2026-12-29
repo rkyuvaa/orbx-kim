@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { formatDate, formatDateTime } from '@/utils/format';
 import {
   Box,
   Button,
@@ -269,7 +270,7 @@ function CatalogueTab() {
                   <td style={{ padding: '10px 16px', fontSize: 13, fontWeight: 600 }}>{i.current_stock_qty}</td>
                   <td style={{ padding: '10px 16px', fontSize: 13 }}>{i.barcode || '-'}</td>
                   <td style={{ padding: '10px 16px', fontSize: 13 }}>{money(i.sales_price)}</td>
-                  <td style={{ padding: '10px 16px', fontSize: 12, color: '#7A8B80' }}>{new Date(i.created_at).toLocaleDateString('en-IN')}</td>
+                  <td style={{ padding: '10px 16px', fontSize: 12, color: '#7A8B80' }}>{formatDate(i.created_at)}</td>
                   <td style={{ padding: '10px 16px' }}>
                     <IconButton
                       size="small"
@@ -445,7 +446,7 @@ function BalancesTab() {
                   <td style={{ padding: '10px 16px', fontSize: 13 }}>{b.serial_no || '-'}</td>
                   <td style={{ padding: '10px 16px', fontSize: 13, fontWeight: 600 }}>{b.qty}</td>
                   <td style={{ padding: '10px 16px', fontSize: 13 }}>{money(b.avg_cost)}</td>
-                  <td style={{ padding: '10px 16px', fontSize: 12, color: '#7A8B80' }}>{new Date(b.updated_at).toLocaleDateString('en-IN')}</td>
+                  <td style={{ padding: '10px 16px', fontSize: 12, color: '#7A8B80' }}>{formatDate(b.updated_at)}</td>
                 </tr>
               ))}
             </tbody>
@@ -518,7 +519,7 @@ function MovesTab() {
             <tbody>
               {filteredMoves.map((m) => (
                 <tr key={m.id} style={{ borderTop: '1px solid #F0F4EE' }}>
-                  <td style={{ padding: '10px 16px', fontSize: 12, color: '#7A8B80' }}>{new Date(m.created_at).toLocaleString('en-IN')}</td>
+                  <td style={{ padding: '10px 16px', fontSize: 12, color: '#7A8B80' }}>{formatDateTime(m.created_at)}</td>
                   <td style={{ padding: '10px 16px', fontSize: 13 }}>{itemMap[m.item_id]?.name ?? m.item_id}</td>
                   <td style={{ padding: '10px 16px', fontSize: 13 }}>{itemMap[m.item_id]?.barcode || '-'}</td>
                   <td style={{ padding: '10px 16px', fontSize: 13 }}>{m.serial_no || '-'}</td>

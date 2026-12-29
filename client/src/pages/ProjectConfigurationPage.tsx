@@ -70,6 +70,7 @@ import {
 import { useSearchParams } from 'react-router-dom';
 import { useToast } from '@/components/ui/ToastHost';
 import { formatStandardDateTime, formatDate } from '@/utils/format';
+import StandardDateInput from '@/components/common/StandardDateInput';
 
 interface TabPanelProps {
   children?: React.ReactNode;
@@ -1216,7 +1217,7 @@ export default function ProjectConfigurationPage() {
               <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 2 }}>Company Holidays</Typography>
               
               <Box sx={{ display: 'flex', gap: 1.5, mb: 3, alignItems: 'center' }}>
-                <TextField size="small" type="date" value={holidayDate} onChange={e => setHolidayDate(e.target.value)} InputLabelProps={{ shrink: true }} label="Date" sx={{ width: 150 }} />
+                <StandardDateInput size="small" value={holidayDate} onChange={(val) => setHolidayDate(val)} label="Date" sx={{ width: 150 }} />
                 <TextField size="small" value={holidayDesc} onChange={e => setHolidayDesc(e.target.value)} placeholder="Holiday Description..." sx={{ flex: 1 }} />
                 <FormControlLabel control={<Switch size="small" checked={holidayRecurs} onChange={e => setHolidayRecurs(e.target.checked)} />} label="Recurs Yearly" />
                 <Button variant="contained" onClick={async () => {

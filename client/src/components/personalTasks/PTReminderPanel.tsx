@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import StandardDateInput from '@/components/common/StandardDateInput';
 import {
   Box,
   Typography,
@@ -115,14 +116,18 @@ export default function PTReminderPanel({
 
       {/* Custom Picker */}
       <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
-        <TextField
-          type="datetime-local"
-          size="small"
-          fullWidth
-          value={customDateTime}
-          onChange={(e) => setCustomDateTime(e.target.value)}
-          helperText="Or pick exact date and time"
-        />
+        <Box sx={{ flex: 1 }}>
+          <StandardDateInput
+            showTime
+            size="small"
+            fullWidth
+            value={customDateTime}
+            onChange={(val) => setCustomDateTime(val)}
+          />
+          <Typography variant="caption" color="text.secondary" sx={{ ml: 1.5 }}>
+            Or pick exact date and time
+          </Typography>
+        </Box>
         <Button
           size="small"
           variant="contained"

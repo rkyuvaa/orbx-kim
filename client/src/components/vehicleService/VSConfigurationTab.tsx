@@ -63,6 +63,7 @@ import { useUsersQuery } from '@/api/mastersApi';
 import { AppDropdown } from '@/components/ui/AppDropdown';
 import { useToast } from '@/components/ui/ToastHost';
 import { formatDate, formatDateTime } from '@/utils/format';
+import StandardDateInput from '@/components/common/StandardDateInput';
 import DropdownOptionsPanel from '@/features/configuration/DropdownOptionsPanel';
 import VSServicesConfigPanel from './VSServicesConfigPanel';
 import WorkflowAdminSettingsSection from './workflow/WorkflowAdminSettingsSection';
@@ -1753,27 +1754,21 @@ export default function VSConfigurationTab() {
 
           <Grid container spacing={2} sx={{ mb: 3 }}>
             <Grid item xs={12} sm={4}>
-              <TextField
+              <StandardDateInput
                 label="Installation Done On Date"
-                type="date"
                 size="small"
                 fullWidth
-                InputLabelProps={{ shrink: true }}
                 value={retrofitDate}
-                onChange={(e) => setRetrofitDate(e.target.value)}
-                helperText={retrofitDate ? `${formatDate(retrofitDate)} (dd-mm-yyyy)` : 'Format: dd-mm-yyyy'}
+                onChange={(val) => setRetrofitDate(val)}
               />
             </Grid>
             <Grid item xs={12} sm={4}>
-              <TextField
+              <StandardDateInput
                 label="Warranty Expiry Date"
-                type="date"
                 size="small"
                 fullWidth
-                InputLabelProps={{ shrink: true }}
                 value={warrantyExpiry}
-                onChange={(e) => setWarrantyExpiry(e.target.value)}
-                helperText={warrantyExpiry ? `${formatDate(warrantyExpiry)} (dd-mm-yyyy)` : 'Format: dd-mm-yyyy'}
+                onChange={(val) => setWarrantyExpiry(val)}
               />
             </Grid>
             <Grid item xs={12} sm={4}>

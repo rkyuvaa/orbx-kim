@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import StandardDateInput from '@/components/common/StandardDateInput';
 import {
   Box,
   Table,
@@ -910,12 +911,11 @@ export default function PTTaskTable({
           </Button>
         </Stack>
 
-        <TextField
-          type="date"
+        <StandardDateInput
           fullWidth
           size="small"
           value={dueDateValue}
-          onChange={(e) => setDueDateValue(e.target.value)}
+          onChange={(val) => setDueDateValue(val)}
           sx={{ mb: 2 }}
         />
 

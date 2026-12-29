@@ -52,6 +52,7 @@ import { useTableSort } from '../hooks/useTableSort';
 import ErpSortHeaderCell from '../components/ui/ErpSortHeaderCell';
 import { useToast } from '@/components/ui/ToastHost';
 import { formatDate } from '@/utils/format';
+import StandardDateInput from '@/components/common/StandardDateInput';
 import { useDatabaseStoredState } from '@/hooks/useDatabaseStoredState';
 
 export interface PolicyComplianceItem {
@@ -775,26 +776,22 @@ export default function PolicyCompliancePage() {
               </Grid>
 
               <Grid item xs={12} sm={4}>
-                <TextField
+                <StandardDateInput
                   fullWidth
-                  type="date"
                   size="small"
                   label="Effective Date"
-                  InputLabelProps={{ shrink: true }}
                   value={formEffectiveDate}
-                  onChange={(e) => setFormEffectiveDate(e.target.value)}
+                  onChange={(val) => setFormEffectiveDate(val)}
                 />
               </Grid>
 
               <Grid item xs={12} sm={6}>
-                <TextField
+                <StandardDateInput
                   fullWidth
-                  type="date"
                   size="small"
                   label="Next Review / Audit Date (Optional)"
-                  InputLabelProps={{ shrink: true }}
                   value={formReviewDate}
-                  onChange={(e) => setFormReviewDate(e.target.value)}
+                  onChange={(val) => setFormReviewDate(val)}
                 />
               </Grid>
 

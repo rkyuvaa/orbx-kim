@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import StandardDateInput from '@/components/common/StandardDateInput';
 import {
   Box,
   Drawer,
@@ -1483,23 +1484,23 @@ export default function TaskDetailPanel({ open, onClose, task, initialEditingDep
                         Start Date {isParentTask && <span style={{ fontWeight: 400, opacity: 0.8 }}>(Calculated)</span>} {currentTask.start_date_locked && <Tooltip title="Locked by dependencies"><span><Lock size={12} color="#D97706" style={{ marginLeft: 4 }} /></span></Tooltip>}
                       </Typography>
                       <Tooltip title={isParentTask ? "Calculated: Earliest Start Date calculated from child tasks" : ""}>
-                        <TextField
-                          type="date"
-                          size="small"
-                          fullWidth
-                          value={startDate}
-                          disabled={isParentTask || currentTask.start_date_locked}
-                          onChange={(e) => {
-                            if (isParentTask) return;
-                            handleStartDateChange(e.target.value);
-                          }}
-                          InputLabelProps={{ shrink: true }}
-                          inputProps={{ min: '1900-01-01', max: '2100-12-31' }}
-                          sx={{
-                            '& .MuiOutlinedInput-root': { height: 36, fontSize: 12, bgcolor: isParentTask ? 'action.hover' : 'background.paper' },
-                            '& .MuiInputBase-input': { cursor: isParentTask ? 'default' : 'pointer' },
-                          }}
-                        />
+                        <Box>
+                          <StandardDateInput
+                            size="small"
+                            fullWidth
+                            value={startDate}
+                            disabled={isParentTask || currentTask.start_date_locked}
+                            onChange={(val) => {
+                              if (isParentTask) return;
+                              handleStartDateChange(val);
+                            }}
+                            min="1900-01-01"
+                            max="2100-12-31"
+                            sx={{
+                              '& .MuiOutlinedInput-root': { height: 36, fontSize: 12, bgcolor: isParentTask ? 'action.hover' : 'background.paper' },
+                            }}
+                          />
+                        </Box>
                       </Tooltip>
                     </Grid>
                     <Grid item xs={6}>
@@ -1540,23 +1541,23 @@ export default function TaskDetailPanel({ open, onClose, task, initialEditingDep
                         Due Date {isParentTask && <span style={{ fontWeight: 400, opacity: 0.8 }}>(Calculated)</span>} {currentTask.end_date_locked && <Tooltip title="Locked by dependencies"><span><Lock size={12} color="#D97706" style={{ marginLeft: 4 }} /></span></Tooltip>}
                       </Typography>
                       <Tooltip title={isParentTask ? "Calculated: Latest Due Date calculated from child tasks" : ""}>
-                        <TextField
-                          type="date"
-                          size="small"
-                          fullWidth
-                          value={dueDate}
-                          disabled={isParentTask || currentTask.end_date_locked}
-                          onChange={(e) => {
-                            if (isParentTask) return;
-                            handleDueDateChange(e.target.value);
-                          }}
-                          InputLabelProps={{ shrink: true }}
-                          inputProps={{ min: '1900-01-01', max: '2100-12-31' }}
-                          sx={{
-                            '& .MuiOutlinedInput-root': { height: 36, fontSize: 12, bgcolor: isParentTask ? 'action.hover' : 'background.paper' },
-                            '& .MuiInputBase-input': { cursor: isParentTask ? 'default' : 'pointer' },
-                          }}
-                        />
+                        <Box>
+                          <StandardDateInput
+                            size="small"
+                            fullWidth
+                            value={dueDate}
+                            disabled={isParentTask || currentTask.end_date_locked}
+                            onChange={(val) => {
+                              if (isParentTask) return;
+                              handleDueDateChange(val);
+                            }}
+                            min="1900-01-01"
+                            max="2100-12-31"
+                            sx={{
+                              '& .MuiOutlinedInput-root': { height: 36, fontSize: 12, bgcolor: isParentTask ? 'action.hover' : 'background.paper' },
+                            }}
+                          />
+                        </Box>
                       </Tooltip>
                     </Grid>
                     <Grid item xs={6}>
@@ -1597,20 +1598,17 @@ export default function TaskDetailPanel({ open, onClose, task, initialEditingDep
                         <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 0.5, fontWeight: 600 }}>
                           Completion Date {isParentTask && <span style={{ fontWeight: 400, opacity: 0.8 }}>(Calculated)</span>}
                         </Typography>
-                        <TextField
-                          type="date"
+                        <StandardDateInput
                           size="small"
                           fullWidth
                           disabled={isParentTask}
                           value={completionDate}
-                          onChange={(e) => {
+                          onChange={(val) => {
                             if (isParentTask) return;
-                            handleCompletionDateChange(e.target.value);
+                            handleCompletionDateChange(val);
                           }}
-                          InputLabelProps={{ shrink: true }}
                           sx={{
                             '& .MuiOutlinedInput-root': { height: 36, fontSize: 12, bgcolor: isParentTask ? 'action.hover' : 'background.paper' },
-                            '& .MuiInputBase-input': { cursor: isParentTask ? 'default' : 'pointer' },
                           }}
                         />
                       </Grid>
@@ -1767,17 +1765,15 @@ export default function TaskDetailPanel({ open, onClose, task, initialEditingDep
                 <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 0.5, fontWeight: 600 }}>
                   Reminder
                 </Typography>
-                <TextField
-                  type="datetime-local"
+                <StandardDateInput
+                  showTime
                   size="small"
                   fullWidth
-                  InputLabelProps={{ shrink: true }}
                   value={reminderAt}
-                  onChange={(e) => {
-                    setReminderAt(e.target.value);
-                    autoSave.registerPendingChange('reminder_at', e.target.value ? new Date(e.target.value).toISOString() : null, currentTask?.reminder_at || null);
+                  onChange={(val) => {
+                    setReminderAt(val);
+                    autoSave.saveField('reminder_at', val ? new Date(val).toISOString() : null);
                   }}
-                  onBlur={handleReminderBlur}
                   sx={{ '& .MuiOutlinedInput-root': { height: 36, fontSize: 12, bgcolor: 'background.paper' } }}
                 />
               </Box>
@@ -1807,13 +1803,11 @@ export default function TaskDetailPanel({ open, onClose, task, initialEditingDep
                   <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 0.5, fontWeight: 600 }}>
                     Recurrence End Date
                   </Typography>
-                  <TextField
-                    type="date"
+                  <StandardDateInput
                     size="small"
                     fullWidth
-                    InputLabelProps={{ shrink: true }}
                     value={recurrenceEndDate}
-                    onChange={e => handleRecurrenceEndDateChange(e.target.value)}
+                    onChange={(val) => handleRecurrenceEndDateChange(val)}
                     sx={{ '& .MuiOutlinedInput-root': { height: 36, fontSize: 12, bgcolor: 'background.paper' } }}
                   />
                 </Box>

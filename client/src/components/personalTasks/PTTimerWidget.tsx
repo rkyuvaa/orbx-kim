@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import StandardDateInput from '@/components/common/StandardDateInput';
 import {
   Box,
   Typography,
@@ -342,13 +343,12 @@ export default function PTTimerWidget({
       <Dialog open={manualDialogOpen} onClose={() => setManualDialogOpen(false)} maxWidth="xs" fullWidth>
         <DialogTitle sx={{ fontWeight: 700 }}>Log Time Manually</DialogTitle>
         <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: 1 }}>
-          <TextField
+          <StandardDateInput
             label="Date"
-            type="date"
             size="small"
             fullWidth
             value={manualDate}
-            onChange={(e) => setManualDate(e.target.value)}
+            onChange={(val) => setManualDate(val)}
           />
           <TextField
             label="Duration (minutes)"

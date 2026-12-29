@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import StandardDateInput from '@/components/common/StandardDateInput';
 import { format } from 'date-fns';
 import {
   Box,
@@ -756,12 +757,11 @@ export default function MyTasksPage() {
                     <MenuItem value="Completed">Completed</MenuItem>
                   </Select>
 
-                  <TextField
+                  <StandardDateInput
                     size="small"
-                    type="date"
                     value={dueDateFilter}
-                    onChange={(e) => setDueDateFilter(e.target.value)}
-                    sx={{ width: { xs: '100%', sm: 140 } }}
+                    onChange={(val) => setDueDateFilter(val)}
+                    sx={{ width: { xs: '100%', sm: 150 } }}
                   />
                 </>
               )}

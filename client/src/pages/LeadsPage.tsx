@@ -72,6 +72,7 @@ import NewApplicationDialog from '@/components/ui/NewApplicationDialog';
 import Pipeline from '@/components/ui/Pipeline';
 import { LoadingRows } from '@/components/ui/PageState';
 import { formatAmount, formatDate, statusMeta } from '@/utils/format';
+import StandardDateInput from '@/components/common/StandardDateInput';
 import { useToast } from '@/components/ui/ToastHost';
 import { usePermission } from '@/context/AuthPermissionContext';
 import type { ApplicationItem, ApplicationStatus, PipelineStage } from '@/types';
@@ -814,23 +815,19 @@ export default function LeadsPage() {
                 <MenuItem value="updated_at">Last updated on</MenuItem>
               </TextField>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-                <TextField
+                <StandardDateInput
                   fullWidth
                   size="small"
-                  type="date"
                   label="From Date"
                   value={draftDateFrom}
-                  onChange={(e) => setDraftDateFrom(e.target.value)}
-                  slotProps={{ inputLabel: { shrink: true } }}
+                  onChange={(val) => setDraftDateFrom(val)}
                 />
-                <TextField
+                <StandardDateInput
                   fullWidth
                   size="small"
-                  type="date"
                   label="To Date"
                   value={draftDateTo}
-                  onChange={(e) => setDraftDateTo(e.target.value)}
-                  slotProps={{ inputLabel: { shrink: true } }}
+                  onChange={(val) => setDraftDateTo(val)}
                 />
               </div>
               <TextField

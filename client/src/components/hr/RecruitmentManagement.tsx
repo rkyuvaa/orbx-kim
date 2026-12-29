@@ -117,6 +117,7 @@ import {
 import { useGetDepartmentsQuery } from '@/api/rbacApi';
 import { useToast } from '@/components/ui/ToastHost';
 import { formatDate, formatDateTime } from '@/utils/format';
+import StandardDateInput from '@/components/common/StandardDateInput';
 
 const RECRUITMENT_STAGES = [
   'Job Requisition',
@@ -2456,15 +2457,13 @@ export default function RecruitmentManagement() {
               />
             </Grid>
             <Grid item xs={6}>
-              <TextField
+              <StandardDateInput
                 fullWidth
                 label="Preferred Joining Date"
-                type="date"
                 value={reqForm.preferred_joining_date}
-                onChange={(e) => setReqForm({ ...reqForm, preferred_joining_date: e.target.value })}
-                margin="normal"
+                onChange={(val) => setReqForm({ ...reqForm, preferred_joining_date: val })}
                 size="small"
-                InputLabelProps={{ shrink: true }}
+                sx={{ mt: 2, mb: 1 }}
               />
             </Grid>
           </Grid>
@@ -2729,15 +2728,14 @@ export default function RecruitmentManagement() {
             margin="normal"
             size="small"
           />
-          <TextField
+          <StandardDateInput
             fullWidth
             label="Interview Date & Time *"
-            type="datetime-local"
+            showTime
             value={interviewForm.scheduled_at}
-            onChange={(e) => setInterviewForm({ ...interviewForm, scheduled_at: e.target.value })}
-            margin="normal"
+            onChange={(val) => setInterviewForm({ ...interviewForm, scheduled_at: val })}
             size="small"
-            InputLabelProps={{ shrink: true }}
+            sx={{ mt: 2, mb: 1 }}
           />
           <Grid container spacing={2}>
             <Grid item xs={6}>
@@ -2841,15 +2839,13 @@ export default function RecruitmentManagement() {
               <MenuItem value="Offer Declined">Offer Declined</MenuItem>
             </Select>
           </FormControl>
-          <TextField
+          <StandardDateInput
             fullWidth
             label="Confirmed Joining Date"
-            type="date"
             value={offerForm.confirmed_joining_date}
-            onChange={(e) => setOfferForm({ ...offerForm, confirmed_joining_date: e.target.value })}
-            margin="normal"
+            onChange={(val) => setOfferForm({ ...offerForm, confirmed_joining_date: val })}
             size="small"
-            InputLabelProps={{ shrink: true }}
+            sx={{ mt: 2, mb: 1 }}
           />
           {offerForm.offer_status === 'Offer Declined' && (
             <TextField

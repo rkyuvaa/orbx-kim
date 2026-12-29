@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import StandardDateInput from '@/components/common/StandardDateInput';
 import {
   Avatar,
   Box,
@@ -527,25 +528,21 @@ export default function ProjectsPage() {
 
             <Grid container spacing={2}>
               <Grid item xs={12} sm={4}>
-                <TextField
+                <StandardDateInput
                   label="Target Start Date"
-                  type="date"
                   fullWidth
                   size="small"
-                  InputLabelProps={{ shrink: true }}
                   value={targetStartDate}
-                  onChange={(e) => setTargetStartDate(e.target.value)}
+                  onChange={(val) => setTargetStartDate(val)}
                 />
               </Grid>
               <Grid item xs={12} sm={4}>
-                <TextField
+                <StandardDateInput
                   label="Target End Date"
-                  type="date"
                   fullWidth
                   size="small"
-                  InputLabelProps={{ shrink: true }}
                   value={targetEndDate}
-                  onChange={(e) => setTargetEndDate(e.target.value)}
+                  onChange={(val) => setTargetEndDate(val)}
                 />
               </Grid>
               <Grid item xs={12} sm={4}>

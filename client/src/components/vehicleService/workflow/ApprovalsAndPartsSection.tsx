@@ -23,6 +23,7 @@ import { AppDropdown } from '@/components/ui/AppDropdown';
 import EmptyState from '@/components/ui/EmptyState';
 import { useToast } from '@/components/ui/ToastHost';
 import { formatDateTime } from '@/utils/format';
+import StandardDateInput from '@/components/common/StandardDateInput';
 import { useListItemsQuery, useListStoresQuery } from '@/api/inventoryApi';
 import {
   useCheckAndReserveVSPartsMutation,
@@ -309,7 +310,7 @@ export default function ApprovalsAndPartsSection({ wf, users }: Props) {
                 />
               </Grid>
               <Grid item xs={12} sm={6}>
-                <TextField label="Pending Due Date & Time *" type="datetime-local" size="small" fullWidth InputLabelProps={{ shrink: true }} value={waPendingDue} onChange={(e) => setWaPendingDue(e.target.value)} />
+                <StandardDateInput label="Pending Due Date & Time *" showTime size="small" fullWidth value={waPendingDue} onChange={(val) => setWaPendingDue(val)} />
               </Grid>
             </>
           )}
@@ -570,7 +571,7 @@ export default function ApprovalsAndPartsSection({ wf, users }: Props) {
             />
           </Grid>
           <Grid item xs={12} sm={3}>
-            <TextField label="Expected Avail Date" type="date" size="small" fullWidth InputLabelProps={{ shrink: true }} value={expectedAvailDate} onChange={(e) => setExpectedAvailDate(e.target.value)} />
+            <StandardDateInput label="Expected Avail Date" size="small" fullWidth value={expectedAvailDate} onChange={(val) => setExpectedAvailDate(val)} />
           </Grid>
           <Grid item xs={12} sm={5} sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
             <FormControlLabel control={<Checkbox size="small" checked={partCompatible} onChange={(e) => setPartCompatible(e.target.checked)} />} label={<Typography variant="caption">BOM Compatible</Typography>} />
@@ -633,7 +634,7 @@ export default function ApprovalsAndPartsSection({ wf, users }: Props) {
             <TextField label="Qty" type="number" size="small" fullWidth value={dispQty} onChange={(e) => setDispQty(e.target.value)} />
           </Grid>
           <Grid item xs={8} sm={3}>
-            <TextField label="Revised Completion ETA" type="datetime-local" size="small" fullWidth InputLabelProps={{ shrink: true }} value={dispRevisedEta} onChange={(e) => setDispRevisedEta(e.target.value)} />
+            <StandardDateInput label="Revised Completion ETA" showTime size="small" fullWidth value={dispRevisedEta} onChange={(val) => setDispRevisedEta(val)} />
           </Grid>
         </Grid>
         <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 1 }}>

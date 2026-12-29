@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { format, parseISO } from 'date-fns';
+import StandardDateInput from '@/components/common/StandardDateInput';
 import {
   Drawer,
   Box,
@@ -556,16 +557,14 @@ export default function PTDetailDrawer({
                     <Typography variant="caption" sx={{ color: '#64748B', display: 'block', mb: 0.5 }}>
                       Start Date
                     </Typography>
-                    <TextField
+                    <StandardDateInput
                       fullWidth
                       size="small"
-                      type="date"
                       value={startDate}
-                      onChange={(e) => {
-                        setStartDate(e.target.value);
-                        autoSave.setPendingField('start_date', e.target.value);
+                      onChange={(val) => {
+                        setStartDate(val);
+                        autoSave.saveField('start_date', val || null);
                       }}
-                      onBlur={() => autoSave.saveField('start_date', startDate || null)}
                     />
                   </Box>
 
@@ -573,16 +572,14 @@ export default function PTDetailDrawer({
                     <Typography variant="caption" sx={{ color: '#64748B', display: 'block', mb: 0.5 }}>
                       Planned Date
                     </Typography>
-                    <TextField
+                    <StandardDateInput
                       fullWidth
                       size="small"
-                      type="date"
                       value={plannedDate}
-                      onChange={(e) => {
-                        setPlannedDate(e.target.value);
-                        autoSave.setPendingField('planned_date', e.target.value);
+                      onChange={(val) => {
+                        setPlannedDate(val);
+                        autoSave.saveField('planned_date', val || null);
                       }}
-                      onBlur={() => autoSave.saveField('planned_date', plannedDate || null)}
                     />
                   </Box>
 
@@ -590,16 +587,14 @@ export default function PTDetailDrawer({
                     <Typography variant="caption" sx={{ color: '#64748B', display: 'block', mb: 0.5 }}>
                       Due Date
                     </Typography>
-                    <TextField
+                    <StandardDateInput
                       fullWidth
                       size="small"
-                      type="date"
                       value={dueDate}
-                      onChange={(e) => {
-                        setDueDate(e.target.value);
-                        autoSave.setPendingField('due_date', e.target.value);
+                      onChange={(val) => {
+                        setDueDate(val);
+                        autoSave.saveField('due_date', val || null);
                       }}
-                      onBlur={() => autoSave.saveField('due_date', dueDate || null)}
                     />
                   </Box>
                 </Box>
@@ -716,20 +711,19 @@ export default function PTDetailDrawer({
                 {/* Recurrence End Date (shown only when recurrence is active) */}
                 {recurrencePattern !== 'none' && (
                   <Box>
-                    <TextField
+                    <StandardDateInput
                       label="Recurrence End Date (Optional)"
-                      type="date"
                       fullWidth
                       size="small"
                       value={recurrenceEndDate}
-                      onChange={(e) => {
-                        setRecurrenceEndDate(e.target.value);
-                        autoSave.setPendingField('recurrence_end_date', e.target.value || null);
+                      onChange={(val) => {
+                        setRecurrenceEndDate(val);
+                        autoSave.saveField('recurrence_end_date', val || null);
                       }}
-                      onBlur={() => autoSave.saveField('recurrence_end_date', recurrenceEndDate || null)}
-                      InputLabelProps={{ shrink: true }}
-                      helperText="Leave empty to recur indefinitely until cancelled"
                     />
+                    <Typography variant="caption" color="text.secondary" sx={{ ml: 1.5 }}>
+                      Leave empty to recur indefinitely until cancelled
+                    </Typography>
                   </Box>
                 )}
 

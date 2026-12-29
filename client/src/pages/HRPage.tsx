@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import StandardDateInput from '@/components/common/StandardDateInput';
 import {
   Avatar,
   Box,
@@ -1040,15 +1041,13 @@ export default function HRPage() {
             margin="normal"
             size="small"
           />
-          <TextField
+          <StandardDateInput
             fullWidth
             label="Date"
-            type="date"
             value={attendanceForm.attendance_date}
-            onChange={(e) => setAttendanceForm({ ...attendanceForm, attendance_date: e.target.value })}
-            margin="normal"
+            onChange={(val) => setAttendanceForm({ ...attendanceForm, attendance_date: val })}
             size="small"
-            InputLabelProps={{ shrink: true }}
+            sx={{ mt: 2, mb: 1 }}
           />
           <TextField
             fullWidth
@@ -1110,25 +1109,21 @@ export default function HRPage() {
               <MenuItem value="PATERNITY">Paternity Leave</MenuItem>
             </Select>
           </FormControl>
-          <TextField
+          <StandardDateInput
             fullWidth
             label="Start Date"
-            type="date"
             value={leaveForm.start_date}
-            onChange={(e) => setLeaveForm({ ...leaveForm, start_date: e.target.value })}
-            margin="normal"
+            onChange={(val) => setLeaveForm({ ...leaveForm, start_date: val })}
             size="small"
-            InputLabelProps={{ shrink: true }}
+            sx={{ mt: 2, mb: 1 }}
           />
-          <TextField
+          <StandardDateInput
             fullWidth
             label="End Date"
-            type="date"
             value={leaveForm.end_date}
-            onChange={(e) => setLeaveForm({ ...leaveForm, end_date: e.target.value })}
-            margin="normal"
+            onChange={(val) => setLeaveForm({ ...leaveForm, end_date: val })}
             size="small"
-            InputLabelProps={{ shrink: true }}
+            sx={{ mt: 2, mb: 1 }}
           />
           <TextField
             fullWidth
@@ -1160,15 +1155,13 @@ export default function HRPage() {
             margin="normal"
             size="small"
           />
-          <TextField
+          <StandardDateInput
             fullWidth
             label="Payroll Month"
-            type="date"
             value={payrollForm.payroll_month}
-            onChange={(e) => setPayrollForm({ ...payrollForm, payroll_month: e.target.value })}
-            margin="normal"
+            onChange={(val) => setPayrollForm({ ...payrollForm, payroll_month: val })}
             size="small"
-            InputLabelProps={{ shrink: true }}
+            sx={{ mt: 2, mb: 1 }}
           />
           <TextField
             fullWidth
@@ -1244,15 +1237,13 @@ export default function HRPage() {
             margin="normal"
             size="small"
           />
-          <TextField
+          <StandardDateInput
             fullWidth
             label="Target Date"
-            type="date"
             value={onboardingForm.join_date}
-            onChange={(e) => setOnboardingForm({ ...onboardingForm, join_date: e.target.value })}
-            margin="normal"
+            onChange={(val) => setOnboardingForm({ ...onboardingForm, join_date: val })}
             size="small"
-            InputLabelProps={{ shrink: true }}
+            sx={{ mt: 2, mb: 1 }}
           />
         </DialogContent>
         <DialogActions sx={{ p: 2 }}>

@@ -1255,7 +1255,7 @@ export default function FieldBuilderModal({ open, tabId, tabName, onClose }: Pro
 
                 {fieldType === 'text' && <TextField size="small" placeholder={placeholder || 'Enter text...'} disabled={isReadonly} fullWidth />}
                 {fieldType === 'numeric' && <TextField size="small" type="number" placeholder={placeholder || '0'} disabled={isReadonly} fullWidth />}
-                {fieldType === 'date' && <TextField size="small" type="date" disabled={isReadonly} fullWidth />}
+                {fieldType === 'date' && <TextField size="small" placeholder="dd-mm-yyyy" disabled fullWidth />}
                 {fieldType === 'boolean' && (
                   <Box sx={{ display: 'flex', gap: 1 }}>
                     <Button variant="outlined" size="small" color="primary">Yes</Button>

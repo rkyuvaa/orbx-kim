@@ -1,4 +1,5 @@
 import { ChangeEvent, useMemo, useRef, useState } from 'react';
+import StandardDateInput from '@/components/common/StandardDateInput';
 import {
   Autocomplete,
   Box,
@@ -532,13 +533,12 @@ export function KitInstallationListView() {
                 </OdooFieldRow>
 
                 <OdooFieldRow label="Installation Scheduled" labelWidth={175}>
-                  <TextField
+                  <StandardDateInput
                     fullWidth
                     variant="standard"
                     size="small"
-                    type="date"
                     value={installationScheduled}
-                    onChange={(e) => setInstallationScheduled(e.target.value)}
+                    onChange={(val) => setInstallationScheduled(val)}
                     sx={odooStandardInputSx}
                   />
                 </OdooFieldRow>
@@ -700,22 +700,14 @@ export function KitInstallationListView() {
                 </OdooFieldRow>
 
                 <OdooFieldRow label="Installation Completed on" labelWidth={175}>
-                  <Stack direction="row" spacing={1.5} alignItems="center">
-                    <TextField
-                      fullWidth
-                      variant="standard"
-                      size="small"
-                      type="date"
-                      value={installationCompletedOn}
-                      onChange={(e) => setInstallationCompletedOn(e.target.value)}
-                      sx={odooStandardInputSx}
-                    />
-                    {installationCompletedOn && (
-                      <Typography variant="caption" color="text.secondary" sx={{ flexShrink: 0 }}>
-                        {formatDdMmmYyyy(installationCompletedOn)}
-                      </Typography>
-                    )}
-                  </Stack>
+                  <StandardDateInput
+                    fullWidth
+                    variant="standard"
+                    size="small"
+                    value={installationCompletedOn}
+                    onChange={(val) => setInstallationCompletedOn(val)}
+                    sx={odooStandardInputSx}
+                  />
                 </OdooFieldRow>
               </Grid>
             </Grid>

@@ -3162,14 +3162,12 @@ export default function ProjectTasksList({ projectId }: ProjectTasksListProps) {
             </Select>
           </FormControl>
           <Box sx={{ display: 'flex', gap: 1 }}>
-            <TextField
+            <StandardDateInput
               label="Start Date"
-              type="date"
               size="small"
               fullWidth
-              InputLabelProps={{ shrink: true }}
               value={startDate}
-              onChange={(e) => setStartDate(e.target.value)}
+              onChange={(val) => setStartDate(val)}
             />
             <TextField
               label="Start Time"
@@ -3182,14 +3180,12 @@ export default function ProjectTasksList({ projectId }: ProjectTasksListProps) {
             />
           </Box>
           <Box sx={{ display: 'flex', gap: 1 }}>
-            <TextField
+            <StandardDateInput
               label="Due Date"
-              type="date"
               size="small"
               fullWidth
-              InputLabelProps={{ shrink: true }}
               value={dueDate}
-              onChange={(e) => setDueDate(e.target.value)}
+              onChange={(val) => setDueDate(val)}
             />
             <TextField
               label="Due Time"

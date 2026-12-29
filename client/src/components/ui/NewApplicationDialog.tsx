@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { formatDate } from '@/utils/format';
 import {
   Autocomplete,
   Button,
@@ -162,11 +163,7 @@ export default function NewApplicationDialog({
     }
   };
 
-  const currentDateStr = new Date().toLocaleDateString('en-GB', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  });
+  const currentDateStr = formatDate(new Date());
 
   return (
     <Dialog open={open} onClose={onClose} fullWidth maxWidth="md">

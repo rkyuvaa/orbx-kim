@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import StandardDateInput from '@/components/common/StandardDateInput';
 import {
   Dialog,
   DialogTitle,
@@ -319,14 +320,12 @@ export default function PTAssignTaskModal({ open, onClose, onSuccess }: PTAssign
 
           {/* Start Date & Due Date Row */}
           <Box sx={{ display: 'flex', gap: 2 }}>
-            <TextField
+            <StandardDateInput
               label="Start Date"
-              type="date"
               fullWidth
               size="small"
-              InputLabelProps={{ shrink: true }}
               value={startDate}
-              onChange={(e) => setStartDate(e.target.value)}
+              onChange={(val) => setStartDate(val)}
               disabled={isSubmitting || isAssigning}
               sx={{
                 '& .MuiOutlinedInput-root': {
@@ -335,14 +334,12 @@ export default function PTAssignTaskModal({ open, onClose, onSuccess }: PTAssign
               }}
             />
 
-            <TextField
+            <StandardDateInput
               label="Due Date"
-              type="date"
               fullWidth
               size="small"
-              InputLabelProps={{ shrink: true }}
               value={dueDate}
-              onChange={(e) => setDueDate(e.target.value)}
+              onChange={(val) => setDueDate(val)}
               disabled={isSubmitting || isAssigning}
               sx={{
                 '& .MuiOutlinedInput-root': {

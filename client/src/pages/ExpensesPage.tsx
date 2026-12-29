@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import StandardDateInput from '@/components/common/StandardDateInput';
+import { formatDate, formatDateTime } from '@/utils/format';
 import {
   Box,
   Paper,
@@ -656,20 +658,14 @@ export default function ExpensesPage() {
                       )}
                     </TableCell>
                     <TableCell>
-                      <Typography sx={{ fontSize: 12, color: '#16231B' }}>{b.bill_date || 'No Date'}</Typography>
+                      <Typography sx={{ fontSize: 12, color: '#16231B' }}>{b.bill_date ? formatDate(b.bill_date) : 'No Date'}</Typography>
                       <Typography sx={{ fontSize: 11, color: '#7A8B80', fontFamily: 'monospace' }}>
                         {b.bill_number || 'No Bill #'}
                       </Typography>
                     </TableCell>
                     <TableCell>
                       <Typography sx={{ fontSize: 12, color: '#16231B', fontWeight: 500 }}>
-                        {b.created_at
-                          ? new Date(b.created_at).toLocaleDateString('en-IN', {
-                              day: '2-digit',
-                              month: 'short',
-                              year: 'numeric',
-                            })
-                          : '—'}
+                        {b.created_at ? formatDate(b.created_at) : '—'}
                       </Typography>
                       <Typography sx={{ fontSize: 11, color: '#7A8B80' }}>
                         {b.created_at
@@ -987,7 +983,7 @@ export default function ExpensesPage() {
                     </Typography>
                     {conf.confirmed_at && (
                       <Typography sx={{ fontSize: 11, color: '#7A8B80', mt: 0.5 }}>
-                        Confirmed on {new Date(conf.confirmed_at).toLocaleDateString()}
+                        Confirmed on {formatDate(conf.confirmed_at)}
                       </Typography>
                     )}
                   </div>
@@ -1197,14 +1193,12 @@ export default function ExpensesPage() {
                   />
                 </Grid>
                 <Grid item xs={12} sm={6}>
-                  <TextField
+                  <StandardDateInput
                     label="Bill Date"
                     size="small"
-                    type="date"
-                    InputLabelProps={{ shrink: true }}
                     fullWidth
                     value={String(editBillData.bill_date || '')}
-                    onChange={(e) => setEditBillData({ ...editBillData, bill_date: e.target.value })}
+                    onChange={(val) => setEditBillData({ ...editBillData, bill_date: val })}
                   />
                 </Grid>
                 <Grid item xs={12} sm={6}>
@@ -1213,14 +1207,7 @@ export default function ExpensesPage() {
                     size="small"
                     fullWidth
                     disabled
-                    value={
-                      selectedBill.created_at
-                        ? new Date(selectedBill.created_at).toLocaleString('en-IN', {
-                            dateStyle: 'medium',
-                            timeStyle: 'short',
-                          })
-                        : '—'
-                    }
+                    value={selectedBill.created_at ? formatDateTime(selectedBill.created_at) : '—'}
                     InputProps={{
                       readOnly: true,
                     }}
@@ -1417,7 +1404,7 @@ export default function ExpensesPage() {
                             {h.from_status} → {h.to_status}
                           </Typography>
                           <Typography sx={{ fontSize: 11, color: '#7A8B80' }}>
-                            {new Date(h.created_at).toLocaleString('en-IN', { dateStyle: 'short', timeStyle: 'short' })}
+                            {formatDateTime(h.created_at)}
                           </Typography>
                         </Box>
                         {h.actor_name && (
@@ -1543,14 +1530,12 @@ export default function ExpensesPage() {
             onChange={(e) => setUtrNumber(e.target.value)}
             placeholder="e.g. HDFC000192837482"
           />
-          <TextField
+          <StandardDateInput
             label="Payment Date *"
             size="small"
-            type="date"
-            InputLabelProps={{ shrink: true }}
             fullWidth
             value={paymentDate}
-            onChange={(e) => setPaymentDate(e.target.value)}
+            onChange={(val) => setPaymentDate(val)}
           />
           <TextField
             label="Bank Reference"

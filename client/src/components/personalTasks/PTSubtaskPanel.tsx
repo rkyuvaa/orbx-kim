@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import StandardDateInput from '@/components/common/StandardDateInput';
 import {
   Box,
   Typography,
@@ -183,12 +184,11 @@ export default function PTSubtaskPanel({
             value={newTitle}
             onChange={(e) => setNewTitle(e.target.value)}
           />
-          <TextField
-            type="date"
+          <StandardDateInput
             size="small"
             sx={{ width: 145 }}
             value={newDueDate}
-            onChange={(e) => setNewDueDate(e.target.value)}
+            onChange={(val) => setNewDueDate(val)}
           />
           <Button
             type="submit"

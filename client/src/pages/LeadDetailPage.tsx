@@ -21,7 +21,8 @@ import {
   Typography,
 } from '@mui/material';
 import { Archive, ArrowLeft, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Clock, Plus, Save, Sparkles, XCircle } from 'lucide-react';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
+import StandardDateInput from '@/components/common/StandardDateInput';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 
@@ -1401,14 +1402,19 @@ export default function LeadDetailPage() {
               ))}
             </Select>
 
-            <ControlledTextField
+            <Controller
               name="due_date"
               control={planControl}
-              fullWidth
-              label="Due Date & Time"
-              type="datetime-local"
-              margin="dense"
-              slotProps={{ inputLabel: { shrink: true } }}
+              render={({ field }) => (
+                <StandardDateInput
+                  fullWidth
+                  label="Due Date & Time"
+                  showTime
+                  value={field.value || ''}
+                  onChange={(val) => field.onChange(val)}
+                  sx={{ mt: 1, mb: 0.5 }}
+                />
+              )}
             />
 
             <ControlledTextField

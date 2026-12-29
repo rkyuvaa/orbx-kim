@@ -18,6 +18,8 @@ import {
   Typography,
 } from '@mui/material';
 import { Plus } from 'lucide-react';
+import StandardDateInput from '@/components/common/StandardDateInput';
+import { formatDate, formatDateTime as formatSharedDateTime } from '@/utils/format';
 
 import EmptyState from '@/components/ui/EmptyState';
 import { ErrorState, PageLoader } from '@/components/ui/PageState';
@@ -500,19 +502,15 @@ function CreateDocDialog({ tab, initialDoc, onClose }: { tab: TabKey; initialDoc
                 value={header.vendor_reference}
                 onChange={(e) => setHeader({ ...header, vendor_reference: e.target.value })}
               />
-              <TextField
+              <StandardDateInput
                 label="Date"
-                type="date"
                 value={header.date}
-                onChange={(e) => setHeader({ ...header, date: e.target.value })}
-                InputLabelProps={{ shrink: true }}
+                onChange={(val) => setHeader({ ...header, date: val })}
               />
-              <TextField
+              <StandardDateInput
                 label="Expected Arrival Date"
-                type="date"
                 value={header.expected_date}
-                onChange={(e) => setHeader({ ...header, expected_date: e.target.value })}
-                InputLabelProps={{ shrink: true }}
+                onChange={(val) => setHeader({ ...header, expected_date: val })}
               />
               <TextField
                 label="Notes"
@@ -554,7 +552,7 @@ function CreateDocDialog({ tab, initialDoc, onClose }: { tab: TabKey; initialDoc
               />
             </>
           ) : !isPurchaseTab ? (
-            <TextField label={tab === 'gr' ? 'Receipt Date' : tab === 'issue' ? 'Issue Date' : tab === 'return' ? 'Return Date' : 'Date'} type="date" value={header.date} onChange={(e) => setHeader({ ...header, date: e.target.value })} InputLabelProps={{ shrink: true }} />
+            <StandardDateInput label={tab === 'gr' ? 'Receipt Date' : tab === 'issue' ? 'Issue Date' : tab === 'return' ? 'Return Date' : 'Date'} value={header.date} onChange={(val) => setHeader({ ...header, date: val })} />
           ) : null}
           {tab === 'adjustment' && (
             <TextField label="Reason" value={header.reason} onChange={(e) => setHeader({ ...header, reason: e.target.value })} />
@@ -882,16 +880,8 @@ function PartsIssuesPanel({ data }: { data: InvIssue[] }) {
   };
 
   const formatDateTime = (iso?: string | null, fallbackDate?: string) => {
-    if (!iso) return fallbackDate || '-';
-    const d = new Date(iso);
-    if (Number.isNaN(d.getTime())) return fallbackDate || iso;
-    return d.toLocaleString(undefined, {
-      year: 'numeric',
-      month: 'short',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
+    if (!iso) return fallbackDate ? formatDate(fallbackDate) : '-';
+    return formatSharedDateTime(iso) || (fallbackDate ? formatDate(fallbackDate) : '-');
   };
 
   const lineSalesAmount = (line: any) => {

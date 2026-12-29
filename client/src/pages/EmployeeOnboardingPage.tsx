@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import StandardDateInput from '@/components/common/StandardDateInput';
 import {
   Box,
   Paper,
@@ -155,7 +156,7 @@ export default function EmployeeOnboardingPage() {
                 <Grid container spacing={3}>
                   <Grid item xs={12} sm={6} md={4}><TextField fullWidth label="Employee ID" size="small" /></Grid>
                   <Grid item xs={12} sm={6} md={4}><TextField fullWidth label="Full name" size="small" /></Grid>
-                  <Grid item xs={12} sm={6} md={4}><TextField fullWidth type="date" InputLabelProps={{ shrink: true }} label="Date of birth" size="small" /></Grid>
+                  <Grid item xs={12} sm={6} md={4}><StandardDateInput fullWidth label="Date of birth" size="small" onChange={() => {}} /></Grid>
                   <Grid item xs={12} sm={6} md={4}>
                     <FormControl fullWidth size="small">
                       <InputLabel>Gender</InputLabel>
@@ -269,7 +270,7 @@ export default function EmployeeOnboardingPage() {
                   <Grid item xs={12} sm={6} md={4}><TextField fullWidth label="Reporting manager" size="small" /></Grid>
                   <Grid item xs={12} sm={6} md={4}><TextField fullWidth label="Functional manager" placeholder="If different from reporting" size="small" /></Grid>
                   <Grid item xs={12} sm={6} md={4}><TextField fullWidth label="Work location/branch" size="small" /></Grid>
-                  <Grid item xs={12} sm={6} md={4}><TextField fullWidth type="date" InputLabelProps={{ shrink: true }} label="Date of joining" size="small" /></Grid>
+                  <Grid item xs={12} sm={6} md={4}><StandardDateInput fullWidth label="Date of joining" size="small" onChange={() => {}} /></Grid>
                   <Grid item xs={12} sm={6} md={4}><TextField fullWidth label="Shift/work schedule" size="small" /></Grid>
                   <Grid item xs={12} sm={6} md={4}><TextField fullWidth label="CTC (annual)" type="number" size="small" /></Grid>
                   <Grid item xs={12} sm={6} md={4}><TextField fullWidth label="Salary structure breakup" size="small" /></Grid>
@@ -352,7 +353,7 @@ export default function EmployeeOnboardingPage() {
                     </FormControl>
                   </Grid>
                   <Grid item xs={12} sm={6} md={3}><TextField fullWidth label="Serial number" size="small" /></Grid>
-                  <Grid item xs={12} sm={6} md={3}><TextField fullWidth type="date" InputLabelProps={{ shrink: true }} label="Issue date" size="small" /></Grid>
+                  <Grid item xs={12} sm={6} md={3}><StandardDateInput fullWidth label="Issue date" size="small" onChange={() => {}} /></Grid>
                   <Grid item xs={12} sm={6} md={3}><TextField fullWidth label="Condition at issue" size="small" /></Grid>
                   <Grid item xs={12}>
                     <Button variant="contained" sx={{ mt: 1, bgcolor: '#16C47F', '&:hover': { bgcolor: '#12A66C' } }}>Add Asset</Button>

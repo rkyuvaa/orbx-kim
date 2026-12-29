@@ -18,6 +18,7 @@ import {
   Typography,
 } from '@mui/material';
 import { CheckCircle2, FileCheck2, Plus, Printer, Trash2, X } from 'lucide-react';
+import StandardDateInput from '@/components/common/StandardDateInput';
 
 import { useFinanceCompaniesQuery } from '@/api/mastersApi';
 import { useListItemsQuery, useListTaxRatesQuery, useListUnitsQuery } from '@/api/inventoryApi';
@@ -529,24 +530,22 @@ export default function SalesQuotationDialog({ open, onClose, editing }: Props) 
               </OdooFieldRow>
               <OdooFieldRow label="Date / Expiry">
                 <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1.5, width: '100%' }}>
-                  <TextField
+                  <StandardDateInput
                     variant="standard"
-                    type="date"
                     fullWidth
                     disabled={isReadOnly}
                     value={quoteDate}
-                    onChange={(e) => handleQuoteDateChange(e.target.value)}
+                    onChange={(val) => handleQuoteDateChange(val)}
                     sx={odooStandardInputSx}
                   />
-                  <TextField
+                  <StandardDateInput
                     variant="standard"
-                    type="date"
                     fullWidth
                     disabled={isReadOnly}
                     value={expiryDate}
-                    onChange={(e) => {
+                    onChange={(val) => {
                       setExpiryTouched(true);
-                      setExpiryDate(e.target.value);
+                      setExpiryDate(val);
                     }}
                     sx={odooStandardInputSx}
                   />

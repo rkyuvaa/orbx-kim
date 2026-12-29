@@ -14,6 +14,7 @@ import {
 import { AppDropdown } from '@/components/ui/AppDropdown';
 import { useToast } from '@/components/ui/ToastHost';
 import { formatDateTime } from '@/utils/format';
+import StandardDateInput from '@/components/common/StandardDateInput';
 import {
   useApproveVSLoanerJointlyMutation,
   useDeliverAndCloseVSJobCardMutation,
@@ -285,7 +286,7 @@ export default function DowntimeRepairPdirDeliverySection({ wf, users }: Props) 
             <TextField label="Support Notes & Daily Update Plan" size="small" fullWidth value={supportDetails} onChange={(e) => setSupportDetails(e.target.value)} />
           </Grid>
           <Grid item xs={12} sm={4}>
-            <TextField label="Next Customer Update Due" type="datetime-local" size="small" fullWidth InputLabelProps={{ shrink: true }} value={nextUpdateDue} onChange={(e) => setNextUpdateDue(e.target.value)} />
+            <StandardDateInput label="Next Customer Update Due" showTime size="small" fullWidth value={nextUpdateDue} onChange={(val) => setNextUpdateDue(val)} />
           </Grid>
         </Grid>
         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mt: 1.25, flexWrap: 'wrap', gap: 1 }}>
@@ -358,7 +359,7 @@ export default function DowntimeRepairPdirDeliverySection({ wf, users }: Props) 
                 <TextField label="Next Action *" size="small" fullWidth value={blockNextAction} onChange={(e) => setBlockNextAction(e.target.value)} />
               </Grid>
               <Grid item xs={12} sm={2}>
-                <TextField label="Revised ETA *" type="datetime-local" size="small" fullWidth InputLabelProps={{ shrink: true }} value={blockEta} onChange={(e) => setBlockEta(e.target.value)} />
+                <StandardDateInput label="Revised ETA *" showTime size="small" fullWidth value={blockEta} onChange={(val) => setBlockEta(val)} />
               </Grid>
             </>
           )}

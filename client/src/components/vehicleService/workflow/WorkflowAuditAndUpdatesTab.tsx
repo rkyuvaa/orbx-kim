@@ -4,6 +4,7 @@ import { AppDropdown } from '@/components/ui/AppDropdown';
 import EmptyState from '@/components/ui/EmptyState';
 import { useToast } from '@/components/ui/ToastHost';
 import { formatDateTime } from '@/utils/format';
+import StandardDateInput from '@/components/common/StandardDateInput';
 import { useAcknowledgeVSSLAAlertMutation, useLogVSCustomerUpdateMutation } from '@/api/vsWorkflowApi';
 import type { VSWorkflowCase } from '@/types/vsWorkflow';
 
@@ -60,7 +61,7 @@ export default function WorkflowAuditAndUpdatesTab({ wf }: { wf: VSWorkflowCase 
             <TextField label="Update Summary *" size="small" fullWidth value={text} onChange={(e) => setText(e.target.value)} />
           </Grid>
           <Grid item xs={12} sm={4}>
-            <TextField label="Next Update Due" type="datetime-local" size="small" fullWidth InputLabelProps={{ shrink: true }} value={nextDue} onChange={(e) => setNextDue(e.target.value)} />
+            <StandardDateInput label="Next Update Due" showTime size="small" fullWidth value={nextDue} onChange={(val) => setNextDue(val)} />
           </Grid>
         </Grid>
         <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 1 }}>

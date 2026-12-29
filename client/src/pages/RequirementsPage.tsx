@@ -55,6 +55,7 @@ import { useTableSort } from '../hooks/useTableSort';
 import ErpSortHeaderCell from '../components/ui/ErpSortHeaderCell';
 import { useToast } from '@/components/ui/ToastHost';
 import { formatDate } from '@/utils/format';
+import StandardDateInput from '@/components/common/StandardDateInput';
 import { useAppDispatch, useAppSelector } from '../app/hooks';
 import { RequirementItem, MaterialRequisitionItem, AttachmentFile } from '@/types/requirements';
 import ITRequirementFormModal from '@/components/requirements/ITRequirementFormModal';
@@ -1315,22 +1316,12 @@ export default function RequirementsPage() {
               <Grid container spacing={2}>
                 {/* Both date fields together in same row, matching styling */}
                 <Grid item xs={12} sm={6} md={3}>
-                  <TextField
+                  <StandardDateInput
                     fullWidth
                     size="small"
                     label="Material / Service Request Date"
-                    type="date"
                     value={formRequestDate}
-                    onChange={(e) => setFormRequestDate(e.target.value)}
-                    InputProps={{
-                      startAdornment: (
-                        <InputAdornment position="start">
-                          <Box sx={{ mr: 0.5, color: 'text.secondary' }}>
-                            <Calendar size={16} />
-                          </Box>
-                        </InputAdornment>
-                      ),
-                    }}
+                    onChange={(val) => setFormRequestDate(val)}
                     sx={{ '& .MuiOutlinedInput-root': { bgcolor: 'action.hover' } }}
                   />
                 </Grid>
@@ -1409,22 +1400,12 @@ export default function RequirementsPage() {
                 </Grid>
 
                 <Grid item xs={12} sm={6} md={3}>
-                  <TextField
+                  <StandardDateInput
                     fullWidth
                     size="small"
                     label="Required Date"
-                    type="date"
                     value={formRequiredByDate}
-                    onChange={(e) => setFormRequiredByDate(e.target.value)}
-                    InputProps={{
-                      startAdornment: (
-                        <InputAdornment position="start">
-                          <Box sx={{ mr: 0.5, color: 'text.secondary' }}>
-                            <Calendar size={16} />
-                          </Box>
-                        </InputAdornment>
-                      ),
-                    }}
+                    onChange={(val) => setFormRequiredByDate(val)}
                     sx={{ '& .MuiOutlinedInput-root': { bgcolor: 'action.hover' } }}
                   />
                 </Grid>

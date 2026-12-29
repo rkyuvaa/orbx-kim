@@ -17,6 +17,7 @@ import { useGetVSKitsQuery, useGetVSVehiclesQuery } from '@/api/vehicleServiceAp
 import { useCreateVSBreakdownRequestMutation } from '@/api/vsWorkflowApi';
 import type { BreakdownChannel, BreakdownPriority } from '@/types/vsWorkflow';
 import StageEvidenceField from './StageEvidenceField';
+import StandardDateInput from '@/components/common/StandardDateInput';
 
 interface BreakdownIntakeDialogProps {
   open: boolean;
@@ -221,14 +222,13 @@ export default function BreakdownIntakeDialog({ open, onClose, onCreated }: Brea
           </Grid>
 
           <Grid item xs={12} sm={4}>
-            <TextField
+            <StandardDateInput
               label="Breakdown Date & Time"
-              type="datetime-local"
+              showTime
               size="small"
               fullWidth
-              InputLabelProps={{ shrink: true }}
               value={breakdownAt}
-              onChange={(e) => setBreakdownAt(e.target.value)}
+              onChange={(val) => setBreakdownAt(val)}
             />
           </Grid>
           <Grid item xs={12} sm={8}>

@@ -53,6 +53,7 @@ import { usePermission } from '@/context/AuthPermissionContext';
 import { useTableSort } from '@/hooks/useTableSort';
 import type { ApplicationItem } from '@/types';
 import { formatDate } from '@/utils/format';
+import StandardDateInput from '@/components/common/StandardDateInput';
 
 type CustomerBucket = 'won' | 'lost' | 'archived';
 
@@ -486,23 +487,19 @@ export default function CustomersPage() {
             <MenuItem value="updated_at">Last updated on</MenuItem>
           </TextField>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-            <TextField
+            <StandardDateInput
               fullWidth
               size="small"
-              type="date"
               label="From Date"
               value={draftDateFrom}
-              onChange={(e) => setDraftDateFrom(e.target.value)}
-              slotProps={{ inputLabel: { shrink: true } }}
+              onChange={(val) => setDraftDateFrom(val)}
             />
-            <TextField
+            <StandardDateInput
               fullWidth
               size="small"
-              type="date"
               label="To Date"
               value={draftDateTo}
-              onChange={(e) => setDraftDateTo(e.target.value)}
-              slotProps={{ inputLabel: { shrink: true } }}
+              onChange={(val) => setDraftDateTo(val)}
             />
           </div>
           <TextField

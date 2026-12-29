@@ -1,6 +1,7 @@
 import { Box, Paper, Tab, Tabs, Typography } from '@mui/material';
 
 import EmptyState from '@/components/ui/EmptyState';
+import { formatDate } from '@/utils/format';
 import { ErrorState, PageLoader } from '@/components/ui/PageState';
 import {
   useReportLowStockQuery,
@@ -85,7 +86,7 @@ function NonMovingReport() {
   if (isLoading) return <PageLoader />;
   if (isError) return <ErrorState onRetry={refetch} />;
   if (data.length === 0) return <EmptyState title="No non-moving items" hint="All stocked items moved within 90 days." />;
-  return <Table headers={['SKU', 'Name', 'Qty', 'Last Move']} rows={data.map((r) => [r.sku, r.name, r.qty, r.last_move_date ? new Date(r.last_move_date).toLocaleDateString('en-IN') : 'Never'])} />;
+  return <Table headers={['SKU', 'Name', 'Qty', 'Last Move']} rows={data.map((r) => [r.sku, r.name, r.qty, r.last_move_date ? formatDate(r.last_move_date) : 'Never'])} />;
 }
 
 function UsageReport() {

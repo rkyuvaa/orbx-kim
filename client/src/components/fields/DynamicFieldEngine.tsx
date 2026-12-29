@@ -23,6 +23,7 @@ import { usePermission } from '@/context/AuthPermissionContext';
 import DocumentPreviewDialog, { type PreviewFileMeta } from '@/components/ui/DocumentPreviewDialog';
 import { AppDropdown } from '@/components/ui/AppDropdown';
 import { evaluateCustomFieldState } from '@/utils/conditionalFieldRules';
+import StandardDateInput from '@/components/common/StandardDateInput';
 import { compressImageFile } from '@/utils/imageCompressor';
 import { downloadCustomerDocumentsZip } from '@/utils/documentZipDownload';
 import type { CrmTabFieldConfig } from '@/types';
@@ -405,14 +406,12 @@ export default function DynamicFieldEngine({
               )}
 
               {f.field_type === 'date' && (
-                <TextField
+                <StandardDateInput
                   size="small"
-                  type="date"
                   fullWidth
                   value={val}
                   disabled={isReadonly}
-                  onChange={(e) => handleTextChange(f.id, e.target.value)}
-                  InputLabelProps={{ shrink: true }}
+                  onChange={(nextVal) => handleTextChange(f.id, nextVal)}
                 />
               )}
 

@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import StandardDateInput from '@/components/common/StandardDateInput';
 import {
   Box,
   Button,
@@ -542,14 +543,12 @@ export default function TasksPage({ defaultView = 'list', defaultScope = 'all' }
                 </TextField>
               </Grid>
               <Grid item xs={6}>
-                <TextField
+                <StandardDateInput
                   label="Due Date"
-                  type="date"
                   fullWidth
                   size="small"
-                  InputLabelProps={{ shrink: true }}
                   value={dueDate}
-                  onChange={(e) => setDueDate(e.target.value)}
+                  onChange={(val) => setDueDate(val)}
                 />
               </Grid>
             </Grid>

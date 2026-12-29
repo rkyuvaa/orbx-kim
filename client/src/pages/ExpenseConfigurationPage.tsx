@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import StandardDateInput from '@/components/common/StandardDateInput';
 import {
   Box,
   Paper,
@@ -1376,15 +1377,12 @@ export default function ExpenseConfigurationPage() {
             </Select>
           </FormControl>
 
-          <TextField
+          <StandardDateInput
             label="Period Start *"
             size="small"
-            type="date"
-            InputLabelProps={{ shrink: true }}
             fullWidth
             value={cycleStart}
-            onChange={(e) => {
-              const s = e.target.value;
+            onChange={(s) => {
               setCycleStart(s);
               if (cycleFreq !== 'CUSTOM') {
                 const d = calculateCycleDates(cycleFreq, s);
@@ -1395,24 +1393,20 @@ export default function ExpenseConfigurationPage() {
             }}
           />
 
-          <TextField
+          <StandardDateInput
             label="Period End *"
             size="small"
-            type="date"
-            InputLabelProps={{ shrink: true }}
             fullWidth
             value={cycleEnd}
-            onChange={(e) => setCycleEnd(e.target.value)}
+            onChange={(val) => setCycleEnd(val)}
           />
 
-          <TextField
+          <StandardDateInput
             label="Submission Due Date *"
             size="small"
-            type="date"
-            InputLabelProps={{ shrink: true }}
             fullWidth
             value={cycleDue}
-            onChange={(e) => setCycleDue(e.target.value)}
+            onChange={(val) => setCycleDue(val)}
           />
         </DialogContent>
         <DialogActions sx={{ p: 2 }}>

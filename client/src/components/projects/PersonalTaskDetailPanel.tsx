@@ -3,6 +3,7 @@ import {
   Drawer, Box, Typography, IconButton, TextField, Select, MenuItem, Button, Divider
 } from '@mui/material';
 import { X, CheckCircle2 } from 'lucide-react';
+import StandardDateInput from '@/components/common/StandardDateInput';
 import { TaskItem, useUpdatePersonalTaskMutation, useGetStatusDefinitionsQuery, useGetTaskTagsQuery } from '@/api/projectsApi';
 import { useToast } from '@/components/ui/ToastHost';
 import { formatDateTime, formatStandardDateTime } from '@/utils/format';
@@ -203,18 +204,15 @@ export default function PersonalTaskDetailPanel({ open, onClose, task }: Persona
           </Box>
 
           <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 2 }}>
-            <TextField
+            <StandardDateInput
               label="Due Date"
-              type="date"
               size="small"
               fullWidth
-              InputLabelProps={{ shrink: true }}
               value={dueDate}
-              onChange={e => {
-                setDueDate(e.target.value);
-                autoSave.setPendingField('due_date', e.target.value);
+              onChange={(val) => {
+                setDueDate(val);
+                autoSave.saveField('due_date', val);
               }}
-              onBlur={() => autoSave.saveField('due_date', dueDate)}
             />
             <TextField
               label="Estimated Hours"
@@ -245,18 +243,16 @@ export default function PersonalTaskDetailPanel({ open, onClose, task }: Persona
           />
 
           <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 2 }}>
-            <TextField
+            <StandardDateInput
               label="Reminder Date & Time"
-              type="datetime-local"
+              showTime
               size="small"
               fullWidth
-              InputLabelProps={{ shrink: true }}
               value={reminderAt}
-              onChange={e => {
-                setReminderAt(e.target.value);
-                autoSave.setPendingField('reminder_at', e.target.value);
+              onChange={(val) => {
+                setReminderAt(val);
+                autoSave.saveField('reminder_at', val);
               }}
-              onBlur={() => autoSave.saveField('reminder_at', reminderAt)}
             />
             <Box>
               <Typography variant="caption" sx={{ fontWeight: 600, color: 'text.secondary', mb: 0.5, display: 'block' }}>Recurrence</Typography>
@@ -281,18 +277,15 @@ export default function PersonalTaskDetailPanel({ open, onClose, task }: Persona
           
           {recurrenceType !== 'None' && (
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <TextField
+              <StandardDateInput
                 label="Recurrence End Date"
-                type="date"
                 size="small"
                 fullWidth
-                InputLabelProps={{ shrink: true }}
                 value={recurrenceEndDate}
-                onChange={e => {
-                  setRecurrenceEndDate(e.target.value);
-                  autoSave.setPendingField('recurrence_end_date', e.target.value);
+                onChange={(val) => {
+                  setRecurrenceEndDate(val);
+                  autoSave.saveField('recurrence_end_date', val);
                 }}
-                onBlur={() => autoSave.saveField('recurrence_end_date', recurrenceEndDate)}
               />
               {(task.recurring_task_id || task.recurrence_rule) && (
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>

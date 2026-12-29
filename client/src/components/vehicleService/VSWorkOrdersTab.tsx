@@ -91,6 +91,7 @@ import { PDI_CHECK_ITEMS } from './pdiConstants';
 import { inventoryApi } from '@/api/inventoryApi';
 import { LocationDisplay, formatNoteLocation, useResolvedAddress } from '@/utils/geolocation';
 import { formatDate, formatDateTime } from '@/utils/format';
+import StandardDateInput from '@/components/common/StandardDateInput';
 
 function formatDuration(createdAt: string, closedAt?: string | null): string {
   const endMs = closedAt ? new Date(closedAt).getTime() : Date.now();
@@ -270,18 +271,22 @@ function CustomFieldRenderer({ field, value, onChange, users, uploadFile, disabl
   // Date field
   if (field.field_type === 'date') {
     return (
-      <TextField
-        label={field.label}
-        type="date"
-        value={value || ''}
-        onChange={(e) => handleValueChange(e.target.value)}
-        fullWidth
-        size="small"
-        disabled={disabled || field.is_readonly}
-        helperText={field.help_text}
-        InputLabelProps={{ shrink: true }}
-        sx={{ '& .MuiOutlinedInput-root': { fontSize: 12.5 } }}
-      />
+      <Box>
+        <StandardDateInput
+          label={field.label}
+          value={value || ''}
+          onChange={(val) => handleValueChange(val)}
+          fullWidth
+          size="small"
+          disabled={disabled || field.is_readonly}
+          sx={{ '& .MuiOutlinedInput-root': { fontSize: 12.5 } }}
+        />
+        {field.help_text && (
+          <Typography variant="caption" color="text.secondary" sx={{ ml: 1.5 }}>
+            {field.help_text}
+          </Typography>
+        )}
+      </Box>
     );
   }
 
@@ -2965,20 +2970,12 @@ export default function VSWorkOrdersTab() {
                     </Grid>
                     <Grid item xs={12} sm={6}>
                       <OdooFieldRow label="Est. Delivery Date" labelWidth={112}>
-                        <TextField
+                        <StandardDateInput
                           variant="standard"
-                          type="date"
                           size="small"
                           fullWidth
                           value={newEstDeliveryDate}
-                          onChange={(e) => setNewEstDeliveryDate(e.target.value)}
-                          InputProps={{
-                            startAdornment: (
-                              <InputAdornment position="start">
-                                <Calendar color="action" fontSize="small" />
-                              </InputAdornment>
-                            ),
-                          }}
+                          onChange={(val) => setNewEstDeliveryDate(val)}
                           sx={odooStandardInputSx}
                         />
                       </OdooFieldRow>
@@ -3659,22 +3656,14 @@ export default function VSWorkOrdersTab() {
                     </Grid>
                     <Grid item xs={12} sm={6}>
                       <OdooFieldRow label="Est. Delivery Date" labelWidth={112}>
-                        <TextField
+                        <StandardDateInput
                           variant="standard"
-                          type="date"
                           size="small"
                           fullWidth
                           value={estDeliveryDate}
-                          onChange={(e) => {
-                            setEstDeliveryDate(e.target.value);
+                          onChange={(val) => {
+                            setEstDeliveryDate(val);
                             markWorkflowDirty();
-                          }}
-                          InputProps={{
-                            startAdornment: (
-                              <InputAdornment position="start">
-                                <Calendar color="action" fontSize="small" />
-                              </InputAdornment>
-                            ),
                           }}
                           sx={odooStandardInputSx}
                         />

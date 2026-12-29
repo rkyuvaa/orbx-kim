@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import StandardDateInput from '@/components/common/StandardDateInput';
 import {
   Dialog,
   DialogTitle,
@@ -457,14 +458,12 @@ export default function ITRequirementFormModal({
                 />
               </Grid>
               <Grid item xs={12} sm={6} md={3}>
-                <TextField
+                <StandardDateInput
                   fullWidth
-                  type="date"
                   size="small"
                   label="Date of Request *"
-                  InputLabelProps={{ shrink: true }}
                   value={dateOfRequest}
-                  onChange={(e) => setDateOfRequest(e.target.value)}
+                  onChange={(val) => setDateOfRequest(val)}
                 />
               </Grid>
             </Grid>
@@ -622,18 +621,17 @@ export default function ITRequirementFormModal({
 
               {/* Preferred Go-Live Date */}
               <Grid item xs={12} sm={6}>
-                <TextField
+                <StandardDateInput
                   fullWidth
                   required
-                  type="date"
                   size="small"
                   label="Preferred Go-Live Date *"
-                  InputLabelProps={{ shrink: true }}
                   value={preferredGoLiveDate}
-                  onChange={(e) => setPreferredGoLiveDate(e.target.value)}
-                  error={Boolean(errors.preferredGoLiveDate)}
-                  helperText={errors.preferredGoLiveDate || 'Select target implementation date'}
+                  onChange={(val) => setPreferredGoLiveDate(val)}
                 />
+                <Typography variant="caption" color={errors.preferredGoLiveDate ? 'error' : 'text.secondary'} sx={{ ml: 1.5 }}>
+                  {errors.preferredGoLiveDate || 'Select target implementation date'}
+                </Typography>
               </Grid>
 
               {/* Urgency */}
