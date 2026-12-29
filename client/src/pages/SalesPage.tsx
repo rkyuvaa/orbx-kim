@@ -377,17 +377,26 @@ export function SalesPage() {
                           : 'Document #'}
                   </TableCell>
                   <TableCell sx={{ fontWeight: 700, fontSize: 12, py: 1 }}>Customer</TableCell>
-                  <TableCell sx={{ fontWeight: 700, fontSize: 12, py: 1 }}>Date / Expiry</TableCell>
+                  <TableCell sx={{ fontWeight: 700, fontSize: 12, py: 1 }}>Phone</TableCell>
+                  <TableCell sx={{ fontWeight: 700, fontSize: 12, py: 1 }}>Vehicle #</TableCell>
                   <TableCell sx={{ fontWeight: 700, fontSize: 12, py: 1 }}>Finance</TableCell>
-                  <TableCell sx={{ fontWeight: 700, fontSize: 12, py: 1 }}>Vehicle / DO</TableCell>
+                  <TableCell sx={{ fontWeight: 700, fontSize: 12, py: 1 }}>Date</TableCell>
                   <TableCell align="right" sx={{ fontWeight: 700, fontSize: 12, py: 1 }}>Total (₹)</TableCell>
-                  <TableCell align="right" sx={{ fontWeight: 700, fontSize: 12, py: 1 }}>Balance Finance (₹)</TableCell>
                   <TableCell sx={{ fontWeight: 700, fontSize: 12, py: 1 }}>Status</TableCell>
                   <TableCell align="right" sx={{ fontWeight: 700, fontSize: 12, py: 1 }}>Actions</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
-                {pagedQuotations.map((q) => (
+                {pagedQuotations.map((q) => {
+                  const docNo =
+                    activeTab === 'quotations'
+                      ? q.quote_no
+                      : activeTab === 'orders'
+                        ? q.order_no || q.quote_no
+                        : activeTab === 'invoice'
+                          ? q.invoice_no || q.quote_no
+                          : q.invoice_no || q.order_no || q.quote_no;
+                  return (
                   <TableRow
                     key={q.id}
                     hover
@@ -397,58 +406,26 @@ export function SalesPage() {
                     }}
                     sx={{ cursor: 'pointer' }}
                   >
-                    <TableCell sx={{ py: 0.75 }}>
-                      {(() => {
-                        const primary =
-                          activeTab === 'quotations'
-                            ? q.quote_no
-                            : activeTab === 'orders'
-                              ? q.order_no || q.quote_no
-                              : activeTab === 'invoice'
-                                ? q.invoice_no || q.quote_no
-                                : q.invoice_no || q.order_no || q.quote_no;
-                        const subParts: string[] = [];
-                        if (q.invoice_no && primary !== q.invoice_no) subParts.push(`INV: ${q.invoice_no}`);
-                        if (q.order_no && primary !== q.order_no) subParts.push(`SO: ${q.order_no}`);
-                        if (q.quote_no && primary !== q.quote_no) subParts.push(`QT: ${q.quote_no}`);
-                        return (
-                          <>
-                            <Typography variant="body2" fontWeight={700} sx={{ fontSize: 12.5 }}>
-                              {primary}
-                            </Typography>
-                            {subParts.length > 0 && (
-                              <Typography variant="caption" color="text.secondary" sx={{ fontSize: 11, display: 'block' }}>
-                                {subParts.join(' • ')}
-                              </Typography>
-                            )}
-                          </>
-                        );
-                      })()}
+                    <TableCell sx={{ fontWeight: 700, fontSize: 12.5, py: 1, whiteSpace: 'nowrap', color: '#023020' }}>
+                      {docNo}
                     </TableCell>
-                    <TableCell sx={{ py: 0.75 }}>
-                      <Typography variant="body2" fontWeight={600} sx={{ fontSize: 12.5 }}>{q.customer_name}</Typography>
-                      <Typography variant="caption" color="text.secondary" sx={{ fontSize: 11 }}>
-                        {[q.customer_phone, q.city].filter(Boolean).join(' • ') || '-'}
-                      </Typography>
+                    <TableCell sx={{ fontWeight: 600, fontSize: 12.5, py: 1 }}>
+                      {q.customer_name}
                     </TableCell>
-                    <TableCell sx={{ py: 0.75 }}>
-                      <Typography variant="body2" sx={{ fontSize: 12.5 }}>{q.quote_date}</Typography>
-                      <Typography variant="caption" color="text.secondary" sx={{ fontSize: 11 }}>
-                        Exp: {q.expiry_date}
-                      </Typography>
+                    <TableCell sx={{ fontSize: 12.5, py: 1, whiteSpace: 'nowrap' }}>
+                      {q.customer_phone || '-'}
                     </TableCell>
-                    <TableCell sx={{ fontSize: 12.5, py: 0.75 }}>{q.finance_company_name || '-'}</TableCell>
-                    <TableCell sx={{ py: 0.75 }}>
-                      <Typography variant="body2" sx={{ fontSize: 12.5 }}>{q.vehicle_number || '-'}</Typography>
-                      <Typography variant="caption" color="text.secondary" sx={{ fontSize: 11 }}>
-                        {q.do_number ? `DO: ${q.do_number}` : ''}
-                      </Typography>
+                    <TableCell sx={{ fontSize: 12.5, py: 1, whiteSpace: 'nowrap' }}>
+                      {q.vehicle_number || '-'}
                     </TableCell>
-                    <TableCell align="right" sx={{ fontWeight: 600, fontSize: 12.5, py: 0.75 }}>
+                    <TableCell sx={{ fontSize: 12.5, py: 1 }}>
+                      {q.finance_company_name || '-'}
+                    </TableCell>
+                    <TableCell sx={{ fontSize: 12.5, py: 1, whiteSpace: 'nowrap' }}>
+                      {q.quote_date}
+                    </TableCell>
+                    <TableCell align="right" sx={{ fontWeight: 600, fontSize: 12.5, py: 1, whiteSpace: 'nowrap' }}>
                       ₹{Number(q.grand_total).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-                    </TableCell>
-                    <TableCell align="right" sx={{ fontSize: 12.5, py: 0.75 }}>
-                      ₹{Number(q.balance_by_finance).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                     </TableCell>
                     <TableCell sx={{ py: 0.75 }}>
                       <Chip
@@ -480,7 +457,8 @@ export function SalesPage() {
                       )}
                     </TableCell>
                   </TableRow>
-                ))}
+                  );
+                })}
               </TableBody>
             </Table>
           </TableContainer>
