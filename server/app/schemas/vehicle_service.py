@@ -167,9 +167,69 @@ class VSComponentHistoryOut(BaseModel):
     replaced_by_id: Optional[int]
     replaced_by_name: Optional[str] = None
     complaint_id: Optional[int]
+    item_id: Optional[int] = None
+    vehicle_id: Optional[int] = None
+    component_name: Optional[str] = None
+    work_order_no: Optional[str] = None
+    vehicle_number: Optional[str] = None
+    quantity: float = 1.0
     created_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class VSReplacementItemOut(BaseModel):
+    id: int
+    item_id: Optional[int] = None
+    component_name: str
+    old_serial_number: str
+    new_serial_number: str
+    quantity: float
+    replaced_date: date
+    replaced_by_name: Optional[str] = None
+    reason: Optional[str] = None
+    complaint_id: Optional[int] = None
+    work_order_no: Optional[str] = None
+    vehicle_id: Optional[int] = None
+    vehicle_number: Optional[str] = None
+
+
+class VSReplacementWorkOrderGroupOut(BaseModel):
+    group_key: str
+    complaint_id: Optional[int] = None
+    work_order_no: str
+    vehicle_id: Optional[int] = None
+    vehicle_number: str
+    replaced_date: date
+    components_changed_count: int
+    items: List[VSReplacementItemOut] = []
+
+
+class VSComponentFailureStatOut(BaseModel):
+    item_id: Optional[int] = None
+    component_name: str
+    replacement_count: int
+    total_quantity: float
+    affected_vehicles_count: int
+    work_orders: List[str] = []
+
+
+class VSVehicleFailureStatOut(BaseModel):
+    vehicle_id: Optional[int] = None
+    vehicle_number: str
+    replacement_count: int
+    work_order_count: int
+    top_component: str
+
+
+class VSComponentReplacementDashboardOut(BaseModel):
+    work_orders: List[VSReplacementWorkOrderGroupOut] = []
+    flat_items: List[VSReplacementItemOut] = []
+    top_components: List[VSComponentFailureStatOut] = []
+    repeat_vehicles: List[VSVehicleFailureStatOut] = []
+    total_replacements: int = 0
+    unique_components_count: int = 0
+    affected_vehicles_count: int = 0
 
 
 class VSVehicleComponentOut(BaseModel):

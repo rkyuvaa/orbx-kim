@@ -60,6 +60,7 @@ import {
 import type { VSKit, VSVehicle, VSVehicleComponent } from '@/types/vehicleService';
 import { useToast } from '@/components/ui/ToastHost';
 import { formatDate, formatDateTime } from '@/utils/format';
+import ComponentReplacementHistoryPanel from './ComponentReplacementHistoryPanel';
 
 export default function VSServiceHistoryTab() {
   const { showToast } = useToast();
@@ -69,6 +70,7 @@ export default function VSServiceHistoryTab() {
 
   const [selectedKitId, setSelectedKitId] = useState<number | ''>('');
   const [selectedVehicleId, setSelectedVehicleId] = useState<number | ''>('');
+  const [historyMode, setHistoryMode] = useState<'replacements' | 'vehicle'>('replacements');
   const [activeSubTab, setActiveSubTab] = useState<number>(0);
   const [kitSearchInput, setKitSearchInput] = useState('');
 
@@ -263,7 +265,10 @@ export default function VSServiceHistoryTab() {
             }}
             onChange={(_e, val) => {
               handleKitSelect(val);
-              if (val) setKitSearchInput(val.label);
+              if (val) {
+                setKitSearchInput(val.label);
+                setHistoryMode('vehicle');
+              }
             }}
             filterOptions={(opts) => opts}
             noOptionsText={
@@ -324,7 +329,24 @@ export default function VSServiceHistoryTab() {
         </div>
       </div>
 
-      {!selectedKit && !effectiveVehicle ? (
+      <Box sx={{ borderBottom: 1, borderColor: 'divider', mb: 2.5 }}>
+        <Tabs
+          value={historyMode}
+          onChange={(_, val) => setHistoryMode(val)}
+          sx={{
+            '& .MuiTab-root': { textTransform: 'none', fontWeight: 700, fontSize: 13.5 },
+            '& .MuiTabs-indicator': { bgcolor: '#023020', height: 2.5 },
+            '& .Mui-selected': { color: '#023020 !important' },
+          }}
+        >
+          <Tab value="replacements" label="Component Replacement History" />
+          <Tab value="vehicle" label="Vehicle Profile & Timeline" />
+        </Tabs>
+      </Box>
+
+      {historyMode === 'replacements' ? (
+        <ComponentReplacementHistoryPanel />
+      ) : !selectedKit && !effectiveVehicle ? (
         <Paper sx={{ py: 12, textAlign: 'center', borderRadius: 3, border: '1px solid #e2e8f0', color: 'text.secondary' }}>
           <History size={56} strokeWidth={1} style={{ margin: '0 auto 16px', color: '#94a3b8' }} />
           <Typography variant="h6" fontWeight={700}>

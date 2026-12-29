@@ -2,6 +2,7 @@ import { baseApi } from './baseApi';
 
 import type {
   VSComponentHistory,
+  VSComponentReplacementDashboard,
   VSComponentReplaceRequest,
   VSComplaint,
   VSComplaintCloseRequest,
@@ -214,6 +215,21 @@ export const vehicleServiceApi = baseApi.injectEndpoints({
         body,
       }),
       invalidatesTags: ['VSVehicles', 'VSComplaints'],
+    }),
+    getVSComponentReplacements: build.query<
+      VSComponentReplacementDashboard,
+      { item_id?: number; search?: string; vehicle_id?: number } | void
+    >({
+      query: (params) => {
+        const qp = new URLSearchParams();
+        const p = params || {};
+        if (p.item_id !== undefined) qp.set('item_id', String(p.item_id));
+        if (p.search) qp.set('search', p.search);
+        if (p.vehicle_id !== undefined) qp.set('vehicle_id', String(p.vehicle_id));
+        const qs = qp.toString();
+        return { url: `/vehicle-service/component-replacements${qs ? `?${qs}` : ''}` };
+      },
+      providesTags: ['VSVehicles', 'VSComplaints'],
     }),
 
     // Complaints / Work Orders
@@ -643,4 +659,5 @@ export const {
   useCreateVSServiceMutation,
   useUpdateVSServiceMutation,
   useDeleteVSServiceMutation,
+  useGetVSComponentReplacementsQuery,
 } = vehicleServiceApi;

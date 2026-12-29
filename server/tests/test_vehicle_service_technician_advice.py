@@ -803,3 +803,134 @@ def test_issuing_serial_spare_to_work_order_tracks_component_history(client, db)
     assert hist[0].old_serial_number == "BAT-OLD-001"
     assert hist[0].new_serial_number == "BAT-NEW-999"
     assert hist[0].complaint_id == complaint.id
+
+
+def test_component_replacements_dashboard_serial_and_non_serial_and_filters(client, db):
+    from datetime import date
+    from app.models.inventory import (
+        InvIssue,
+        InvIssueLine,
+        InvItem,
+        InvLocation,
+        InvSerial,
+        InvSerialStatus,
+        InvStockBalance,
+        InvStore,
+    )
+    from app.models.vehicle_service import VSVehicleComponent
+
+    admin = make_user("repl-hist@kim.com", UserRole.ADMIN)
+    store = InvStore(name="Repl Store", code="REPL-STR")
+    db.add_all([admin, store])
+    db.flush()
+    loc = InvLocation(store_id=store.id, name="Repl Bin", code="REPL-BIN", is_default=True)
+    serial_item = InvItem(sku="MOT-SN-01", name="Drive Motor", tracking_mode="BY_SERIAL_NUMBER")
+    non_serial_item = InvItem(sku="WIR-NS-01", name="Wiring Kit", tracking_mode="NONE")
+    vehicle = VSVehicle(
+        vehicle_number="TN66REP001",
+        owner_name="Repl Owner",
+        owner_phone="9876543213",
+        qr_token=uuid.uuid4().hex,
+    )
+    db.add_all([loc, serial_item, non_serial_item, vehicle])
+    db.flush()
+
+    veh_comp = VSVehicleComponent(
+        vehicle_id=vehicle.id,
+        component_type="MOTOR",
+        component_label="Drive Motor",
+        serial_number="MOT-001",
+        is_active=True,
+    )
+    bal_serial = InvStockBalance(
+        item_id=serial_item.id,
+        store_id=store.id,
+        location_id=loc.id,
+        batch_no="",
+        serial_no="MOT-025",
+        qty=1.0,
+        reserved_qty=0.0,
+        avg_cost=12000.0,
+    )
+    ser = InvSerial(
+        item_id=serial_item.id,
+        serial_no="MOT-025",
+        store_id=store.id,
+        location_id=loc.id,
+        status=InvSerialStatus.IN_STOCK,
+    )
+    bal_non_serial = InvStockBalance(
+        item_id=non_serial_item.id,
+        store_id=store.id,
+        location_id=loc.id,
+        batch_no="",
+        serial_no="",
+        qty=5.0,
+        reserved_qty=0.0,
+        avg_cost=500.0,
+    )
+    complaint = VSComplaint(
+        complaint_no="WO-REPL-001",
+        vehicle_id=vehicle.id,
+        reported_by="Repl Owner",
+        reported_phone="9876543213",
+        description="Motor and wiring kit replacement",
+        assigned_to_id=admin.id,
+    )
+    db.add_all([veh_comp, bal_serial, ser, bal_non_serial, complaint])
+    db.flush()
+
+    issue = InvIssue(
+        issue_number="IS-REPL-001",
+        complaint_id=complaint.id,
+        vehicle_id=vehicle.id,
+        issue_date=date.today(),
+        issued_by_id=admin.id,
+    )
+    db.add(issue)
+    db.flush()
+    l1 = InvIssueLine(issue_id=issue.id, item_id=serial_item.id, qty=1.0, store_id=store.id, location_id=loc.id)
+    l2 = InvIssueLine(issue_id=issue.id, item_id=non_serial_item.id, qty=2.0, store_id=store.id, location_id=loc.id)
+    db.add_all([l1, l2])
+    db.commit()
+
+    headers = auth_headers(login(client, email=admin.email))
+    done_res = client.post(
+        f"/api/v1/inventory/issues/{issue.id}/mark-done",
+        json={
+            "store_id": store.id,
+            "location_id": loc.id,
+            "serial_numbers": {str(l1.id): ["MOT-025"]},
+        },
+        headers=headers,
+    )
+    assert done_res.status_code == 200, done_res.text
+
+    dash = client.get("/api/v1/vehicle-service/component-replacements", headers=headers)
+    assert dash.status_code == 200, dash.text
+    body = dash.json()
+    wo_row = next((w for w in body["work_orders"] if w["work_order_no"] == "WO-REPL-001"), None)
+    assert wo_row is not None
+    assert wo_row["vehicle_number"] == "TN66REP001"
+    assert wo_row["components_changed_count"] == 2
+    by_name = {it["component_name"]: it for it in wo_row["items"]}
+    assert by_name["Drive Motor"]["old_serial_number"] == "MOT-001"
+    assert by_name["Drive Motor"]["new_serial_number"] == "MOT-025"
+    assert by_name["Wiring Kit"]["old_serial_number"] == "N/A"
+    assert by_name["Wiring Kit"]["new_serial_number"] == "N/A"
+    assert by_name["Wiring Kit"]["quantity"] == 2.0
+
+    filtered = client.get(
+        f"/api/v1/vehicle-service/component-replacements?item_id={serial_item.id}",
+        headers=headers,
+    )
+    assert filtered.status_code == 200, filtered.text
+    assert len(filtered.json()["flat_items"]) == 1
+    assert filtered.json()["flat_items"][0]["new_serial_number"] == "MOT-025"
+
+    searched = client.get(
+        "/api/v1/vehicle-service/component-replacements?search=MOT-001",
+        headers=headers,
+    )
+    assert searched.status_code == 200, searched.text
+    assert len(searched.json()["flat_items"]) == 1

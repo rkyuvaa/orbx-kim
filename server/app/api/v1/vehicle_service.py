@@ -55,8 +55,13 @@ from app.schemas.vehicle_service import (
     VSComplaintIssueMatrixSelection,
     VSAnomalyAlert,
     VSCategoryCount,
+    VSComponentFailureStatOut,
     VSComponentHistoryOut,
+    VSComponentReplacementDashboardOut,
     VSComponentReplaceRequest,
+    VSReplacementItemOut,
+    VSReplacementWorkOrderGroupOut,
+    VSVehicleFailureStatOut,
     VSComplaintCloseRequest,
     VSComplaintCreate,
     VSComplaintNoteCreate,
@@ -1456,6 +1461,12 @@ def replace_component(
 
     old_serial = component.serial_number
     new_serial = payload.new_serial_number.strip()
+    comp_obj = (
+        db.query(VSComplaint).filter(VSComplaint.id == payload.complaint_id).first()
+        if payload.complaint_id is not None
+        else None
+    )
+    veh_obj = db.query(VSVehicle).filter(VSVehicle.id == vehicle_id).first()
 
     # Create history entry
     hist = VSComponentHistory(
@@ -1466,6 +1477,11 @@ def replace_component(
         reason=payload.reason,
         replaced_by_id=current_user.id,
         complaint_id=payload.complaint_id,
+        vehicle_id=vehicle_id,
+        component_name=component.component_label,
+        work_order_no=comp_obj.complaint_no if comp_obj else None,
+        vehicle_number=_resolve_vehicle_number(veh_obj),
+        quantity=1.0,
     )
     db.add(hist)
 
@@ -1497,7 +1513,185 @@ def replace_component(
         replaced_by_id=hist.replaced_by_id,
         replaced_by_name=current_user.full_name,
         complaint_id=hist.complaint_id,
+        item_id=hist.item_id,
+        vehicle_id=hist.vehicle_id,
+        component_name=hist.component_name,
+        work_order_no=hist.work_order_no,
+        vehicle_number=hist.vehicle_number,
+        quantity=hist.quantity,
         created_at=hist.created_at,
+    )
+
+
+@router.get("/component-replacements", response_model=VSComponentReplacementDashboardOut)
+def list_component_replacements(
+    item_id: Optional[int] = None,
+    search: Optional[str] = None,
+    vehicle_id: Optional[int] = None,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Return consolidated Work Order-wise component replacement history and failure analytics."""
+    from collections import Counter, defaultdict
+    from sqlalchemy.orm import joinedload
+    from app.models.inventory import InvItem
+
+    rows = (
+        db.query(VSComponentHistory)
+        .options(
+            joinedload(VSComponentHistory.component).joinedload(VSVehicleComponent.vehicle),
+            joinedload(VSComponentHistory.replaced_by),
+        )
+        .order_by(VSComponentHistory.replaced_date.desc(), VSComponentHistory.id.desc())
+        .all()
+    )
+
+    complaint_ids = {r.complaint_id for r in rows if r.complaint_id is not None}
+    complaints_map: dict[int, VSComplaint] = {}
+    if complaint_ids:
+        for c in db.query(VSComplaint).filter(VSComplaint.id.in_(complaint_ids)).all():
+            complaints_map[c.id] = c
+
+    selected_item_name_norm: Optional[str] = None
+    if item_id is not None:
+        inv_item = db.get(InvItem, item_id)
+        if inv_item and inv_item.name:
+            selected_item_name_norm = inv_item.name.strip().lower()
+
+    search_q = (search or "").strip().lower()
+
+    all_items: list[VSReplacementItemOut] = []
+    for r in rows:
+        comp = r.component
+        veh = comp.vehicle if comp else None
+        c_obj = complaints_map.get(r.complaint_id) if r.complaint_id else None
+        comp_name = (
+            (r.component_name or "").strip()
+            or (comp.component_label if comp else "")
+            or "Component"
+        )
+        wo_no = (
+            (r.work_order_no or "").strip()
+            or (c_obj.complaint_no if c_obj else "")
+            or (f"WO-{r.complaint_id}" if r.complaint_id else "Manual")
+        )
+        v_id = r.vehicle_id or (comp.vehicle_id if comp else None) or (c_obj.vehicle_id if c_obj else None)
+        v_no = (
+            (r.vehicle_number or "").strip()
+            or (_resolve_vehicle_number(veh) if veh else "")
+            or "—"
+        )
+        old_sn = (r.old_serial_number or "").strip() or "N/A"
+        new_sn = (r.new_serial_number or "").strip() or "N/A"
+        out_item = VSReplacementItemOut(
+            id=r.id,
+            item_id=r.item_id,
+            component_name=comp_name,
+            old_serial_number=old_sn,
+            new_serial_number=new_sn,
+            quantity=float(r.quantity or 1.0),
+            replaced_date=r.replaced_date,
+            replaced_by_name=r.replaced_by.full_name if r.replaced_by else None,
+            reason=r.reason,
+            complaint_id=r.complaint_id,
+            work_order_no=wo_no,
+            vehicle_id=v_id,
+            vehicle_number=v_no,
+        )
+        all_items.append(out_item)
+
+    # Apply filters for table views
+    filtered: list[VSReplacementItemOut] = []
+    for it in all_items:
+        if vehicle_id is not None and it.vehicle_id != vehicle_id:
+            continue
+        if item_id is not None:
+            matches_id = it.item_id == item_id
+            matches_name = (
+                selected_item_name_norm is not None
+                and it.component_name.strip().lower() == selected_item_name_norm
+            )
+            if not (matches_id or matches_name):
+                continue
+        if search_q:
+            haystack = " ".join(
+                [
+                    it.work_order_no or "",
+                    it.vehicle_number or "",
+                    it.component_name or "",
+                    it.old_serial_number or "",
+                    it.new_serial_number or "",
+                ]
+            ).lower()
+            if search_q not in haystack:
+                continue
+        filtered.append(it)
+
+    # Group filtered items by Work Order (or manual group)
+    grouped: dict[str, list[VSReplacementItemOut]] = defaultdict(list)
+    for it in filtered:
+        key = f"wo-{it.complaint_id}" if it.complaint_id else f"manual-{it.vehicle_id or 0}-{it.replaced_date.isoformat()}"
+        grouped[key].append(it)
+
+    work_orders: list[VSReplacementWorkOrderGroupOut] = []
+    for key, grp_items in grouped.items():
+        first = grp_items[0]
+        latest_date = max(g.replaced_date for g in grp_items)
+        work_orders.append(
+            VSReplacementWorkOrderGroupOut(
+                group_key=key,
+                complaint_id=first.complaint_id,
+                work_order_no=first.work_order_no or "Manual",
+                vehicle_id=first.vehicle_id,
+                vehicle_number=first.vehicle_number or "—",
+                replaced_date=latest_date,
+                components_changed_count=len(grp_items),
+                items=grp_items,
+            )
+        )
+    work_orders.sort(key=lambda w: (w.replaced_date, w.complaint_id or 0), reverse=True)
+
+    # Failure analytics across filtered (or all) items
+    comp_buckets: dict[str, list[VSReplacementItemOut]] = defaultdict(list)
+    veh_buckets: dict[str, list[VSReplacementItemOut]] = defaultdict(list)
+    for it in filtered:
+        comp_buckets[it.component_name.strip()].append(it)
+        if it.vehicle_number and it.vehicle_number != "—":
+            veh_buckets[it.vehicle_number].append(it)
+
+    top_components = [
+        VSComponentFailureStatOut(
+            item_id=next((x.item_id for x in lst if x.item_id is not None), None),
+            component_name=cname,
+            replacement_count=len(lst),
+            total_quantity=sum(x.quantity for x in lst),
+            affected_vehicles_count=len({x.vehicle_number for x in lst if x.vehicle_number and x.vehicle_number != "—"}),
+            work_orders=sorted({x.work_order_no for x in lst if x.work_order_no}),
+        )
+        for cname, lst in comp_buckets.items()
+    ]
+    top_components.sort(key=lambda c: (c.replacement_count, c.total_quantity), reverse=True)
+
+    repeat_vehicles = [
+        VSVehicleFailureStatOut(
+            vehicle_id=next((x.vehicle_id for x in lst if x.vehicle_id is not None), None),
+            vehicle_number=vno,
+            replacement_count=len(lst),
+            work_order_count=len({x.work_order_no for x in lst if x.work_order_no}),
+            top_component=Counter(x.component_name for x in lst).most_common(1)[0][0],
+        )
+        for vno, lst in veh_buckets.items()
+    ]
+    repeat_vehicles.sort(key=lambda v: (v.replacement_count, v.work_order_count), reverse=True)
+
+    return VSComponentReplacementDashboardOut(
+        work_orders=work_orders,
+        flat_items=filtered,
+        top_components=top_components,
+        repeat_vehicles=repeat_vehicles,
+        total_replacements=len(filtered),
+        unique_components_count=len(comp_buckets),
+        affected_vehicles_count=len(veh_buckets),
     )
 
 

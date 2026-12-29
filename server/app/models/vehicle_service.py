@@ -172,6 +172,16 @@ class VSComponentHistory(Base):
     complaint_id: Mapped[Optional[int]] = mapped_column(
         ForeignKey("vs_complaints.id", ondelete="SET NULL"), nullable=True
     )
+    item_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("inv_items.id", ondelete="SET NULL"), index=True, nullable=True
+    )
+    vehicle_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("vs_vehicles.id", ondelete="SET NULL"), index=True, nullable=True
+    )
+    component_name: Mapped[Optional[str]] = mapped_column(String(160), nullable=True)
+    work_order_no: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+    vehicle_number: Mapped[Optional[str]] = mapped_column(String(40), nullable=True)
+    quantity: Mapped[float] = mapped_column(Float, default=1.0, server_default="1", nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     component: Mapped["VSVehicleComponent"] = relationship("VSVehicleComponent", back_populates="history")

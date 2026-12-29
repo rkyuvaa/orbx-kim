@@ -111,7 +111,67 @@ export interface VSComponentHistory {
   replaced_by_id: number | null;
   replaced_by_name: string | null;
   complaint_id: number | null;
+  item_id?: number | null;
+  vehicle_id?: number | null;
+  component_name?: string | null;
+  work_order_no?: string | null;
+  vehicle_number?: string | null;
+  quantity?: number;
   created_at: string;
+}
+
+export interface VSReplacementItem {
+  id: number;
+  item_id: number | null;
+  component_name: string;
+  old_serial_number: string;
+  new_serial_number: string;
+  quantity: number;
+  replaced_date: string;
+  replaced_by_name: string | null;
+  reason: string | null;
+  complaint_id: number | null;
+  work_order_no: string | null;
+  vehicle_id: number | null;
+  vehicle_number: string | null;
+}
+
+export interface VSReplacementWorkOrderGroup {
+  group_key: string;
+  complaint_id: number | null;
+  work_order_no: string;
+  vehicle_id: number | null;
+  vehicle_number: string;
+  replaced_date: string;
+  components_changed_count: number;
+  items: VSReplacementItem[];
+}
+
+export interface VSComponentFailureStat {
+  item_id: number | null;
+  component_name: string;
+  replacement_count: number;
+  total_quantity: number;
+  affected_vehicles_count: number;
+  work_orders: string[];
+}
+
+export interface VSVehicleFailureStat {
+  vehicle_id: number | null;
+  vehicle_number: string;
+  replacement_count: number;
+  work_order_count: number;
+  top_component: string;
+}
+
+export interface VSComponentReplacementDashboard {
+  work_orders: VSReplacementWorkOrderGroup[];
+  flat_items: VSReplacementItem[];
+  top_components: VSComponentFailureStat[];
+  repeat_vehicles: VSVehicleFailureStat[];
+  total_replacements: number;
+  unique_components_count: number;
+  affected_vehicles_count: number;
 }
 
 export interface VSVehicleComponent {
