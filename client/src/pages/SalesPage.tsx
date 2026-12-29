@@ -84,13 +84,13 @@ export function SalesPage() {
 
   const filteredQuotations = useMemo(() => {
     if (activeTab === 'quotations') {
-      return quotations.filter((q) => q.status === 'DRAFT' || q.status === 'SENT');
+      return quotations;
     }
     if (activeTab === 'orders') {
-      return quotations.filter((q) => q.status === 'CONFIRMED');
+      return quotations.filter((q) => Boolean(q.order_no) || q.status === 'CONFIRMED' || q.status === 'INVOICED');
     }
     if (activeTab === 'invoice') {
-      return quotations.filter((q) => q.status === 'INVOICED');
+      return quotations.filter((q) => Boolean(q.invoice_no) || q.status === 'INVOICED');
     }
     return quotations;
   }, [quotations, activeTab]);
@@ -263,7 +263,7 @@ export function SalesPage() {
       >
         <TextField
           size="small"
-          placeholder="Search Sales (quote #, customer, phone, vehicle, DO)..."
+          placeholder="Search Sales (quote / order / invoice #, customer, phone, vehicle, DO)..."
           value={search}
           onChange={(e) => {
             setSearch(e.target.value);
@@ -367,7 +367,15 @@ export function SalesPage() {
             <Table size="small">
               <TableHead sx={{ backgroundColor: '#F8FAF7' }}>
                 <TableRow>
-                  <TableCell sx={{ fontWeight: 700, fontSize: 12, py: 1 }}>Quote #</TableCell>
+                  <TableCell sx={{ fontWeight: 700, fontSize: 12, py: 1 }}>
+                    {activeTab === 'quotations'
+                      ? 'Quote #'
+                      : activeTab === 'orders'
+                        ? 'Order #'
+                        : activeTab === 'invoice'
+                          ? 'Invoice #'
+                          : 'Document #'}
+                  </TableCell>
                   <TableCell sx={{ fontWeight: 700, fontSize: 12, py: 1 }}>Customer</TableCell>
                   <TableCell sx={{ fontWeight: 700, fontSize: 12, py: 1 }}>Date / Expiry</TableCell>
                   <TableCell sx={{ fontWeight: 700, fontSize: 12, py: 1 }}>Finance</TableCell>
@@ -389,7 +397,34 @@ export function SalesPage() {
                     }}
                     sx={{ cursor: 'pointer' }}
                   >
-                    <TableCell sx={{ fontWeight: 700, fontSize: 12.5, py: 0.75 }}>{q.quote_no}</TableCell>
+                    <TableCell sx={{ py: 0.75 }}>
+                      {(() => {
+                        const primary =
+                          activeTab === 'quotations'
+                            ? q.quote_no
+                            : activeTab === 'orders'
+                              ? q.order_no || q.quote_no
+                              : activeTab === 'invoice'
+                                ? q.invoice_no || q.quote_no
+                                : q.invoice_no || q.order_no || q.quote_no;
+                        const subParts: string[] = [];
+                        if (q.invoice_no && primary !== q.invoice_no) subParts.push(`INV: ${q.invoice_no}`);
+                        if (q.order_no && primary !== q.order_no) subParts.push(`SO: ${q.order_no}`);
+                        if (q.quote_no && primary !== q.quote_no) subParts.push(`QT: ${q.quote_no}`);
+                        return (
+                          <>
+                            <Typography variant="body2" fontWeight={700} sx={{ fontSize: 12.5 }}>
+                              {primary}
+                            </Typography>
+                            {subParts.length > 0 && (
+                              <Typography variant="caption" color="text.secondary" sx={{ fontSize: 11, display: 'block' }}>
+                                {subParts.join(' • ')}
+                              </Typography>
+                            )}
+                          </>
+                        );
+                      })()}
+                    </TableCell>
                     <TableCell sx={{ py: 0.75 }}>
                       <Typography variant="body2" fontWeight={600} sx={{ fontSize: 12.5 }}>{q.customer_name}</Typography>
                       <Typography variant="caption" color="text.secondary" sx={{ fontSize: 11 }}>
