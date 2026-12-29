@@ -785,6 +785,7 @@ function PartsIssuesPanel({ data }: { data: InvIssue[] }) {
   }, [balances]);
 
   const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [page, setPage] = useState(0);
   const [selectedIssueId, setSelectedIssueId] = useState<number | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -892,6 +893,7 @@ function PartsIssuesPanel({ data }: { data: InvIssue[] }) {
 
   const q = search.trim().toLowerCase();
   const filtered = data.filter((issue) => {
+    if (statusFilter !== 'ALL' && issueStatusLabel(issue) !== statusFilter) return false;
     if (!q) return true;
     const wo = (issue.work_order_number || issue.sales_order_number || (issue.complaint_id ? `Job #${issue.complaint_id}` : '')).toLowerCase();
     const raisedBy = (issue.raised_by_name || '').toLowerCase();
@@ -910,16 +912,35 @@ function PartsIssuesPanel({ data }: { data: InvIssue[] }) {
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-      <TextField
-        size="small"
-        placeholder="Search by Issue Ref, Work Order #, Requested by, or Issued by..."
-        value={search}
-        onChange={(e) => {
-          setSearch(e.target.value);
-          setPage(0);
-        }}
-        sx={{ maxWidth: 380, background: '#fff' }}
-      />
+      <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', alignItems: 'center' }}>
+        <TextField
+          size="small"
+          placeholder="Search by Issue Ref, Work Order #, Requested by, or Issued by..."
+          value={search}
+          onChange={(e) => {
+            setSearch(e.target.value);
+            setPage(0);
+          }}
+          sx={{ minWidth: 320, maxWidth: 380, flex: '1 1 320px', background: '#fff' }}
+        />
+        <TextField
+          select
+          size="small"
+          label="Status"
+          value={statusFilter}
+          onChange={(e) => {
+            setStatusFilter(e.target.value);
+            setPage(0);
+          }}
+          sx={{ minWidth: 180, background: '#fff' }}
+        >
+          <MenuItem value="ALL">All Statuses</MenuItem>
+          <MenuItem value="Pending">Pending</MenuItem>
+          <MenuItem value="Partial Pending">Partial Pending</MenuItem>
+          <MenuItem value="Issued">Issued</MenuItem>
+          <MenuItem value="Cancelled">Cancelled</MenuItem>
+        </TextField>
+      </Box>
 
       <Paper variant="outlined" sx={{ borderColor: '#E4EBE1', borderRadius: 2, overflowX: 'auto' }}>
         <table style={{ width: '100%', borderCollapse: 'collapse' }}>
