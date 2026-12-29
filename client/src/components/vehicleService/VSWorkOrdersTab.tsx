@@ -1747,6 +1747,27 @@ export default function VSWorkOrdersTab() {
       return;
     }
 
+    try {
+      const issuesRes = await dispatch(
+        inventoryApi.endpoints.listIssues.initiate(
+          { complaint_id: selectedComplaint.id },
+          { forceRefetch: true },
+        ),
+      );
+      const complaintIssues = issuesRes.data ?? [];
+      const hasPendingIndent = complaintIssues.some(
+        (issue) =>
+          issue.status !== 'CANCELLED' &&
+          (issue.status !== 'APPROVED' || (issue.lines || []).some((line) => !line.is_done)),
+      );
+      if (hasPendingIndent) {
+        showToast('Indent not fulfilled. All spare requests must be issued before ending service.', 'warning');
+        return;
+      }
+    } catch (err) {
+      console.error('Failed to verify spare indents before ending service:', err);
+    }
+
     const requiredFields = getRequiredFieldsForStatus(manageCustomFields, 'RESOLVED');
     const validationErrors = validateRequiredFields(manageCustomFieldValues, requiredFields);
     if (validationErrors.length > 0) {

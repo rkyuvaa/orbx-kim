@@ -2107,6 +2107,34 @@ def update_complaint(
 
     if payload.severity is not None:
         complaint.severity = payload.severity
+    if next_status != old_status and next_status == ComplaintStatus.RESOLVED:
+        from app.models.inventory import InvIssue, InvIssueLine
+
+        pending_issue = (
+            db.query(InvIssue.id)
+            .filter(
+                InvIssue.complaint_id == complaint.id,
+                InvIssue.status != "CANCELLED",
+                InvIssue.status != "APPROVED",
+            )
+            .first()
+        )
+        pending_line = (
+            db.query(InvIssueLine.id)
+            .join(InvIssue, InvIssue.id == InvIssueLine.issue_id)
+            .filter(
+                InvIssue.complaint_id == complaint.id,
+                InvIssue.status != "CANCELLED",
+                InvIssueLine.is_done.is_(False),
+            )
+            .first()
+        )
+        if pending_issue is not None or pending_line is not None:
+            raise HTTPException(
+                status_code=409,
+                detail="Indent not fulfilled. All spare requests must be issued before completing the work order.",
+            )
+
     if payload.affected_component_id is not None:
         complaint.affected_component_id = payload.affected_component_id
     if payload.resolution_summary is not None:
