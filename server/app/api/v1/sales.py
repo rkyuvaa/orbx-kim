@@ -177,6 +177,7 @@ def _to_quote_out(q: SalesQuotation) -> SalesQuotationOut:
                 "tax_pct": float(ln.tax_pct),
                 "tax_amount": float(ln.tax_amount),
                 "line_total": float(ln.line_total),
+                "serial_numbers": ln.serial_numbers,
             }
             for ln in q.lines
         ],
