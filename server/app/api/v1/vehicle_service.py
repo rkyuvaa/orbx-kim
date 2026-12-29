@@ -208,18 +208,32 @@ def _generate_service_invoice_no(db: Session) -> str:
     )
 
 
+def _has_billable_spares_or_services(db: Session, complaint_id: int) -> bool:
+    """Return True when the work order has at least one service cost or non-cancelled spare issue."""
+    has_cost = (
+        db.query(VSServiceCost.id)
+        .filter(VSServiceCost.complaint_id == complaint_id)
+        .first()
+        is not None
+    )
+    if has_cost:
+        return True
+    from app.models.inventory import InvIssue
+
+    return (
+        db.query(InvIssue.id)
+        .filter(InvIssue.complaint_id == complaint_id, InvIssue.status != "CANCELLED")
+        .first()
+        is not None
+    )
+
+
 def _ensure_service_invoice_no_if_costs(db: Session, complaint: VSComplaint) -> None:
     """Mint invoice_no only when the work order has at least one spare/service cost line."""
     if complaint.invoice_no:
         return
     db.flush()
-    has_cost = (
-        db.query(VSServiceCost.id)
-        .filter(VSServiceCost.complaint_id == complaint.id)
-        .first()
-        is not None
-    )
-    if has_cost:
+    if _has_billable_spares_or_services(db, complaint.id):
         complaint.invoice_no = _generate_service_invoice_no(db)
 
 
@@ -2288,13 +2302,7 @@ def generate_complaint_invoice(
     if not complaint:
         raise HTTPException(status_code=404, detail="Complaint not found")
     _require_assigned_technician(complaint)
-    has_cost = (
-        db.query(VSServiceCost.id)
-        .filter(VSServiceCost.complaint_id == complaint.id)
-        .first()
-        is not None
-    )
-    if not has_cost:
+    if not _has_billable_spares_or_services(db, complaint.id):
         raise HTTPException(
             status_code=409,
             detail="Add at least one spare/service line before generating the invoice",

@@ -25,7 +25,6 @@ from app.models.inventory import (
     InvStockMove,
     InvTransfer,
 )
-from app.models.vehicle_service import VSServiceCost
 
 
 def _now() -> datetime:
@@ -452,17 +451,6 @@ def post_issue_lines(
         db.add(line)
 
         if issue.complaint_id is not None:
-            db.add(
-                VSServiceCost(
-                    complaint_id=issue.complaint_id,
-                    item_name=item.name if item else f"Item {line.item_id}",
-                    quantity=line.qty,
-                    unit_price=unit_cost,
-                    total_price=unit_cost * line.qty,
-                    created_at=_now(),
-                )
-            )
-
             # Release any matching Stage 8 VIN stock reservation without altering stock move ledger
             from app.models.vs_breakdown_workflow import VSPartReservation
 
