@@ -2375,6 +2375,12 @@ def send_otp(
         raise HTTPException(status_code=404, detail="Complaint not found")
     _require_assigned_technician(complaint)
 
+    from app.services.sms_service import is_valid_mobile_number
+
+    is_valid, reason = is_valid_mobile_number(complaint.reported_phone)
+    if not is_valid:
+        raise HTTPException(status_code=400, detail=reason)
+
     # Generate 6-digit OTP
     otp_code = ''.join(random.choices(string.digits, k=6))
     otp_expires_at = datetime.now(UTC) + timedelta(minutes=5)
@@ -2387,12 +2393,15 @@ def send_otp(
     db.flush()
 
     # Send OTP via 3rd-party SMS gateway
-    _send_sms_otp(
+    ok, gateway_msg = _send_sms_otp(
         phone=complaint.reported_phone,
         otp_code=otp_code,
         complaint_no=complaint.complaint_no,
         db=db,
     )
+    if not ok:
+        db.rollback()
+        raise HTTPException(status_code=502, detail=gateway_msg or "Failed to send OTP SMS.")
 
     db.commit()
 

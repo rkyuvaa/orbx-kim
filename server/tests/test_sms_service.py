@@ -228,3 +228,87 @@ def test_vehicle_service_complaint_and_otp_sms_triggers(client, db, monkeypatch)
     assert otp_sms["phone"] == "9787317484"
     assert complaint_no in otp_sms["message"]
     assert "confirm service completion" in otp_sms["message"]
+
+
+def test_placeholder_phone_blocks_sms_and_allows_admin_bypass(client, db, monkeypatch):
+    from app.services.sms_service import dispatch_sms, is_valid_mobile_number
+
+    for invalid_phone in ["", "12345", "0000000000", "9999999999", "1234567890", "+910000000000"]:
+        ok, _ = is_valid_mobile_number(invalid_phone)
+        assert not ok, f"Expected {invalid_phone!r} to be invalid"
+        sent, msg = dispatch_sms(phone=invalid_phone, message="Test")
+        assert not sent
+        assert msg
+
+    ok_10, _ = is_valid_mobile_number("5123456789")
+    assert ok_10
+
+    user = make_user("sms-bypass-admin@kim.com", UserRole.ADMIN)
+    vehicle = VSVehicle(
+        vehicle_number="TN66P7099",
+        owner_name="No Phone Customer",
+        owner_phone="0000000000",
+        qr_token=uuid.uuid4().hex,
+    )
+    db.add_all([
+        user,
+        vehicle,
+        CrmDropdownOption(
+            category="source",
+            label="Walk-in",
+            value="walk_in",
+            order_index=1,
+            is_active=True,
+        ),
+    ])
+    db.commit()
+    dispatched = []
+
+    def mock_dispatch(phone, message, template_id=None, config=None, db=None, override=None):
+        dispatched.append(phone)
+        return True, "Success"
+
+    monkeypatch.setattr("app.services.sms_service.dispatch_sms", mock_dispatch)
+
+    headers = auth_headers(login(client, email=user.email))
+    create_res = client.post(
+        "/api/v1/vehicle-service/complaints",
+        json={
+            "vehicle_id": vehicle.id,
+            "reported_by": "No Phone Customer",
+            "reported_phone": "0000000000",
+            "source": "walk_in",
+            "category": "BREAKDOWN",
+            "severity": "MEDIUM",
+            "description": "No phone test",
+            "assigned_to_id": user.id,
+        },
+        headers=headers,
+    )
+    assert create_res.status_code == 201, create_res.text
+    complaint_id = create_res.json()["id"]
+
+    otp_res = client.post(
+        f"/api/v1/vehicle-service/complaints/{complaint_id}/send-otp",
+        json={},
+        headers=headers,
+    )
+    assert otp_res.status_code == 400, otp_res.text
+    assert dispatched == []
+
+    from app.models.vehicle_service import VSComplaint
+
+    complaint_obj = db.get(VSComplaint, complaint_id)
+    assert complaint_obj is not None
+    complaint_obj.status = "RESOLVED"
+    db.commit()
+
+    close_res = client.post(
+        f"/api/v1/vehicle-service/complaints/{complaint_id}/close",
+        json={"bypass_otp": True, "bypass_reason": "No customer phone"},
+        headers=headers,
+    )
+    assert close_res.status_code == 200, close_res.text
+    assert close_res.json()["status"] == "CLOSED"
+    assert dispatched == []
+

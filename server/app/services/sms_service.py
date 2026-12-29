@@ -41,6 +41,16 @@ def clean_phone_number(phone: str) -> str:
     return digits
 
 
+def is_valid_mobile_number(phone: str | None) -> tuple[bool, str]:
+    """Validate that phone is a real 10-digit number and not a blank/placeholder value."""
+    clean_phone = clean_phone_number(phone or "")
+    if len(clean_phone) != 10:
+        return False, "Customer phone number must be a valid 10-digit number."
+    if len(set(clean_phone)) == 1 or clean_phone in {"1234567890", "0123456789"}:
+        return False, "Customer phone number is a placeholder and cannot receive SMS."
+    return True, ""
+
+
 def format_registration_message(
     template: str,
     complaint_no: str,
@@ -153,10 +163,10 @@ def dispatch_sms(
     Returns (success: bool, response_or_error: str).
     """
     cfg = config or get_effective_sms_config(db=db, override=override)
+    is_valid, reason = is_valid_mobile_number(phone)
+    if not is_valid:
+        return False, reason
     clean_phone = clean_phone_number(phone)
-
-    if not clean_phone or len(clean_phone) < 10:
-        return False, f"Invalid recipient phone number: '{phone}'"
 
     is_enabled = cfg.get("is_enabled", True)
     username = cfg.get("username")
@@ -241,6 +251,9 @@ def send_registration_sms(
     db: Session | None = None,
 ) -> tuple[bool, str]:
     """Send complaint registration confirmation SMS."""
+    is_valid, reason = is_valid_mobile_number(phone)
+    if not is_valid:
+        return False, reason
     cfg = get_effective_sms_config(db=db)
     msg = format_registration_message(
         template=cfg.get("registration_message_template") or DEFAULT_REGISTRATION_TEMPLATE,
@@ -259,6 +272,9 @@ def send_closure_otp_sms(
     db: Session | None = None,
 ) -> tuple[bool, str]:
     """Send complaint closure verification OTP SMS."""
+    is_valid, reason = is_valid_mobile_number(phone)
+    if not is_valid:
+        return False, reason
     cfg = get_effective_sms_config(db=db)
     msg = format_otp_message(
         template=cfg.get("otp_message_template") or DEFAULT_OTP_TEMPLATE,

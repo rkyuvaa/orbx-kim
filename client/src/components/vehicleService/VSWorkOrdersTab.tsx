@@ -838,6 +838,17 @@ export default function VSWorkOrdersTab() {
   const [otpBypassReason, setOtpBypassReason] = useState('');
     const [otpExpiresAt, setOtpExpiresAt] = useState<string | null>(null);
     const [otpError, setOtpError] = useState<string | null>(null);
+    const [otpSkippedNoPhone, setOtpSkippedNoPhone] = useState(false);
+
+  const isValidCustomerPhone = (phone?: string | null): boolean => {
+    let digits = (phone || '').replace(/\D/g, '');
+    if (digits.length === 12 && digits.startsWith('91')) digits = digits.slice(2);
+    else if (digits.length === 11 && digits.startsWith('0')) digits = digits.slice(1);
+    if (digits.length !== 10) return false;
+    if (new Set(digits.split('')).size === 1) return false;
+    if (digits === '1234567890' || digits === '0123456789') return false;
+    return true;
+  };
 
       // Custom Fields state
     const [newCustomFieldValues, setNewCustomFieldValues] = useState<Record<string, any>>({});
@@ -1424,7 +1435,27 @@ export default function VSWorkOrdersTab() {
     if (!(await flushAutoSaves(selectedComplaint.id))) return;
     if (!(await saveManageDetailsAndVoices({ showToastOnSuccess: false }))) return;
 
+    const hasValidPhone = isValidCustomerPhone(selectedComplaint.reported_phone);
+    if (!hasValidPhone) {
+      if (!isAdminUser) {
+        showToast(
+          'Valid 10-digit customer contact number is required to send closure OTP. Update Reporter Phone or contact an Admin.',
+          'warning',
+        );
+        return;
+      }
+      setOtpSkippedNoPhone(true);
+      setOtpError(null);
+      setOtpExpiresAt(null);
+      setOtpCode('');
+      setIsCloseDialogOpen(false);
+      setIsOTPDialogOpen(true);
+      showToast('No valid customer phone number — SMS OTP skipped. Use Admin Bypass to close.', 'info');
+      return;
+    }
+
     // Send OTP first
+    setOtpSkippedNoPhone(false);
     setOtpSending(true);
     setOtpError(null);
     try {
@@ -1507,6 +1538,7 @@ export default function VSWorkOrdersTab() {
       setOtpCode('');
       setOtpExpiresAt(null);
       setOtpBypassReason('');
+      setOtpSkippedNoPhone(false);
       showToast('Work order closed (OTP bypassed by Admin).', 'success');
       refetch();
     } catch (err: any) {
@@ -5282,6 +5314,13 @@ export default function VSWorkOrdersTab() {
       <Dialog open={isCloseDialogOpen} onClose={() => setIsCloseDialogOpen(false)} maxWidth="sm" fullWidth>
         <DialogTitle sx={{ fontWeight: 800 }}>Complete & Close Work Order</DialogTitle>
         <DialogContent dividers>
+          {!isValidCustomerPhone(selectedComplaint?.reported_phone) && (
+            <Alert severity="warning" sx={{ mb: 2, borderRadius: 1 }}>
+              {isAdminUser
+                ? 'No valid 10-digit customer contact number on file. SMS OTP will not be sent — you can close using Admin Bypass.'
+                : 'No valid 10-digit customer contact number on file. Update Reporter Phone before closing.'}
+            </Alert>
+          )}
           <TextField
             label="Resolution Summary (Optional)"
             placeholder="Describe repairs conducted, components replaced, tests verified..."
@@ -5335,15 +5374,21 @@ export default function VSWorkOrdersTab() {
       {/* =====================================================================
                   OTP VERIFICATION MODAL
       ====================================================================== */}
-              <Dialog open={isOTPDialogOpen} onClose={() => { setIsOTPDialogOpen(false); setOtpCode(''); setOtpError(null); setOtpExpiresAt(null); setOtpBypassReason(''); }} maxWidth="xs" fullWidth>
+              <Dialog open={isOTPDialogOpen} onClose={() => { setIsOTPDialogOpen(false); setOtpCode(''); setOtpError(null); setOtpExpiresAt(null); setOtpBypassReason(''); setOtpSkippedNoPhone(false); }} maxWidth="xs" fullWidth>
                 <DialogTitle sx={{ fontWeight: 800, display: 'flex', alignItems: 'center', gap: 1 }}>
                   <ShieldAlert size={20} color="#023020" />
-                  Verify OTP to Close Work Order
+                  {otpSkippedNoPhone ? 'Close Work Order (Admin Bypass)' : 'Verify OTP to Close Work Order'}
                 </DialogTitle>
                 <DialogContent dividers>
-                  <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-                    A 6-digit OTP has been sent to the customer's registered phone number. Please enter it below to confirm work order closure.
-                  </Typography>
+                  {otpSkippedNoPhone ? (
+                    <Alert severity="warning" sx={{ mb: 2, borderRadius: 1 }}>
+                      No valid 10-digit customer contact number on file — SMS OTP was not sent. Use Admin Bypass below to close this work order.
+                    </Alert>
+                  ) : (
+                    <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+                      A 6-digit OTP has been sent to the customer's registered phone number ({selectedComplaint?.reported_phone}). Please enter it below to confirm work order closure.
+                    </Typography>
+                  )}
           
                   {otpError && (
                     <Alert severity="error" sx={{ mb: 2, borderRadius: 1 }}>
@@ -5351,82 +5396,90 @@ export default function VSWorkOrdersTab() {
                     </Alert>
                   )}
 
-                  <Box sx={{ display: 'flex', gap: 1, mb: 2, justifyContent: 'center' }}>
-                    {[...Array(6)].map((_, i) => (
-                      <TextField
-                        key={i}
-                        value={otpCode[i] || ''}
-                        onPaste={(e) => {
-                          const paste = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, 6);
-                          if (paste) {
-                            setOtpCode(paste);
-                            e.preventDefault();
-                          }
-                        }}
-                        onChange={(e) => {
-                          const val = e.target.value.replace(/\D/g, '');
-                          if (val.length <= 1) {
-                            setOtpCode(prev => prev.slice(0, i) + val + prev.slice(i + 1));
-                            if (val && i < 5) {
-                              // Auto-focus next input
-                              const nextInput = document.querySelector(`input[data-otp-index="${i + 1}"]`);
-                              (nextInput as HTMLInputElement)?.focus();
-                            }
-                          }
-                        }}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Backspace' && !otpCode[i] && i > 0) {
-                            const prevInput = document.querySelector(`input[data-otp-index="${i - 1}"]`);
-                            (prevInput as HTMLInputElement)?.focus();
-                          }
-                        }}
-                        inputProps={{
-                          maxLength: 1,
-                          'data-otp-index': i,
-                          style: { textAlign: 'center', fontSize: 24, fontWeight: 700 },
-                        }}
-                        size="small"
-                        sx={{
-                          width: 48,
-                          height: 56,
-                          '& .MuiOutlinedInput-root': {
-                            padding: 0,
-                            '& input': { textAlign: 'center' },
-                          },
-                        }}
-                      />
-                    ))}
-                  </Box>
+                  {!otpSkippedNoPhone && (
+                    <>
+                      <Box sx={{ display: 'flex', gap: 1, mb: 2, justifyContent: 'center' }}>
+                        {[...Array(6)].map((_, i) => (
+                          <TextField
+                            key={i}
+                            value={otpCode[i] || ''}
+                            onPaste={(e) => {
+                              const paste = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, 6);
+                              if (paste) {
+                                setOtpCode(paste);
+                                e.preventDefault();
+                              }
+                            }}
+                            onChange={(e) => {
+                              const val = e.target.value.replace(/\D/g, '');
+                              if (val.length <= 1) {
+                                setOtpCode(prev => prev.slice(0, i) + val + prev.slice(i + 1));
+                                if (val && i < 5) {
+                                  // Auto-focus next input
+                                  const nextInput = document.querySelector(`input[data-otp-index="${i + 1}"]`);
+                                  (nextInput as HTMLInputElement)?.focus();
+                                }
+                              }
+                            }}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Backspace' && !otpCode[i] && i > 0) {
+                                const prevInput = document.querySelector(`input[data-otp-index="${i - 1}"]`);
+                                (prevInput as HTMLInputElement)?.focus();
+                              }
+                            }}
+                            inputProps={{
+                              maxLength: 1,
+                              'data-otp-index': i,
+                              style: { textAlign: 'center', fontSize: 24, fontWeight: 700 },
+                            }}
+                            size="small"
+                            sx={{
+                              width: 48,
+                              height: 56,
+                              '& .MuiOutlinedInput-root': {
+                                padding: 0,
+                                '& input': { textAlign: 'center' },
+                              },
+                            }}
+                          />
+                        ))}
+                      </Box>
 
-                  {otpExpiresAt && (
-                    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 1, mb: 2 }}>
-                      <Clock size={16} color="#f59e0b" />
-                      <Typography variant="caption" sx={{ fontWeight: 600, color: '#92400e' }}>
-                        OTP expires in: <OTPCountdown expiresAt={otpExpiresAt} />
-                      </Typography>
-                    </Box>
+                      {otpExpiresAt && (
+                        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 1, mb: 2 }}>
+                          <Clock size={16} color="#f59e0b" />
+                          <Typography variant="caption" sx={{ fontWeight: 600, color: '#92400e' }}>
+                            OTP expires in: <OTPCountdown expiresAt={otpExpiresAt} />
+                          </Typography>
+                        </Box>
+                      )}
+                    </>
                   )}
 
                   <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, alignItems: 'center' }}>
-                    <Button
-                      variant="contained"
-                      color="success"
-                      fullWidth
-                      onClick={handleOTPSubmit}
-                      disabled={otpVerifying || otpCode.length !== 6}
-                      sx={{ textTransform: 'none', fontWeight: 700, py: 1 }}
-                    >
-                      {otpVerifying ? 'Verifying...' : 'Verify & Close Work Order'}
-                    </Button>
-                    <Button
-                      variant="outlined"
-                      fullWidth
-                      onClick={handleResendOTP}
-                      disabled={otpSending}
-                      sx={{ textTransform: 'none', fontWeight: 600 }}
-                    >
-                      {otpSending ? 'Sending...' : 'Resend OTP'}
-                    </Button>
+                    {!otpSkippedNoPhone && (
+                      <>
+                        <Button
+                          variant="contained"
+                          color="success"
+                          fullWidth
+                          onClick={handleOTPSubmit}
+                          disabled={otpVerifying || otpCode.length !== 6}
+                          sx={{ textTransform: 'none', fontWeight: 700, py: 1 }}
+                        >
+                          {otpVerifying ? 'Verifying...' : 'Verify & Close Work Order'}
+                        </Button>
+                        <Button
+                          variant="outlined"
+                          fullWidth
+                          onClick={handleResendOTP}
+                          disabled={otpSending}
+                          sx={{ textTransform: 'none', fontWeight: 600 }}
+                        >
+                          {otpSending ? 'Sending...' : 'Resend OTP'}
+                        </Button>
+                      </>
+                    )}
                     {isAdminUser && (
                       <>
                         <Divider sx={{ width: '100%', my: 1 }} />
