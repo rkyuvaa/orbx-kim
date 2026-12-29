@@ -84,7 +84,12 @@ def _next_invoice_no(db: Session) -> str:
     )
 
 
-def _resolve_line_fields(db: Session, ln: SalesQuotationLineIn | SalesTemplateLineIn) -> dict:
+def _resolve_line_fields(
+    db: Session,
+    ln: SalesQuotationLineIn | SalesTemplateLineIn,
+    *,
+    from_master: bool = True,
+) -> dict:
     unit_name = ln.unit_name
     tax_pct = float(ln.tax_pct or 0.0)
     product_name = ln.product_name.strip()
@@ -92,28 +97,24 @@ def _resolve_line_fields(db: Session, ln: SalesQuotationLineIn | SalesTemplateLi
     tax_rate_id = ln.tax_rate_id
     unit_price = float(ln.unit_price or 0.0)
 
-    if ln.item_id:
+    if ln.item_id and from_master:
         item = db.query(InvItem).filter(InvItem.id == ln.item_id).first()
         if item:
-            if not product_name:
-                product_name = item.name
-            if unit_id is None:
-                unit_id = item.unit_id
-            if tax_rate_id is None:
-                tax_rate_id = item.tax_rate_id
-            if unit_price == 0.0 and item.sales_price:
-                unit_price = float(item.sales_price)
-            if tax_pct == 0.0 and item.sales_tax_pct:
-                tax_pct = float(item.sales_tax_pct)
+            product_name = item.name
+            unit_id = item.unit_id
+            unit_name = None
+            tax_rate_id = item.tax_rate_id
+            unit_price = float(item.sales_price or 0.0)
+            tax_pct = float(item.sales_tax_pct or 0.0)
 
     if unit_id and not unit_name:
         unit = db.query(InvUnit).filter(InvUnit.id == unit_id).first()
         if unit:
             unit_name = unit.name
 
-    if tax_rate_id and tax_pct == 0.0:
+    if tax_rate_id:
         tr = db.query(InvTaxRate).filter(InvTaxRate.id == tax_rate_id).first()
-        if tr:
+        if tr and (from_master or tax_pct == 0.0):
             tax_pct = float(tr.rate or 0.0)
 
     qty = float(ln.qty)
@@ -567,12 +568,28 @@ def update_quotation(
         raise HTTPException(status_code=400, detail="Expiry date cannot be earlier than quote date")
 
     if lines_in is not None:
+        existing_snapshots = {
+            (old.item_id, old.product_name): old
+            for old in obj.lines
+            if old.item_id is not None
+        }
         obj.lines.clear()
         subtotal = 0.0
         tax_total = 0.0
         for ln_dict in lines_in:
             ln = SalesQuotationLineIn(**ln_dict)
-            resolved = _resolve_line_fields(db, ln)
+            snap = existing_snapshots.get((ln.item_id, ln.product_name.strip())) if ln.item_id else None
+            if snap is not None:
+                # Preserve the historical snapshot from when this line was created
+                ln.product_name = snap.product_name
+                ln.unit_id = snap.unit_id
+                ln.unit_name = snap.unit_name
+                ln.unit_price = float(snap.unit_price)
+                ln.tax_rate_id = snap.tax_rate_id
+                ln.tax_pct = float(snap.tax_pct)
+                resolved = _resolve_line_fields(db, ln, from_master=False)
+            else:
+                resolved = _resolve_line_fields(db, ln, from_master=True)
             line_sub = round(resolved["qty"] * resolved["unit_price"], 2)
             subtotal += line_sub
             tax_total += resolved["tax_amount"]

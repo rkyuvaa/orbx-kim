@@ -399,3 +399,81 @@ def test_partial_issue_keeps_pending_until_all_lines_done(db_session):
     )
     assert l2.is_done is True
     assert issue.status == InvDocStatus.APPROVED
+
+
+def test_sales_quotation_preserves_master_snapshot_on_later_master_changes(db_session):
+    from app.models.inventory import InvUnit
+    from app.models.sales import SalesQuotation, SalesQuotationLine, SalesQuoteStatus
+    from app.api.v1.sales import _resolve_line_fields, update_quotation
+    from app.schemas.sales import SalesQuotationLineIn, SalesQuotationUpdate
+
+    unit = InvUnit(name="Nos", code="NOS")
+    db_session.add(unit)
+    db_session.flush()
+
+    item = InvItem(
+        sku="ITEM-SNAP-1",
+        name="Kit A",
+        unit_id=unit.id,
+        sales_price=1000.0,
+        sales_tax_pct=18.0,
+    )
+    db_session.add(item)
+    db_session.flush()
+
+    resolved = _resolve_line_fields(
+        db_session,
+        SalesQuotationLineIn(item_id=item.id, product_name="ignored", qty=2, unit_price=1),
+        from_master=True,
+    )
+    assert resolved["unit_price"] == 1000.0
+    assert resolved["tax_pct"] == 18.0
+    assert resolved["unit_name"] == "Nos"
+
+    sq = SalesQuotation(
+        quote_no="QT-SNAP-1",
+        status=SalesQuoteStatus.DRAFT,
+        customer_name="Snap Customer",
+        quote_date=date(2026, 12, 29),
+        expiry_date=date(2027, 1, 29),
+        subtotal=2000.0,
+        tax_total=360.0,
+        grand_total=2360.0,
+    )
+    db_session.add(sq)
+    db_session.flush()
+    db_session.add(
+        SalesQuotationLine(
+            quotation_id=sq.id,
+            item_id=item.id,
+            product_name=resolved["product_name"],
+            qty=2,
+            unit_id=resolved["unit_id"],
+            unit_name=resolved["unit_name"],
+            unit_price=resolved["unit_price"],
+            tax_rate_id=resolved["tax_rate_id"],
+            tax_pct=resolved["tax_pct"],
+            tax_amount=resolved["tax_amount"],
+            line_total=resolved["line_total"],
+        )
+    )
+    db_session.commit()
+
+    # Now change Item Master price and GST
+    item.sales_price = 9999.0
+    item.sales_tax_pct = 5.0
+    db_session.commit()
+
+    # Updating qty on the existing draft line must keep the original 1000.0 & 18% snapshot
+    out = update_quotation(
+        sq.id,
+        SalesQuotationUpdate(
+            lines=[SalesQuotationLineIn(item_id=item.id, product_name="Kit A", qty=3)]
+        ),
+        db=db_session,
+        user=type("U", (), {"id": 1})(),
+    )
+    assert out.lines[0].unit_price == 1000.0
+    assert out.lines[0].tax_pct == 18.0
+    assert out.subtotal == 3000.0
+    assert out.tax_total == 540.0

@@ -47,6 +47,17 @@ const addDaysStr = (dateStr: string, days: number) => {
   return d.toISOString().slice(0, 10);
 };
 
+const noSpinnerInputSx = {
+  ...odooStandardInputSx,
+  '& input[type=number]::-webkit-outer-spin-button, & input[type=number]::-webkit-inner-spin-button': {
+    WebkitAppearance: 'none',
+    margin: 0,
+  },
+  '& input[type=number]': {
+    MozAppearance: 'textfield',
+  },
+};
+
 const emptyLine = (): SalesQuotationLine => ({
   item_id: null,
   product_name: '',
@@ -207,7 +218,9 @@ export default function SalesQuotationDialog({ open, onClose, editing }: Props) 
         if (i !== idx) return ln;
         if (!item) return { ...ln, item_id: null };
         const unit = units.find((u: any) => u.id === item.unit_id);
-        const tax = taxRates.find((t: any) => t.id === item.tax_rate_id);
+        const tax =
+          taxRates.find((t: any) => t.id === item.tax_rate_id) ||
+          taxRates.find((t: any) => Number(t.rate) === Number(item.sales_tax_pct));
         return {
           ...ln,
           item_id: item.id,
@@ -215,7 +228,7 @@ export default function SalesQuotationDialog({ open, onClose, editing }: Props) 
           unit_id: item.unit_id ?? null,
           unit_name: unit?.name || '',
           unit_price: Number(item.sales_price || 0),
-          tax_rate_id: item.tax_rate_id ?? null,
+          tax_rate_id: tax?.id ?? item.tax_rate_id ?? null,
           tax_pct: tax ? Number(tax.rate || 0) : Number(item.sales_tax_pct || 0),
         };
       }),
@@ -604,7 +617,7 @@ export default function SalesQuotationDialog({ open, onClose, editing }: Props) 
                     type="number"
                     placeholder="Down Payment"
                     fullWidth
-                    sx={odooStandardInputSx}
+                    sx={noSpinnerInputSx}
                     disabled={isReadOnly}
                     value={downPayment}
                     onChange={(e) => {
@@ -622,7 +635,7 @@ export default function SalesQuotationDialog({ open, onClose, editing }: Props) 
                   disabled={isReadOnly}
                   value={totals.balanceByFinance}
                   onChange={(e) => setBalanceOverride(Number(e.target.value))}
-                  sx={odooStandardInputSx}
+                  sx={noSpinnerInputSx}
                 />
               </OdooFieldRow>
             </Grid>
@@ -727,75 +740,40 @@ export default function SalesQuotationDialog({ open, onClose, editing }: Props) 
                           setLines((p) => p.map((r, i) => (i === idx ? { ...r, qty: Number(e.target.value) } : r)));
                           setBalanceOverride(null);
                         }}
-                        sx={odooStandardInputSx}
+                        sx={noSpinnerInputSx}
                       />
                     </TableCell>
                     <TableCell sx={{ py: 0.5 }}>
                       <TextField
-                        select
                         variant="standard"
                         fullWidth
-                        disabled={isReadOnly}
-                        value={ln.unit_id ?? ''}
-                        onChange={(e) => {
-                          const uid = e.target.value ? Number(e.target.value) : null;
-                          const u = units.find((x: any) => x.id === uid);
-                          setLines((p) =>
-                            p.map((r, i) => (i === idx ? { ...r, unit_id: uid, unit_name: u?.name || '' } : r)),
-                          );
-                        }}
+                        disabled
+                        value={ln.unit_name || units.find((u: any) => u.id === ln.unit_id)?.name || '-'}
                         sx={odooStandardInputSx}
-                      >
-                        <MenuItem value="">-</MenuItem>
-                        {units.map((u: any) => (
-                          <MenuItem key={u.id} value={u.id}>
-                            {u.name}
-                          </MenuItem>
-                        ))}
-                      </TextField>
+                      />
                     </TableCell>
                     <TableCell sx={{ py: 0.5 }}>
                       <TextField
                         variant="standard"
                         type="number"
                         fullWidth
-                        disabled={isReadOnly}
+                        disabled
                         value={ln.unit_price}
-                        onChange={(e) => {
-                          setLines((p) =>
-                            p.map((r, i) => (i === idx ? { ...r, unit_price: Number(e.target.value) } : r)),
-                          );
-                          setBalanceOverride(null);
-                        }}
-                        sx={odooStandardInputSx}
+                        sx={noSpinnerInputSx}
                       />
                     </TableCell>
                     <TableCell sx={{ py: 0.5 }}>
                       <TextField
-                        select
                         variant="standard"
                         fullWidth
-                        disabled={isReadOnly}
-                        value={ln.tax_rate_id ?? ''}
-                        onChange={(e) => {
-                          const tid = e.target.value ? Number(e.target.value) : null;
-                          const tr = taxRates.find((x: any) => x.id === tid);
-                          setLines((p) =>
-                            p.map((r, i) =>
-                              i === idx ? { ...r, tax_rate_id: tid, tax_pct: tr ? Number(tr.rate) : 0 } : r,
-                            ),
-                          );
-                          setBalanceOverride(null);
-                        }}
+                        disabled
+                        value={(() => {
+                          const tr = taxRates.find((x: any) => x.id === ln.tax_rate_id);
+                          if (tr) return `${tr.name} (${tr.rate}%)`;
+                          return `${Number(ln.tax_pct || 0)}%`;
+                        })()}
                         sx={odooStandardInputSx}
-                      >
-                        <MenuItem value="">0%</MenuItem>
-                        {taxRates.map((tr: any) => (
-                          <MenuItem key={tr.id} value={tr.id}>
-                            {tr.name} ({tr.rate}%)
-                          </MenuItem>
-                        ))}
-                      </TextField>
+                      />
                     </TableCell>
                     <TableCell align="right" sx={{ py: 0.5, fontWeight: 600, fontSize: 12.5 }}>
                       ₹{lineAmt.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
