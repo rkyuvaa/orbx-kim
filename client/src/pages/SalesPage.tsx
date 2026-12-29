@@ -364,10 +364,10 @@ export function SalesPage() {
           />
         ) : (
           <TableContainer>
-            <Table size="small">
-              <TableHead sx={{ backgroundColor: '#F8FAF7' }}>
-                <TableRow>
-                  <TableCell sx={{ fontWeight: 700, fontSize: 12, py: 1 }}>
+            <Table>
+              <TableHead>
+                <TableRow sx={{ bgcolor: '#f8fafc' }}>
+                  <TableCell sx={{ fontWeight: 700 }}>
                     {activeTab === 'quotations'
                       ? 'Quote #'
                       : activeTab === 'orders'
@@ -376,14 +376,14 @@ export function SalesPage() {
                           ? 'Invoice #'
                           : 'Document #'}
                   </TableCell>
-                  <TableCell sx={{ fontWeight: 700, fontSize: 12, py: 1 }}>Customer</TableCell>
-                  <TableCell sx={{ fontWeight: 700, fontSize: 12, py: 1 }}>Phone</TableCell>
-                  <TableCell sx={{ fontWeight: 700, fontSize: 12, py: 1 }}>Vehicle #</TableCell>
-                  <TableCell sx={{ fontWeight: 700, fontSize: 12, py: 1 }}>Finance</TableCell>
-                  <TableCell sx={{ fontWeight: 700, fontSize: 12, py: 1 }}>Date</TableCell>
-                  <TableCell align="right" sx={{ fontWeight: 700, fontSize: 12, py: 1 }}>Total (₹)</TableCell>
-                  <TableCell sx={{ fontWeight: 700, fontSize: 12, py: 1 }}>Status</TableCell>
-                  <TableCell align="right" sx={{ fontWeight: 700, fontSize: 12, py: 1 }}>Actions</TableCell>
+                  <TableCell sx={{ fontWeight: 700 }}>Customer</TableCell>
+                  <TableCell sx={{ fontWeight: 700 }}>Phone</TableCell>
+                  <TableCell sx={{ fontWeight: 700 }}>Vehicle #</TableCell>
+                  <TableCell sx={{ fontWeight: 700 }}>Finance</TableCell>
+                  <TableCell sx={{ fontWeight: 700 }}>Date</TableCell>
+                  <TableCell align="right" sx={{ fontWeight: 700 }}>Total (₹)</TableCell>
+                  <TableCell sx={{ fontWeight: 700 }}>Status</TableCell>
+                  <TableCell align="right" sx={{ fontWeight: 700 }}>Actions</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -406,36 +406,36 @@ export function SalesPage() {
                     }}
                     sx={{ cursor: 'pointer' }}
                   >
-                    <TableCell sx={{ fontWeight: 700, fontSize: 12.5, py: 1, whiteSpace: 'nowrap', color: '#023020' }}>
+                    <TableCell sx={{ fontWeight: 800, color: '#2563eb', whiteSpace: 'nowrap' }}>
                       {docNo}
                     </TableCell>
-                    <TableCell sx={{ fontWeight: 600, fontSize: 12.5, py: 1 }}>
+                    <TableCell sx={{ fontWeight: 700 }}>
                       {q.customer_name}
                     </TableCell>
-                    <TableCell sx={{ fontSize: 12.5, py: 1, whiteSpace: 'nowrap' }}>
+                    <TableCell sx={{ whiteSpace: 'nowrap' }}>
                       {q.customer_phone || '-'}
                     </TableCell>
-                    <TableCell sx={{ fontSize: 12.5, py: 1, whiteSpace: 'nowrap' }}>
+                    <TableCell sx={{ whiteSpace: 'nowrap' }}>
                       {q.vehicle_number || '-'}
                     </TableCell>
-                    <TableCell sx={{ fontSize: 12.5, py: 1 }}>
+                    <TableCell>
                       {q.finance_company_name || '-'}
                     </TableCell>
-                    <TableCell sx={{ fontSize: 12.5, py: 1, whiteSpace: 'nowrap' }}>
+                    <TableCell sx={{ whiteSpace: 'nowrap' }}>
                       {q.quote_date}
                     </TableCell>
-                    <TableCell align="right" sx={{ fontWeight: 600, fontSize: 12.5, py: 1, whiteSpace: 'nowrap' }}>
+                    <TableCell align="right" sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}>
                       ₹{Number(q.grand_total).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                     </TableCell>
-                    <TableCell sx={{ py: 0.75 }}>
+                    <TableCell>
                       <Chip
                         size="small"
                         label={STATUS_LABEL[q.status]}
                         color={STATUS_COLORS[q.status]}
-                        sx={{ height: 20, fontSize: 10.5, fontWeight: 700 }}
+                        sx={{ height: 22, fontSize: 11, fontWeight: 700 }}
                       />
                     </TableCell>
-                    <TableCell align="right" sx={{ whiteSpace: 'nowrap', py: 0.75 }}>
+                    <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
                       <Tooltip title="Edit">
                         <IconButton
                           size="small"
