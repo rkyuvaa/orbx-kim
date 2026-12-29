@@ -1137,14 +1137,38 @@ function PartsIssuesPanel({ data }: { data: InvIssue[] }) {
                                 />
                               )
                             ) : (
-                              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                              <Box
+                                sx={{ display: 'flex', alignItems: 'center', gap: 1, cursor: sufficient ? 'default' : 'not-allowed' }}
+                                onClick={() => {
+                                  if (!sufficient) {
+                                    showToast(
+                                      `Insufficient stock for ${item?.name || 'item'}: available ${avail}, requested ${line.qty}.`,
+                                      'error',
+                                    );
+                                  }
+                                }}
+                              >
                                 <Switch
                                   size="small"
-                                  checked={Boolean(manualAck[line.id])}
-                                  onChange={(e) => setManualAck((prev) => ({ ...prev, [line.id]: e.target.checked }))}
+                                  disabled={!sufficient}
+                                  checked={sufficient && Boolean(manualAck[line.id])}
+                                  onChange={(e) => {
+                                    if (!sufficient) {
+                                      showToast(
+                                        `Insufficient stock for ${item?.name || 'item'}: available ${avail}, requested ${line.qty}.`,
+                                        'error',
+                                      );
+                                      return;
+                                    }
+                                    setManualAck((prev) => ({ ...prev, [line.id]: e.target.checked }));
+                                  }}
                                 />
-                                <Typography variant="caption" color={acked ? 'success.main' : 'text.secondary'} fontWeight={600}>
-                                  {acked ? 'Acknowledged' : 'Toggle to acknowledge'}
+                                <Typography
+                                  variant="caption"
+                                  color={!sufficient ? 'error.main' : acked ? 'success.main' : 'text.secondary'}
+                                  fontWeight={600}
+                                >
+                                  {!sufficient ? 'Insufficient stock' : acked ? 'Acknowledged' : 'Toggle to acknowledge'}
                                 </Typography>
                               </Box>
                             )}
