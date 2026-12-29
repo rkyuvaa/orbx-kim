@@ -305,6 +305,60 @@ def post_issue_lines(
                     else:
                         s_rec.complaint_id = issue.complaint_id
                         s_rec.vehicle_id = issue.vehicle_id
+                if not issue.sales_quotation_id and issue.complaint_id:
+                    from app.models.vehicle_service import VSComplaint, VSComponentHistory, VSVehicleComponent
+
+                    target_vehicle_id = issue.vehicle_id
+                    if target_vehicle_id is None:
+                        comp_obj = db.get(VSComplaint, issue.complaint_id)
+                        target_vehicle_id = comp_obj.vehicle_id if comp_obj else None
+                    if target_vehicle_id is not None:
+                        item_name_norm = (item.name or "").strip().lower()
+                        item_ref_norm = (item.internal_reference or "").strip().lower()
+                        existing_comps = (
+                            db.query(VSVehicleComponent)
+                            .filter(VSVehicleComponent.vehicle_id == target_vehicle_id)
+                            .all()
+                        )
+                        matched_comp = next(
+                            (
+                                vc
+                                for vc in existing_comps
+                                if (vc.component_label or "").strip().lower() == item_name_norm
+                                or (item_ref_norm and (vc.component_type or "").strip().lower() == item_ref_norm)
+                            ),
+                            None,
+                        )
+                        if matched_comp:
+                            old_sn = matched_comp.serial_number or "—"
+                            matched_comp.serial_number = sn[:100]
+                            matched_comp.installed_date = issue.issue_date
+                            matched_comp.is_active = True
+                            db.flush()
+                        else:
+                            old_sn = "—"
+                            matched_comp = VSVehicleComponent(
+                                vehicle_id=target_vehicle_id,
+                                component_type=((item.internal_reference or item.sku or "SPARE").strip())[:50],
+                                component_label=(item.name or "Spare").strip()[:120],
+                                serial_number=sn[:100],
+                                installed_date=issue.issue_date,
+                                is_active=True,
+                            )
+                            db.add(matched_comp)
+                            db.flush()
+                        db.add(
+                            VSComponentHistory(
+                                vehicle_component_id=matched_comp.id,
+                                old_serial_number=old_sn,
+                                new_serial_number=sn[:100],
+                                replaced_date=issue.issue_date,
+                                reason=f"Issued via {issue.issue_number}",
+                                replaced_by_id=user_id,
+                                complaint_id=issue.complaint_id,
+                            )
+                        )
+                        db.flush()
             unit_cost = sum(costs) / len(costs) if costs else 0.0
             line.serial_no = ", ".join(cleaned)
             if line.sales_quotation_line_id:

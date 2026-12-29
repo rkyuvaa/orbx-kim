@@ -691,3 +691,115 @@ def test_updating_kit_master_does_not_mutate_saved_work_order(client, db):
     assert fetched.status_code == 200, fetched.text
     assert fetched.json()["vehicle_number"] == "KA05ORIG01"
     assert fetched.json()["reported_by"] == "Original Owner"
+
+
+def test_issuing_serial_spare_to_work_order_tracks_component_history(client, db):
+    from datetime import date
+    from app.models.inventory import (
+        InvIssue,
+        InvIssueLine,
+        InvItem,
+        InvLocation,
+        InvSerial,
+        InvSerialStatus,
+        InvStockBalance,
+        InvStore,
+    )
+    from app.models.vehicle_service import VSComponentHistory, VSVehicleComponent
+
+    admin = make_user("sn-track@kim.com", UserRole.ADMIN)
+    store = InvStore(name="SN Store", code="SN-STR")
+    db.add_all([admin, store])
+    db.flush()
+    loc = InvLocation(store_id=store.id, name="SN Bin", code="SN-BIN", is_default=True)
+    item = InvItem(sku="BAT-SN-01", name="Lithium Battery Pack", tracking_mode="BY_SERIAL_NUMBER")
+    vehicle = VSVehicle(
+        vehicle_number="KA01SN0001",
+        owner_name="SN Owner",
+        owner_phone="9876543212",
+        qr_token=uuid.uuid4().hex,
+    )
+    db.add_all([loc, item, vehicle])
+    db.flush()
+
+    veh_comp = VSVehicleComponent(
+        vehicle_id=vehicle.id,
+        component_type="BATTERY",
+        component_label="Lithium Battery Pack",
+        serial_number="BAT-OLD-001",
+        is_active=True,
+    )
+    bal = InvStockBalance(
+        item_id=item.id,
+        store_id=store.id,
+        location_id=loc.id,
+        batch_no="",
+        serial_no="BAT-NEW-999",
+        qty=1.0,
+        reserved_qty=0.0,
+        avg_cost=15000.0,
+    )
+    ser = InvSerial(
+        item_id=item.id,
+        serial_no="BAT-NEW-999",
+        store_id=store.id,
+        location_id=loc.id,
+        status=InvSerialStatus.IN_STOCK,
+    )
+    complaint = VSComplaint(
+        complaint_no="VS-SN-001",
+        vehicle_id=vehicle.id,
+        reported_by="SN Owner",
+        reported_phone="9876543212",
+        description="Battery swap",
+        assigned_to_id=admin.id,
+    )
+    db.add_all([veh_comp, bal, ser, complaint])
+    db.flush()
+
+    issue = InvIssue(
+        issue_number="IS-SN-001",
+        complaint_id=complaint.id,
+        vehicle_id=vehicle.id,
+        issue_date=date.today(),
+        issued_by_id=admin.id,
+    )
+    db.add(issue)
+    db.flush()
+    line = InvIssueLine(
+        issue_id=issue.id,
+        item_id=item.id,
+        qty=1.0,
+        store_id=store.id,
+        location_id=loc.id,
+    )
+    db.add(line)
+    db.commit()
+
+    headers = auth_headers(login(client, email=admin.email))
+    res = client.post(
+        f"/api/v1/inventory/issues/{issue.id}/mark-done",
+        json={
+            "store_id": store.id,
+            "location_id": loc.id,
+            "serial_numbers": {str(line.id): ["BAT-NEW-999"]},
+        },
+        headers=headers,
+    )
+    assert res.status_code == 200, res.text
+    assert res.json()["lines"][0]["serial_no"] == "BAT-NEW-999"
+    assert res.json()["lines"][0]["is_done"] is True
+
+    db.expire_all()
+    updated_comp = db.get(VSVehicleComponent, veh_comp.id)
+    assert updated_comp.serial_number == "BAT-NEW-999"
+
+    hist = (
+        db.query(VSComponentHistory)
+        .filter(VSComponentHistory.vehicle_component_id == veh_comp.id)
+        .all()
+    )
+    assert len(hist) == 1
+    assert hist[0].old_serial_number == "BAT-OLD-001"
+    assert hist[0].new_serial_number == "BAT-NEW-999"
+    assert hist[0].complaint_id == complaint.id

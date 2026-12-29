@@ -26,7 +26,7 @@ import {
   useDeleteVSServiceCostMutation,
   useGetVSServicesQuery,
 } from '@/api/vehicleServiceApi';
-import type { VSServiceCost } from '@/types/vehicleService';
+import type { VSKitComponentType, VSServiceCost, VSVehicleComponent } from '@/types/vehicleService';
 
 const money = (v: number) => `₹${v.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
 
@@ -45,7 +45,7 @@ const standardInputSx = {
   },
 };
 
-const SPARE_GRID_COLS = '184px minmax(180px, 1fr) 68px 92px 104px 104px';
+const SPARE_GRID_COLS = '164px minmax(120px, 1fr) minmax(140px, 1fr) 64px 92px 104px 96px';
 const SERVICE_GRID_COLS = '40px minmax(180px, 1fr) 68px 92px 76px 104px 104px';
 
 type DraftLine = { item_id: number | ''; qty: number; search?: string; open?: boolean };
@@ -55,11 +55,15 @@ export default function ComponentsPanel({
   mode = 'all',
   complaintId,
   costs = [],
+  vehicleComponents = [],
+  kitComponents = [],
   onCostsUpdated,
 }: {
   mode?: 'spares' | 'services' | 'all';
   complaintId: number;
   costs?: VSServiceCost[];
+  vehicleComponents?: VSVehicleComponent[];
+  kitComponents?: VSKitComponentType[];
   onCostsUpdated?: (nextCosts: VSServiceCost[]) => void;
 }) {
   const { showToast } = useToast();
@@ -97,6 +101,25 @@ export default function ComponentsPanel({
     const salesPrice = Number(item.sales_price ?? 0);
     if (salesPrice > 0) return salesPrice;
     return Number(item.purchase_price ?? 0);
+  };
+
+  const getCurrentSerialNumber = (item?: { name: string; internal_reference?: string | null } | null) => {
+    if (!item) return '';
+    const itemName = item.name.trim().toLowerCase();
+    const itemRef = (item.internal_reference || '').trim().toLowerCase();
+    const fromVehicle = vehicleComponents.find(
+      (vc) =>
+        vc.is_active &&
+        ((vc.component_label || '').trim().toLowerCase() === itemName ||
+          (itemRef && (vc.component_type || '').trim().toLowerCase() === itemRef)),
+    );
+    if (fromVehicle?.serial_number) return fromVehicle.serial_number;
+    const fromKit = kitComponents.find(
+      (kc) =>
+        (kc.label || '').trim().toLowerCase() === itemName ||
+        (itemRef && (kc.component_type || '').trim().toLowerCase() === itemRef),
+    );
+    return fromKit?.serial_number || '';
   };
 
   const draftTotal = drafts.reduce((sum, d) => {
@@ -342,6 +365,9 @@ export default function ComponentsPanel({
                 <Typography variant="caption" sx={{ fontWeight: 800, color: '#023020', textTransform: 'uppercase' }}>
                   Spare
                 </Typography>
+                <Typography variant="caption" sx={{ fontWeight: 800, color: '#023020', textTransform: 'uppercase' }}>
+                  Serial Number
+                </Typography>
                 <Typography variant="caption" sx={{ fontWeight: 800, color: '#023020', textTransform: 'uppercase', textAlign: 'right' }}>
                   Qty
                 </Typography>
@@ -358,7 +384,11 @@ export default function ComponentsPanel({
 
               {activeIssues.map((issue) => {
                 const isDraft = issue.status === 'DRAFT';
-                return issue.lines.map((l, lineIdx) => (
+                return issue.lines.map((l, lineIdx) => {
+                  const spareItem = itemMap[l.item_id];
+                  const allocatedSn = (l.serial_no || '').trim();
+                  const currentSn = getCurrentSerialNumber(spareItem);
+                  return (
                   <Box
                     key={`${issue.id}-${l.id}`}
                     sx={{
@@ -377,27 +407,19 @@ export default function ComponentsPanel({
                           <Typography variant="body2" sx={{ fontSize: 12.5, fontWeight: 700, color: '#1E293B' }}>
                             {issue.issue_number}
                           </Typography>
-                          <Chip
-                            size="small"
-                            label={issue.status === 'PENDING_APPROVAL' ? 'PENDING' : issue.status.replace('_', ' ')}
-                            sx={{
-                              height: 18,
-                              fontSize: 10,
-                              fontWeight: 700,
-                              bgcolor:
-                                issue.status === 'APPROVED'
-                                  ? '#E7F7EF'
-                                  : issue.status === 'PENDING_APPROVAL'
-                                    ? '#FEF3E7'
-                                    : '#EEF2F0',
-                              color:
-                                issue.status === 'APPROVED'
-                                  ? '#067647'
-                                  : issue.status === 'PENDING_APPROVAL'
-                                    ? '#B54708'
-                                    : '#667085',
-                            }}
-                          />
+                          {isDraft && (
+                            <Chip
+                              size="small"
+                              label="DRAFT"
+                              sx={{
+                                height: 18,
+                                fontSize: 10,
+                                fontWeight: 700,
+                                bgcolor: '#EEF2F0',
+                                color: '#667085',
+                              }}
+                            />
+                          )}
                         </>
                       ) : (
                         <Typography variant="caption" color="text.disabled">
@@ -407,8 +429,26 @@ export default function ComponentsPanel({
                     </Box>
 
                     <Typography variant="body2" sx={{ fontSize: 13, color: '#1E293B', overflowWrap: 'anywhere' }}>
-                      {itemMap[l.item_id] ? formatSpareLabel(itemMap[l.item_id]) : l.item_id}
+                      {spareItem ? formatSpareLabel(spareItem) : l.item_id}
                     </Typography>
+
+                    <Box sx={{ minWidth: 0 }}>
+                      {allocatedSn ? (
+                        <Typography variant="body2" sx={{ fontSize: 12.5, fontFamily: 'monospace', color: '#0F172A', overflowWrap: 'anywhere' }}>
+                          {allocatedSn}
+                        </Typography>
+                      ) : null}
+                      {currentSn && currentSn !== allocatedSn ? (
+                        <Typography variant="caption" sx={{ display: 'block', fontSize: 11, fontFamily: 'monospace', color: '#64748B', overflowWrap: 'anywhere' }}>
+                          Curr: {currentSn}
+                        </Typography>
+                      ) : null}
+                      {!allocatedSn && !currentSn && (
+                        <Typography variant="body2" sx={{ fontSize: 12.5, color: '#94A3B8' }}>
+                          —
+                        </Typography>
+                      )}
+                    </Box>
 
                     <Typography variant="body2" sx={{ fontSize: 13, textAlign: 'right', color: '#475569' }}>
                       {l.qty}
@@ -423,29 +463,34 @@ export default function ComponentsPanel({
                     </Typography>
 
                     <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 0.5 }}>
-                      {isDraft && lineIdx === 0 ? (
-                        <>
-                          <Button
-                            size="small"
-                            variant="text"
-                            disabled={submittingIssueId === issue.id}
-                            onClick={() => handleSubmitSingleDraft(issue.id)}
-                            sx={{ textTransform: 'none', fontWeight: 700, fontSize: 11.5, py: 0.25, px: 0.75, color: '#023020', minWidth: 0 }}
-                          >
-                            {submittingIssueId === issue.id ? 'Sending...' : 'Indent'}
-                          </Button>
-                          <Tooltip title="Remove draft">
-                            <IconButton size="small" color="error" onClick={() => handleCancelDraft(issue.id)}>
-                              <Trash2 size={14} />
-                            </IconButton>
-                          </Tooltip>
-                        </>
+                      {isDraft ? (
+                        lineIdx === 0 ? (
+                          <>
+                            <Button
+                              size="small"
+                              variant="text"
+                              disabled={submittingIssueId === issue.id}
+                              onClick={() => handleSubmitSingleDraft(issue.id)}
+                              sx={{ textTransform: 'none', fontWeight: 700, fontSize: 11.5, py: 0.25, px: 0.75, color: '#023020', minWidth: 0 }}
+                            >
+                              {submittingIssueId === issue.id ? 'Sending...' : 'Indent'}
+                            </Button>
+                            <Tooltip title="Remove draft">
+                              <IconButton size="small" color="error" onClick={() => handleCancelDraft(issue.id)}>
+                                <Trash2 size={14} />
+                              </IconButton>
+                            </Tooltip>
+                          </>
+                        ) : null
                       ) : l.is_done ? (
-                        <Chip size="small" label="Done" sx={{ height: 18, fontSize: 10, fontWeight: 700, bgcolor: '#E7F7EF', color: '#067647' }} />
-                      ) : null}
+                        <Chip size="small" label="Issued" sx={{ height: 18, fontSize: 10, fontWeight: 700, bgcolor: '#E7F7EF', color: '#067647' }} />
+                      ) : (
+                        <Chip size="small" label="Pending" sx={{ height: 18, fontSize: 10, fontWeight: 700, bgcolor: '#FEF3E7', color: '#B54708' }} />
+                      )}
                     </Box>
                   </Box>
-                ));
+                  );
+                });
               })}
 
               {drafts.map((d, idx) => {
@@ -514,6 +559,10 @@ export default function ComponentsPanel({
                         />
                       )}
                     />
+
+                    <Typography variant="body2" sx={{ fontSize: 12.5, fontFamily: 'monospace', color: '#64748B', overflowWrap: 'anywhere' }}>
+                      {selectedItem ? (getCurrentSerialNumber(selectedItem) ? `Curr: ${getCurrentSerialNumber(selectedItem)}` : '—') : '—'}
+                    </Typography>
 
                     <TextField
                       variant="standard"

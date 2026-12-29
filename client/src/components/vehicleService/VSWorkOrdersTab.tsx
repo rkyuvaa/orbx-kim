@@ -4481,15 +4481,26 @@ export default function VSWorkOrdersTab() {
                     </DialogActions>
                   </Dialog>
                 </Box>}
-               componentsPanel={
-                 <ComponentsPanel
-                   complaintId={selectedComplaint.id}
-                   costs={selectedComplaint.costs || []}
-                   onCostsUpdated={(nextCosts) =>
-                     setSelectedComplaint((prev) => (prev ? { ...prev, costs: nextCosts } : prev))
-                   }
-                 />
-               }
+               componentsPanel={(() => {
+                 const activeVehicle = vehicles.find((v) => v.id === selectedComplaint.vehicle_id);
+                 const activeKit =
+                   (activeVehicle?.kit_id ? kits.find((k) => k.id === activeVehicle.kit_id) : undefined) ||
+                   (activeVehicle?.kit_number ? kits.find((k) => k.kit_number === activeVehicle.kit_number) : undefined) ||
+                   (selectedComplaint.vehicle_number
+                     ? kits.find((k) => (k.vehicle_number || '').toUpperCase() === selectedComplaint.vehicle_number!.toUpperCase())
+                     : undefined);
+                 return (
+                   <ComponentsPanel
+                     complaintId={selectedComplaint.id}
+                     costs={selectedComplaint.costs || []}
+                     vehicleComponents={activeVehicle?.components || []}
+                     kitComponents={activeKit?.component_types || []}
+                     onCostsUpdated={(nextCosts) =>
+                       setSelectedComplaint((prev) => (prev ? { ...prev, costs: nextCosts } : prev))
+                     }
+                   />
+                 );
+               })()}
                pdiPanel={<Box role="tabpanel" id="work-order-panel-3" aria-labelledby="work-order-tab-3" sx={{ p: 2 }}>
                  <OdooSectionHeader title="PDI (PRE-DELIVERY INSPECTION)" />
                  <Grid container spacing={2} sx={{ mt: 0.5 }}>
