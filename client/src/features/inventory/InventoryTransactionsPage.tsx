@@ -431,6 +431,20 @@ function CreateDocDialog({ tab, initialDoc, onClose }: { tab: TabKey; initialDoc
       showToast('Select Item on every line.', 'error');
       return;
     }
+    if (tab === 'transfer') {
+      if (!header.from_store_id || !header.to_store_id) {
+        showToast('Select From Store and To Store.', 'error');
+        return;
+      }
+      if (lines.some((l) => !l.item_id || !l.from_location_id || !l.to_location_id)) {
+        showToast('Select Item, From Location, and To Location on every line.', 'error');
+        return;
+      }
+      if (lines.some((l) => String(l.from_location_id) === String(l.to_location_id))) {
+        showToast('From Location and To Location cannot be the same.', 'error');
+        return;
+      }
+    }
     if (!isPurchaseTab) {
       for (const l of lines) {
         const it = itemMap[Number(l.item_id)];
@@ -542,13 +556,19 @@ function CreateDocDialog({ tab, initialDoc, onClose }: { tab: TabKey; initialDoc
                 label="From Store"
                 options={stores.filter((s) => s.is_active !== false).map((s) => ({ value: s.id, label: s.name }))}
                 value={header.from_store_id}
-                onChange={(val) => setHeader({ ...header, from_store_id: val })}
+                onChange={(val) => {
+                  setHeader({ ...header, from_store_id: val });
+                  setLines((prev) => prev.map((r) => ({ ...r, from_location_id: '', serial_no: '' })));
+                }}
               />
               <SearchableSelect
                 label="To Store"
                 options={stores.filter((s) => s.is_active !== false).map((s) => ({ value: s.id, label: s.name }))}
                 value={header.to_store_id}
-                onChange={(val) => setHeader({ ...header, to_store_id: val })}
+                onChange={(val) => {
+                  setHeader({ ...header, to_store_id: val });
+                  setLines((prev) => prev.map((r) => ({ ...r, to_location_id: '' })));
+                }}
               />
             </>
           ) : !isPurchaseTab ? (
@@ -737,14 +757,18 @@ function CreateDocDialog({ tab, initialDoc, onClose }: { tab: TabKey; initialDoc
                       <SearchableSelect
                         size="small"
                         label="From Loc"
-                        options={locations.filter((loc) => loc.is_active !== false).map((loc) => ({ value: loc.id, label: loc.name }))}
+                        options={locations
+                          .filter((loc) => loc.is_active !== false && (!header.from_store_id || String(loc.store_id) === String(header.from_store_id)))
+                          .map((loc) => ({ value: loc.id, label: header.from_store_id ? loc.name : `${storeMap[loc.store_id] || ''} — ${loc.name}` }))}
                         value={l.from_location_id}
-                        onChange={(val) => setLine(idx, { from_location_id: val, serial_no: '' })}
+                        onChange={(val) => setLine(idx, { from_location_id: val, serial_no: '', ...(String(l.to_location_id) === String(val) ? { to_location_id: '' } : {}) })}
                       />
                       <SearchableSelect
                         size="small"
                         label="To Loc"
-                        options={locations.filter((loc) => loc.is_active !== false).map((loc) => ({ value: loc.id, label: loc.name }))}
+                        options={locations
+                          .filter((loc) => loc.is_active !== false && (!header.to_store_id || String(loc.store_id) === String(header.to_store_id)) && String(loc.id) !== String(l.from_location_id))
+                          .map((loc) => ({ value: loc.id, label: header.to_store_id ? loc.name : `${storeMap[loc.store_id] || ''} — ${loc.name}` }))}
                         value={l.to_location_id}
                         onChange={(val) => setLine(idx, { to_location_id: val })}
                       />
