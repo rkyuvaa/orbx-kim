@@ -66,16 +66,16 @@ export default function Pipeline({
                   onClick={() => onStageClick?.(stage)}
                   style={{
                     width: 122,
-                    height: 80,
+                    height: 70,
                     display: 'flex',
                     flexDirection: 'column',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    gap: 5,
+                    gap: 4,
                     border: '1.5px solid',
                     borderColor: isSelected ? theme.color : theme.border,
                     borderRadius: 12,
-                    padding: '8px 4px',
+                    padding: '6px 4px',
                     cursor: 'pointer',
                     backgroundColor: isSelected ? `${theme.color}22` : theme.bg,
                     boxShadow: isSelected ? `0 4px 14px ${theme.color}33` : '0 1px 3px rgba(0, 0, 0, 0.04)',
@@ -141,7 +141,7 @@ export default function Pipeline({
                       WebkitLineClamp: 2,
                       WebkitBoxOrient: 'vertical',
                       overflow: 'hidden',
-                      height: 24,
+                      maxHeight: 24,
                       wordBreak: 'break-word',
                       padding: '0 2px',
                     }}
