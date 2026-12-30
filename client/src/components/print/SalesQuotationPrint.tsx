@@ -145,9 +145,10 @@ export default function SalesQuotationPrint({ quotation, items = [], companyConf
           <InfoCell label="Vehicle Year" value={quotation.vehicle_year} xs={3} />
           <InfoCell label="Finance Company" value={quotation.finance_company_name} xs={3} />
           <InfoCell label="DO Number" value={quotation.do_number} xs={3} />
-          <InfoCell label="Valid Until" value={quotation.expiry_date ? formatDate(quotation.expiry_date) : undefined} xs={3} />
-          <InfoCell label="Template" value={quotation.template_name || 'Custom'} xs={3} />
-          <InfoCell label="Address" value={fullAddress} xs={12} />
+          {quotation.status !== 'CONFIRMED' && quotation.status !== 'INVOICED' && (
+            <InfoCell label="Valid Until" value={quotation.expiry_date ? formatDate(quotation.expiry_date) : undefined} xs={3} />
+          )}
+          <InfoCell label="Customer Address" value={fullAddress} xs={12} />
         </div>
       </div>
 
