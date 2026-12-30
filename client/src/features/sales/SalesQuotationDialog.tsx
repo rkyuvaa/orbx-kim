@@ -83,6 +83,7 @@ export default function SalesQuotationDialog({ open, onClose, editing }: Props) 
   const { data: templates = [] } = useListSalesTemplatesQuery({ active_only: true });
   const { data: financeCompanies = [] } = useFinanceCompaniesQuery();
   const { data: items = [] } = useListItemsQuery();
+  const activeItems = useMemo(() => items.filter((it: any) => it.is_active !== false), [items]);
   const { data: units = [] } = useListUnitsQuery();
   const { data: taxRates = [] } = useListTaxRatesQuery();
 
@@ -511,22 +512,42 @@ export default function SalesQuotationDialog({ open, onClose, editing }: Props) 
             <Grid item xs={12} md={6}>
               <OdooSectionHeader title="QUOTATION, VEHICLE & FINANCE" />
               <OdooFieldRow label="Template">
-                <TextField
-                  select
-                  variant="standard"
-                  fullWidth
-                  disabled={isReadOnly}
-                  value={templateId}
-                  onChange={(e) => handleTemplateChange(e.target.value)}
-                  sx={odooStandardInputSx}
-                >
-                  <MenuItem value="">None (Custom)</MenuItem>
-                  {templates.map((t) => (
-                    <MenuItem key={t.id} value={String(t.id)}>
-                      {t.name}
-                    </MenuItem>
-                  ))}
-                </TextField>
+                {isReadOnly ? (
+                  <TextField
+                    variant="standard"
+                    fullWidth
+                    disabled
+                    value={currentDoc?.template_name || templates.find((t) => String(t.id) === templateId)?.name || 'None (Custom)'}
+                    sx={odooStandardInputSx}
+                  />
+                ) : (
+                  <TextField
+                    select
+                    variant="standard"
+                    fullWidth
+                    value={
+                      templateId && templates.some((t) => String(t.id) === templateId)
+                        ? templateId
+                        : currentDoc?.template_name
+                          ? '__snapshot_tmpl__'
+                          : ''
+                    }
+                    onChange={(e) => {
+                      if (e.target.value !== '__snapshot_tmpl__') handleTemplateChange(e.target.value);
+                    }}
+                    sx={odooStandardInputSx}
+                  >
+                    <MenuItem value="">None (Custom)</MenuItem>
+                    {currentDoc?.template_name && !templates.some((t) => String(t.id) === templateId) && (
+                      <MenuItem value="__snapshot_tmpl__">{currentDoc.template_name}</MenuItem>
+                    )}
+                    {templates.map((t) => (
+                      <MenuItem key={t.id} value={String(t.id)}>
+                        {t.name}
+                      </MenuItem>
+                    ))}
+                  </TextField>
+                )}
               </OdooFieldRow>
               <OdooFieldRow label="Date / Expiry">
                 <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1.5, width: '100%' }}>
@@ -552,22 +573,47 @@ export default function SalesQuotationDialog({ open, onClose, editing }: Props) 
                 </Box>
               </OdooFieldRow>
               <OdooFieldRow label="Quote to Finance">
-                <TextField
-                  select
-                  variant="standard"
-                  fullWidth
-                  disabled={isReadOnly}
-                  value={financeCompanyId}
-                  onChange={(e) => setFinanceCompanyId(e.target.value)}
-                  sx={odooStandardInputSx}
-                >
-                  <MenuItem value="">Select Finance Company...</MenuItem>
-                  {financeCompanies.map((fc) => (
-                    <MenuItem key={fc.id} value={String(fc.id)}>
-                      {fc.name}
-                    </MenuItem>
-                  ))}
-                </TextField>
+                {isReadOnly ? (
+                  <TextField
+                    variant="standard"
+                    fullWidth
+                    disabled
+                    value={
+                      currentDoc?.finance_company_name ||
+                      financeCompanies.find((fc) => String(fc.id) === financeCompanyId)?.name ||
+                      '-'
+                    }
+                    sx={odooStandardInputSx}
+                  />
+                ) : (
+                  <TextField
+                    select
+                    variant="standard"
+                    fullWidth
+                    value={
+                      financeCompanyId && financeCompanies.some((fc) => String(fc.id) === financeCompanyId)
+                        ? financeCompanyId
+                        : currentDoc?.finance_company_name
+                          ? '__snapshot_fc__'
+                          : ''
+                    }
+                    onChange={(e) => {
+                      if (e.target.value !== '__snapshot_fc__') setFinanceCompanyId(e.target.value);
+                    }}
+                    sx={odooStandardInputSx}
+                  >
+                    <MenuItem value="">Select Finance Company...</MenuItem>
+                    {currentDoc?.finance_company_name &&
+                      !financeCompanies.some((fc) => String(fc.id) === financeCompanyId) && (
+                        <MenuItem value="__snapshot_fc__">{currentDoc.finance_company_name}</MenuItem>
+                      )}
+                    {financeCompanies.map((fc) => (
+                      <MenuItem key={fc.id} value={String(fc.id)}>
+                        {fc.name}
+                      </MenuItem>
+                    ))}
+                  </TextField>
+                )}
               </OdooFieldRow>
               <OdooFieldRow label="Vehicle / Chassis">
                 <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr 90px', gap: 1.5, width: '100%' }}>
@@ -692,22 +738,46 @@ export default function SalesQuotationDialog({ open, onClose, editing }: Props) 
                 return (
                   <TableRow key={idx}>
                     <TableCell sx={{ py: 0.5 }}>
-                      <TextField
-                        select
-                        variant="standard"
-                        fullWidth
-                        disabled={isReadOnly}
-                        value={ln.item_id ?? ''}
-                        onChange={(e) => handleItemSelect(idx, e.target.value)}
-                        sx={odooStandardInputSx}
-                      >
-                        <MenuItem value="">Select product...</MenuItem>
-                        {items.map((it: any) => (
-                          <MenuItem key={it.id} value={it.id}>
-                            {it.name} ({it.sku})
-                          </MenuItem>
-                        ))}
-                      </TextField>
+                      {isReadOnly ? (
+                        <TextField
+                          variant="standard"
+                          fullWidth
+                          disabled
+                          value={ln.product_name || '-'}
+                          sx={odooStandardInputSx}
+                        />
+                      ) : (
+                        (() => {
+                          const activeMatch = activeItems.find(
+                            (it: any) => it.id === ln.item_id && it.name === ln.product_name,
+                          );
+                          const selectVal = activeMatch ? ln.item_id : ln.product_name ? '__snapshot__' : '';
+                          return (
+                            <TextField
+                              select
+                              variant="standard"
+                              fullWidth
+                              value={selectVal}
+                              onChange={(e) => {
+                                if (e.target.value !== '__snapshot__') {
+                                  handleItemSelect(idx, e.target.value);
+                                }
+                              }}
+                              sx={odooStandardInputSx}
+                            >
+                              <MenuItem value="">Select product...</MenuItem>
+                              {selectVal === '__snapshot__' && (
+                                <MenuItem value="__snapshot__">{ln.product_name}</MenuItem>
+                              )}
+                              {activeItems.map((it: any) => (
+                                <MenuItem key={it.id} value={it.id}>
+                                  {it.name} ({it.sku})
+                                </MenuItem>
+                              ))}
+                            </TextField>
+                          );
+                        })()
+                      )}
                       {(() => {
                         const matchedItem = items.find((it: any) => it.id === ln.item_id);
                         const isSer = matchedItem?.tracking_mode === 'BY_SERIAL_NUMBER';

@@ -205,3 +205,103 @@ def test_confirm_quotation_insufficient_stock_returns_400(client, db):
     )
     assert conf_resp.status_code == 400
     assert "Insufficient stock" in conf_resp.json()["detail"]
+
+
+def test_master_product_delete_and_modify_preserves_existing_records(client, db):
+    from app.models import InvPurchaseRequest, InvPurchaseRequestLine
+
+    admin = make_user("snapshot@test.com", UserRole.ADMIN, "Snapshot Admin")
+    db.add(admin)
+    db.flush()
+
+    fc = FinanceCompany(name="Bajaj Finserv")
+    unit = InvUnit(name="Nos", code="NOS")
+    tax = InvTaxRate(name="GST 18%", rate=18.0)
+    item = InvItem(
+        sku="SNAP-01",
+        name="Original EV Kit",
+        unit_id=unit.id,
+        tax_rate_id=tax.id,
+        sales_price=10000.0,
+        sales_tax_pct=18.0,
+    )
+    db.add_all([fc, unit, tax, item])
+    db.commit()
+
+    headers = _auth_headers(admin)
+
+    # Create template + quotation + PR referencing item
+    tmpl_resp = client.post(
+        "/api/v1/sales/templates",
+        json={
+            "name": "Original Combo",
+            "lines": [
+                {
+                    "item_id": item.id,
+                    "product_name": "Original EV Kit",
+                    "qty": 1,
+                    "unit_id": unit.id,
+                    "unit_price": 10000.0,
+                    "tax_rate_id": tax.id,
+                    "tax_pct": 18.0,
+                }
+            ],
+        },
+        headers=headers,
+    )
+    assert tmpl_resp.status_code == 201
+    tmpl_id = tmpl_resp.json()["id"]
+
+    q_resp = client.post(
+        "/api/v1/sales/quotations",
+        json={
+            "customer_name": "Snapshot Customer",
+            "template_id": tmpl_id,
+            "finance_company_id": fc.id,
+            "down_payment": 1800.0,
+            "lines": [
+                {
+                    "item_id": item.id,
+                    "product_name": "Original EV Kit",
+                    "qty": 1,
+                    "unit_id": unit.id,
+                    "unit_price": 10000.0,
+                    "tax_rate_id": tax.id,
+                    "tax_pct": 18.0,
+                }
+            ],
+        },
+        headers=headers,
+    )
+    assert q_resp.status_code == 201
+    q_id = q_resp.json()["id"]
+
+    pr = InvPurchaseRequest(pr_number="PR-SNAP-1", requested_by_id=admin.id)
+    db.add(pr)
+    db.flush()
+    db.add(InvPurchaseRequestLine(pr_id=pr.id, item_id=item.id, qty=2))
+    db.commit()
+
+    # Modify master item & template, then delete master item & template
+    assert client.patch(
+        f"/api/v1/inventory/items/{item.id}",
+        json={"name": "Renamed Kit", "sales_price": 99999.0},
+        headers=headers,
+    ).status_code == 200
+    assert client.delete(f"/api/v1/inventory/items/{item.id}", headers=headers).status_code == 204
+    assert client.delete(f"/api/v1/sales/templates/{tmpl_id}", headers=headers).status_code == 204
+    # Finance company in use by SalesQuotation cannot be deleted
+    assert client.delete(f"/api/v1/masters/finance-companies/{fc.id}", headers=headers).status_code == 409
+
+    # Verify item was soft-deleted (is_active=False) and PR line still exists
+    db.refresh(item)
+    assert item.is_active is False
+    assert db.query(InvPurchaseRequestLine).filter(InvPurchaseRequestLine.pr_id == pr.id).count() == 1
+
+    # Verify SalesQuotation retained original snapshots
+    q_after = client.get(f"/api/v1/sales/quotations/{q_id}", headers=headers).json()
+    assert q_after["template_name"] == "Original Combo"
+    assert q_after["finance_company_name"] == "Bajaj Finserv"
+    assert q_after["grand_total"] == 11800.0
+    assert q_after["lines"][0]["product_name"] == "Original EV Kit"
+    assert q_after["lines"][0]["unit_price"] == 10000.0

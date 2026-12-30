@@ -93,11 +93,13 @@ class SalesQuotation(Base):
     template_id: Mapped[Optional[int]] = mapped_column(
         ForeignKey("sales_templates.id", ondelete="SET NULL"), nullable=True, index=True
     )
+    template_name: Mapped[Optional[str]] = mapped_column(String(120), nullable=True)
     quote_date: Mapped[date] = mapped_column(Date, nullable=False, index=True)
     expiry_date: Mapped[date] = mapped_column(Date, nullable=False, index=True)
     finance_company_id: Mapped[Optional[int]] = mapped_column(
         ForeignKey("finance_companies.id", ondelete="SET NULL"), nullable=True, index=True
     )
+    finance_company_name: Mapped[Optional[str]] = mapped_column(String(120), nullable=True)
 
     # Vehicle & Finance details
     vehicle_number: Mapped[Optional[str]] = mapped_column(String(60), nullable=True)

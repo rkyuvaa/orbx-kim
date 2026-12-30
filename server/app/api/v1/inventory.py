@@ -681,6 +681,45 @@ def delete_item(
     obj = db.get(InvItem, item_id)
     if not obj:
         raise HTTPException(status_code=404, detail="Item not found")
+
+    from app.models.inventory import (
+        InvAdjustmentLine,
+        InvGoodsReceiptLine,
+        InvIssueLine,
+        InvPurchaseOrderLine,
+        InvPurchaseRequestLine,
+        InvReturnLine,
+        InvStockMove,
+        InvTransferLine,
+    )
+    from app.models.sales import SalesQuotationLine, SalesTemplateLine
+    from app.models.kit_installation import KitBomTemplate
+    from app.models.vehicle_service import VSComponentHistory
+
+    in_use = any(
+        db.query(model.id).filter(col == item_id).first() is not None
+        for model, col in (
+            (InvPurchaseRequestLine, InvPurchaseRequestLine.item_id),
+            (InvPurchaseOrderLine, InvPurchaseOrderLine.item_id),
+            (InvGoodsReceiptLine, InvGoodsReceiptLine.item_id),
+            (InvIssueLine, InvIssueLine.item_id),
+            (InvReturnLine, InvReturnLine.item_id),
+            (InvTransferLine, InvTransferLine.item_id),
+            (InvAdjustmentLine, InvAdjustmentLine.item_id),
+            (InvStockMove, InvStockMove.item_id),
+            (SalesQuotationLine, SalesQuotationLine.item_id),
+            (SalesTemplateLine, SalesTemplateLine.item_id),
+            (KitBomTemplate, KitBomTemplate.inv_item_id),
+            (VSComponentHistory, VSComponentHistory.item_id),
+        )
+    )
+    if in_use:
+        # Soft-delete (archive) so existing transactions and historical records retain their product data
+        obj.is_active = False
+        db.add(obj)
+        db.commit()
+        return None
+
     db.delete(obj)
     db.commit()
 

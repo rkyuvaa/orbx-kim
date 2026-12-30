@@ -149,11 +149,11 @@ def _to_quote_out(q: SalesQuotation) -> SalesQuotationOut:
         pin_code=q.pin_code,
         customer_phone=q.customer_phone,
         template_id=q.template_id,
-        template_name=q.template.name if q.template else None,
+        template_name=q.template_name or (q.template.name if q.template else None),
         quote_date=q.quote_date,
         expiry_date=q.expiry_date,
         finance_company_id=q.finance_company_id,
-        finance_company_name=q.finance_company.name if q.finance_company else None,
+        finance_company_name=q.finance_company_name or (q.finance_company.name if q.finance_company else None),
         vehicle_number=q.vehicle_number,
         chassis_number=q.chassis_number,
         vehicle_year=q.vehicle_year,
@@ -448,15 +448,19 @@ def create_quotation(
     if exp_date < q_date:
         raise HTTPException(status_code=400, detail="Expiry date cannot be earlier than quote date")
 
+    fc_name: Optional[str] = None
     if payload.finance_company_id is not None:
         fc = db.query(FinanceCompany).filter(FinanceCompany.id == payload.finance_company_id).first()
         if not fc:
             raise HTTPException(status_code=400, detail="Selected Finance Company not found")
+        fc_name = fc.name
 
+    tmpl_name: Optional[str] = None
     if payload.template_id is not None:
         tmpl = db.query(SalesTemplate).filter(SalesTemplate.id == payload.template_id).first()
         if not tmpl:
             raise HTTPException(status_code=400, detail="Selected Template not found")
+        tmpl_name = tmpl.name
 
     quote_no = _next_quote_no(db)
     obj = SalesQuotation(
@@ -468,9 +472,11 @@ def create_quotation(
         pin_code=payload.pin_code,
         customer_phone=payload.customer_phone,
         template_id=payload.template_id,
+        template_name=tmpl_name,
         quote_date=q_date,
         expiry_date=exp_date,
         finance_company_id=payload.finance_company_id,
+        finance_company_name=fc_name,
         vehicle_number=payload.vehicle_number,
         chassis_number=payload.chassis_number,
         vehicle_year=payload.vehicle_year,
@@ -563,6 +569,20 @@ def update_quotation(
 
     for field, val in data.items():
         setattr(obj, field, val.strip() if isinstance(val, str) else val)
+
+    if "template_id" in data:
+        if obj.template_id is not None:
+            tmpl = db.query(SalesTemplate).filter(SalesTemplate.id == obj.template_id).first()
+            obj.template_name = tmpl.name if tmpl else None
+        else:
+            obj.template_name = None
+
+    if "finance_company_id" in data:
+        if obj.finance_company_id is not None:
+            fc = db.query(FinanceCompany).filter(FinanceCompany.id == obj.finance_company_id).first()
+            obj.finance_company_name = fc.name if fc else None
+        else:
+            obj.finance_company_name = None
 
     if obj.expiry_date < obj.quote_date:
         raise HTTPException(status_code=400, detail="Expiry date cannot be earlier than quote date")

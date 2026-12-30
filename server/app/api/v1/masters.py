@@ -237,9 +237,17 @@ def delete_finance_company(
         .filter(Application.finance_company_id == company_id)
         .scalar()
     ) or 0
+    if not in_use:
+        from app.models.sales import SalesQuotation
+
+        in_use = (
+            db.query(func.count(SalesQuotation.id))
+            .filter(SalesQuotation.finance_company_id == company_id)
+            .scalar()
+        ) or 0
     if in_use:
         raise _conflict(
-            "This financier is used by applications and cannot be deleted"
+            "This financier is used by existing applications or sales records and cannot be deleted"
         )
     db.delete(company)
     db.commit()

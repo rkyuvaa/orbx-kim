@@ -48,6 +48,7 @@ export default function SalesTemplatesPanel() {
   const toast = useToast();
   const { data: templates = [], isLoading, error, refetch } = useListSalesTemplatesQuery();
   const { data: items = [] } = useListItemsQuery();
+  const activeItems = items.filter((it: any) => it.is_active !== false);
   const { data: units = [] } = useListUnitsQuery();
   const { data: taxRates = [] } = useListTaxRatesQuery();
 
@@ -269,20 +270,35 @@ export default function SalesTemplatesPanel() {
               {lines.map((ln, idx) => (
                 <TableRow key={idx}>
                   <TableCell>
-                    <TextField
-                      select
-                      size="small"
-                      fullWidth
-                      value={ln.item_id ?? ''}
-                      onChange={(e) => handleItemSelect(idx, e.target.value)}
-                    >
-                      <MenuItem value="">Select product...</MenuItem>
-                      {items.map((it: any) => (
-                        <MenuItem key={it.id} value={it.id}>
-                          {it.name} ({it.sku})
-                        </MenuItem>
-                      ))}
-                    </TextField>
+                    {(() => {
+                      const activeMatch = activeItems.find(
+                        (it: any) => it.id === ln.item_id && it.name === ln.product_name,
+                      );
+                      const selectVal = activeMatch ? ln.item_id : ln.product_name ? '__snapshot__' : '';
+                      return (
+                        <TextField
+                          select
+                          size="small"
+                          fullWidth
+                          value={selectVal}
+                          onChange={(e) => {
+                            if (e.target.value !== '__snapshot__') {
+                              handleItemSelect(idx, e.target.value);
+                            }
+                          }}
+                        >
+                          <MenuItem value="">Select product...</MenuItem>
+                          {selectVal === '__snapshot__' && (
+                            <MenuItem value="__snapshot__">{ln.product_name}</MenuItem>
+                          )}
+                          {activeItems.map((it: any) => (
+                            <MenuItem key={it.id} value={it.id}>
+                              {it.name} ({it.sku})
+                            </MenuItem>
+                          ))}
+                        </TextField>
+                      );
+                    })()}
                   </TableCell>
                   <TableCell>
                     <TextField
