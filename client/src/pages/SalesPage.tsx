@@ -7,14 +7,12 @@ import {
   IconButton,
   InputAdornment,
   Paper,
-  Tab,
   Table,
   TableBody,
   TableCell,
   TableContainer,
   TableHead,
   TableRow,
-  Tabs,
   TextField,
   Tooltip,
   Typography,
@@ -37,6 +35,7 @@ import {
   useListSalesQuotationsQuery,
 } from '@/api/salesApi';
 import EmptyState from '@/components/ui/EmptyState';
+import Pipeline from '@/components/ui/Pipeline';
 import { ErrorState, PageLoader } from '@/components/ui/PageState';
 import { useToast } from '@/components/ui/ToastHost';
 import SalesQuotationDialog from '@/features/sales/SalesQuotationDialog';
@@ -81,6 +80,46 @@ export function SalesPage() {
     refetch,
   } = useListSalesQuotationsQuery(search.trim() ? { q: search.trim() } : undefined);
   const [deleteQuotation] = useDeleteSalesQuotationMutation();
+
+  const pipelineStages = useMemo(() => {
+    const quotationsCount = quotations.filter((q) => q.status === 'DRAFT' || q.status === 'SENT').length;
+    const ordersCount = quotations.filter((q) => q.status === 'CONFIRMED').length;
+    const invoiceCount = quotations.filter((q) => q.status === 'INVOICED').length;
+    return [
+      {
+        key: 'all',
+        status: 'LEAD' as const,
+        label: 'All',
+        count: quotations.length,
+        tip: `All Sales (${quotations.length})`,
+        color: '#023020',
+      },
+      {
+        key: 'quotations',
+        status: 'LEAD' as const,
+        label: 'Quotations',
+        count: quotationsCount,
+        tip: `Quotations (${quotationsCount})`,
+        color: '#2563EB',
+      },
+      {
+        key: 'orders',
+        status: 'LEAD' as const,
+        label: 'Orders',
+        count: ordersCount,
+        tip: `Sales Orders (${ordersCount})`,
+        color: '#D97706',
+      },
+      {
+        key: 'invoice',
+        status: 'LEAD' as const,
+        label: 'Invoice',
+        count: invoiceCount,
+        tip: `Invoices (${invoiceCount})`,
+        color: '#059669',
+      },
+    ];
+  }, [quotations]);
 
   const filteredQuotations = useMemo(() => {
     if (activeTab === 'quotations') {
@@ -209,44 +248,16 @@ export function SalesPage() {
   // KIT-Installation-style List View
   return (
     <div>
-      {/* 1. 4-Tab Filter Row (All - Quotations - Orders - Invoice) */}
+      {/* 1. 4-Stage Pills Row (All - Quotations - Orders - Invoice) */}
       <div style={{ marginBottom: 12 }}>
-        <Tabs
-          value={activeTab}
-          onChange={(_, val) => {
-            setActiveTab(val);
+        <Pipeline
+          stages={pipelineStages}
+          selectedStageKey={activeTab}
+          onStageClick={(stage) => {
+            setActiveTab(stage.key as 'all' | 'quotations' | 'orders' | 'invoice');
             setPage(0);
           }}
-          sx={{
-            minHeight: 36,
-            bgcolor: '#FFFFFF',
-            border: '1px solid',
-            borderColor: 'divider',
-            borderRadius: '10px',
-            p: 0.4,
-            display: 'inline-flex',
-            '& .MuiTabs-indicator': { display: 'none' },
-            '& .MuiTab-root': {
-              minHeight: 30,
-              py: 0.5,
-              px: 2,
-              fontSize: 12.5,
-              fontWeight: 700,
-              textTransform: 'none',
-              borderRadius: '7px',
-              color: '#475569',
-              '&.Mui-selected': {
-                bgcolor: '#023020',
-                color: '#FFFFFF',
-              },
-            },
-          }}
-        >
-          <Tab value="all" label="All" />
-          <Tab value="quotations" label="Quotations" />
-          <Tab value="orders" label="Orders" />
-          <Tab value="invoice" label="Invoice" />
-        </Tabs>
+        />
       </div>
 
       {/* 2. Action row below tabs (matching KitInstallationListView) */}
