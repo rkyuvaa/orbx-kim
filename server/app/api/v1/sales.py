@@ -42,6 +42,7 @@ from app.schemas.sales import (
     SalesTemplateUpdate,
 )
 from app.services import inventory_service
+from app.services.customer_service import sync_customer_from_sale
 from app.services.document_numbering import generate_next_document_number
 
 router = APIRouter(prefix="/sales", tags=["sales"])
@@ -143,6 +144,7 @@ def _to_quote_out(q: SalesQuotation) -> SalesQuotationOut:
         order_no=q.order_no,
         invoice_no=q.invoice_no,
         status=q.status,
+        customer_id=q.customer_id,
         customer_name=q.customer_name,
         customer_address=q.customer_address,
         city=q.city,
@@ -466,6 +468,7 @@ def create_quotation(
     obj = SalesQuotation(
         quote_no=quote_no,
         status=SalesQuoteStatus.DRAFT,
+        customer_id=payload.customer_id,
         customer_name=payload.customer_name.strip(),
         customer_address=payload.customer_address,
         city=payload.city,
@@ -519,6 +522,7 @@ def create_quotation(
     )
 
     db.add(obj)
+    sync_customer_from_sale(db, obj)
     db.commit()
     db.refresh(obj)
     return _to_quote_out(obj)
@@ -634,6 +638,7 @@ def update_quotation(
     if not explicit_balance:
         obj.balance_by_finance = round(max(0.0, float(obj.grand_total or 0) - float(obj.down_payment or 0)), 2)
 
+    sync_customer_from_sale(db, obj)
     db.commit()
     db.refresh(obj)
     return _to_quote_out(obj)
@@ -754,6 +759,7 @@ def update_quotation_status(
             obj.invoice_no = _next_invoice_no(db)
 
     obj.status = target
+    sync_customer_from_sale(db, obj)
     db.commit()
     db.refresh(obj)
     return _to_quote_out(obj)

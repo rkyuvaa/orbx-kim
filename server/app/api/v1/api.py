@@ -26,6 +26,7 @@ from app.api.v1 import (
     rbac_admin,
     recruitment,
     sales,
+    customers_master,
     sms,
     smtp,
     stubs,
@@ -63,6 +64,7 @@ api_router.include_router(vs_workflow.router)
 api_router.include_router(inventory.router)
 api_router.include_router(kit_installation.router)
 api_router.include_router(sales.router)
+api_router.include_router(customers_master.router)
 api_router.include_router(expenses.router, prefix="/expenses", tags=["expenses"])
 api_router.include_router(rbac_admin.router, prefix="/admin", tags=["admin"])
 api_router.include_router(backup_admin.router, prefix="/admin/backup", tags=["backup"])

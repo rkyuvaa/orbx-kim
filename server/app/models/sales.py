@@ -83,6 +83,9 @@ class SalesQuotation(Base):
     )
 
     # Customer fields
+    customer_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("customer_masters.id", ondelete="SET NULL"), nullable=True, index=True
+    )
     customer_name: Mapped[str] = mapped_column(String(200), nullable=False, index=True)
     customer_address: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     city: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)

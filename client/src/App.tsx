@@ -24,6 +24,7 @@ import MyTasksPage from '@/pages/MyTasksPage';
 import VehicleServicePage from '@/pages/VehicleServicePage';
 import { KitInstallationPage } from '@/pages/KitInstallationPage';
 import { SalesPage } from '@/pages/SalesPage';
+import { CustomerMasterPage } from '@/pages/CustomerMasterPage';
 import RequirementsPage from '@/pages/RequirementsPage';
 import RequirementsConfigurationPage from '@/pages/RequirementsConfigurationPage';
 import PolicyCompliancePage from '@/pages/PolicyCompliancePage';
@@ -133,6 +134,7 @@ export default function App() {
 
                 {/* Sales */}
                 <Route path="/sales" element={<SalesPage />} />
+                <Route path="/sales/customers" element={<CustomerMasterPage />} />
                 <Route path="/sales/reports" element={<SalesPage />} />
                 <Route path="/sales/configuration" element={<SalesPage />} />
                 

@@ -241,6 +241,7 @@ from app.models.sales import (
     SalesTemplate,
     SalesTemplateLine,
 )
+from app.models.customer import CustomerMaster, CustomerVehicle
 from app.models.kit_installation import (
     KitProduct,
     KitBomTemplate,
@@ -477,4 +478,6 @@ __all__ = [
     "KitInstallationComponent",
     "KitInstallationStage",
     "KitVehicleModel",
+    "CustomerMaster",
+    "CustomerVehicle",
     ]

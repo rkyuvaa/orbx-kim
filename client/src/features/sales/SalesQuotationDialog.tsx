@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
+  Autocomplete,
   Box,
   Button,
   Chip,
@@ -21,6 +22,7 @@ import { CheckCircle2, FileCheck2, Plus, Printer, Trash2, X } from 'lucide-react
 import StandardDateInput from '@/components/common/StandardDateInput';
 
 import { useFinanceCompaniesQuery } from '@/api/mastersApi';
+import { useListCustomerMastersQuery } from '@/api/customerMasterApi';
 import { useListItemsQuery, useListTaxRatesQuery, useListUnitsQuery } from '@/api/inventoryApi';
 import {
   useCreateSalesQuotationMutation,
@@ -82,6 +84,7 @@ export default function SalesQuotationDialog({ open, onClose, editing }: Props) 
   const toast = useToast();
   const { data: templates = [] } = useListSalesTemplatesQuery({ active_only: true });
   const { data: financeCompanies = [] } = useFinanceCompaniesQuery();
+  const { data: customerMasters = [] } = useListCustomerMastersQuery();
   const { data: items = [] } = useListItemsQuery();
   const activeItems = useMemo(() => items.filter((it: any) => it.is_active !== false), [items]);
   const { data: units = [] } = useListUnitsQuery();
@@ -93,6 +96,7 @@ export default function SalesQuotationDialog({ open, onClose, editing }: Props) 
 
   const [currentDoc, setCurrentDoc] = useState<SalesQuotation | null>(null);
 
+  const [customerId, setCustomerId] = useState<number | null>(null);
   const [customerName, setCustomerName] = useState('');
   const [customerAddress, setCustomerAddress] = useState('');
   const [city, setCity] = useState('');
@@ -118,6 +122,7 @@ export default function SalesQuotationDialog({ open, onClose, editing }: Props) 
     if (!open) return;
     setCurrentDoc(editing);
     if (editing) {
+      setCustomerId((editing as any).customer_id ?? null);
       setCustomerName(editing.customer_name);
       setCustomerAddress(editing.customer_address || '');
       setCity(editing.city || '');
@@ -138,6 +143,7 @@ export default function SalesQuotationDialog({ open, onClose, editing }: Props) 
       setLines(editing.lines.length > 0 ? editing.lines.map((l) => ({ ...l })) : [emptyLine()]);
     } else {
       const t = todayStr();
+      setCustomerId(null);
       setCustomerName('');
       setCustomerAddress('');
       setCity('');
@@ -241,6 +247,7 @@ export default function SalesQuotationDialog({ open, onClose, editing }: Props) 
   const buildPayload = () => {
     const validLines = lines.filter((l) => l.product_name.trim());
     return {
+      customer_id: customerId,
       customer_name: customerName.trim(),
       customer_address: customerAddress.trim() || null,
       city: city.trim() || null,
@@ -452,14 +459,57 @@ export default function SalesQuotationDialog({ open, onClose, editing }: Props) 
             <Grid item xs={12} md={6}>
               <OdooSectionHeader title="CUSTOMER DETAILS" />
               <OdooFieldRow label="Customer Name" required>
-                <TextField
-                  variant="standard"
-                  fullWidth
-                  disabled={isReadOnly}
-                  value={customerName}
-                  onChange={(e) => setCustomerName(e.target.value)}
-                  sx={odooStandardInputSx}
-                />
+                {isReadOnly ? (
+                  <TextField
+                    variant="standard"
+                    fullWidth
+                    disabled
+                    value={customerName}
+                    sx={odooStandardInputSx}
+                  />
+                ) : (
+                  <Autocomplete
+                    freeSolo
+                    size="small"
+                    options={customerMasters}
+                    getOptionLabel={(opt) =>
+                      typeof opt === 'string'
+                        ? opt
+                        : `${opt.customer_name}${opt.phone_number ? ` (${opt.phone_number})` : ''}`
+                    }
+                    inputValue={customerName}
+                    onInputChange={(_, val, reason) => {
+                      if (reason === 'input') {
+                        setCustomerName(val);
+                        setCustomerId(null);
+                      }
+                    }}
+                    onChange={(_, val) => {
+                      if (typeof val === 'string') {
+                        setCustomerName(val);
+                        setCustomerId(null);
+                      } else if (val) {
+                        setCustomerId(val.id);
+                        setCustomerName(val.customer_name);
+                        if (val.phone_number) setCustomerPhone(val.phone_number);
+                        if (val.address) setCustomerAddress(val.address);
+                        if (val.city) setCity(val.city);
+                        if (val.pin_code) setPinCode(val.pin_code);
+                        if (val.vehicle_number && !vehicleNumber) setVehicleNumber(val.vehicle_number);
+                        if (val.chassis_number && !chassisNumber) setChassisNumber(val.chassis_number);
+                        if (val.vehicle_year && !vehicleYear) setVehicleYear(val.vehicle_year);
+                      }
+                    }}
+                    renderInput={(params) => (
+                      <TextField
+                        {...params}
+                        variant="standard"
+                        placeholder="Type or select customer..."
+                        sx={odooStandardInputSx}
+                      />
+                    )}
+                  />
+                )}
               </OdooFieldRow>
               <OdooFieldRow label="Phone Number">
                 <TextField

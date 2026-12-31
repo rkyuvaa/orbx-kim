@@ -38,15 +38,15 @@ export const salesApi = baseApi.injectEndpoints({
     }),
     createSalesQuotation: build.mutation<SalesQuotation, SalesQuotationInput>({
       query: (body) => ({ url: '/sales/quotations', method: 'POST', body }),
-      invalidatesTags: ['SalesQuotations'],
+      invalidatesTags: ['SalesQuotations', 'CustomerMasters'],
     }),
     updateSalesQuotation: build.mutation<SalesQuotation, { id: number; body: Partial<SalesQuotationInput> }>({
       query: ({ id, body }) => ({ url: `/sales/quotations/${id}`, method: 'PATCH', body }),
-      invalidatesTags: ['SalesQuotations'],
+      invalidatesTags: ['SalesQuotations', 'CustomerMasters'],
     }),
     updateSalesQuotationStatus: build.mutation<SalesQuotation, { id: number; status: SalesQuoteStatus }>({
       query: ({ id, status }) => ({ url: `/sales/quotations/${id}/status`, method: 'POST', body: { status } }),
-      invalidatesTags: ['SalesQuotations', 'InvStock' as any],
+      invalidatesTags: ['SalesQuotations', 'CustomerMasters', 'InvStock' as any],
     }),
     ensureSalesDocumentNumber: build.mutation<SalesQuotation, number>({
       query: (id) => ({ url: `/sales/quotations/${id}/ensure-number`, method: 'POST' }),

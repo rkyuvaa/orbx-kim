@@ -98,6 +98,7 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
         badge: null,
         children: [
           { key: 'sales_invoice', label: 'Sales', path: '/sales', icon: FileText, badge: null },
+          { key: 'sales_customers', label: 'Customers', path: '/sales/customers', icon: Users, badge: null },
           { key: 'sales_reports', label: 'Reports', path: '/sales/reports', icon: BarChart3, badge: null },
           { key: 'sales_configuration', label: 'Configuration', path: '/sales/configuration', icon: Settings2, badge: null },
         ],

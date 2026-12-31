@@ -90,6 +90,7 @@ export const baseApi = createApi({
     'FinanceCompanies',
     'SalesQuotations',
     'SalesConfig',
+    'CustomerMasters',
     'LeaveRequests',
     'Notifications',
     'Payroll',

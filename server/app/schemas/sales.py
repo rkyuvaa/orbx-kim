@@ -86,6 +86,7 @@ class SalesQuotationLineOut(BaseModel):
 
 
 class SalesQuotationCreate(BaseModel):
+    customer_id: Optional[int] = None
     customer_name: str = Field(..., min_length=1, max_length=200)
     customer_address: Optional[str] = None
     city: Optional[str] = Field(None, max_length=100)
@@ -115,6 +116,7 @@ class SalesQuotationCreate(BaseModel):
 
 
 class SalesQuotationUpdate(BaseModel):
+    customer_id: Optional[int] = None
     customer_name: Optional[str] = Field(None, min_length=1, max_length=200)
     customer_address: Optional[str] = None
     city: Optional[str] = Field(None, max_length=100)
@@ -148,6 +150,7 @@ class SalesQuotationOut(BaseModel):
     invoice_no: Optional[str] = None
     status: SalesQuoteStatus
 
+    customer_id: Optional[int] = None
     customer_name: str
     customer_address: Optional[str] = None
     city: Optional[str] = None
