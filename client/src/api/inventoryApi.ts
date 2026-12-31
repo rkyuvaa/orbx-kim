@@ -172,7 +172,7 @@ export const inventoryApi = baseApi.injectEndpoints({
     }),
     createItem: build.mutation<InvItem, Partial<InvItem>>({
       query: (body) => ({ url: '/inventory/items', method: 'POST', body }),
-      invalidatesTags: [...invTag('InvItems'), ...invTag('InvStock')] as any,
+      invalidatesTags: [...invTag('InvItems'), ...invTag('InvStock'), ...invTag('InvTransactions')] as any,
     }),
     updateItem: build.mutation<InvItem, { id: number; body: Partial<InvItem> }>({
       query: ({ id, body }) => ({ url: `/inventory/items/${id}`, method: 'PATCH', body }),
@@ -184,7 +184,7 @@ export const inventoryApi = baseApi.injectEndpoints({
     }),
     importItems: build.mutation<InvItemImportResult, { rows: Record<string, string>[] }>({
       query: (body) => ({ url: '/inventory/items/import', method: 'POST', body }),
-      invalidatesTags: [...invTag('InvItems'), ...invTag('InvStock')] as any,
+      invalidatesTags: [...invTag('InvItems'), ...invTag('InvStock'), ...invTag('InvTransactions')] as any,
     }),
 
     // ---- Stock ----

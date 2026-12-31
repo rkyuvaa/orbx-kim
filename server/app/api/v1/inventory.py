@@ -20,6 +20,7 @@ from app.models.inventory import (
     InvIssue,
     InvItem,
     InvLocation,
+    InvMoveType,
     InvPurchaseOrder,
     InvPurchaseRequest,
     InvReturn,
@@ -739,6 +740,14 @@ def import_items(
         return float(str(value).replace(",", "").strip())
 
     for idx, row in enumerate(payload.rows, start=1):
+        item_id_val: Optional[int] = None
+        if row.item_id is not None and str(row.item_id).strip() != "":
+            try:
+                item_id_val = int(float(str(row.item_id).strip()))
+            except (ValueError, TypeError):
+                errors.append(f"Row {idx}: Item ID must be a valid number")
+                continue
+
         name = (row.name or "").strip()
         if not name:
             errors.append(f"Row {idx}: Product Name is required")
@@ -765,13 +774,33 @@ def import_items(
             errors.append(f"Row {idx}: Sales/Purchase price and tax must be numbers")
             continue
 
+        target_qty: Optional[float] = None
+        if row.current_stock_qty is not None and str(row.current_stock_qty).strip() != "":
+            try:
+                target_qty = float(str(row.current_stock_qty).replace(",", "").strip())
+                if target_qty < 0:
+                    errors.append(f"Row {idx}: Current Stock Qty cannot be negative")
+                    continue
+            except (ValueError, TypeError):
+                errors.append(f"Row {idx}: Current Stock Qty must be a number")
+                continue
+
+        serials_list = [
+            s.strip()
+            for s in str(row.serial_numbers or "").replace("\n", ",").split(",")
+            if s and s.strip()
+        ]
+
         parsed.append(
             {
+                "item_id": item_id_val,
                 "name": name,
                 "category": (row.category or "").strip(),
                 "unit": (row.unit or "").strip(),
                 "item_type": item_type,
                 "tracking_mode": tracking_mode,
+                "target_qty": target_qty,
+                "serial_numbers": serials_list,
                 "sales_price": sales_price,
                 "sales_tax_pct": sales_tax_pct,
                 "purchase_price": purchase_price,
@@ -805,41 +834,233 @@ def import_items(
     }
 
     created = 0
+    updated = 0
+    stock_adjusted = 0
     skipped = 0
+    default_loc = (
+        db.query(InvLocation)
+        .filter(InvLocation.is_active.is_(True))
+        .order_by(InvLocation.is_default.desc(), InvLocation.id.asc())
+        .first()
+    )
     try:
+        from app.models.inventory import InvAdjustmentLine
+
         for p in parsed:
-            if p["barcode"] and p["barcode"] in existing_barcodes:
-                skipped += 1
-                continue
             category_id = cat_by_key.get(p["category"].lower()) if p["category"] else None
             unit_id = unit_by_key.get(p["unit"].lower()) if p["unit"] else None
-            obj = InvItem(
-                sku=generate_next_document_number(
-                    db, "inventory_item", default_prefix="ITEM-", default_padding=4
-                ),
-                name=p["name"],
-                category_id=category_id,
-                unit_id=unit_id,
-                item_type=p["item_type"],
-                tracking_mode=p["tracking_mode"],
-                sales_price=p["sales_price"],
-                sales_tax_pct=p["sales_tax_pct"],
-                purchase_price=p["purchase_price"],
-                purchase_tax_pct=p["purchase_tax_pct"],
-                internal_reference=p["internal_reference"],
-                barcode=p["barcode"],
-                hsn_sac_code=p["hsn_sac_code"],
-            )
-            db.add(obj)
-            created += 1
-            if p["barcode"]:
-                existing_barcodes.add(p["barcode"])
+
+            if p["item_id"] is not None:
+                obj = db.get(InvItem, p["item_id"])
+                if not obj:
+                    raise ValueError(f"Item ID {p['item_id']} not found")
+                obj.name = p["name"]
+                if p["category"]:
+                    obj.category_id = category_id
+                if p["unit"]:
+                    obj.unit_id = unit_id
+                obj.item_type = p["item_type"]
+                obj.tracking_mode = p["tracking_mode"]
+                obj.sales_price = p["sales_price"]
+                obj.sales_tax_pct = p["sales_tax_pct"]
+                obj.purchase_price = p["purchase_price"]
+                obj.purchase_tax_pct = p["purchase_tax_pct"]
+                obj.internal_reference = p["internal_reference"]
+                if p["barcode"] and p["barcode"] != obj.barcode and p["barcode"] not in existing_barcodes:
+                    obj.barcode = p["barcode"]
+                    existing_barcodes.add(p["barcode"])
+                obj.hsn_sac_code = p["hsn_sac_code"]
+                db.flush()
+                updated += 1
+            else:
+                if p["barcode"] and p["barcode"] in existing_barcodes:
+                    skipped += 1
+                    continue
+                obj = InvItem(
+                    sku=generate_next_document_number(
+                        db, "inventory_item", default_prefix="ITEM-", default_padding=4
+                    ),
+                    name=p["name"],
+                    category_id=category_id,
+                    unit_id=unit_id,
+                    item_type=p["item_type"],
+                    tracking_mode=p["tracking_mode"],
+                    sales_price=p["sales_price"],
+                    sales_tax_pct=p["sales_tax_pct"],
+                    purchase_price=p["purchase_price"],
+                    purchase_tax_pct=p["purchase_tax_pct"],
+                    internal_reference=p["internal_reference"],
+                    barcode=p["barcode"],
+                    hsn_sac_code=p["hsn_sac_code"],
+                )
+                db.add(obj)
+                db.flush()
+                created += 1
+                if p["barcode"]:
+                    existing_barcodes.add(p["barcode"])
+
+            # Optional stock update via audited Stock Adjustment
+            target_qty = p["target_qty"]
+            serials_in = p["serial_numbers"]
+            if target_qty is not None or serials_in:
+                if not default_loc:
+                    raise ValueError("Configure an active Store and Location before updating stock via import.")
+                if obj.tracking_mode == "BY_SERIAL_NUMBER":
+                    in_stock_serials = {
+                        s.serial_no
+                        for s in db.query(InvSerial)
+                        .filter(InvSerial.item_id == obj.id, InvSerial.status == InvSerialStatus.IN_STOCK)
+                        .all()
+                    }
+                    if not serials_in:
+                        if target_qty is not None and abs(target_qty - len(in_stock_serials)) > 1e-6:
+                            raise ValueError(
+                                f"Serial-tracked item '{obj.name}' requires Serial Numbers to update stock."
+                            )
+                    else:
+                        new_serials = [sn for sn in serials_in if sn not in in_stock_serials]
+                        if new_serials:
+                            adj = InvAdjustment(
+                                adj_number=generate_next_document_number(
+                                    db, "stock_adjustment", default_prefix="AD-", default_padding=4
+                                ),
+                                adjustment_type=InvAdjustmentType.COUNT,
+                                reason="Item Import Stock Update",
+                                adj_date=date.today(),
+                                status=InvDocStatus.APPROVED,
+                                approved_by_id=user.id if user else None,
+                                approved_at=_now(),
+                            )
+                            db.add(adj)
+                            db.flush()
+                            for sn in new_serials:
+                                db.add(
+                                    InvAdjustmentLine(
+                                        adj_id=adj.id,
+                                        item_id=obj.id,
+                                        qty=1,
+                                        serial_no=sn,
+                                        unit_cost=float(obj.purchase_price or 0),
+                                        store_id=default_loc.store_id,
+                                        location_id=default_loc.id,
+                                    )
+                                )
+                                inventory_service.apply_delta(
+                                    db,
+                                    item_id=obj.id,
+                                    store_id=default_loc.store_id,
+                                    location_id=default_loc.id,
+                                    batch_no="",
+                                    serial_no=sn,
+                                    expiry_date=None,
+                                    delta_qty=1,
+                                    in_cost=float(obj.purchase_price or 0),
+                                    move_type=InvMoveType.ADJUSTMENT_IN,
+                                    document_no=adj.adj_number,
+                                    source_doc_type="adjustment",
+                                    source_doc_id=adj.id,
+                                    created_by_id=user.id if user else None,
+                                )
+                            stock_adjusted += 1
+                else:
+                    bals = (
+                        db.query(InvStockBalance)
+                        .filter(InvStockBalance.item_id == obj.id)
+                        .order_by(InvStockBalance.id.asc())
+                        .all()
+                    )
+                    current_qty = sum(float(b.qty or 0) for b in bals)
+                    delta = float(target_qty if target_qty is not None else current_qty) - current_qty
+                    if abs(delta) > 1e-6:
+                        adj = InvAdjustment(
+                            adj_number=generate_next_document_number(
+                                db, "stock_adjustment", default_prefix="AD-", default_padding=4
+                            ),
+                            adjustment_type=InvAdjustmentType.COUNT,
+                            reason="Item Import Stock Update",
+                            adj_date=date.today(),
+                            status=InvDocStatus.APPROVED,
+                            approved_by_id=user.id if user else None,
+                            approved_at=_now(),
+                        )
+                        db.add(adj)
+                        db.flush()
+                        if delta > 0:
+                            db.add(
+                                InvAdjustmentLine(
+                                    adj_id=adj.id,
+                                    item_id=obj.id,
+                                    qty=delta,
+                                    unit_cost=float(obj.purchase_price or 0),
+                                    store_id=default_loc.store_id,
+                                    location_id=default_loc.id,
+                                )
+                            )
+                            inventory_service.apply_delta(
+                                db,
+                                item_id=obj.id,
+                                store_id=default_loc.store_id,
+                                location_id=default_loc.id,
+                                batch_no="",
+                                serial_no="",
+                                expiry_date=None,
+                                delta_qty=delta,
+                                in_cost=float(obj.purchase_price or 0),
+                                move_type=InvMoveType.ADJUSTMENT_IN,
+                                document_no=adj.adj_number,
+                                source_doc_type="adjustment",
+                                source_doc_id=adj.id,
+                                created_by_id=user.id if user else None,
+                            )
+                        else:
+                            rem = -delta
+                            for b in bals:
+                                if rem <= 1e-6:
+                                    break
+                                take = min(float(b.qty or 0), rem)
+                                if take <= 1e-6:
+                                    continue
+                                db.add(
+                                    InvAdjustmentLine(
+                                        adj_id=adj.id,
+                                        item_id=obj.id,
+                                        qty=-take,
+                                        unit_cost=float(b.avg_cost or 0),
+                                        store_id=b.store_id,
+                                        location_id=b.location_id,
+                                    )
+                                )
+                                inventory_service.apply_delta(
+                                    db,
+                                    item_id=obj.id,
+                                    store_id=b.store_id,
+                                    location_id=b.location_id,
+                                    batch_no=b.batch_no,
+                                    serial_no=b.serial_no,
+                                    expiry_date=b.expiry_date,
+                                    delta_qty=-take,
+                                    in_cost=None,
+                                    move_type=InvMoveType.ADJUSTMENT_OUT,
+                                    document_no=adj.adj_number,
+                                    source_doc_type="adjustment",
+                                    source_doc_id=adj.id,
+                                    created_by_id=user.id if user else None,
+                                )
+                                rem -= take
+                        stock_adjusted += 1
         db.commit()
     except Exception as exc:  # noqa: BLE001
         db.rollback()
         raise HTTPException(status_code=400, detail=[f"Import failed: {exc}"])
 
-    return InvItemImportResult(created=created, skipped=skipped, failed=0, errors=[])
+    return InvItemImportResult(
+        created=created,
+        updated=updated,
+        stock_adjusted=stock_adjusted,
+        skipped=skipped,
+        failed=0,
+        errors=[],
+    )
 
 
 # ===========================================================================

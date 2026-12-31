@@ -829,11 +829,14 @@ class InvNonMovingRow(BaseModel):
 # Item master import
 # ---------------------------------------------------------------------------
 class InvItemImportRow(BaseModel):
+    item_id: Optional[str] = Field(None, max_length=40)
     name: str = Field(..., max_length=200)
     category: Optional[str] = Field(None, max_length=120)
     unit: Optional[str] = Field(None, max_length=60)
     item_type: Optional[str] = Field(None, max_length=20)
     tracking_mode: Optional[str] = Field(None, max_length=20)
+    current_stock_qty: Optional[str] = Field(None, max_length=40)
+    serial_numbers: Optional[str] = Field(None, max_length=2000)
     sales_price: Optional[str] = Field(None, max_length=40)
     sales_tax_pct: Optional[str] = Field(None, max_length=40)
     purchase_price: Optional[str] = Field(None, max_length=40)
@@ -849,6 +852,8 @@ class InvItemImportRequest(BaseModel):
 
 class InvItemImportResult(BaseModel):
     created: int = 0
+    updated: int = 0
+    stock_adjusted: int = 0
     skipped: int = 0
     failed: int = 0
     errors: List[str] = []

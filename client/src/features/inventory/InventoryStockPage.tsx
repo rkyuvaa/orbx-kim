@@ -16,7 +16,8 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import { Package, MoreVertical, Upload } from 'lucide-react';
+import { Package, MoreVertical, Upload, Download } from 'lucide-react';
+import * as XLSX from 'xlsx';
 
 import EmptyState from '@/components/ui/EmptyState';
 import { ErrorState, PageLoader } from '@/components/ui/PageState';
@@ -32,6 +33,7 @@ import {
   useListItemsQuery,
   useListLocationsQuery,
   useListMovesQuery,
+  useListSerialsQuery,
   useListStoresQuery,
   useUpdateItemMutation,
 } from '@/api/inventoryApi';
@@ -40,11 +42,14 @@ import type { InvItem } from '@/types/inventory';
 const money = (v: number) => `₹${v.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
 
 const ITEM_IMPORT_FIELDS: ERPFieldOption[] = [
+  { key: 'item_id', label: 'Item ID' },
   { key: 'name', label: 'Product Name', required: true },
   { key: 'category', label: 'Category' },
   { key: 'unit', label: 'Unit' },
   { key: 'item_type', label: 'Type (Goods/Service)' },
   { key: 'tracking_mode', label: 'Inventory Tracking (By Quantity/By Serial Number)' },
+  { key: 'current_stock_qty', label: 'Current Stock Qty' },
+  { key: 'serial_numbers', label: 'Serial Numbers' },
   { key: 'sales_price', label: 'Sales Price' },
   { key: 'sales_tax_pct', label: 'Sales Tax %' },
   { key: 'purchase_price', label: 'Purchase Cost' },
@@ -76,6 +81,7 @@ function CatalogueTab() {
   const { data: items = [], isLoading, isError, refetch } = useListItemsQuery({ is_active: true });
   const { data: categories = [] } = useListCategoriesQuery();
   const { data: units = [] } = useListUnitsQuery();
+  const { data: inStockSerials = [] } = useListSerialsQuery({ status: 'IN_STOCK' });
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<InvItem | null>(null);
   const [createItem, { isLoading: saving }] = useCreateItemMutation();
@@ -163,13 +169,77 @@ function CatalogueTab() {
     }
   };
 
+  const unitMap = useMemo(
+    () => Object.fromEntries(units.map((u) => [u.id, u.name])),
+    [units],
+  );
+
+  const handleExport = () => {
+    const serialsByItem: Record<number, string[]> = {};
+    inStockSerials.forEach((s) => {
+      if (!serialsByItem[s.item_id]) serialsByItem[s.item_id] = [];
+      serialsByItem[s.item_id].push(s.serial_no);
+    });
+    const rows =
+      items.length > 0
+        ? items.map((i) => ({
+            'Item ID': i.id,
+            SKU: i.sku,
+            'Product Name': i.name,
+            Category: i.category_id ? categoryMap[i.category_id as number] || '' : '',
+            Unit: i.unit_id ? unitMap[i.unit_id as number] || '' : '',
+            'Type (Goods/Service)': i.item_type === 'SERVICE' ? 'Service' : 'Goods',
+            'Inventory Tracking (By Quantity/By Serial Number)':
+              i.tracking_mode === 'BY_SERIAL_NUMBER' ? 'By Serial Number' : 'By Quantity',
+            'Current Stock Qty': i.current_stock_qty ?? 0,
+            'Serial Numbers': (serialsByItem[i.id] || []).join(', '),
+            'Sales Price': i.sales_price ?? 0,
+            'Sales Tax %': i.sales_tax_pct ?? 0,
+            'Purchase Cost': i.purchase_price ?? 0,
+            'Purchase Tax %': i.purchase_tax_pct ?? 0,
+            'Internal Reference': i.internal_reference || '',
+            Barcode: i.barcode || '',
+            'HSN/SAC Code': i.hsn_sac_code || '',
+          }))
+        : [
+            {
+              'Item ID': '',
+              SKU: '',
+              'Product Name': '',
+              Category: '',
+              Unit: '',
+              'Type (Goods/Service)': 'Goods',
+              'Inventory Tracking (By Quantity/By Serial Number)': 'By Quantity',
+              'Current Stock Qty': 0,
+              'Serial Numbers': '',
+              'Sales Price': 0,
+              'Sales Tax %': 0,
+              'Purchase Cost': 0,
+              'Purchase Tax %': 0,
+              'Internal Reference': '',
+              Barcode: '',
+              'HSN/SAC Code': '',
+            },
+          ];
+    const ws = XLSX.utils.json_to_sheet(rows);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Items');
+    XLSX.writeFile(wb, 'inventory_items_export.xlsx');
+  };
+
   const handleImport = async (mappedRows: Record<string, string>[]) => {
     try {
       const result = await importItems({ rows: mappedRows }).unwrap();
-      if (result.skipped > 0) {
-        showToast(`${result.created} created, ${result.skipped} skipped (duplicate barcode).`, 'success');
+      const parts = [
+        result.created ? `${result.created} created` : '',
+        result.updated ? `${result.updated} updated` : '',
+        result.stock_adjusted ? `${result.stock_adjusted} stock adjusted` : '',
+        result.skipped ? `${result.skipped} skipped` : '',
+      ].filter(Boolean);
+      if (parts.length > 0) {
+        showToast(parts.join(', ') + '.', 'success');
       }
-      return result.created;
+      return (result.created || 0) + (result.updated || 0);
     } catch (e: any) {
       const detail = e?.data?.detail;
       const message = Array.isArray(detail)
@@ -186,6 +256,9 @@ function CatalogueTab() {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 16px', borderBottom: '1px solid #E4EBE1' }}>
         <span style={{ fontSize: 12, fontWeight: 700, color: '#7A8B80', textTransform: 'uppercase', letterSpacing: 0.6 }}>Parts Catalogue</span>
         <div style={{ display: 'flex', gap: 8 }}>
+          <Button size="small" variant="outlined" startIcon={<Download size={14} />} onClick={handleExport}>
+            Export
+          </Button>
           <Button size="small" variant="outlined" startIcon={<Upload size={14} />} onClick={() => setImportOpen(true)}>
             Import
           </Button>

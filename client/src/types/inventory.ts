@@ -433,6 +433,8 @@ export interface InvNonMovingRow {
 
 export interface InvItemImportResult {
   created: number;
+  updated?: number;
+  stock_adjusted?: number;
   skipped: number;
   failed: number;
   errors: string[];

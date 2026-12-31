@@ -477,3 +477,59 @@ def test_sales_quotation_preserves_master_snapshot_on_later_master_changes(db_se
     assert out.lines[0].tax_pct == 18.0
     assert out.subtotal == 3000.0
     assert out.tax_total == 540.0
+
+
+def test_item_import_upsert_and_stock_update(db_session):
+    from app.api.v1.inventory import import_items
+    from app.models.inventory import InvStockBalance
+    from app.schemas.inventory import InvItemImportRequest, InvItemImportRow
+
+    _seed_base(db_session)
+    db_session.commit()
+
+    # 1. Create new item with opening stock = 2
+    res1 = import_items(
+        InvItemImportRequest(
+            rows=[
+                InvItemImportRow(
+                    name="Fare Meter",
+                    current_stock_qty="2",
+                    purchase_price="500",
+                    sales_price="800",
+                )
+            ]
+        ),
+        db=db_session,
+        user=type("U", (), {"id": 1})(),
+    )
+    assert res1.created == 1
+    assert res1.stock_adjusted == 1
+
+    item = db_session.query(InvItem).filter(InvItem.name == "Fare Meter").one()
+    bal = db_session.query(InvStockBalance).filter(InvStockBalance.item_id == item.id).one()
+    assert bal.qty == 2.0
+
+    # 2. Re-import with item_id to rename to "Fare Meter DLX" and update stock to 4
+    res2 = import_items(
+        InvItemImportRequest(
+            rows=[
+                InvItemImportRow(
+                    item_id=str(item.id),
+                    name="Fare Meter DLX",
+                    current_stock_qty="4",
+                    purchase_price="500",
+                    sales_price="900",
+                )
+            ]
+        ),
+        db=db_session,
+        user=type("U", (), {"id": 1})(),
+    )
+    assert res2.updated == 1
+    assert res2.stock_adjusted == 1
+
+    db_session.refresh(item)
+    db_session.refresh(bal)
+    assert item.name == "Fare Meter DLX"
+    assert float(item.sales_price) == 900.0
+    assert bal.qty == 4.0
