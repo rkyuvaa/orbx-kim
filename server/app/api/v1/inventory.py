@@ -671,6 +671,19 @@ def get_item_bom(
         raise HTTPException(status_code=404, detail="Item not found")
     bom = _get_active_bom_for_item(db, item_id)
     if not bom:
+        bom = (
+            db.query(KitBomTemplate)
+            .filter(
+                KitBomTemplate.is_active.is_(True),
+                or_(
+                    KitBomTemplate.name.ilike(item.name),
+                    KitBomTemplate.bom_code.ilike(item.name),
+                ),
+            )
+            .order_by(KitBomTemplate.id.desc())
+            .first()
+        )
+    if not bom:
         return InvItemBomSummaryOut(has_bom=False, slots=[])
     return InvItemBomSummaryOut(
         has_bom=True,
