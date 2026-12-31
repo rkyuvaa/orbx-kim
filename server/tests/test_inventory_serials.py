@@ -779,3 +779,55 @@ def test_gr_pdf_import_preview_and_confirm(db_session):
         )
     assert exc.value.status_code == 400
     assert "cannot be edited" in exc.value.detail
+
+
+def test_inactive_sku_remapped_to_active_on_sales_and_service_indent(db_session):
+    from app.api.v1.inventory import _issue_line_data
+    from app.api.v1.sales import _create_sales_indent_for_quotation
+    from app.models.sales import SalesQuotation, SalesQuotationLine, SalesQuoteStatus
+    from app.schemas.inventory import InvIssueLineCreate
+
+    store, loc1, _, active_item = _seed_base(db_session)
+    archived_item = InvItem(
+        sku="ITEM-OLD-108",
+        name=active_item.name,
+        tracking_mode="BY_SERIAL_NUMBER",
+        is_active=False,
+    )
+    db_session.add(archived_item)
+    db_session.flush()
+
+    # 1. Sales Indent auto-remaps archived_item -> active_item
+    sq = SalesQuotation(
+        quote_no="QUO-REMAP-1",
+        status=SalesQuoteStatus.CONFIRMED,
+        customer_name="Remap Customer",
+        quote_date=date(2026, 12, 31),
+        expiry_date=date(2027, 1, 30),
+    )
+    db_session.add(sq)
+    db_session.flush()
+    sq_line = SalesQuotationLine(
+        quotation_id=sq.id,
+        item_id=archived_item.id,
+        product_name=archived_item.name,
+        qty=1,
+        unit_price=1000,
+    )
+    db_session.add(sq_line)
+    db_session.flush()
+
+    _create_sales_indent_for_quotation(db_session, sq, user_id=1)
+    db_session.refresh(sq_line)
+    assert sq_line.item_id == active_item.id
+    indent = db_session.query(InvIssue).filter(InvIssue.sales_quotation_id == sq.id).one()
+    assert indent.lines[0].item_id == active_item.id
+
+    # 2. Service Indent (_issue_line_data) auto-remaps archived_item -> active_item
+    line_dict = _issue_line_data(
+        db_session,
+        InvIssueLineCreate(item_id=archived_item.id, qty=1),
+        default_store_id=store.id,
+        default_location_id=loc1.id,
+    )
+    assert line_dict["item_id"] == active_item.id

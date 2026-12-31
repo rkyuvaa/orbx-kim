@@ -2068,8 +2068,22 @@ def _default_issue_store_location(db: Session) -> tuple[int, int]:
 
 def _issue_line_data(db: Session, ln, default_store_id: int, default_location_id: int) -> dict:
     data = ln.model_dump() if hasattr(ln, "model_dump") else dict(ln)
-    if not db.get(InvItem, data["item_id"]):
+    item = db.get(InvItem, data["item_id"])
+    if not item:
         raise HTTPException(status_code=400, detail=f"Invalid item_id: {data['item_id']}")
+    if not item.is_active:
+        active_match = (
+            db.query(InvItem)
+            .filter(InvItem.is_active.is_(True), InvItem.name.ilike(item.name))
+            .order_by(InvItem.id.desc())
+            .first()
+        )
+        if not active_match:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Item '{item.name}' ({item.sku}) is inactive and has no active replacement.",
+            )
+        data["item_id"] = active_match.id
     if data.get("store_id") is None:
         data["store_id"] = default_store_id
     if data.get("location_id") is None:

@@ -202,19 +202,38 @@ export default function SalesQuotationDialog({ open, onClose, editing }: Props) 
     if (!val) return;
     const tmpl = templates.find((t) => t.id === Number(val));
     if (tmpl && tmpl.lines.length > 0) {
+      let remappedCount = 0;
       setLines(
-        tmpl.lines.map((l) => ({
-          item_id: l.item_id ?? null,
-          product_name: l.product_name,
-          qty: Number(l.qty || 1),
-          unit_id: l.unit_id ?? null,
-          unit_name: l.unit_name || '',
-          unit_price: Number(l.unit_price || 0),
-          tax_rate_id: l.tax_rate_id ?? null,
-          tax_pct: Number(l.tax_pct || 0),
-        })),
+        tmpl.lines.map((l) => {
+          let resolvedItemId = l.item_id ?? null;
+          if (resolvedItemId) {
+            const isActive = activeItems.some((it: any) => it.id === resolvedItemId);
+            if (!isActive) {
+              const oldItem = items.find((it: any) => it.id === resolvedItemId);
+              const targetName = (oldItem?.name || l.product_name || '').trim().toLowerCase();
+              const activeMatch = activeItems.find((it: any) => it.name.trim().toLowerCase() === targetName);
+              if (activeMatch) {
+                resolvedItemId = activeMatch.id;
+                remappedCount += 1;
+              }
+            }
+          }
+          return {
+            item_id: resolvedItemId,
+            product_name: l.product_name,
+            qty: Number(l.qty || 1),
+            unit_id: l.unit_id ?? null,
+            unit_name: l.unit_name || '',
+            unit_price: Number(l.unit_price || 0),
+            tax_rate_id: l.tax_rate_id ?? null,
+            tax_pct: Number(l.tax_pct || 0),
+          };
+        }),
       );
       setBalanceOverride(null);
+      if (remappedCount > 0) {
+        showToast(`Remapped ${remappedCount} archived template item(s) to their active SKU.`, 'info');
+      }
     }
   };
 

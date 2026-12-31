@@ -664,6 +664,20 @@ def _create_sales_indent_for_quotation(db: Session, q: SalesQuotation, user_id: 
         if ln.item_id is None or float(ln.qty or 0) <= 0:
             continue
         item = db.get(InvItem, ln.item_id)
+        if item and not item.is_active:
+            active_match = (
+                db.query(InvItem)
+                .filter(InvItem.is_active.is_(True), InvItem.name.ilike(item.name))
+                .order_by(InvItem.id.desc())
+                .first()
+            )
+            if not active_match:
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"Item '{item.name}' ({item.sku}) is inactive and has no active replacement in Stock Catalogue.",
+                )
+            ln.item_id = active_match.id
+            item = active_match
         if item and (item.item_type or "").upper() == "SERVICE":
             continue
         goods_lines.append(ln)
