@@ -131,6 +131,7 @@ export default function InventoryTransactionsPage() {
   const [tab, setTab] = useState<TabKey>('gr');
   const [createOpen, setCreateOpen] = useState(false);
   const [editingDoc, setEditingDoc] = useState<any | null>(null);
+  const [grFromPo, setGrFromPo] = useState<any | null>(null);
   const [importOpen, setImportOpen] = useState(false);
   const [pdfImportOpen, setPdfImportOpen] = useState(false);
   const [autoApproveImport, setAutoApproveImport] = useState(false);
@@ -223,7 +224,12 @@ export default function InventoryTransactionsPage() {
       {current.isLoading ? <PageLoader /> : current.isError ? <ErrorState onRetry={current.refetch} /> : tab === 'issue' ? (
         <PartsIssuesPanel data={current.data as any[]} />
       ) : (
-        <DocList tab={tab} data={current.data as any[]} onEdit={(doc) => { setEditingDoc(doc); setCreateOpen(true); }} />
+        <DocList
+          tab={tab}
+          data={current.data as any[]}
+          onEdit={(doc) => { setEditingDoc(doc); setCreateOpen(true); }}
+          onCreateGrn={(poDoc) => setGrFromPo(poDoc)}
+        />
       )}
 
       {createOpen && (
@@ -231,6 +237,17 @@ export default function InventoryTransactionsPage() {
           tab={tab}
           initialDoc={editingDoc}
           onClose={() => { setCreateOpen(false); setEditingDoc(null); }}
+        />
+      )}
+
+      {grFromPo && (
+        <CreateDocDialog
+          tab="gr"
+          fromPo={grFromPo}
+          onClose={(created) => {
+            setGrFromPo(null);
+            if (created) setTab('gr');
+          }}
         />
       )}
 
@@ -456,7 +473,7 @@ function GrPdfImportModal({
         )}
       </DialogContent>
       <DialogActions>
-        <Button onClick={onClose}>Cancel</Button>
+        <Button onClick={() => onClose(false)}>Cancel</Button>
         <Button variant="contained" disabled={!canConfirm || isConfirming} onClick={handleConfirm}>
           {isConfirming ? 'Importing...' : 'Confirm Import'}
         </Button>
@@ -485,7 +502,17 @@ function dateField(tab: TabKey, d: any): string | null {
   } as any)[tab];
 }
 
-function DocList({ tab, data, onEdit }: { tab: TabKey; data: any[]; onEdit?: (doc: any) => void }) {
+function DocList({
+  tab,
+  data,
+  onEdit,
+  onCreateGrn,
+}: {
+  tab: TabKey;
+  data: any[];
+  onEdit?: (doc: any) => void;
+  onCreateGrn?: (poDoc: any) => void;
+}) {
   const { showToast } = useToast();
   const [busyId, setBusyId] = useState<number | null>(null);
   const [viewingGr, setViewingGr] = useState<any | null>(null);
@@ -612,6 +639,23 @@ function DocList({ tab, data, onEdit }: { tab: TabKey; data: any[]; onEdit?: (do
                       {tab === 'pr' && d.status === 'APPROVED' && d.supplier_id && (
                         <Button size="small" variant="outlined" disabled={busyId === d.id} onClick={() => run(createPoFromPr, d.id, 'PO created')}>Create PO</Button>
                       )}
+                      {tab === 'po' && d.status === 'APPROVED' && (() => {
+                        const hasRemaining = (d.lines || []).some(
+                          (l: any) => Number(l.qty || 0) - Number(l.received_qty || 0) > 1e-6,
+                        );
+                        if (hasRemaining && onCreateGrn) {
+                          return (
+                            <Button size="small" variant="outlined" onClick={() => onCreateGrn(d)}>
+                              Create GRN
+                            </Button>
+                          );
+                        }
+                        return (
+                          <span style={{ fontSize: 11, fontWeight: 700, color: '#067647', alignSelf: 'center', padding: '0 6px' }}>
+                            Received
+                          </span>
+                        );
+                      })()}
                     </div>
                   </td>
                 </tr>
@@ -686,7 +730,17 @@ function DocList({ tab, data, onEdit }: { tab: TabKey; data: any[]; onEdit?: (do
 // ---------------------------------------------------------------------------
 // Create / Edit dialog
 // ---------------------------------------------------------------------------
-function CreateDocDialog({ tab, initialDoc, onClose }: { tab: TabKey; initialDoc?: any; onClose: () => void }) {
+function CreateDocDialog({
+  tab,
+  initialDoc,
+  fromPo,
+  onClose,
+}: {
+  tab: TabKey;
+  initialDoc?: any;
+  fromPo?: any;
+  onClose: (created?: boolean) => void;
+}) {
   const { showToast } = useToast();
   const { data: items = [] } = useListItemsQuery({ is_active: true });
   const { data: suppliers = [] } = useListSuppliersQuery();
@@ -695,6 +749,7 @@ function CreateDocDialog({ tab, initialDoc, onClose }: { tab: TabKey; initialDoc
   const { data: units = [] } = useListUnitsQuery();
   const { data: taxRates = [] } = useListTaxRatesQuery();
   const { data: inStockSerials = [] } = useListSerialsQuery({ status: 'IN_STOCK' });
+  const { data: approvedPos = [] } = useListPurchaseOrdersQuery({ status: 'APPROVED' }, { skip: tab !== 'gr' });
 
   const createMut = {
     pr: useCreatePurchaseRequestMutation(), po: useCreatePurchaseOrderMutation(), gr: useCreateGoodsReceiptMutation(),
@@ -718,10 +773,21 @@ function CreateDocDialog({ tab, initialDoc, onClose }: { tab: TabKey; initialDoc
     if (isEditing && tab === 'gr') {
       return {
         date: initialDoc.receipt_date || today,
+        po_id: initialDoc.po_id ?? '',
         supplier_id: initialDoc.supplier_id ?? '',
         notes: initialDoc.notes || '',
         store_id: initialDoc.lines?.[0]?.store_id ?? (defaultLoc ? defaultLoc.store_id : ''),
         location_id: initialDoc.lines?.[0]?.location_id ?? (defaultLoc ? defaultLoc.id : ''),
+      };
+    }
+    if (tab === 'gr' && fromPo) {
+      return {
+        date: today,
+        po_id: fromPo.id,
+        supplier_id: fromPo.supplier_id ?? '',
+        notes: fromPo.vendor_reference || fromPo.po_number || '',
+        store_id: defaultLoc ? defaultLoc.store_id : '',
+        location_id: defaultLoc ? defaultLoc.id : '',
       };
     }
     if (isEditing) {
@@ -742,6 +808,7 @@ function CreateDocDialog({ tab, initialDoc, onClose }: { tab: TabKey; initialDoc
       vendor_reference: '',
       notes: '',
       complaint_id: '',
+      po_id: '',
       store_id: tab === 'gr' && defaultLoc ? defaultLoc.store_id : '',
       location_id: tab === 'gr' && defaultLoc ? defaultLoc.id : '',
       from_store_id: '',
@@ -755,6 +822,7 @@ function CreateDocDialog({ tab, initialDoc, onClose }: { tab: TabKey; initialDoc
   function emptyLine() {
     return {
       item_id: '',
+      po_line_id: null as number | null,
       qty: 1,
       unit_id: '',
       unit_price: 0,
@@ -771,7 +839,39 @@ function CreateDocDialog({ tab, initialDoc, onClose }: { tab: TabKey; initialDoc
     };
   }
 
+  const buildLinesFromPo = (poDoc: any) => {
+    const out: any[] = [];
+    for (const l of poDoc?.lines || []) {
+      const remaining = Math.max(0, Number(l.qty || 0) - Number(l.received_qty || 0));
+      if (remaining <= 1e-6) continue;
+      const it = itemMap[Number(l.item_id)];
+      if (it?.tracking_mode === 'BY_SERIAL_NUMBER' && Number.isInteger(remaining) && remaining > 1 && remaining <= 50) {
+        for (let k = 0; k < remaining; k++) {
+          out.push({
+            ...emptyLine(),
+            po_line_id: l.id,
+            item_id: l.item_id,
+            qty: 1,
+            unit_cost: Number(l.unit_price ?? 0),
+          });
+        }
+      } else {
+        out.push({
+          ...emptyLine(),
+          po_line_id: l.id,
+          item_id: l.item_id,
+          qty: remaining,
+          unit_cost: Number(l.unit_price ?? 0),
+        });
+      }
+    }
+    return out.length > 0 ? out : [emptyLine()];
+  };
+
   const [lines, setLines] = useState<any[]>(() => {
+    if (tab === 'gr' && fromPo) {
+      return buildLinesFromPo(fromPo);
+    }
     if (isEditing && tab === 'gr' && Array.isArray(initialDoc.lines) && initialDoc.lines.length > 0) {
       return initialDoc.lines.map((l: any) => {
         const bomSerials: InvBomSerial[] = Array.isArray(l.bom_serials) ? l.bom_serials : [];
@@ -909,6 +1009,7 @@ function CreateDocDialog({ tab, initialDoc, onClose }: { tab: TabKey; initialDoc
       if (tab === 'gr' || tab === 'adjustment') { o.unit_cost = Number(l.unit_cost); o.store_id = Number(header.store_id); o.location_id = Number(header.location_id); }
       if (tab === 'gr') {
         o.expiry_date = null;
+        if (l.po_line_id) o.po_line_id = Number(l.po_line_id);
         o.bom_serials = (l.bom_serials || []).map((bs: InvBomSerial) => ({
           bom_id: bs.bom_id ?? null,
           bom_line_id: bs.bom_line_id ?? null,
@@ -927,7 +1028,7 @@ function CreateDocDialog({ tab, initialDoc, onClose }: { tab: TabKey; initialDoc
       if (tab === 'transfer') { o.from_location_id = Number(l.from_location_id); o.to_location_id = Number(l.to_location_id); }
       return o;
     });
-    if (tab === 'gr') return { supplier_id: Number(header.supplier_id), receipt_date: header.date, notes: header.notes?.trim() || null, lines: baseLines };
+    if (tab === 'gr') return { po_id: header.po_id ? Number(header.po_id) : null, supplier_id: Number(header.supplier_id), receipt_date: header.date, notes: header.notes?.trim() || null, lines: baseLines };
     if (tab === 'issue') return { complaint_id: Number(header.complaint_id), issue_date: header.date, lines: baseLines };
     if (tab === 'return') return { return_type: header.return_type, return_date: header.date, lines: baseLines };
     if (tab === 'transfer') return { from_store_id: Number(header.from_store_id), to_store_id: Number(header.to_store_id), transfer_date: header.date, lines: baseLines };
@@ -1003,11 +1104,12 @@ function CreateDocDialog({ tab, initialDoc, onClose }: { tab: TabKey; initialDoc
         const mut = tab === 'pr' ? updatePr[0] : tab === 'po' ? updatePo[0] : updateGr[0];
         await mut({ id: initialDoc.id, body: buildBody() }).unwrap();
         showToast('Transaction updated.', 'success');
+        onClose(false);
       } else {
         await createMut[0](buildBody()).unwrap();
         showToast('Transaction created.', 'success');
+        onClose(true);
       }
-      onClose();
     } catch (e: any) {
       showToast(e?.data?.detail || 'Failed to save transaction.', 'error');
     }
@@ -1021,10 +1123,47 @@ function CreateDocDialog({ tab, initialDoc, onClose }: { tab: TabKey; initialDoc
   return (
     <Dialog open onClose={onClose} fullWidth maxWidth="lg">
       <DialogTitle>
-        {isEditing ? `Edit ${numberField(tab, initialDoc)}` : `New ${TABS.find((t) => t.key === tab)?.label.replace(/s$/, '')}`}
+        {isEditing
+          ? `Edit ${numberField(tab, initialDoc)}`
+          : fromPo
+            ? `New Goods Receipt from ${fromPo.po_number}`
+            : `New ${TABS.find((t) => t.key === tab)?.label.replace(/s$/, '')}`}
       </DialogTitle>
       <DialogContent dividers>
         <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 2, pt: 1 }}>
+          {tab === 'gr' && !isEditing && (
+            <TextField
+              select
+              label="From Purchase Order (Optional)"
+              value={header.po_id || ''}
+              onChange={(e) => {
+                const poId = e.target.value;
+                if (!poId) {
+                  setHeader({ ...header, po_id: '' });
+                  return;
+                }
+                const poDoc = approvedPos.find((p) => p.id === Number(poId));
+                if (poDoc) {
+                  setHeader({
+                    ...header,
+                    po_id: poDoc.id,
+                    supplier_id: poDoc.supplier_id,
+                    notes: poDoc.vendor_reference || poDoc.po_number || header.notes,
+                  });
+                  setLines(buildLinesFromPo(poDoc));
+                }
+              }}
+            >
+              <MenuItem value="">— Direct Receipt (No PO) —</MenuItem>
+              {approvedPos
+                .filter((p) => (p.lines || []).some((l) => Number(l.qty) - Number(l.received_qty || 0) > 1e-6))
+                .map((p) => (
+                  <MenuItem key={p.id} value={p.id}>
+                    {p.po_number} ({suppliers.find((s) => s.id === p.supplier_id)?.name || `Supplier #${p.supplier_id}`})
+                  </MenuItem>
+                ))}
+            </TextField>
+          )}
           {needsSupplier && (
             <SearchableSelect
               required={tab === 'po'}
@@ -1384,7 +1523,7 @@ function CreateDocDialog({ tab, initialDoc, onClose }: { tab: TabKey; initialDoc
         )}
       </DialogContent>
       <DialogActions>
-        <Button onClick={onClose}>Cancel</Button>
+        <Button onClick={() => onClose(false)}>Cancel</Button>
         <Button variant="contained" disabled={isSaving} onClick={save}>{isEditing ? 'Save Changes' : 'Create'}</Button>
       </DialogActions>
     </Dialog>

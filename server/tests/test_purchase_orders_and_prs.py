@@ -202,3 +202,51 @@ def test_value_based_approval_rules(seeded_client, db):
         headers=headers,
     )
     assert bad_po.status_code == 400
+
+
+def test_grn_from_approved_po_updates_received_qty(seeded_client, db):
+    m = _seed_inventory_masters(db)
+    token = login(seeded_client, "admin@kim.com")
+    headers = auth_headers(token)
+
+    # Create and approve PO for qty 5
+    po = seeded_client.post(
+        "/api/v1/inventory/purchase-orders",
+        json={
+            "supplier_id": m["sup"].id,
+            "ship_to_location_id": m["loc"].id,
+            "lines": [{"item_id": m["item"].id, "qty": 5, "unit_price": 500.0}],
+        },
+        headers=headers,
+    ).json()
+    assert seeded_client.post(f"/api/v1/inventory/purchase-orders/{po['id']}/approve", headers=headers).status_code == 200
+    po_line_id = po["lines"][0]["id"]
+
+    # Create GRN linked to PO for partial qty 3 and approve
+    gr = seeded_client.post(
+        "/api/v1/inventory/goods-receipts",
+        json={
+            "po_id": po["id"],
+            "supplier_id": m["sup"].id,
+            "receipt_date": date.today().isoformat(),
+            "lines": [
+                {
+                    "po_line_id": po_line_id,
+                    "item_id": m["item"].id,
+                    "qty": 3,
+                    "unit_cost": 500.0,
+                    "store_id": m["store"].id,
+                    "location_id": m["loc"].id,
+                }
+            ],
+        },
+        headers=headers,
+    )
+    assert gr.status_code == 201, gr.text
+    gr_id = gr.json()["id"]
+    assert seeded_client.post(f"/api/v1/inventory/goods-receipts/{gr_id}/approve", headers=headers).status_code == 200
+
+    # Verify PO line received_qty updated to 3
+    pos = seeded_client.get("/api/v1/inventory/purchase-orders", headers=headers).json()
+    updated_po = next(p for p in pos if p["id"] == po["id"])
+    assert updated_po["lines"][0]["received_qty"] == 3.0
