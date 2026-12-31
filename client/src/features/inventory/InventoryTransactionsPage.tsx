@@ -20,8 +20,9 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import { FileText, Plus, Upload } from 'lucide-react';
+import { Eye, FileText, Plus, Printer, Upload } from 'lucide-react';
 import StandardDateInput from '@/components/common/StandardDateInput';
+import { printGoodsReceipt } from '@/components/print/PrintService';
 import { formatDate, formatDateTime as formatSharedDateTime } from '@/utils/format';
 
 import EmptyState from '@/components/ui/EmptyState';
@@ -487,12 +488,21 @@ function dateField(tab: TabKey, d: any): string | null {
 function DocList({ tab, data, onEdit }: { tab: TabKey; data: any[]; onEdit?: (doc: any) => void }) {
   const { showToast } = useToast();
   const [busyId, setBusyId] = useState<number | null>(null);
+  const [viewingGr, setViewingGr] = useState<any | null>(null);
   const { data: suppliers = [] } = useListSuppliersQuery();
   const { data: locations = [] } = useListLocationsQuery();
+  const { data: items = [] } = useListItemsQuery();
   const [createPoFromPr] = useCreatePoFromPrMutation();
 
   const supplierMap = useMemo(() => Object.fromEntries(suppliers.map((s) => [s.id, s.name])), [suppliers]);
   const locationMap = useMemo(() => Object.fromEntries(locations.map((l) => [l.id, l.name])), [locations]);
+  const itemMap = useMemo(
+    () =>
+      Object.fromEntries(
+        items.map((i) => [i.id, { name: i.name, sku: i.sku, internal_reference: i.internal_reference }]),
+      ),
+    [items],
+  );
 
   const submit = {
     pr: useSubmitPurchaseRequestMutation(), po: useSubmitPurchaseOrderMutation(), gr: useSubmitGoodsReceiptMutation(),
@@ -524,60 +534,152 @@ function DocList({ tab, data, onEdit }: { tab: TabKey; data: any[]; onEdit?: (do
   };
 
   const isPurchaseTab = tab === 'pr' || tab === 'po';
+  const isGrTab = tab === 'gr';
   const headers = isPurchaseTab
     ? ['Number', 'Supplier', 'Ship To', 'Vendor Ref', 'Date', 'Expected Arrival', 'Total', 'Status', 'Actions']
-    : ['Number', 'Date', 'Status', 'Actions'];
+    : isGrTab
+      ? ['Number', 'Ref Number', 'Date', 'Total Qty', 'Status', 'Actions']
+      : ['Number', 'Date', 'Status', 'Actions'];
 
   return (
-    <Paper variant="outlined" sx={{ borderColor: '#E4EBE1', borderRadius: 2, overflowX: 'auto' }}>
-      <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-        <thead>
-          <tr style={{ background: '#F7FAF6' }}>
-            {headers.map((h) => (
-              <th key={h} style={{ textAlign: 'left', padding: '10px 16px', fontSize: 11, color: '#7A8B80', textTransform: 'uppercase' }}>{h}</th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {data.map((d) => {
-            const editable = d.status === 'DRAFT' || d.status === 'PENDING_APPROVAL';
-            return (
-              <tr key={d.id} style={{ borderTop: '1px solid #F0F4EE' }}>
-                <td style={{ padding: '10px 16px', fontSize: 13, fontWeight: 600 }}>{numberField(tab, d)}</td>
-                {isPurchaseTab && (
-                  <>
-                    <td style={{ padding: '10px 16px', fontSize: 12 }}>{d.supplier_id ? (supplierMap[d.supplier_id] || '-') : '-'}</td>
-                    <td style={{ padding: '10px 16px', fontSize: 12 }}>{d.ship_to_location_id ? (locationMap[d.ship_to_location_id] || '-') : '-'}</td>
-                    <td style={{ padding: '10px 16px', fontSize: 12, color: '#7A8B80' }}>{d.vendor_reference || '-'}</td>
-                  </>
-                )}
-                <td style={{ padding: '10px 16px', fontSize: 12, color: '#7A8B80' }}>{dateField(tab, d) || '-'}</td>
-                {isPurchaseTab && (
-                  <>
-                    <td style={{ padding: '10px 16px', fontSize: 12, color: '#7A8B80' }}>{d.expected_date || '-'}</td>
-                    <td style={{ padding: '10px 16px', fontSize: 12, fontWeight: 600 }}>{money(Number(d.total_amount ?? 0))}</td>
-                  </>
-                )}
-                <td style={{ padding: '10px 16px' }}><StatusChip status={d.status} /></td>
-                <td style={{ padding: '10px 16px' }}>
-                  <div style={{ display: 'flex', gap: 6 }}>
-                    {(isPurchaseTab || tab === 'gr') && d.status === 'DRAFT' && onEdit && (
-                      <Button size="small" onClick={() => onEdit(d)}>Edit</Button>
-                    )}
-                    {d.status === 'DRAFT' && <Button size="small" disabled={busyId === d.id} onClick={() => run(submit[0], d.id, 'Submitted')}>Submit</Button>}
-                    {editable && <Button size="small" variant="contained" disabled={busyId === d.id} onClick={() => run(approve[0], d.id, 'Approved')}>Approve</Button>}
-                    {editable && <Button size="small" color="error" disabled={busyId === d.id} onClick={() => run(cancel[0], d.id, 'Cancelled')}>Cancel</Button>}
-                    {tab === 'pr' && d.status === 'APPROVED' && d.supplier_id && (
-                      <Button size="small" variant="outlined" disabled={busyId === d.id} onClick={() => run(createPoFromPr, d.id, 'PO created')}>Create PO</Button>
-                    )}
-                  </div>
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </Paper>
+    <>
+      <Paper variant="outlined" sx={{ borderColor: '#E4EBE1', borderRadius: 2, overflowX: 'auto' }}>
+        <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+          <thead>
+            <tr style={{ background: '#F7FAF6' }}>
+              {headers.map((h) => (
+                <th key={h} style={{ textAlign: 'left', padding: '10px 16px', fontSize: 11, color: '#7A8B80', textTransform: 'uppercase' }}>{h}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {data.map((d) => {
+              const editable = d.status === 'DRAFT' || d.status === 'PENDING_APPROVAL';
+              const totalQty = (d.lines || []).reduce((sum: number, ln: any) => sum + Number(ln.qty || 0), 0);
+              return (
+                <tr
+                  key={d.id}
+                  onClick={isGrTab ? () => setViewingGr(d) : undefined}
+                  style={{
+                    borderTop: '1px solid #F0F4EE',
+                    cursor: isGrTab ? 'pointer' : 'default',
+                  }}
+                >
+                  <td style={{ padding: '10px 16px', fontSize: 13, fontWeight: 600 }}>{numberField(tab, d)}</td>
+                  {isPurchaseTab && (
+                    <>
+                      <td style={{ padding: '10px 16px', fontSize: 12 }}>{d.supplier_id ? (supplierMap[d.supplier_id] || '-') : '-'}</td>
+                      <td style={{ padding: '10px 16px', fontSize: 12 }}>{d.ship_to_location_id ? (locationMap[d.ship_to_location_id] || '-') : '-'}</td>
+                      <td style={{ padding: '10px 16px', fontSize: 12, color: '#7A8B80' }}>{d.vendor_reference || '-'}</td>
+                    </>
+                  )}
+                  {isGrTab && (
+                    <td style={{ padding: '10px 16px', fontSize: 12, color: '#374151', fontWeight: 500 }}>
+                      {d.notes || '-'}
+                    </td>
+                  )}
+                  <td style={{ padding: '10px 16px', fontSize: 12, color: '#7A8B80' }}>{dateField(tab, d) || '-'}</td>
+                  {isGrTab && (
+                    <td style={{ padding: '10px 16px', fontSize: 12, fontWeight: 700 }}>{totalQty}</td>
+                  )}
+                  {isPurchaseTab && (
+                    <>
+                      <td style={{ padding: '10px 16px', fontSize: 12, color: '#7A8B80' }}>{d.expected_date || '-'}</td>
+                      <td style={{ padding: '10px 16px', fontSize: 12, fontWeight: 600 }}>{money(Number(d.total_amount ?? 0))}</td>
+                    </>
+                  )}
+                  <td style={{ padding: '10px 16px' }}><StatusChip status={d.status} /></td>
+                  <td style={{ padding: '10px 16px' }} onClick={(e) => e.stopPropagation()}>
+                    <div style={{ display: 'flex', gap: 6 }}>
+                      {isGrTab && (
+                        <>
+                          <Button size="small" startIcon={<Eye size={14} />} onClick={() => setViewingGr(d)}>View</Button>
+                          <Button
+                            size="small"
+                            startIcon={<Printer size={14} />}
+                            onClick={() => printGoodsReceipt(d, supplierMap[d.supplier_id] || '-', itemMap)}
+                          >
+                            Print
+                          </Button>
+                        </>
+                      )}
+                      {isPurchaseTab && d.status === 'DRAFT' && onEdit && (
+                        <Button size="small" onClick={() => onEdit(d)}>Edit</Button>
+                      )}
+                      {d.status === 'DRAFT' && <Button size="small" disabled={busyId === d.id} onClick={() => run(submit[0], d.id, 'Submitted')}>Submit</Button>}
+                      {editable && <Button size="small" variant="contained" disabled={busyId === d.id} onClick={() => run(approve[0], d.id, 'Approved')}>Approve</Button>}
+                      {editable && <Button size="small" color="error" disabled={busyId === d.id} onClick={() => run(cancel[0], d.id, 'Cancelled')}>Cancel</Button>}
+                      {tab === 'pr' && d.status === 'APPROVED' && d.supplier_id && (
+                        <Button size="small" variant="outlined" disabled={busyId === d.id} onClick={() => run(createPoFromPr, d.id, 'PO created')}>Create PO</Button>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </Paper>
+
+      {viewingGr && (
+        <Dialog open={Boolean(viewingGr)} onClose={() => setViewingGr(null)} maxWidth="md" fullWidth>
+          <DialogTitle sx={{ fontWeight: 700, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <span>Goods Receipt · {viewingGr.gr_number}</span>
+            <StatusChip status={viewingGr.status} />
+          </DialogTitle>
+          <DialogContent dividers>
+            <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1.5, mb: 2, p: 1.5, bgcolor: '#F8FAFC', borderRadius: 1, border: '1px solid #E2E8F0' }}>
+              <Typography variant="body2"><strong>Ref Number:</strong> {viewingGr.notes || '-'}</Typography>
+              <Typography variant="body2"><strong>Receipt Date:</strong> {viewingGr.receipt_date || '-'}</Typography>
+              <Typography variant="body2"><strong>Supplier:</strong> {supplierMap[viewingGr.supplier_id] || '-'}</Typography>
+              <Typography variant="body2">
+                <strong>Total Qty:</strong>{' '}
+                {(viewingGr.lines || []).reduce((s: number, l: any) => s + Number(l.qty || 0), 0)}
+              </Typography>
+            </Box>
+            <Paper variant="outlined" sx={{ maxHeight: 380, overflow: 'auto' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
+                <thead>
+                  <tr style={{ background: '#F7FAF6', textAlign: 'left', borderBottom: '1px solid #E4EBE1' }}>
+                    <th style={{ padding: '8px 10px' }}>#</th>
+                    <th style={{ padding: '8px 10px' }}>Part # / SKU</th>
+                    <th style={{ padding: '8px 10px' }}>Product</th>
+                    <th style={{ padding: '8px 10px' }}>Serial #</th>
+                    <th style={{ padding: '8px 10px', textAlign: 'right' }}>Qty</th>
+                    <th style={{ padding: '8px 10px', textAlign: 'right' }}>Unit Cost</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {(viewingGr.lines || []).map((ln: any, idx: number) => {
+                    const it = itemMap[ln.item_id];
+                    return (
+                      <tr key={ln.id || idx} style={{ borderBottom: '1px solid #F0F4EE' }}>
+                        <td style={{ padding: '7px 10px' }}>{idx + 1}</td>
+                        <td style={{ padding: '7px 10px', fontWeight: 600 }}>{it?.internal_reference || it?.sku || '-'}</td>
+                        <td style={{ padding: '7px 10px' }}>{it?.name || `Item #${ln.item_id}`}</td>
+                        <td style={{ padding: '7px 10px', fontFamily: 'monospace' }}>{ln.serial_no || '-'}</td>
+                        <td style={{ padding: '7px 10px', textAlign: 'right', fontWeight: 600 }}>{ln.qty}</td>
+                        <td style={{ padding: '7px 10px', textAlign: 'right' }}>{money(Number(ln.unit_cost || 0))}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </Paper>
+          </DialogContent>
+          <DialogActions>
+            <Button
+              variant="outlined"
+              startIcon={<Printer size={15} />}
+              onClick={() => printGoodsReceipt(viewingGr, supplierMap[viewingGr.supplier_id] || '-', itemMap)}
+            >
+              Print Report
+            </Button>
+            <Button variant="contained" onClick={() => setViewingGr(null)}>Close</Button>
+          </DialogActions>
+        </Dialog>
+      )}
+    </>
   );
 }
 

@@ -764,3 +764,18 @@ def test_gr_pdf_import_preview_and_confirm(db_session):
     assert gr.status == InvDocStatus.APPROVED
     sn_rec = db_session.query(InvSerial).filter(InvSerial.serial_no == "CLA0201A0726A100014").one()
     assert sn_rec.status == InvSerialStatus.IN_STOCK
+
+    # Goods Receipts cannot be edited once created (even admin)
+    from fastapi import HTTPException
+    from app.api.v1.inventory import update_gr
+    from app.schemas.inventory import InvGoodsReceiptUpdate
+
+    with pytest.raises(HTTPException) as exc:
+        update_gr(
+            gr.id,
+            InvGoodsReceiptUpdate(notes="Tampered"),
+            db=db_session,
+            user=user_stub,
+        )
+    assert exc.value.status_code == 400
+    assert "cannot be edited" in exc.value.detail

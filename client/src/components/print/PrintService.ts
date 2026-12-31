@@ -6,6 +6,7 @@ import ITRequirementPrint from './ITRequirementPrint';
 import WorkOrderPrint, { type WorkOrderKitDetails } from './WorkOrderPrint';
 import TaxInvoicePrint from './TaxInvoicePrint';
 import SalesQuotationPrint from './SalesQuotationPrint';
+import GoodsReceiptPrint from './GoodsReceiptPrint';
 import type { SalesQuotation } from '@/types/sales';
 import { RequirementItem } from '@/types/requirements';
 import type { InvIssue, InvItem } from '@/types/inventory';
@@ -627,4 +628,54 @@ export async function printSalesQuotation(
       printWindow.close();
     }
   }, 30000);
+}
+
+
+export function printGoodsReceipt(
+  gr: any,
+  supplierName: string,
+  itemMap: Record<number, { name: string; sku: string; internal_reference?: string | null }>,
+  onPrintComplete?: () => void,
+) {
+  const { html, styles } = renderPrintHtml(
+    React.createElement(GoodsReceiptPrint, { gr, supplierName, itemMap }),
+  );
+
+  const printWindow = window.open('', '_blank', 'width=900,height=700');
+  if (!printWindow) {
+    alert('Please allow pop-ups to print the Goods Receipt.');
+    return;
+  }
+
+  printWindow.document.write(`
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <meta charset="UTF-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <base href="${window.location.origin}/">
+      <title>${gr.gr_number || 'Goods Receipt'} - Print</title>
+      ${styles}
+      <style>
+        @media print {
+          @page { margin: 8mm; size: A4; }
+          body { margin: 0; padding: 0; }
+        }
+        body { font-family: "Inter", "Roboto", Arial, sans-serif; background: #fff; color: #000; }
+      </style>
+    </head>
+    <body>${html}</body>
+    </html>
+  `);
+  printWindow.document.close();
+
+  waitForImages(printWindow).then(() => {
+    printWindow.focus();
+    printWindow.print();
+  });
+
+  printWindow.onafterprint = () => {
+    printWindow.close();
+    onPrintComplete?.();
+  };
 }

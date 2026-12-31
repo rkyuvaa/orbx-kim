@@ -1939,31 +1939,10 @@ def update_gr(
     db: Session = Depends(get_db),
     user: User = Depends(require_permission("edit", "inv_transactions")),
 ):
-    obj = _get_doc(db, InvGoodsReceipt, gr_id, "Goods receipt not found")
-    _assert_editable(obj)
-    if payload.lines is not None:
-        _validate_serial_lines(db, payload.lines)
-        _assert_default_receiving_location(db, payload.lines)
-        normalized_bom = _validate_gr_bom_serials(db, payload.lines, use_live_bom_when_empty=True)
-    else:
-        normalized_bom = None
-
-    data = payload.model_dump(exclude_unset=True)
-    data.pop("lines", None)
-    for k, v in data.items():
-        setattr(obj, k, v)
-    if payload.lines is not None and normalized_bom is not None:
-        obj.lines.clear()
-        db.flush()
-        for idx, ln in enumerate(payload.lines):
-            line_data = ln.model_dump(exclude={"bom_serials"})
-            gr_line = InvGoodsReceiptLine(gr_id=obj.id, **line_data)
-            for bs in normalized_bom[idx]:
-                gr_line.bom_serials.append(InvGoodsReceiptLineBomSerial(**bs.model_dump()))
-            db.add(gr_line)
-    db.commit()
-    db.refresh(obj)
-    return obj
+    raise HTTPException(
+        status_code=400,
+        detail="Goods Receipts cannot be edited once created.",
+    )
 
 
 @router.post("/goods-receipts/{gr_id}/submit", response_model=InvGoodsReceiptOut)
