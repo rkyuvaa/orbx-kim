@@ -29,6 +29,7 @@ import {
   useCreateItemMutation,
   useListUnitsQuery,
   useDeleteItemMutation,
+  useGetItemBomQuery,
   useImportItemsMutation,
   useListBalancesQuery,
   useListCategoriesQuery,
@@ -94,6 +95,7 @@ function CatalogueTab() {
   const [importOpen, setImportOpen] = useState(false);
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [confirmBulkDelete, setConfirmBulkDelete] = useState(false);
+  const [serialDrillItem, setSerialDrillItem] = useState<InvItem | null>(null);
   const [menuAnchor, setMenuAnchor] = useState<null | HTMLElement>(null);
   const [menuItem, setMenuItem] = useState<InvItem | null>(null);
   const [search, setSearch] = useState('');
@@ -392,7 +394,28 @@ function CatalogueTab() {
                   <td style={{ padding: '10px 16px', fontSize: 14 }}>{i.item_type === 'SERVICE' ? 'Service' : 'Goods'}</td>
                   <td style={{ padding: '10px 16px', fontSize: 14 }}>{i.category_id ? categoryMap[i.category_id as number] || '-' : '-'}</td>
                   <td style={{ padding: '10px 16px', fontSize: 13.5 }}>{i.tracking_mode === 'BY_SERIAL_NUMBER' ? 'Serial' : 'Qty'}</td>
-                  <td style={{ padding: '10px 16px', fontSize: 14, fontWeight: 600 }}>{i.current_stock_qty}</td>
+                  <td style={{ padding: '10px 16px', fontSize: 14, fontWeight: 600 }}>
+                    {i.tracking_mode === 'BY_SERIAL_NUMBER' && Number(i.current_stock_qty) > 0 ? (
+                      <Button
+                        size="small"
+                        variant="text"
+                        onClick={() => setSerialDrillItem(i)}
+                        title="Click to view serial numbers & installation BOM"
+                        sx={{
+                          minWidth: 0,
+                          px: 1,
+                          py: 0.25,
+                          fontWeight: 700,
+                          textDecoration: 'underline',
+                          color: '#023020',
+                        }}
+                      >
+                        {i.current_stock_qty}
+                      </Button>
+                    ) : (
+                      i.current_stock_qty
+                    )}
+                  </td>
                   <td style={{ padding: '10px 16px', fontSize: 14 }}>{i.barcode || '-'}</td>
                   <td style={{ padding: '10px 16px', fontSize: 14 }}>{money(i.sales_price)}</td>
                   <td style={{ padding: '10px 16px', fontSize: 13.5, color: '#7A8B80' }}>{formatDate(i.created_at)}</td>
@@ -511,7 +534,172 @@ function CatalogueTab() {
           </Button>
         </DialogActions>
       </Dialog>
+
+      {serialDrillItem && (
+        <SerialStockDrillModal
+          item={serialDrillItem}
+          onClose={() => setSerialDrillItem(null)}
+        />
+      )}
     </Paper>
+  );
+}
+
+function SerialStockDrillModal({ item, onClose }: { item: InvItem; onClose: () => void }) {
+  const { data: serials = [], isLoading } = useListSerialsQuery({ item_id: item.id, status: 'IN_STOCK' });
+  const { data: bomData } = useGetItemBomQuery(item.id);
+  const { data: stores = [] } = useListStoresQuery();
+  const { data: locations = [] } = useListLocationsQuery();
+  const [selectedSerialId, setSelectedSerialId] = useState<number | null>(null);
+
+  const storeMap = useMemo(() => Object.fromEntries(stores.map((s) => [s.id, s.name])), [stores]);
+  const locationMap = useMemo(() => Object.fromEntries(locations.map((l) => [l.id, l.name])), [locations]);
+
+  const selectedSerial = useMemo(
+    () => serials.find((s) => s.id === selectedSerialId) || null,
+    [serials, selectedSerialId],
+  );
+
+  const bomRows = useMemo(() => {
+    if (!selectedSerial) return [];
+    const recorded = selectedSerial.bom_components || [];
+    if (recorded.length > 0) {
+      return recorded.map((c, idx) => ({
+        key: `${c.part_number}-${idx}`,
+        part_number: c.part_number,
+        product_name: c.product_name,
+        uom: c.uom,
+        serial_no: c.serial_no || '-',
+        bom_label: c.bom_code ? `${c.bom_code}${c.bom_name ? ` — ${c.bom_name}` : ''}` : null,
+      }));
+    }
+    if (bomData?.has_bom && bomData.slots?.length) {
+      return bomData.slots.map((s, idx) => ({
+        key: `${s.part_number}-${idx}`,
+        part_number: s.part_number,
+        product_name: s.product_name,
+        uom: s.uom,
+        serial_no: '-',
+        bom_label: bomData.bom_code ? `${bomData.bom_code}${bomData.bom_name ? ` — ${bomData.bom_name}` : ''}` : null,
+      }));
+    }
+    return [];
+  }, [selectedSerial, bomData]);
+
+  return (
+    <Dialog open onClose={onClose} maxWidth="md" fullWidth>
+      <DialogTitle sx={{ fontWeight: 700, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <span>In-Stock Serial Numbers · {item.name}</span>
+        <Chip label={`${serials.length} In Stock`} size="small" color="success" />
+      </DialogTitle>
+      <DialogContent dividers>
+        {isLoading ? (
+          <PageLoader />
+        ) : serials.length === 0 ? (
+          <EmptyState title="No IN_STOCK serial numbers found" hint="Receive or adjust serial numbers into stock to see them here." />
+        ) : (
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
+            <Paper variant="outlined" sx={{ maxHeight: 240, overflow: 'auto', borderColor: '#E4EBE1' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
+                <thead>
+                  <tr style={{ background: '#F7FAF6', textAlign: 'left', borderBottom: '1px solid #E4EBE1' }}>
+                    <th style={{ padding: '8px 12px' }}>#</th>
+                    <th style={{ padding: '8px 12px' }}>Serial Number</th>
+                    <th style={{ padding: '8px 12px' }}>Store</th>
+                    <th style={{ padding: '8px 12px' }}>Location</th>
+                    <th style={{ padding: '8px 12px' }}>BOM Components</th>
+                    <th style={{ padding: '8px 12px' }}>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {serials.map((s, idx) => {
+                    const isSelected = s.id === selectedSerialId;
+                    const compCount = (s.bom_components || []).length || (bomData?.has_bom ? bomData.slots.length : 0);
+                    return (
+                      <tr
+                        key={s.id}
+                        onClick={() => setSelectedSerialId(s.id)}
+                        style={{
+                          borderBottom: '1px solid #F0F4EE',
+                          cursor: 'pointer',
+                          background: isSelected ? '#ECFDF5' : undefined,
+                        }}
+                      >
+                        <td style={{ padding: '8px 12px' }}>{idx + 1}</td>
+                        <td style={{ padding: '8px 12px', fontFamily: 'monospace', fontWeight: 700, color: '#023020' }}>
+                          {s.serial_no}
+                        </td>
+                        <td style={{ padding: '8px 12px' }}>{s.store_id ? storeMap[s.store_id] || '-' : '-'}</td>
+                        <td style={{ padding: '8px 12px' }}>{s.location_id ? locationMap[s.location_id] || '-' : '-'}</td>
+                        <td style={{ padding: '8px 12px' }}>
+                          {compCount > 0 ? `${compCount} component(s)` : 'No BOM'}
+                        </td>
+                        <td style={{ padding: '8px 12px' }}>
+                          <Chip size="small" label={s.status} color="success" variant="outlined" />
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </Paper>
+
+            {selectedSerial && (
+              <Box>
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
+                  <Typography variant="subtitle2" sx={{ fontWeight: 700, color: '#023020' }}>
+                    Installation BOM Components for Serial: <span style={{ fontFamily: 'monospace' }}>{selectedSerial.serial_no}</span>
+                  </Typography>
+                  {bomRows[0]?.bom_label && (
+                    <Chip size="small" label={`BOM: ${bomRows[0].bom_label}`} variant="outlined" />
+                  )}
+                </Box>
+                {bomRows.length === 0 ? (
+                  <Typography variant="body2" color="text.secondary">
+                    No Installation BOM components linked to this item.
+                  </Typography>
+                ) : (
+                  <Paper variant="outlined" sx={{ maxHeight: 240, overflow: 'auto', borderColor: '#E4EBE1' }}>
+                    <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
+                      <thead>
+                        <tr style={{ background: '#F7FAF6', textAlign: 'left', borderBottom: '1px solid #E4EBE1' }}>
+                          <th style={{ padding: '8px 12px' }}>#</th>
+                          <th style={{ padding: '8px 12px' }}>Part #</th>
+                          <th style={{ padding: '8px 12px' }}>Component Name</th>
+                          <th style={{ padding: '8px 12px' }}>UoM</th>
+                          <th style={{ padding: '8px 12px' }}>Serial #</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {bomRows.map((c, idx) => (
+                          <tr key={c.key} style={{ borderBottom: '1px solid #F0F4EE' }}>
+                            <td style={{ padding: '7px 12px' }}>{idx + 1}</td>
+                            <td style={{ padding: '7px 12px', fontWeight: 600 }}>{c.part_number}</td>
+                            <td style={{ padding: '7px 12px' }}>{c.product_name}</td>
+                            <td style={{ padding: '7px 12px' }}>{c.uom}</td>
+                            <td style={{ padding: '7px 12px', fontFamily: 'monospace', fontWeight: 600, color: c.serial_no !== '-' ? '#023020' : '#94A3B8' }}>
+                              {c.serial_no}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </Paper>
+                )}
+              </Box>
+            )}
+            {!selectedSerial && (
+              <Typography variant="caption" color="text.secondary">
+                Click any serial number row above to view its Installation BOM components &amp; serial numbers.
+              </Typography>
+            )}
+          </Box>
+        )}
+      </DialogContent>
+      <DialogActions>
+        <Button variant="contained" onClick={onClose}>Close</Button>
+      </DialogActions>
+    </Dialog>
   );
 }
 
