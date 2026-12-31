@@ -118,6 +118,40 @@ export interface InvStockBalance {
   avg_cost: number;
   updated_at: string;
 }
+export interface InvBomSerial {
+  id?: number;
+  bom_id?: number | null;
+  bom_line_id?: number | null;
+  bom_code?: string | null;
+  bom_name?: string | null;
+  bom_version?: string | null;
+  part_number: string;
+  product_name: string;
+  uom: string;
+  unit_index: number;
+  serial_no: string | null;
+  is_serial_mandatory: boolean;
+}
+export interface InvItemBomSlot {
+  bom_id: number;
+  bom_line_id?: number | null;
+  bom_code: string;
+  bom_name: string;
+  bom_version: string;
+  part_number: string;
+  product_name: string;
+  uom: string;
+  unit_index: number;
+  is_serial_mandatory: boolean;
+}
+export interface InvItemBomSummary {
+  has_bom: boolean;
+  bom_id?: number | null;
+  bom_code?: string | null;
+  bom_name?: string | null;
+  bom_version?: string | null;
+  slots: InvItemBomSlot[];
+}
 export interface InvSerial {
   id: number;
   item_id: number;
@@ -130,6 +164,7 @@ export interface InvSerial {
   sales_order_id: number | null;
   created_at: string;
   updated_at: string;
+  bom_components?: InvBomSerial[];
 }
 
 export interface InvStockMove {
@@ -244,6 +279,7 @@ export interface InvGRLine {
   store_id: number;
   location_id: number;
   po_line_id: number | null;
+  bom_serials?: InvBomSerial[];
 }
 export interface InvGoodsReceipt {
   id: number;

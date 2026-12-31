@@ -343,8 +343,45 @@ class KitSalesOrderVehicleOut(BaseModel):
     contact_number: Optional[str] = None
     product_name: Optional[str] = None
     bom_id: Optional[int] = None
+    kit_number: Optional[str] = None
     vehicle_year: Optional[str] = None
     chassis_number: Optional[str] = None
+
+
+class KitSerialComponentSlotOut(BaseModel):
+    bom_id: Optional[int] = None
+    bom_line_id: Optional[int] = None
+    bom_code: Optional[str] = None
+    bom_name: Optional[str] = None
+    bom_version: Optional[str] = None
+    part_number: str
+    product_name: str
+    uom: str
+    unit_index: int
+    is_serial_mandatory: bool
+    has_linked_serial: bool
+
+
+class KitSerialComponentsOut(BaseModel):
+    kit_number: str
+    found_in_inventory: bool
+    has_linked_components: bool
+    bom_id: Optional[int] = None
+    bom_code: Optional[str] = None
+    bom_name: Optional[str] = None
+    bom_version: Optional[str] = None
+    slots: List[KitSerialComponentSlotOut] = Field(default_factory=list)
+
+
+class KitVerifyComponentIn(BaseModel):
+    part_number: str = Field(..., min_length=1, max_length=80)
+    serial_number: str = Field(..., min_length=1, max_length=120)
+    already_scanned: List[str] = Field(default_factory=list)
+
+
+class KitVerifyComponentOut(BaseModel):
+    matched: bool
+    message: str
 
 
 # ---------------------------------------------------------------------------

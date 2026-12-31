@@ -1,5 +1,6 @@
 """KIT Installation module API: Configuration (Products & BOM Templates)."""
 
+from collections import Counter
 from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
@@ -13,7 +14,7 @@ from sqlalchemy.orm import Session
 
 from app.core.deps import get_current_user
 from app.db.session import get_db
-from app.models.inventory import InvItem, InvUnit
+from app.models.inventory import InvItem, InvSerial, InvUnit
 from app.models.sales import SalesQuotation, SalesQuoteStatus
 from app.models.kit_installation import (
     KitBomLine,
@@ -45,9 +46,13 @@ from app.schemas.kit_installation import (
     KitProductOut,
     KitProductUpdate,
     KitSalesOrderVehicleOut,
+    KitSerialComponentSlotOut,
+    KitSerialComponentsOut,
     KitVehicleModelCreate,
     KitVehicleModelOut,
     KitVehicleModelUpdate,
+    KitVerifyComponentIn,
+    KitVerifyComponentOut,
 )
 
 router = APIRouter(prefix="/kit-installation", tags=["kit-installation"])
@@ -453,17 +458,19 @@ def _serialize_installation(inst: KitInstallationRecord) -> KitInstallationOut:
     )
 
 
-def _validate_installation_completion(db: Session, status_val: str, components: list) -> None:
-    is_completed_status = status_val.strip().upper() == "COMPLETED"
-    if not is_completed_status:
-        stage = (
-            db.query(KitInstallationStage)
-            .filter(func.lower(KitInstallationStage.key) == status_val.strip().lower())
-            .first()
-        )
-        is_completed_status = bool(stage and stage.is_completed)
+def _is_completed_status(db: Session, status_val: str) -> bool:
+    if (status_val or "").strip().upper() == "COMPLETED":
+        return True
+    stage = (
+        db.query(KitInstallationStage)
+        .filter(func.lower(KitInstallationStage.key) == (status_val or "").strip().lower())
+        .first()
+    )
+    return bool(stage and stage.is_completed)
 
-    if is_completed_status:
+
+def _validate_installation_completion(db: Session, status_val: str, components: list) -> None:
+    if _is_completed_status(db, status_val):
         missing = [
             f"{c.part_number} ({c.product_name})"
             for c in components
@@ -474,6 +481,197 @@ def _validate_installation_completion(db: Session, status_val: str, components: 
                 status_code=422,
                 detail=f"Mandatory Serial Number missing for: {', '.join(missing[:5])}",
             )
+
+
+def _find_kit_serial_record(
+    db: Session, kit_number: Optional[str], bom_id: Optional[int] = None
+) -> Optional[InvSerial]:
+    cleaned = (kit_number or "").strip()
+    if not cleaned:
+        return None
+    if bom_id is not None:
+        bom = db.get(KitBomTemplate, bom_id)
+        if bom and bom.inv_item_id:
+            rec = (
+                db.query(InvSerial)
+                .filter(
+                    InvSerial.item_id == bom.inv_item_id,
+                    func.lower(InvSerial.serial_no) == cleaned.lower(),
+                )
+                .first()
+            )
+            if rec is not None:
+                return rec
+    candidates = (
+        db.query(InvSerial)
+        .filter(func.lower(InvSerial.serial_no) == cleaned.lower())
+        .order_by(InvSerial.id.desc())
+        .all()
+    )
+    for c in candidates:
+        if c.bom_components:
+            return c
+    return candidates[0] if candidates else None
+
+
+def _expected_component_serial_counts(serial_rec: InvSerial) -> dict[str, Counter[str]]:
+    """Build multiset of expected inwarded serials keyed by lowercase part_number."""
+    by_part: dict[str, Counter[str]] = {}
+    for bc in serial_rec.bom_components or []:
+        sn = (bc.serial_no or "").strip()
+        if not sn:
+            continue
+        part_key = (bc.part_number or "").strip().lower()
+        by_part.setdefault(part_key, Counter())[sn.lower()] += 1
+    return by_part
+
+
+def _validate_kit_linked_component_serials(
+    db: Session,
+    *,
+    kit_number: Optional[str],
+    bom_id: Optional[int],
+    components: list,
+    is_completed: bool,
+) -> None:
+    """Enforce that scanned component serials match the inwarded KIT serial snapshot."""
+    serial_rec = _find_kit_serial_record(db, kit_number, bom_id=bom_id)
+    if serial_rec is None or not serial_rec.bom_components:
+        return
+
+    expected_by_part = _expected_component_serial_counts(serial_rec)
+    if not expected_by_part:
+        return
+
+    remaining_by_part: dict[str, Counter[str]] = {
+        k: Counter(v) for k, v in expected_by_part.items()
+    }
+    for comp in components:
+        part_key = (comp.part_number or "").strip().lower()
+        if part_key not in remaining_by_part:
+            continue
+        sn = (comp.serial_number or "").strip()
+        if not sn:
+            if is_completed:
+                raise HTTPException(
+                    status_code=422,
+                    detail=f"Not matched for '{comp.product_name}' ({comp.part_number}) — please scan the linked components.",
+                )
+            continue
+        sn_key = sn.lower()
+        if remaining_by_part[part_key][sn_key] <= 0:
+            raise HTTPException(
+                status_code=422,
+                detail=f"Not matched for '{comp.product_name}' ({comp.part_number}): '{sn}' — please scan the linked components.",
+            )
+        remaining_by_part[part_key][sn_key] -= 1
+
+    if is_completed:
+        unscanned = sum(sum(c.values()) for c in remaining_by_part.values())
+        if unscanned > 0:
+            raise HTTPException(
+                status_code=422,
+                detail="Not matched — please scan all linked components for this KIT number before completing.",
+            )
+
+
+@router.get("/kit-serial/{kit_number}/components", response_model=KitSerialComponentsOut)
+def get_kit_serial_components(
+    kit_number: str,
+    bom_id: Optional[int] = Query(None),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Return BOM components linked to an inwarded KIT serial WITHOUT plaintext serials."""
+    serial_rec = _find_kit_serial_record(db, kit_number, bom_id=bom_id)
+    if serial_rec is None:
+        return KitSerialComponentsOut(
+            kit_number=kit_number.strip(),
+            found_in_inventory=False,
+            has_linked_components=False,
+            slots=[],
+        )
+
+    comps = list(serial_rec.bom_components or [])
+    if not comps:
+        return KitSerialComponentsOut(
+            kit_number=serial_rec.serial_no,
+            found_in_inventory=True,
+            has_linked_components=False,
+            slots=[],
+        )
+
+    first = comps[0]
+    slots = [
+        KitSerialComponentSlotOut(
+            bom_id=c.bom_id,
+            bom_line_id=c.bom_line_id,
+            bom_code=c.bom_code,
+            bom_name=c.bom_name,
+            bom_version=c.bom_version,
+            part_number=c.part_number,
+            product_name=c.product_name,
+            uom=c.uom,
+            unit_index=c.unit_index,
+            is_serial_mandatory=bool(c.is_serial_mandatory),
+            has_linked_serial=bool((c.serial_no or "").strip()),
+        )
+        for c in comps
+    ]
+    return KitSerialComponentsOut(
+        kit_number=serial_rec.serial_no,
+        found_in_inventory=True,
+        has_linked_components=True,
+        bom_id=first.bom_id,
+        bom_code=first.bom_code,
+        bom_name=first.bom_name,
+        bom_version=first.bom_version,
+        slots=slots,
+    )
+
+
+@router.post("/kit-serial/{kit_number}/verify-component", response_model=KitVerifyComponentOut)
+def verify_kit_component_serial(
+    kit_number: str,
+    payload: KitVerifyComponentIn,
+    bom_id: Optional[int] = Query(None),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Verify a scanned component serial against the inwarded KIT serial snapshot."""
+    serial_rec = _find_kit_serial_record(db, kit_number, bom_id=bom_id)
+    if serial_rec is None or not serial_rec.bom_components:
+        return KitVerifyComponentOut(
+            matched=True,
+            message="No inwarded component serials linked; manual entry accepted.",
+        )
+
+    expected_by_part = _expected_component_serial_counts(serial_rec)
+    part_key = payload.part_number.strip().lower()
+    expected_counter = expected_by_part.get(part_key)
+    if not expected_counter:
+        return KitVerifyComponentOut(
+            matched=True,
+            message="Component has no linked serial constraint.",
+        )
+
+    scanned_key = payload.serial_number.strip().lower()
+    if expected_counter[scanned_key] <= 0:
+        return KitVerifyComponentOut(
+            matched=False,
+            message="Not matched — please scan the linked components",
+        )
+
+    used_count = sum(
+        1 for s in (payload.already_scanned or []) if (s or "").strip().lower() == scanned_key
+    )
+    if expected_counter[scanned_key] - used_count <= 0:
+        return KitVerifyComponentOut(
+            matched=False,
+            message="Not matched — serial already scanned on another line; please scan the remaining linked component",
+        )
+
+    return KitVerifyComponentOut(matched=True, message="Matched")
 
 
 @router.post("/installations/upload", response_model=KitFileUploadOut)
@@ -504,10 +702,19 @@ def upload_installation_document(
 def list_installations(
     search: Optional[str] = Query(None),
     status_filter: Optional[str] = Query(None, alias="status"),
+    completed_only: bool = Query(False),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
     query = db.query(KitInstallationRecord)
+    if completed_only:
+        completed_keys = [
+            st.key.lower()
+            for st in db.query(KitInstallationStage).filter(KitInstallationStage.is_completed == True).all()  # noqa: E712
+        ]
+        if "completed" not in completed_keys:
+            completed_keys.append("completed")
+        query = query.filter(func.lower(KitInstallationRecord.status).in_(completed_keys))
     if status_filter and status_filter.strip():
         query = query.filter(
             func.lower(KitInstallationRecord.status) == status_filter.strip().lower()
@@ -522,8 +729,18 @@ def list_installations(
                 KitInstallationRecord.customer_name.ilike(term),
                 KitInstallationRecord.contact_number.ilike(term),
                 KitInstallationRecord.chassis_number.ilike(term),
+                KitInstallationRecord.engine_number.ilike(term),
+                KitInstallationRecord.vehicle_model.ilike(term),
+                KitInstallationRecord.retro_fitment_centre.ilike(term),
                 KitInstallationRecord.kit_number.ilike(term),
                 KitInstallationRecord.product_name.ilike(term),
+                KitInstallationRecord.components.any(
+                    or_(
+                        KitInstallationComponent.serial_number.ilike(term),
+                        KitInstallationComponent.part_number.ilike(term),
+                        KitInstallationComponent.product_name.ilike(term),
+                    )
+                ),
             )
         )
     records = query.order_by(KitInstallationRecord.id.desc()).all()
@@ -558,6 +775,13 @@ def create_installation(
             raise HTTPException(status_code=404, detail=f"BOM template {payload.bom_id} not found")
 
     _validate_installation_completion(db, payload.status, payload.components)
+    _validate_kit_linked_component_serials(
+        db,
+        kit_number=payload.kit_number,
+        bom_id=payload.bom_id,
+        components=payload.components,
+        is_completed=_is_completed_status(db, payload.status),
+    )
 
     inst = KitInstallationRecord(
         installation_number=_generate_installation_number(db),
@@ -629,6 +853,13 @@ def update_installation(
     next_status = data.get("status", inst.status)
     next_components = payload.components if payload.components is not None else inst.components
     _validate_installation_completion(db, next_status, next_components)
+    _validate_kit_linked_component_serials(
+        db,
+        kit_number=data.get("kit_number", inst.kit_number),
+        bom_id=data.get("bom_id", inst.bom_id),
+        components=next_components,
+        is_completed=_is_completed_status(db, next_status),
+    )
 
     scalar_fields = (
         "status",
@@ -873,6 +1104,18 @@ def list_sales_order_vehicles(
     bom_by_item_id = {b.inv_item_id: b.id for b in boms if b.inv_item_id is not None}
     bom_by_name = {b.name.strip().lower(): b.id for b in boms if b.name}
 
+    order_ids = [so.id for so in orders]
+    serials_by_so: dict[int, list[InvSerial]] = {}
+    if order_ids:
+        for ser in (
+            db.query(InvSerial)
+            .filter(InvSerial.sales_order_id.in_(order_ids))
+            .order_by(InvSerial.id.asc())
+            .all()
+        ):
+            if ser.sales_order_id is not None:
+                serials_by_so.setdefault(ser.sales_order_id, []).append(ser)
+
     results: List[KitSalesOrderVehicleOut] = []
     for so in orders:
         first_line = so.lines[0] if so.lines else None
@@ -887,6 +1130,25 @@ def list_sales_order_vehicles(
         elif product_name and product_name.strip().lower() in bom_by_name:
             matched_bom_id = bom_by_name[product_name.strip().lower()]
 
+        so_serials = serials_by_so.get(so.id, [])
+        allocated_kit_number: Optional[str] = None
+        if so_serials:
+            # Prefer a serial matching a BOM-linked item or having inwarded BOM components
+            preferred = next(
+                (s for s in so_serials if s.item_id in bom_by_item_id or s.bom_components),
+                so_serials[0],
+            )
+            allocated_kit_number = preferred.serial_no
+            if matched_bom_id is None and preferred.item_id in bom_by_item_id:
+                matched_bom_id = bom_by_item_id[preferred.item_id]
+        elif so.lines:
+            for ln in so.lines:
+                raw_sns = (ln.serial_numbers or "").strip()
+                if raw_sns:
+                    allocated_kit_number = raw_sns.split(",")[0].strip() or None
+                    if allocated_kit_number:
+                        break
+
         results.append(
             KitSalesOrderVehicleOut(
                 sales_order_id=so.id,
@@ -897,6 +1159,7 @@ def list_sales_order_vehicles(
                 contact_number=so.customer_phone,
                 product_name=product_name,
                 bom_id=matched_bom_id,
+                kit_number=allocated_kit_number,
                 vehicle_year=so.vehicle_year,
                 chassis_number=so.chassis_number,
             )
@@ -1318,619 +1581,3 @@ def import_kit_boms(
 
     db.commit()
     return result
-
-
-# ---------------------------------------------------------------------------
-# Installation Records Endpoints
-# ---------------------------------------------------------------------------
-KIT_UPLOADS_DIR = Path(__file__).resolve().parents[3] / "uploads" / "kit_installation"
-ALLOWED_UPLOAD_EXTS = {".pdf", ".png", ".jpg", ".jpeg", ".webp", ".doc", ".docx", ".xlsx", ".xls", ".csv"}
-
-
-def _generate_installation_number(db: Session) -> str:
-    year = datetime.now(timezone.utc).year
-    prefix = f"INST-{year}-"
-    last = (
-        db.query(KitInstallationRecord.installation_number)
-        .filter(KitInstallationRecord.installation_number.like(f"{prefix}%"))
-        .order_by(KitInstallationRecord.id.desc())
-        .first()
-    )
-    seq = 1
-    if last and last[0]:
-        try:
-            seq = int(last[0].replace(prefix, "")) + 1
-        except ValueError:
-            seq = (db.query(KitInstallationRecord).count() or 0) + 1
-    return f"{prefix}{seq:04d}"
-
-
-def _serialize_installation(inst: KitInstallationRecord) -> KitInstallationOut:
-    comps = [
-        KitInstallationComponentOut(
-            id=c.id,
-            installation_id=c.installation_id,
-            bom_line_id=c.bom_line_id,
-            part_number=c.part_number,
-            product_name=c.product_name,
-            serial_number=c.serial_number,
-            quantity=float(c.quantity),
-            uom=c.uom,
-            is_serial_mandatory=c.is_serial_mandatory,
-            sort_order=c.sort_order,
-        )
-        for c in (inst.components or [])
-    ]
-    return KitInstallationOut(
-        id=inst.id,
-        installation_number=inst.installation_number,
-        status=inst.status,
-        bom_id=inst.bom_id,
-        bom_code=inst.bom.bom_code if inst.bom else None,
-        bom_name=inst.bom.name if inst.bom else None,
-        sales_order_id=inst.sales_order_id,
-        vehicle_number=inst.vehicle_number,
-        invoice_number=inst.invoice_number,
-        customer_name=inst.customer_name,
-        contact_number=inst.contact_number,
-        product_name=inst.product_name,
-        vehicle_model=inst.vehicle_model,
-        vehicle_year=inst.vehicle_year,
-        installation_scheduled=inst.installation_scheduled,
-        chassis_number=inst.chassis_number,
-        engine_number=inst.engine_number,
-        kit_number=inst.kit_number,
-        retro_fitment_centre=inst.retro_fitment_centre,
-        installation_completed_on=inst.installation_completed_on,
-        odometer_reading=inst.odometer_reading,
-        prir_form_url=inst.prir_form_url,
-        prir_form_name=inst.prir_form_name,
-        final_qc_url=inst.final_qc_url,
-        final_qc_name=inst.final_qc_name,
-        notes=inst.notes,
-        components=comps,
-        created_at=inst.created_at,
-        updated_at=inst.updated_at,
-    )
-
-
-def _validate_installation_completion(db: Session, status_val: str, components: list) -> None:
-    is_completed_status = status_val.strip().upper() == "COMPLETED"
-    if not is_completed_status:
-        stage = (
-            db.query(KitInstallationStage)
-            .filter(func.lower(KitInstallationStage.key) == status_val.strip().lower())
-            .first()
-        )
-        is_completed_status = bool(stage and stage.is_completed)
-
-    if is_completed_status:
-        missing = [
-            f"{c.part_number} ({c.product_name})"
-            for c in components
-            if c.is_serial_mandatory and not (c.serial_number or "").strip()
-        ]
-        if missing:
-            raise HTTPException(
-                status_code=422,
-                detail=f"Mandatory Serial Number missing for: {', '.join(missing[:5])}",
-            )
-
-
-@router.post("/installations/upload", response_model=KitFileUploadOut)
-def upload_installation_document(
-    doc_type: str = Query("general", pattern="^(prir_form|final_qc|general)$"),
-    file: UploadFile = File(...),
-    current_user: User = Depends(get_current_user),
-):
-    ext = Path(file.filename or "").suffix.lower()
-    if ext not in ALLOWED_UPLOAD_EXTS:
-        raise HTTPException(
-            status_code=400,
-            detail=f"Unsupported file type '{ext}'. Allowed: {', '.join(sorted(ALLOWED_UPLOAD_EXTS))}",
-        )
-    target_dir = KIT_UPLOADS_DIR / doc_type
-    target_dir.mkdir(parents=True, exist_ok=True)
-    unique_name = f"{uuid.uuid4().hex}{ext}"
-    dest = target_dir / unique_name
-    with dest.open("wb") as buffer:
-        shutil.copyfileobj(file.file, buffer)
-    return KitFileUploadOut(
-        url=f"/uploads/kit_installation/{doc_type}/{unique_name}",
-        filename=file.filename or unique_name,
-    )
-
-
-@router.get("/installations", response_model=List[KitInstallationOut])
-def list_installations(
-    search: Optional[str] = Query(None),
-    status_filter: Optional[str] = Query(None, alias="status"),
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
-):
-    query = db.query(KitInstallationRecord)
-    if status_filter and status_filter.strip():
-        query = query.filter(
-            func.lower(KitInstallationRecord.status) == status_filter.strip().lower()
-        )
-    if search and search.strip():
-        term = f"%{search.strip()}%"
-        query = query.filter(
-            or_(
-                KitInstallationRecord.installation_number.ilike(term),
-                KitInstallationRecord.vehicle_number.ilike(term),
-                KitInstallationRecord.invoice_number.ilike(term),
-                KitInstallationRecord.customer_name.ilike(term),
-                KitInstallationRecord.contact_number.ilike(term),
-                KitInstallationRecord.chassis_number.ilike(term),
-                KitInstallationRecord.kit_number.ilike(term),
-                KitInstallationRecord.product_name.ilike(term),
-            )
-        )
-    records = query.order_by(KitInstallationRecord.id.desc()).all()
-    return [_serialize_installation(r) for r in records]
-
-
-@router.get("/installations/{installation_id}", response_model=KitInstallationOut)
-def get_installation(
-    installation_id: int,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
-):
-    inst = (
-        db.query(KitInstallationRecord)
-        .filter(KitInstallationRecord.id == installation_id)
-        .first()
-    )
-    if not inst:
-        raise HTTPException(status_code=404, detail="Installation record not found")
-    return _serialize_installation(inst)
-
-
-@router.post("/installations", response_model=KitInstallationOut, status_code=status.HTTP_201_CREATED)
-def create_installation(
-    payload: KitInstallationCreate,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
-):
-    if payload.bom_id is not None:
-        bom = db.query(KitBomTemplate).filter(KitBomTemplate.id == payload.bom_id).first()
-        if not bom:
-            raise HTTPException(status_code=404, detail=f"BOM template {payload.bom_id} not found")
-
-    _validate_installation_completion(db, payload.status, payload.components)
-
-    inst = KitInstallationRecord(
-        installation_number=_generate_installation_number(db),
-        status=payload.status,
-        bom_id=payload.bom_id,
-        sales_order_id=payload.sales_order_id,
-        vehicle_number=(payload.vehicle_number or "").strip() or None,
-        invoice_number=(payload.invoice_number or "").strip() or None,
-        customer_name=payload.customer_name,
-        contact_number=(payload.contact_number or "").strip() or None,
-        product_name=(payload.product_name or "").strip() or None,
-        vehicle_model=(payload.vehicle_model or "").strip() or None,
-        vehicle_year=(payload.vehicle_year or "").strip() or None,
-        installation_scheduled=payload.installation_scheduled,
-        chassis_number=(payload.chassis_number or "").strip() or None,
-        engine_number=(payload.engine_number or "").strip() or None,
-        kit_number=(payload.kit_number or "").strip() or None,
-        retro_fitment_centre=(payload.retro_fitment_centre or "").strip() or None,
-        installation_completed_on=payload.installation_completed_on,
-        odometer_reading=(payload.odometer_reading or "").strip() or None,
-        prir_form_url=payload.prir_form_url,
-        prir_form_name=payload.prir_form_name,
-        final_qc_url=payload.final_qc_url,
-        final_qc_name=payload.final_qc_name,
-        notes=payload.notes,
-        created_by_id=current_user.id,
-    )
-    for idx, comp in enumerate(payload.components):
-        inst.components.append(
-            KitInstallationComponent(
-                bom_line_id=comp.bom_line_id,
-                part_number=comp.part_number,
-                product_name=comp.product_name,
-                serial_number=(comp.serial_number or "").strip() or None,
-                quantity=comp.quantity,
-                uom=comp.uom,
-                is_serial_mandatory=comp.is_serial_mandatory,
-                sort_order=comp.sort_order if comp.sort_order else idx,
-            )
-        )
-
-    db.add(inst)
-    db.commit()
-    db.refresh(inst)
-    return _serialize_installation(inst)
-
-
-@router.put("/installations/{installation_id}", response_model=KitInstallationOut)
-def update_installation(
-    installation_id: int,
-    payload: KitInstallationUpdate,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
-):
-    inst = (
-        db.query(KitInstallationRecord)
-        .filter(KitInstallationRecord.id == installation_id)
-        .first()
-    )
-    if not inst:
-        raise HTTPException(status_code=404, detail="Installation record not found")
-
-    data = payload.model_dump(exclude_unset=True)
-    if "bom_id" in data and data["bom_id"] is not None:
-        bom = db.query(KitBomTemplate).filter(KitBomTemplate.id == data["bom_id"]).first()
-        if not bom:
-            raise HTTPException(status_code=404, detail=f"BOM template {data['bom_id']} not found")
-
-    next_status = data.get("status", inst.status)
-    next_components = payload.components if payload.components is not None else inst.components
-    _validate_installation_completion(db, next_status, next_components)
-
-    scalar_fields = (
-        "status",
-        "bom_id",
-        "sales_order_id",
-        "vehicle_number",
-        "invoice_number",
-        "customer_name",
-        "contact_number",
-        "product_name",
-        "vehicle_model",
-        "vehicle_year",
-        "installation_scheduled",
-        "chassis_number",
-        "engine_number",
-        "kit_number",
-        "retro_fitment_centre",
-        "installation_completed_on",
-        "odometer_reading",
-        "prir_form_url",
-        "prir_form_name",
-        "final_qc_url",
-        "final_qc_name",
-        "notes",
-    )
-    for field in scalar_fields:
-        if field in data:
-            val = data[field]
-            if isinstance(val, str) and field != "notes":
-                val = val.strip() or None
-                if field == "customer_name" and not val:
-                    raise HTTPException(status_code=422, detail="Customer Name cannot be empty")
-            setattr(inst, field, val)
-
-    if payload.components is not None:
-        inst.components.clear()
-        db.flush()
-        for idx, comp in enumerate(payload.components):
-            inst.components.append(
-                KitInstallationComponent(
-                    bom_line_id=comp.bom_line_id,
-                    part_number=comp.part_number,
-                    product_name=comp.product_name,
-                    serial_number=(comp.serial_number or "").strip() or None,
-                    quantity=comp.quantity,
-                    uom=comp.uom,
-                    is_serial_mandatory=comp.is_serial_mandatory,
-                    sort_order=comp.sort_order if comp.sort_order else idx,
-                )
-            )
-
-    db.commit()
-    db.refresh(inst)
-    return _serialize_installation(inst)
-
-
-@router.delete("/installations/{installation_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_installation(
-    installation_id: int,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
-):
-    inst = (
-        db.query(KitInstallationRecord)
-        .filter(KitInstallationRecord.id == installation_id)
-        .first()
-    )
-    if not inst:
-        raise HTTPException(status_code=404, detail="Installation record not found")
-    db.delete(inst)
-    db.commit()
-    return None
-
-
-# ---------------------------------------------------------------------------
-# Configurable Status Pills (Stages) Endpoints
-# ---------------------------------------------------------------------------
-@router.get("/stages", response_model=List[KitInstallationStageOut])
-def list_installation_stages(
-    enabled_only: bool = Query(False),
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
-):
-    query = db.query(KitInstallationStage)
-    if enabled_only:
-        query = query.filter(KitInstallationStage.enabled == True)  # noqa: E712
-    stages = query.order_by(
-        KitInstallationStage.order_index.asc(), KitInstallationStage.id.asc()
-    ).all()
-
-    counts_rows = (
-        db.query(func.lower(KitInstallationRecord.status), func.count(KitInstallationRecord.id))
-        .group_by(func.lower(KitInstallationRecord.status))
-        .all()
-    )
-    counts_map = {k: cnt for k, cnt in counts_rows if k}
-
-    return [
-        KitInstallationStageOut(
-            id=st.id,
-            key=st.key,
-            label=st.label,
-            color=st.color,
-            order_index=st.order_index,
-            enabled=st.enabled,
-            is_completed=st.is_completed,
-            count=counts_map.get(st.key.lower(), 0),
-            created_at=st.created_at,
-            updated_at=st.updated_at,
-        )
-        for st in stages
-    ]
-
-
-@router.post("/stages", response_model=KitInstallationStageOut, status_code=status.HTTP_201_CREATED)
-def create_installation_stage(
-    payload: KitInstallationStageCreate,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
-):
-    existing = (
-        db.query(KitInstallationStage)
-        .filter(func.lower(KitInstallationStage.key) == payload.key.strip().lower())
-        .first()
-    )
-    if existing:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail=f"Status pill with key '{payload.key}' already exists",
-        )
-    stage = KitInstallationStage(
-        key=payload.key.strip().lower(),
-        label=payload.label.strip(),
-        color=payload.color.strip() if payload.color else None,
-        order_index=payload.order_index,
-        enabled=payload.enabled,
-        is_completed=payload.is_completed,
-    )
-    db.add(stage)
-    db.commit()
-    db.refresh(stage)
-    return KitInstallationStageOut(
-        id=stage.id,
-        key=stage.key,
-        label=stage.label,
-        color=stage.color,
-        order_index=stage.order_index,
-        enabled=stage.enabled,
-        is_completed=stage.is_completed,
-        count=0,
-        created_at=stage.created_at,
-        updated_at=stage.updated_at,
-    )
-
-
-@router.put("/stages/{stage_id}", response_model=KitInstallationStageOut)
-def update_installation_stage(
-    stage_id: int,
-    payload: KitInstallationStageUpdate,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
-):
-    stage = db.query(KitInstallationStage).filter(KitInstallationStage.id == stage_id).first()
-    if not stage:
-        raise HTTPException(status_code=404, detail="Status pill not found")
-
-    data = payload.model_dump(exclude_unset=True)
-    if "label" in data and data["label"] is not None:
-        stage.label = data["label"].strip()
-    if "color" in data:
-        stage.color = data["color"].strip() if data["color"] else None
-    if "order_index" in data and data["order_index"] is not None:
-        stage.order_index = data["order_index"]
-    if "enabled" in data and data["enabled"] is not None:
-        stage.enabled = data["enabled"]
-    if "is_completed" in data and data["is_completed"] is not None:
-        stage.is_completed = data["is_completed"]
-
-    db.commit()
-    db.refresh(stage)
-    cnt = (
-        db.query(func.count(KitInstallationRecord.id))
-        .filter(func.lower(KitInstallationRecord.status) == stage.key.lower())
-        .scalar()
-        or 0
-    )
-    return KitInstallationStageOut(
-        id=stage.id,
-        key=stage.key,
-        label=stage.label,
-        color=stage.color,
-        order_index=stage.order_index,
-        enabled=stage.enabled,
-        is_completed=stage.is_completed,
-        count=cnt,
-        created_at=stage.created_at,
-        updated_at=stage.updated_at,
-    )
-
-
-@router.delete("/stages/{stage_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_installation_stage(
-    stage_id: int,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
-):
-    stage = db.query(KitInstallationStage).filter(KitInstallationStage.id == stage_id).first()
-    if not stage:
-        raise HTTPException(status_code=404, detail="Status pill not found")
-    db.delete(stage)
-    db.commit()
-    return None
-
-
-# ---------------------------------------------------------------------------
-# Sales Order Vehicle Lookup (ONLY Sales Orders: status == CONFIRMED)
-# ---------------------------------------------------------------------------
-@router.get("/sales-orders/vehicles", response_model=List[KitSalesOrderVehicleOut])
-def list_sales_order_vehicles(
-    search: Optional[str] = Query(None),
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
-):
-    """Return vehicles from Sales Orders ONLY (status == CONFIRMED, excluding Quotes & Invoices)."""
-    query = db.query(SalesQuotation).filter(
-        SalesQuotation.status == SalesQuoteStatus.CONFIRMED,
-        SalesQuotation.vehicle_number.isnot(None),
-        SalesQuotation.vehicle_number != "",
-    )
-    if search and search.strip():
-        term = f"%{search.strip()}%"
-        query = query.filter(
-            or_(
-                SalesQuotation.vehicle_number.ilike(term),
-                SalesQuotation.order_no.ilike(term),
-                SalesQuotation.customer_name.ilike(term),
-            )
-        )
-    orders = query.order_by(SalesQuotation.id.desc()).all()
-
-    boms = db.query(KitBomTemplate).filter(KitBomTemplate.is_active == True).all()  # noqa: E712
-    bom_by_item_id = {b.inv_item_id: b.id for b in boms if b.inv_item_id is not None}
-    bom_by_name = {b.name.strip().lower(): b.id for b in boms if b.name}
-
-    results: List[KitSalesOrderVehicleOut] = []
-    for so in orders:
-        first_line = so.lines[0] if so.lines else None
-        product_name = (
-            first_line.product_name
-            if first_line and first_line.product_name
-            else (so.template.name if so.template else None)
-        )
-        matched_bom_id = None
-        if first_line and first_line.item_id and first_line.item_id in bom_by_item_id:
-            matched_bom_id = bom_by_item_id[first_line.item_id]
-        elif product_name and product_name.strip().lower() in bom_by_name:
-            matched_bom_id = bom_by_name[product_name.strip().lower()]
-
-        results.append(
-            KitSalesOrderVehicleOut(
-                sales_order_id=so.id,
-                order_no=so.order_no,
-                invoice_no=so.invoice_no,
-                vehicle_number=so.vehicle_number or "",
-                customer_name=so.customer_name,
-                contact_number=so.customer_phone,
-                product_name=product_name,
-                bom_id=matched_bom_id,
-                vehicle_year=so.vehicle_year,
-                chassis_number=so.chassis_number,
-            )
-        )
-    return results
-
-
-# ---------------------------------------------------------------------------
-# Configurable Vehicle Models Endpoints
-# ---------------------------------------------------------------------------
-@router.get("/vehicle-models", response_model=List[KitVehicleModelOut])
-def list_kit_vehicle_models(
-    is_active: Optional[bool] = Query(None),
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
-):
-    query = db.query(KitVehicleModel)
-    if is_active is not None:
-        query = query.filter(KitVehicleModel.is_active == is_active)
-    return query.order_by(KitVehicleModel.name.asc()).all()
-
-
-@router.post("/vehicle-models", response_model=KitVehicleModelOut, status_code=status.HTTP_201_CREATED)
-def create_kit_vehicle_model(
-    payload: KitVehicleModelCreate,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
-):
-    existing = (
-        db.query(KitVehicleModel)
-        .filter(func.lower(KitVehicleModel.name) == payload.name.strip().lower())
-        .first()
-    )
-    if existing:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail=f"Vehicle Model '{payload.name}' already exists",
-        )
-    vm = KitVehicleModel(
-        name=payload.name.strip(),
-        make=(payload.make or "").strip() or None,
-        is_active=payload.is_active,
-    )
-    db.add(vm)
-    db.commit()
-    db.refresh(vm)
-    return vm
-
-
-@router.put("/vehicle-models/{model_id}", response_model=KitVehicleModelOut)
-def update_kit_vehicle_model(
-    model_id: int,
-    payload: KitVehicleModelUpdate,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
-):
-    vm = db.query(KitVehicleModel).filter(KitVehicleModel.id == model_id).first()
-    if not vm:
-        raise HTTPException(status_code=404, detail="Vehicle Model not found")
-    data = payload.model_dump(exclude_unset=True)
-    if "name" in data and data["name"] is not None:
-        cleaned = data["name"].strip()
-        if not cleaned:
-            raise HTTPException(status_code=422, detail="Vehicle Model name cannot be empty")
-        dup = (
-            db.query(KitVehicleModel)
-            .filter(func.lower(KitVehicleModel.name) == cleaned.lower(), KitVehicleModel.id != model_id)
-            .first()
-        )
-        if dup:
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail=f"Vehicle Model '{cleaned}' already exists",
-            )
-        vm.name = cleaned
-    if "make" in data:
-        vm.make = (data["make"] or "").strip() or None
-    if "is_active" in data and data["is_active"] is not None:
-        vm.is_active = data["is_active"]
-    db.commit()
-    db.refresh(vm)
-    return vm
-
-
-@router.delete("/vehicle-models/{model_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_kit_vehicle_model(
-    model_id: int,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
-):
-    vm = db.query(KitVehicleModel).filter(KitVehicleModel.id == model_id).first()
-    if not vm:
-        raise HTTPException(status_code=404, detail="Vehicle Model not found")
-    db.delete(vm)
-    db.commit()
-    return None

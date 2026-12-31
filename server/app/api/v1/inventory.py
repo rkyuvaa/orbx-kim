@@ -17,6 +17,8 @@ from app.models.inventory import (
     InvCategory,
     InvDocStatus,
     InvGoodsReceipt,
+    InvGoodsReceiptLine,
+    InvGoodsReceiptLineBomSerial,
     InvIssue,
     InvItem,
     InvLocation,
@@ -26,6 +28,7 @@ from app.models.inventory import (
     InvReturn,
     InvReturnType,
     InvSerial,
+    InvSerialBomComponent,
     InvSerialStatus,
     InvStockBalance,
     InvStockMove,
@@ -35,6 +38,7 @@ from app.models.inventory import (
     InvTransfer,
     InvUnit,
 )
+from app.models.kit_installation import KitBomTemplate
 from app.models.user import User
 from app.models.vehicle_service import VSComplaint
 from app.schemas.inventory import (
@@ -44,6 +48,7 @@ from app.schemas.inventory import (
     InvApprovalRuleCreate,
     InvApprovalRuleOut,
     InvApprovalRuleUpdate,
+    InvBomSerialIn,
     InvBrandCreate,
     InvBrandOut,
     InvBrandUpdate,
@@ -59,6 +64,8 @@ from app.schemas.inventory import (
     InvIssueMarkDoneRequest,
     InvIssueOut,
     InvIssueUpdate,
+    InvItemBomSlotOut,
+    InvItemBomSummaryOut,
     InvItemCreate,
     InvItemImportRequest,
     InvItemImportResult,
@@ -607,6 +614,64 @@ def list_items(
         out.current_stock_qty = qty_map.get(it.id, 0.0)
         result.append(out)
     return result
+
+
+def _get_active_bom_for_item(db: Session, item_id: int) -> Optional[KitBomTemplate]:
+    """Return the latest active BOM template linked to this InvItem, if any."""
+    return (
+        db.query(KitBomTemplate)
+        .filter(KitBomTemplate.inv_item_id == item_id, KitBomTemplate.is_active.is_(True))
+        .order_by(KitBomTemplate.id.desc())
+        .first()
+    )
+
+
+def _expand_bom_slots(bom: KitBomTemplate) -> List[InvItemBomSlotOut]:
+    """Expand BOM lines into individual serial slots (expanding integer qty > 1 when mandatory)."""
+    slots: List[InvItemBomSlotOut] = []
+    for ln in bom.lines:
+        qty_float = float(ln.quantity or 1)
+        is_whole = qty_float >= 1 and abs(qty_float - round(qty_float)) < 1e-6
+        slot_count = int(round(qty_float)) if (ln.is_serial_mandatory and is_whole) else 1
+        for unit_idx in range(1, slot_count + 1):
+            slots.append(
+                InvItemBomSlotOut(
+                    bom_id=bom.id,
+                    bom_line_id=ln.id,
+                    bom_code=bom.bom_code,
+                    bom_name=bom.name,
+                    bom_version=bom.version,
+                    part_number=ln.part_number,
+                    product_name=ln.product_name,
+                    uom=ln.uom,
+                    unit_index=unit_idx,
+                    is_serial_mandatory=bool(ln.is_serial_mandatory),
+                )
+            )
+    return slots
+
+
+@router.get("/items/{item_id}/bom", response_model=InvItemBomSummaryOut)
+def get_item_bom(
+    item_id: int,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_permission("view", "inv_stock")),
+):
+    """Return the active BOM template and expanded serial slots for an InvItem."""
+    item = db.get(InvItem, item_id)
+    if not item:
+        raise HTTPException(status_code=404, detail="Item not found")
+    bom = _get_active_bom_for_item(db, item_id)
+    if not bom:
+        return InvItemBomSummaryOut(has_bom=False, slots=[])
+    return InvItemBomSummaryOut(
+        has_bom=True,
+        bom_id=bom.id,
+        bom_code=bom.bom_code,
+        bom_name=bom.name,
+        bom_version=bom.version,
+        slots=_expand_bom_slots(bom),
+    )
 
 
 @router.post("/items", response_model=InvItemOut, status_code=status.HTTP_201_CREATED)
@@ -1697,16 +1762,124 @@ def _validate_serial_lines(db: Session, lines) -> None:
         seen.add(key)
 
 
+def _validate_gr_bom_serials(
+    db: Session,
+    lines,
+    *,
+    use_live_bom_when_empty: bool = True,
+) -> list[list[InvBomSerialIn]]:
+    """Validate BOM component serials per GRN line and build immutable snapshots.
+
+    When a line already carries snapshot `bom_serials` (e.g. editing/approving a
+    historical GRN), validation runs against the line's own snapshot so future
+    BOM edits never break existing entries.
+    """
+    seen_comp_serials: set[tuple[str, str]] = set()
+    normalized_per_line: list[list[InvBomSerialIn]] = []
+
+    for ln in lines:
+        item = db.get(InvItem, ln.item_id)
+        item_label = item.name if item else f"Item #{ln.item_id}"
+        submitted = list(getattr(ln, "bom_serials", None) or [])
+        parent_sn = (getattr(ln, "serial_no", "") or "").strip()
+
+        if submitted:
+            bom = db.get(KitBomTemplate, submitted[0].bom_id) if submitted[0].bom_id else None
+            enriched: list[InvBomSerialIn] = []
+            for bs in submitted:
+                sn_clean = (bs.serial_no or "").strip()
+                if bs.is_serial_mandatory and not sn_clean:
+                    raise HTTPException(
+                        status_code=400,
+                        detail=f"BOM component serial number is required for '{bs.product_name}' ({bs.part_number}) on '{item_label}'.",
+                    )
+                enriched.append(
+                    InvBomSerialIn(
+                        bom_id=bs.bom_id,
+                        bom_line_id=bs.bom_line_id,
+                        bom_code=bs.bom_code or (bom.bom_code if bom else None),
+                        bom_name=bs.bom_name or (bom.name if bom else None),
+                        bom_version=bs.bom_version or (bom.version if bom else None),
+                        part_number=bs.part_number.strip(),
+                        product_name=bs.product_name.strip(),
+                        uom=(bs.uom or "PCS").strip(),
+                        unit_index=bs.unit_index,
+                        serial_no=sn_clean or None,
+                        is_serial_mandatory=bool(bs.is_serial_mandatory),
+                    )
+                )
+        else:
+            enriched = []
+            live_bom = _get_active_bom_for_item(db, ln.item_id) if use_live_bom_when_empty else None
+            if live_bom:
+                slots = _expand_bom_slots(live_bom)
+                if any(s.is_serial_mandatory for s in slots):
+                    missing = next(s for s in slots if s.is_serial_mandatory)
+                    raise HTTPException(
+                        status_code=400,
+                        detail=f"BOM component serial number is required for '{missing.product_name}' ({missing.part_number}) on '{item_label}'.",
+                    )
+                enriched = [
+                    InvBomSerialIn(
+                        bom_id=s.bom_id,
+                        bom_line_id=s.bom_line_id,
+                        bom_code=s.bom_code,
+                        bom_name=s.bom_name,
+                        bom_version=s.bom_version,
+                        part_number=s.part_number,
+                        product_name=s.product_name,
+                        uom=s.uom,
+                        unit_index=s.unit_index,
+                        serial_no=None,
+                        is_serial_mandatory=s.is_serial_mandatory,
+                    )
+                    for s in slots
+                ]
+
+        for bs in enriched:
+            if not bs.serial_no:
+                continue
+            comp_key = (bs.part_number.lower(), bs.serial_no.lower())
+            if comp_key in seen_comp_serials:
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"Duplicate component serial '{bs.serial_no}' for '{bs.product_name}' ({bs.part_number}) in the same Goods Receipt.",
+                )
+            seen_comp_serials.add(comp_key)
+
+            existing = (
+                db.query(InvSerialBomComponent, InvSerial)
+                .join(InvSerial, InvSerialBomComponent.inv_serial_id == InvSerial.id)
+                .filter(
+                    InvSerialBomComponent.part_number == bs.part_number,
+                    InvSerialBomComponent.serial_no == bs.serial_no,
+                    InvSerial.status.in_(
+                        [InvSerialStatus.IN_STOCK, InvSerialStatus.ISSUED_TO_JOB, InvSerialStatus.SOLD]
+                    ),
+                )
+                .first()
+            )
+            if existing is not None:
+                _, existing_serial = existing
+                if not (existing_serial.item_id == ln.item_id and existing_serial.serial_no == parent_sn):
+                    raise HTTPException(
+                        status_code=400,
+                        detail=f"Component serial '{bs.serial_no}' for '{bs.product_name}' is already registered under '{existing_serial.serial_no}'.",
+                    )
+
+        normalized_per_line.append(enriched)
+    return normalized_per_line
+
+
 @router.post("/goods-receipts", response_model=InvGoodsReceiptOut, status_code=201)
 def create_gr(
     payload: InvGoodsReceiptCreate,
     db: Session = Depends(get_db),
     user: User = Depends(require_permission("create", "inv_transactions")),
 ):
-    from app.models.inventory import InvGoodsReceiptLine
-
     _validate_serial_lines(db, payload.lines)
     _assert_default_receiving_location(db, payload.lines)
+    normalized_bom = _validate_gr_bom_serials(db, payload.lines, use_live_bom_when_empty=True)
 
     number = generate_next_document_number(
         db, "goods_receipt", default_prefix="GR-", default_padding=4
@@ -1722,8 +1895,12 @@ def create_gr(
     )
     db.add(obj)
     db.flush()
-    for ln in payload.lines:
-        db.add(InvGoodsReceiptLine(gr_id=obj.id, **ln.model_dump()))
+    for idx, ln in enumerate(payload.lines):
+        line_data = ln.model_dump(exclude={"bom_serials"})
+        gr_line = InvGoodsReceiptLine(gr_id=obj.id, **line_data)
+        for bs in normalized_bom[idx]:
+            gr_line.bom_serials.append(InvGoodsReceiptLineBomSerial(**bs.model_dump()))
+        db.add(gr_line)
     db.commit()
     db.refresh(obj)
     return obj
@@ -1736,20 +1913,28 @@ def update_gr(
     db: Session = Depends(get_db),
     user: User = Depends(require_permission("edit", "inv_transactions")),
 ):
-    from app.models.inventory import InvGoodsReceiptLine
-
     obj = _get_doc(db, InvGoodsReceipt, gr_id, "Goods receipt not found")
     _assert_editable(obj)
+    if payload.lines is not None:
+        _validate_serial_lines(db, payload.lines)
+        _assert_default_receiving_location(db, payload.lines)
+        normalized_bom = _validate_gr_bom_serials(db, payload.lines, use_live_bom_when_empty=True)
+    else:
+        normalized_bom = None
+
     data = payload.model_dump(exclude_unset=True)
-    lines = data.pop("lines", None)
+    data.pop("lines", None)
     for k, v in data.items():
         setattr(obj, k, v)
-    if lines is not None:
-        _assert_default_receiving_location(db, lines)
+    if payload.lines is not None and normalized_bom is not None:
         obj.lines.clear()
         db.flush()
-        for ln in lines:
-            db.add(InvGoodsReceiptLine(gr_id=obj.id, **ln))
+        for idx, ln in enumerate(payload.lines):
+            line_data = ln.model_dump(exclude={"bom_serials"})
+            gr_line = InvGoodsReceiptLine(gr_id=obj.id, **line_data)
+            for bs in normalized_bom[idx]:
+                gr_line.bom_serials.append(InvGoodsReceiptLineBomSerial(**bs.model_dump()))
+            db.add(gr_line)
     db.commit()
     db.refresh(obj)
     return obj
@@ -1780,6 +1965,7 @@ def approve_gr(
     if obj.status == InvDocStatus.CANCELLED:
         raise HTTPException(status_code=400, detail="Cancelled document cannot be approved")
     _assert_default_receiving_location(db, obj.lines)
+    _validate_gr_bom_serials(db, obj.lines, use_live_bom_when_empty=True)
     try:
         inventory_service.post_goods_receipt(db, obj, user.id)
     except ValueError as exc:

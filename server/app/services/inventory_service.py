@@ -20,6 +20,7 @@ from app.models.inventory import (
     InvReturn,
     InvReturnType,
     InvSerial,
+    InvSerialBomComponent,
     InvSerialStatus,
     InvStockBalance,
     InvStockMove,
@@ -222,6 +223,34 @@ def post_goods_receipt(db: Session, gr: InvGoodsReceipt, user_id: Optional[int])
             source_doc_id=gr.id,
             created_by_id=user_id,
         )
+        serial_clean = (line.serial_no or "").strip()
+        if serial_clean and getattr(line, "bom_serials", None):
+            serial_rec = (
+                db.query(InvSerial)
+                .filter(InvSerial.item_id == line.item_id, InvSerial.serial_no == serial_clean)
+                .first()
+            )
+            if serial_rec is not None:
+                # Replace with immutable snapshot from the approved GRN line
+                serial_rec.bom_components.clear()
+                db.flush()
+                for bs in line.bom_serials:
+                    serial_rec.bom_components.append(
+                        InvSerialBomComponent(
+                            bom_id=bs.bom_id,
+                            bom_line_id=bs.bom_line_id,
+                            bom_code=bs.bom_code,
+                            bom_name=bs.bom_name,
+                            bom_version=bs.bom_version,
+                            part_number=bs.part_number,
+                            product_name=bs.product_name,
+                            uom=bs.uom,
+                            unit_index=bs.unit_index,
+                            serial_no=(bs.serial_no or "").strip() or None,
+                            is_serial_mandatory=bs.is_serial_mandatory,
+                        )
+                    )
+                db.flush()
         if line.po_line_id:
             from app.models.inventory import InvPurchaseOrderLine
 

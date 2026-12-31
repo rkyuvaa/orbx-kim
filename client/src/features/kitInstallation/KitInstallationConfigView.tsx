@@ -34,6 +34,7 @@ import {
 import {
   ArrowLeft,
   Car,
+  CheckCircle2,
   Copy,
   Edit2,
   FileSpreadsheet,
@@ -47,6 +48,7 @@ import {
   Upload,
 } from 'lucide-react';
 import { KitInstallationStagesPanel } from './KitInstallationStagesPanel';
+import { KitInstalledVehiclesPanel } from './KitInstalledVehiclesPanel';
 import { KitVehicleModelsPanel } from './KitVehicleModelsPanel';
 import {
   type KitBomLine,
@@ -723,6 +725,7 @@ export function KitInstallationConfigView() {
           <Tab icon={<Layers size={16} />} iconPosition="start" label={`BOM Templates (${boms.length})`} />
           <Tab icon={<Tag size={16} />} iconPosition="start" label="Status Pills" />
           <Tab icon={<Car size={16} />} iconPosition="start" label="Vehicle Models" />
+          <Tab icon={<CheckCircle2 size={16} />} iconPosition="start" label="Installed Vehicles" />
         </Tabs>
 
         {configTab === 0 && (
@@ -875,6 +878,12 @@ export function KitInstallationConfigView() {
         {configTab === 2 && (
           <Box sx={{ p: 2.5 }}>
             <KitVehicleModelsPanel />
+          </Box>
+        )}
+
+        {configTab === 3 && (
+          <Box sx={{ p: 2.5 }}>
+            <KitInstalledVehiclesPanel />
           </Box>
         )}
       </Paper>

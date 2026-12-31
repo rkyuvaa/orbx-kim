@@ -1,6 +1,7 @@
 import { ChangeEvent, useMemo, useRef, useState } from 'react';
 import StandardDateInput from '@/components/common/StandardDateInput';
 import {
+  Alert,
   Autocomplete,
   Box,
   Button,
@@ -29,6 +30,8 @@ import {
   useMediaQuery,
 } from '@mui/material';
 import {
+  AlertTriangle,
+  CheckCircle2,
   ChevronLeft,
   ChevronRight,
   Edit2,
@@ -52,6 +55,7 @@ import {
   type KitSalesOrderVehicle,
   useCreateInstallationMutation,
   useDeleteInstallationMutation,
+  useLazyGetKitSerialComponentsQuery,
   useListInstallationsQuery,
   useListInstallationStagesQuery,
   useListKitBomsQuery,
@@ -59,6 +63,7 @@ import {
   useListSalesOrderVehiclesQuery,
   useUpdateInstallationMutation,
   useUploadInstallationFileMutation,
+  useVerifyKitComponentSerialMutation,
 } from '@/api/kitInstallationApi';
 import Pipeline from '@/components/ui/Pipeline';
 import EmptyState from '@/components/ui/EmptyState';
@@ -132,6 +137,8 @@ export function KitInstallationListView() {
   const [updateInstallation, { isLoading: isUpdating }] = useUpdateInstallationMutation();
   const [deleteInstallation] = useDeleteInstallationMutation();
   const [uploadFile, { isLoading: isUploading }] = useUploadInstallationFileMutation();
+  const [fetchKitSerialComponents] = useLazyGetKitSerialComponentsQuery();
+  const [verifyKitComponentSerial] = useVerifyKitComponentSerialMutation();
 
   const statusOptions = useMemo(
     () =>
@@ -203,9 +210,143 @@ export function KitInstallationListView() {
   const [finalQcName, setFinalQcName] = useState('');
   const [notes, setNotes] = useState('');
   const [components, setComponents] = useState<KitInstallationComponent[]>([]);
+  const [hasLinkedSerials, setHasLinkedSerials] = useState(false);
+  const [verifyMap, setVerifyMap] = useState<
+    Record<number, { status: 'matched' | 'mismatch'; message: string }>
+  >({});
 
   const prirInputRef = useRef<HTMLInputElement>(null);
   const finalQcInputRef = useRef<HTMLInputElement>(null);
+  const loadedKitRef = useRef<string>('');
+
+  const expandBomLinesForForm = (bom: KitBomTemplate): KitInstallationComponent[] => {
+    const rows: KitInstallationComponent[] = [];
+    (bom.lines || []).forEach((ln) => {
+      const qtyNum = Number(ln.quantity || 1);
+      const isWhole = qtyNum >= 1 && Math.abs(qtyNum - Math.round(qtyNum)) < 1e-6;
+      const count = ln.is_serial_mandatory && isWhole ? Math.round(qtyNum) : 1;
+      for (let u = 1; u <= count; u++) {
+        rows.push({
+          bom_line_id: ln.id ?? null,
+          part_number: ln.part_number,
+          product_name: ln.product_name,
+          serial_number: '',
+          quantity: count > 1 ? 1 : ln.quantity,
+          uom: ln.uom,
+          is_serial_mandatory: ln.is_serial_mandatory,
+          sort_order: rows.length,
+        });
+      }
+    });
+    return rows;
+  };
+
+  const loadLinkedKitComponents = async (
+    kitNo: string,
+    activeBomId: number | null,
+    options?: { preserveExisting?: boolean; fallbackBom?: KitBomTemplate | null },
+  ) => {
+    const cleaned = kitNo.trim();
+    if (!cleaned) {
+      loadedKitRef.current = '';
+      setHasLinkedSerials(false);
+      setVerifyMap({});
+      return;
+    }
+    try {
+      const res = await fetchKitSerialComponents(
+        { kitNumber: cleaned, bomId: activeBomId },
+        false,
+      ).unwrap();
+      loadedKitRef.current = cleaned;
+      if (res.has_linked_components && res.slots.length > 0) {
+        setHasLinkedSerials(true);
+        if (!options?.preserveExisting) {
+          setComponents(
+            res.slots.map((s, idx) => ({
+              bom_line_id: s.bom_line_id ?? null,
+              part_number: s.part_number,
+              product_name: s.product_name,
+              serial_number: '',
+              quantity: 1,
+              uom: s.uom,
+              is_serial_mandatory: Boolean(s.is_serial_mandatory || s.has_linked_serial),
+              sort_order: idx,
+            })),
+          );
+          setVerifyMap({});
+          if (res.bom_id && !activeBomId) {
+            setBomId(res.bom_id);
+          }
+          if (res.bom_name && !productName) {
+            setProductName(res.bom_name);
+          }
+          showToast(
+            `Loaded ${res.slots.length} inwarded component(s) for KIT "${res.kit_number}". Scan each component serial number to match.`,
+            'info',
+          );
+        }
+        return;
+      }
+      setHasLinkedSerials(false);
+      setVerifyMap({});
+    } catch {
+      setHasLinkedSerials(false);
+    }
+    if (!options?.preserveExisting && options?.fallbackBom) {
+      setComponents(expandBomLinesForForm(options.fallbackBom));
+    }
+  };
+
+  const verifyComponentRow = async (
+    idx: number,
+    rawVal: string,
+    kitNoOverride?: string,
+    compsOverride?: KitInstallationComponent[],
+  ): Promise<{ matched: boolean; message: string } | null> => {
+    const activeKit = (kitNoOverride ?? kitNumber).trim();
+    const list = compsOverride ?? components;
+    const comp = list[idx];
+    const cleaned = rawVal.trim();
+    if (!activeKit || !hasLinkedSerials || !comp || !cleaned) {
+      setVerifyMap((prev) => {
+        const next = { ...prev };
+        delete next[idx];
+        return next;
+      });
+      return null;
+    }
+    const alreadyScanned = list
+      .filter((_, rIdx) => rIdx !== idx)
+      .map((r) => (r.serial_number || '').trim())
+      .filter(Boolean);
+    try {
+      const res = await verifyKitComponentSerial({
+        kitNumber: activeKit,
+        bomId,
+        body: {
+          part_number: comp.part_number,
+          serial_number: cleaned,
+          already_scanned: alreadyScanned,
+        },
+      }).unwrap();
+      setVerifyMap((prev) => ({
+        ...prev,
+        [idx]: { status: res.matched ? 'matched' : 'mismatch', message: res.message },
+      }));
+      if (!res.matched) {
+        showToast(`${comp.product_name}: ${res.message}`, 'error');
+      }
+      return res;
+    } catch (err) {
+      const msg = extractErrorMessage(err, 'Not matched — please scan the linked components');
+      setVerifyMap((prev) => ({
+        ...prev,
+        [idx]: { status: 'mismatch', message: msg },
+      }));
+      return { matched: false, message: msg };
+    }
+  };
 
   const openCreateForm = () => {
     setEditingRecord(null);
@@ -233,6 +374,9 @@ export function KitInstallationListView() {
     setFinalQcName('');
     setNotes('');
     setComponents([]);
+    setHasLinkedSerials(false);
+    setVerifyMap({});
+    loadedKitRef.current = '';
     setEditorOpen(true);
   };
 
@@ -262,7 +406,15 @@ export function KitInstallationListView() {
     setFinalQcName(rec.final_qc_name || '');
     setNotes(rec.notes || '');
     setComponents(rec.components || []);
+    setHasLinkedSerials(false);
+    setVerifyMap({});
+    loadedKitRef.current = rec.kit_number || '';
     setEditorOpen(true);
+    if (rec.kit_number) {
+      void loadLinkedKitComponents(rec.kit_number, rec.bom_id ?? null, {
+        preserveExisting: true,
+      });
+    }
   };
 
   const handleSelectSalesOrderVehicle = (so: KitSalesOrderVehicle | null) => {
@@ -277,16 +429,23 @@ export function KitInstallationListView() {
     setContactNumber(so.contact_number || '');
     setVehicleYear(so.vehicle_year || '');
     setChassisNumber(so.chassis_number || '');
-
-    if (so.bom_id) {
-      const matchedBom = boms.find((b) => b.id === so.bom_id);
-      if (matchedBom) {
-        handleSelectBomProduct(matchedBom);
-        return;
-      }
-    }
-    if (so.product_name) {
+    const matchedBom = so.bom_id ? boms.find((b) => b.id === so.bom_id) || null : null;
+    if (matchedBom) {
+      setBomId(matchedBom.id);
+      setProductName(matchedBom.name);
+    } else if (so.product_name) {
       setProductName(so.product_name);
+    }
+
+    const allocatedKit = (so.kit_number || '').trim();
+    if (allocatedKit) {
+      setKitNumber(allocatedKit);
+      void loadLinkedKitComponents(allocatedKit, matchedBom?.id ?? so.bom_id ?? null, {
+        preserveExisting: false,
+        fallbackBom: matchedBom,
+      });
+    } else if (matchedBom) {
+      handleSelectBomProduct(matchedBom);
     }
   };
 
@@ -294,22 +453,21 @@ export function KitInstallationListView() {
     if (!bom) {
       setBomId(null);
       setComponents([]);
+      setHasLinkedSerials(false);
+      setVerifyMap({});
       return;
     }
     setBomId(bom.id);
     setProductName(bom.name);
-    setComponents(
-      (bom.lines || []).map((ln, idx) => ({
-        bom_line_id: ln.id ?? null,
-        part_number: ln.part_number,
-        product_name: ln.product_name,
-        serial_number: ln.serial_number || '',
-        quantity: ln.quantity,
-        uom: ln.uom,
-        is_serial_mandatory: ln.is_serial_mandatory,
-        sort_order: idx,
-      })),
-    );
+    if (kitNumber.trim()) {
+      void loadLinkedKitComponents(kitNumber.trim(), bom.id, {
+        preserveExisting: false,
+        fallbackBom: bom,
+      });
+      return;
+    }
+    setComponents(expandBomLinesForForm(bom));
+    setVerifyMap({});
   };
 
   const handleUploadDoc = async (
@@ -339,6 +497,19 @@ export function KitInstallationListView() {
     if (!customerName.trim()) {
       showToast('Customer Name is required.', 'error');
       return;
+    }
+
+    if (hasLinkedSerials && kitNumber.trim()) {
+      for (let i = 0; i < components.length; i++) {
+        const sn = (components[i].serial_number || '').trim();
+        if (!sn) continue;
+        const res = await verifyComponentRow(i, sn);
+        if (res && !res.matched) {
+          setNotebookTab(2);
+          showToast(res.message || 'Not matched — please scan the linked components', 'error');
+          return;
+        }
+      }
     }
 
     const payload = {
@@ -594,7 +765,30 @@ export function KitInstallationListView() {
                         size="small"
                         value={kitNumber}
                         onChange={(e) => setKitNumber(e.target.value)}
-                        placeholder="Enter KIT #..."
+                        onBlur={() => {
+                          const cleaned = kitNumber.trim();
+                          if (cleaned !== loadedKitRef.current) {
+                            const matchedBom = bomId ? boms.find((b) => b.id === bomId) || null : null;
+                            void loadLinkedKitComponents(cleaned, bomId, {
+                              preserveExisting: false,
+                              fallbackBom: matchedBom,
+                            });
+                          }
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            const cleaned = kitNumber.trim();
+                            if (cleaned !== loadedKitRef.current) {
+                              const matchedBom = bomId ? boms.find((b) => b.id === bomId) || null : null;
+                              void loadLinkedKitComponents(cleaned, bomId, {
+                                preserveExisting: false,
+                                fallbackBom: matchedBom,
+                              });
+                            }
+                          }
+                        }}
+                        placeholder="Enter or auto-load KIT #..."
                         sx={odooStandardInputSx}
                       />
                     </OdooFieldRow>
@@ -819,67 +1013,136 @@ export function KitInstallationListView() {
               {notebookTab === 2 && (
                 components.length === 0 ? (
                   <Typography variant="body2" color="text.secondary">
-                    No BOM components linked. Select a BOM template in Product Name above to capture component serial numbers.
+                    No BOM components linked. Select a BOM template in Product Name (or select a Sales Order with an allocated KIT #) to capture component serial numbers.
                   </Typography>
                 ) : (
-                  <TableContainer className="table-scroll-wrap">
-                    <Table size="small" sx={{ width: '100%' }}>
-                      <TableHead>
-                        <TableRow>
-                          <TableCell>Part Number</TableCell>
-                          <TableCell>Product Name</TableCell>
-                          <TableCell>Quantity</TableCell>
-                          <TableCell>UoM</TableCell>
-                          <TableCell sx={{ minWidth: 240 }}>Serial Number</TableCell>
-                        </TableRow>
-                      </TableHead>
-                      <TableBody>
-                        {components.map((comp, idx) => (
-                          <TableRow key={`${comp.part_number}-${idx}`}>
-                            <TableCell sx={{ fontWeight: 600 }}>{comp.part_number}</TableCell>
-                            <TableCell>
-                              <Stack direction="row" spacing={1} alignItems="center">
-                                <span>{comp.product_name}</span>
-                                {comp.is_serial_mandatory && (
-                                  <Chip
-                                    size="small"
-                                    color="warning"
-                                    icon={<ShieldAlert size={13} />}
-                                    label="Mandatory Serial"
-                                  />
-                                )}
-                              </Stack>
+                  <Stack spacing={1.5}>
+                    {hasLinkedSerials && (
+                      <Alert severity="info" sx={{ py: 0.5 }}>
+                        Linked inwarded components loaded for KIT <strong>{kitNumber}</strong>. Scan each component&apos;s physical serial number to match (copy/paste is disabled).
+                      </Alert>
+                    )}
+                    <TableContainer className="table-scroll-wrap">
+                      <Table size="small" sx={{ width: '100%' }}>
+                        <TableHead>
+                          <TableRow>
+                            <TableCell>Part Number</TableCell>
+                            <TableCell>Product Name</TableCell>
+                            <TableCell>Quantity</TableCell>
+                            <TableCell>UoM</TableCell>
+                            <TableCell sx={{ minWidth: 280 }}>
+                              {hasLinkedSerials ? 'Scan Component Serial #' : 'Serial Number'}
                             </TableCell>
-                            <TableCell>{comp.quantity}</TableCell>
-                            <TableCell>{comp.uom}</TableCell>
-                            <TableCell>
-                              <TextField
-                                fullWidth
-                                variant="standard"
-                                size="small"
-                                required={comp.is_serial_mandatory}
-                                value={comp.serial_number || ''}
-                                onChange={(e) => {
-                                  const val = e.target.value;
-                                  setComponents((prev) =>
-                                    prev.map((row, rIdx) =>
-                                      rIdx === idx ? { ...row, serial_number: val } : row,
-                                    ),
-                                  );
-                                }}
-                                placeholder={
-                                  comp.is_serial_mandatory
-                                    ? 'Required before Completed *'
-                                    : 'Optional serial number'
-                                }
-                                sx={odooStandardInputSx}
-                              />
-                            </TableCell>
+                            {hasLinkedSerials && <TableCell sx={{ minWidth: 160 }}>Verification</TableCell>}
                           </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
-                  </TableContainer>
+                        </TableHead>
+                        <TableBody>
+                          {components.map((comp, idx) => {
+                            const vState = verifyMap[idx];
+                            const isMismatch = vState?.status === 'mismatch';
+                            const isMatched = vState?.status === 'matched';
+                            return (
+                              <TableRow key={`${comp.part_number}-${idx}`}>
+                                <TableCell sx={{ fontWeight: 600 }}>{comp.part_number}</TableCell>
+                                <TableCell>
+                                  <Stack direction="row" spacing={1} alignItems="center">
+                                    <span>{comp.product_name}</span>
+                                    {comp.is_serial_mandatory && (
+                                      <Chip
+                                        size="small"
+                                        color="warning"
+                                        icon={<ShieldAlert size={13} />}
+                                        label="Mandatory Serial"
+                                      />
+                                    )}
+                                  </Stack>
+                                </TableCell>
+                                <TableCell>{comp.quantity}</TableCell>
+                                <TableCell>{comp.uom}</TableCell>
+                                <TableCell>
+                                  <TextField
+                                    fullWidth
+                                    variant="standard"
+                                    size="small"
+                                    required={comp.is_serial_mandatory}
+                                    error={isMismatch}
+                                    helperText={isMismatch ? vState.message : undefined}
+                                    autoComplete="off"
+                                    value={comp.serial_number || ''}
+                                    onPaste={(e) => {
+                                      if (hasLinkedSerials) {
+                                        e.preventDefault();
+                                        showToast(
+                                          'Copy/paste is disabled — please scan the linked component serial number.',
+                                          'warning',
+                                        );
+                                      }
+                                    }}
+                                    onChange={(e) => {
+                                      const val = e.target.value;
+                                      setComponents((prev) =>
+                                        prev.map((row, rIdx) =>
+                                          rIdx === idx ? { ...row, serial_number: val } : row,
+                                        ),
+                                      );
+                                      setVerifyMap((prev) => {
+                                        const next = { ...prev };
+                                        delete next[idx];
+                                        return next;
+                                      });
+                                    }}
+                                    onBlur={(e) => {
+                                      if (hasLinkedSerials) {
+                                        void verifyComponentRow(idx, e.target.value);
+                                      }
+                                    }}
+                                    onKeyDown={(e) => {
+                                      if (e.key === 'Enter' && hasLinkedSerials) {
+                                        e.preventDefault();
+                                        void verifyComponentRow(
+                                          idx,
+                                          (e.target as HTMLInputElement).value,
+                                        );
+                                      }
+                                    }}
+                                    placeholder={
+                                      hasLinkedSerials
+                                        ? 'Scan component serial #...'
+                                        : comp.is_serial_mandatory
+                                          ? 'Required before Completed *'
+                                          : 'Optional serial number'
+                                    }
+                                    sx={odooStandardInputSx}
+                                  />
+                                </TableCell>
+                                {hasLinkedSerials && (
+                                  <TableCell>
+                                    {isMatched ? (
+                                      <Chip
+                                        size="small"
+                                        color="success"
+                                        icon={<CheckCircle2 size={14} />}
+                                        label="Matched"
+                                      />
+                                    ) : isMismatch ? (
+                                      <Chip
+                                        size="small"
+                                        color="error"
+                                        icon={<AlertTriangle size={14} />}
+                                        label="Not Matched"
+                                      />
+                                    ) : (
+                                      <Chip size="small" variant="outlined" label="Pending Scan" />
+                                    )}
+                                  </TableCell>
+                                )}
+                              </TableRow>
+                            );
+                          })}
+                        </TableBody>
+                      </Table>
+                    </TableContainer>
+                  </Stack>
                 )
               )}
 

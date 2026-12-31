@@ -292,6 +292,14 @@ class InvSerial(Base):
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
 
+    bom_components: Mapped[list["InvSerialBomComponent"]] = relationship(
+        "InvSerialBomComponent",
+        back_populates="inv_serial",
+        cascade="all, delete-orphan",
+        order_by="InvSerialBomComponent.id",
+        lazy="selectin",
+    )
+
 
 class InvStockMove(Base):
     __tablename__ = "inv_stock_moves"
@@ -487,6 +495,79 @@ class InvGoodsReceiptLine(Base):
     location_id: Mapped[int] = mapped_column(ForeignKey("inv_locations.id", ondelete="RESTRICT"), nullable=False)
 
     document: Mapped["InvGoodsReceipt"] = relationship("InvGoodsReceipt", back_populates="lines")
+    bom_serials: Mapped[list["InvGoodsReceiptLineBomSerial"]] = relationship(
+        "InvGoodsReceiptLineBomSerial",
+        back_populates="gr_line",
+        cascade="all, delete-orphan",
+        order_by="InvGoodsReceiptLineBomSerial.id",
+        lazy="selectin",
+    )
+
+
+class InvGoodsReceiptLineBomSerial(Base):
+    """Immutable BOM component snapshot captured per Goods Receipt line during inward."""
+
+    __tablename__ = "inv_goods_receipt_line_bom_serials"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    gr_line_id: Mapped[int] = mapped_column(
+        ForeignKey("inv_goods_receipt_lines.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    bom_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("kit_bom_templates.id", ondelete="SET NULL"), nullable=True
+    )
+    bom_line_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("kit_bom_lines.id", ondelete="SET NULL"), nullable=True
+    )
+    bom_code: Mapped[Optional[str]] = mapped_column(String(60), nullable=True)
+    bom_name: Mapped[Optional[str]] = mapped_column(String(200), nullable=True)
+    bom_version: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)
+    part_number: Mapped[str] = mapped_column(String(80), nullable=False)
+    product_name: Mapped[str] = mapped_column(String(200), nullable=False)
+    uom: Mapped[str] = mapped_column(String(30), default="PCS", server_default="PCS", nullable=False)
+    unit_index: Mapped[int] = mapped_column(Integer, default=1, server_default="1", nullable=False)
+    serial_no: Mapped[Optional[str]] = mapped_column(String(120), nullable=True)
+    is_serial_mandatory: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default="0", nullable=False
+    )
+
+    gr_line: Mapped["InvGoodsReceiptLine"] = relationship(
+        "InvGoodsReceiptLine", back_populates="bom_serials"
+    )
+
+
+class InvSerialBomComponent(Base):
+    """Immutable BOM component serial snapshot stored on an inwarded InvSerial."""
+
+    __tablename__ = "inv_serial_bom_components"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    inv_serial_id: Mapped[int] = mapped_column(
+        ForeignKey("inv_serials.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    bom_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("kit_bom_templates.id", ondelete="SET NULL"), nullable=True
+    )
+    bom_line_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("kit_bom_lines.id", ondelete="SET NULL"), nullable=True
+    )
+    bom_code: Mapped[Optional[str]] = mapped_column(String(60), nullable=True)
+    bom_name: Mapped[Optional[str]] = mapped_column(String(200), nullable=True)
+    bom_version: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)
+    part_number: Mapped[str] = mapped_column(String(80), nullable=False)
+    product_name: Mapped[str] = mapped_column(String(200), nullable=False)
+    uom: Mapped[str] = mapped_column(String(30), default="PCS", server_default="PCS", nullable=False)
+    unit_index: Mapped[int] = mapped_column(Integer, default=1, server_default="1", nullable=False)
+    serial_no: Mapped[Optional[str]] = mapped_column(String(120), index=True, nullable=True)
+    is_serial_mandatory: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default="0", nullable=False
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+    inv_serial: Mapped["InvSerial"] = relationship("InvSerial", back_populates="bom_components")
 
 
 class InvIssue(Base):

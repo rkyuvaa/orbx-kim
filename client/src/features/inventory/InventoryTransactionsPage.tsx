@@ -1,9 +1,11 @@
 import { useMemo, useState } from 'react';
 import {
+  Alert,
   Autocomplete,
   Box,
   Button,
   Checkbox,
+  Chip,
   Dialog,
   DialogActions,
   DialogContent,
@@ -64,6 +66,7 @@ import {
   useListTaxRatesQuery,
   useListTransfersQuery,
   useListUnitsQuery,
+  useLazyGetItemBomQuery,
   useSubmitAdjustmentMutation,
   useSubmitGoodsReceiptMutation,
   useSubmitIssueMutation,
@@ -71,10 +74,11 @@ import {
   useSubmitPurchaseRequestMutation,
   useSubmitReturnMutation,
   useSubmitTransferMutation,
+  useUpdateGoodsReceiptMutation,
   useUpdatePurchaseOrderMutation,
   useUpdatePurchaseRequestMutation,
 } from '@/api/inventoryApi';
-import type { InvDocStatus, InvIssue } from '@/types/inventory';
+import type { InvBomSerial, InvDocStatus, InvIssue } from '@/types/inventory';
 
 const money = (v: number) => `₹${v.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
 
@@ -231,7 +235,7 @@ function DocList({ tab, data, onEdit }: { tab: TabKey; data: any[]; onEdit?: (do
                 <td style={{ padding: '10px 16px' }}><StatusChip status={d.status} /></td>
                 <td style={{ padding: '10px 16px' }}>
                   <div style={{ display: 'flex', gap: 6 }}>
-                    {isPurchaseTab && d.status === 'DRAFT' && onEdit && (
+                    {(isPurchaseTab || tab === 'gr') && d.status === 'DRAFT' && onEdit && (
                       <Button size="small" onClick={() => onEdit(d)}>Edit</Button>
                     )}
                     {d.status === 'DRAFT' && <Button size="small" disabled={busyId === d.id} onClick={() => run(submit[0], d.id, 'Submitted')}>Submit</Button>}
@@ -270,9 +274,11 @@ function CreateDocDialog({ tab, initialDoc, onClose }: { tab: TabKey; initialDoc
   }[tab];
   const updatePr = useUpdatePurchaseRequestMutation();
   const updatePo = useUpdatePurchaseOrderMutation();
+  const updateGr = useUpdateGoodsReceiptMutation();
+  const [fetchItemBom] = useLazyGetItemBomQuery();
 
   const isPurchaseTab = tab === 'pr' || tab === 'po';
-  const isEditing = Boolean(initialDoc && isPurchaseTab);
+  const isEditing = Boolean(initialDoc && (isPurchaseTab || tab === 'gr'));
 
   const today = new Date().toISOString().slice(0, 10);
   const defaultLoc = locations.find((loc) => loc.is_default);
@@ -281,6 +287,15 @@ function CreateDocDialog({ tab, initialDoc, onClose }: { tab: TabKey; initialDoc
   const taxMap = useMemo(() => Object.fromEntries(taxRates.map((t) => [t.id, Number(t.rate)])), [taxRates]);
 
   const [header, setHeader] = useState<any>(() => {
+    if (isEditing && tab === 'gr') {
+      return {
+        date: initialDoc.receipt_date || today,
+        supplier_id: initialDoc.supplier_id ?? '',
+        notes: initialDoc.notes || '',
+        store_id: initialDoc.lines?.[0]?.store_id ?? (defaultLoc ? defaultLoc.store_id : ''),
+        location_id: initialDoc.lines?.[0]?.location_id ?? (defaultLoc ? defaultLoc.id : ''),
+      };
+    }
     if (isEditing) {
       return {
         date: (tab === 'pr' ? initialDoc.request_date : initialDoc.order_date) || initialDoc.created_at?.slice(0, 10) || today,
@@ -323,10 +338,32 @@ function CreateDocDialog({ tab, initialDoc, onClose }: { tab: TabKey; initialDoc
       location_id: tab === 'gr' && defaultLoc ? defaultLoc.id : '',
       from_location_id: '',
       to_location_id: '',
+      bom_serials: [] as InvBomSerial[],
+      bom_meta: null as { bom_code?: string | null; bom_name?: string | null; bom_version?: string | null } | null,
     };
   }
 
   const [lines, setLines] = useState<any[]>(() => {
+    if (isEditing && tab === 'gr' && Array.isArray(initialDoc.lines) && initialDoc.lines.length > 0) {
+      return initialDoc.lines.map((l: any) => {
+        const bomSerials: InvBomSerial[] = Array.isArray(l.bom_serials) ? l.bom_serials : [];
+        const firstBs = bomSerials[0];
+        return {
+          ...emptyLine(),
+          item_id: l.item_id,
+          qty: l.qty,
+          batch_no: l.batch_no || '',
+          serial_no: l.serial_no || '',
+          unit_cost: l.unit_cost ?? 0,
+          store_id: l.store_id ?? (defaultLoc ? defaultLoc.store_id : ''),
+          location_id: l.location_id ?? (defaultLoc ? defaultLoc.id : ''),
+          bom_serials: bomSerials.map((bs) => ({ ...bs })),
+          bom_meta: firstBs
+            ? { bom_code: firstBs.bom_code, bom_name: firstBs.bom_name, bom_version: firstBs.bom_version }
+            : null,
+        };
+      });
+    }
     if (isEditing && Array.isArray(initialDoc.lines) && initialDoc.lines.length > 0) {
       return initialDoc.lines.map((l: any) => ({
         ...emptyLine(),
@@ -341,6 +378,46 @@ function CreateDocDialog({ tab, initialDoc, onClose }: { tab: TabKey; initialDoc
   });
 
   const setLine = (idx: number, patch: any) => setLines((prev) => prev.map((l, i) => (i === idx ? { ...l, ...patch } : l)));
+
+  const onSelectGrOrStockItem = async (idx: number, val: any) => {
+    const it = itemMap[Number(val)];
+    setLine(idx, {
+      item_id: val,
+      qty: it?.tracking_mode === 'BY_SERIAL_NUMBER' ? 1 : lines[idx]?.qty || 1,
+      serial_no: '',
+      bom_serials: [],
+      bom_meta: null,
+    });
+    if (tab === 'gr' && val) {
+      try {
+        const res = await fetchItemBom(Number(val), false).unwrap();
+        if (res.has_bom && res.slots.length > 0) {
+          setLine(idx, {
+            bom_serials: res.slots.map((s) => ({ ...s, serial_no: '' })),
+            bom_meta: {
+              bom_code: res.bom_code,
+              bom_name: res.bom_name,
+              bom_version: res.bom_version,
+            },
+          });
+        }
+      } catch {
+        // Non-blocking fallback if item has no BOM
+      }
+    }
+  };
+
+  const setBomSerial = (lineIdx: number, slotIdx: number, serialVal: string) => {
+    setLines((prev) =>
+      prev.map((l, i) => {
+        if (i !== lineIdx) return l;
+        const nextBomSerials = (l.bom_serials || []).map((bs: InvBomSerial, sIdx: number) =>
+          sIdx === slotIdx ? { ...bs, serial_no: serialVal } : bs,
+        );
+        return { ...l, bom_serials: nextBomSerials };
+      }),
+    );
+  };
 
   const onSelectPurchaseProduct = (idx: number, itemIdRaw: string) => {
     const item = itemMap[Number(itemIdRaw)];
@@ -402,12 +479,27 @@ function CreateDocDialog({ tab, initialDoc, onClose }: { tab: TabKey; initialDoc
     const baseLines = lines.map((l) => {
       const o: any = { item_id: Number(l.item_id), qty: Number(l.qty), batch_no: l.batch_no || '', serial_no: l.serial_no || '' };
       if (tab === 'gr' || tab === 'adjustment') { o.unit_cost = Number(l.unit_cost); o.store_id = Number(header.store_id); o.location_id = Number(header.location_id); }
-      if (tab === 'gr') o.expiry_date = null;
+      if (tab === 'gr') {
+        o.expiry_date = null;
+        o.bom_serials = (l.bom_serials || []).map((bs: InvBomSerial) => ({
+          bom_id: bs.bom_id ?? null,
+          bom_line_id: bs.bom_line_id ?? null,
+          bom_code: bs.bom_code ?? null,
+          bom_name: bs.bom_name ?? null,
+          bom_version: bs.bom_version ?? null,
+          part_number: bs.part_number,
+          product_name: bs.product_name,
+          uom: bs.uom || 'PCS',
+          unit_index: bs.unit_index || 1,
+          serial_no: (bs.serial_no || '').trim() || null,
+          is_serial_mandatory: Boolean(bs.is_serial_mandatory),
+        }));
+      }
       if (tab === 'issue' || tab === 'return') { o.store_id = Number(header.store_id); o.location_id = Number(header.location_id); }
       if (tab === 'transfer') { o.from_location_id = Number(l.from_location_id); o.to_location_id = Number(l.to_location_id); }
       return o;
     });
-    if (tab === 'gr') return { supplier_id: Number(header.supplier_id), receipt_date: header.date, lines: baseLines };
+    if (tab === 'gr') return { supplier_id: Number(header.supplier_id), receipt_date: header.date, notes: header.notes?.trim() || null, lines: baseLines };
     if (tab === 'issue') return { complaint_id: Number(header.complaint_id), issue_date: header.date, lines: baseLines };
     if (tab === 'return') return { return_type: header.return_type, return_date: header.date, lines: baseLines };
     if (tab === 'transfer') return { from_store_id: Number(header.from_store_id), to_store_id: Number(header.to_store_id), transfer_date: header.date, lines: baseLines };
@@ -446,6 +538,7 @@ function CreateDocDialog({ tab, initialDoc, onClose }: { tab: TabKey; initialDoc
       }
     }
     if (!isPurchaseTab) {
+      const seenBomCompSerials = new Set<string>();
       for (const l of lines) {
         const it = itemMap[Number(l.item_id)];
         if (it?.tracking_mode === 'BY_SERIAL_NUMBER') {
@@ -458,11 +551,28 @@ function CreateDocDialog({ tab, initialDoc, onClose }: { tab: TabKey; initialDoc
             return;
           }
         }
+        if (tab === 'gr' && Array.isArray(l.bom_serials) && l.bom_serials.length > 0) {
+          for (const bs of l.bom_serials as InvBomSerial[]) {
+            const compSn = String(bs.serial_no || '').trim();
+            if (bs.is_serial_mandatory && !compSn) {
+              showToast(`BOM component serial number is required for "${bs.product_name}" (${bs.part_number}).`, 'error');
+              return;
+            }
+            if (compSn) {
+              const key = `${bs.part_number.trim().toLowerCase()}::${compSn.toLowerCase()}`;
+              if (seenBomCompSerials.has(key)) {
+                showToast(`Duplicate component serial "${compSn}" for "${bs.product_name}" in this Goods Receipt.`, 'error');
+                return;
+              }
+              seenBomCompSerials.add(key);
+            }
+          }
+        }
       }
     }
     try {
       if (isEditing) {
-        const mut = tab === 'pr' ? updatePr[0] : updatePo[0];
+        const mut = tab === 'pr' ? updatePr[0] : tab === 'po' ? updatePo[0] : updateGr[0];
         await mut({ id: initialDoc.id, body: buildBody() }).unwrap();
         showToast('Transaction updated.', 'success');
       } else {
@@ -478,7 +588,7 @@ function CreateDocDialog({ tab, initialDoc, onClose }: { tab: TabKey; initialDoc
   const needsSupplier = tab === 'po' || tab === 'gr' || tab === 'pr';
   const storeLoc = tab === 'gr' || tab === 'issue' || tab === 'return' || tab === 'adjustment';
   const showCost = tab === 'gr' || tab === 'adjustment';
-  const isSaving = createMut[1].isLoading || updatePr[1].isLoading || updatePo[1].isLoading;
+  const isSaving = createMut[1].isLoading || updatePr[1].isLoading || updatePo[1].isLoading || updateGr[1].isLoading;
 
   return (
     <Dialog open onClose={onClose} fullWidth maxWidth="lg">
@@ -695,86 +805,149 @@ function CreateDocDialog({ tab, initialDoc, onClose }: { tab: TabKey; initialDoc
               const availSerialOpts = inStockSerials
                 .filter((s) => String(s.item_id) === String(l.item_id) && (!srcLocId || String(s.location_id) === String(srcLocId)))
                 .map((s) => ({ value: s.serial_no, label: s.serial_no }));
+              const hasBomSerials = tab === 'gr' && Array.isArray(l.bom_serials) && l.bom_serials.length > 0;
               return (
-                <Box
-                  key={idx}
-                  sx={{
-                    display: 'grid',
-                    gridTemplateColumns:
-                      tab === 'transfer'
-                        ? isSerialized ? '2fr 0.7fr 1.3fr 1.3fr 1.3fr auto' : '2.5fr 1fr 1.5fr 1.5fr auto'
-                        : isSerialized
-                          ? showCost ? '2.2fr 0.7fr 1.5fr 1fr auto' : '2.5fr 0.7fr 1.5fr auto'
-                          : showCost ? '3fr 1fr 1fr auto' : '3fr 1fr auto',
-                    gap: 1.5,
-                    mb: 1.5,
-                    alignItems: 'center',
-                  }}
-                >
-                  <SearchableSelect
-                    size="small"
-                    label="Item"
-                    options={items.map((i) => ({ value: i.id, label: i.sku ? `${i.name} (${i.sku})` : i.name }))}
-                    value={l.item_id}
-                    onChange={(val) => {
-                      const it = itemMap[Number(val)];
-                      setLine(idx, {
-                        item_id: val,
-                        qty: it?.tracking_mode === 'BY_SERIAL_NUMBER' ? 1 : l.qty,
-                        serial_no: '',
-                      });
+                <Box key={idx} sx={{ mb: hasBomSerials ? 2 : 1.5 }}>
+                  <Box
+                    sx={{
+                      display: 'grid',
+                      gridTemplateColumns:
+                        tab === 'transfer'
+                          ? isSerialized ? '2fr 0.7fr 1.3fr 1.3fr 1.3fr auto' : '2.5fr 1fr 1.5fr 1.5fr auto'
+                          : isSerialized
+                            ? showCost ? '2.2fr 0.7fr 1.5fr 1fr auto' : '2.5fr 0.7fr 1.5fr auto'
+                            : showCost ? '3fr 1fr 1fr auto' : '3fr 1fr auto',
+                      gap: 1.5,
+                      alignItems: 'center',
                     }}
-                  />
-                  <TextField
-                    size="small"
-                    label="Qty"
-                    type="number"
-                    disabled={isSerialized}
-                    value={isSerialized ? 1 : l.qty}
-                    onChange={(e) => setLine(idx, { qty: e.target.value })}
-                  />
-                  {isSerialized && (
-                    isOutwardSerial ? (
-                      <SearchableSelect
-                        size="small"
-                        label="Serial #"
-                        options={availSerialOpts}
-                        value={l.serial_no}
-                        onChange={(val) => setLine(idx, { serial_no: val })}
-                      />
-                    ) : (
-                      <TextField
-                        size="small"
-                        label="Serial #"
-                        value={l.serial_no}
-                        onChange={(e) => setLine(idx, { serial_no: e.target.value })}
-                      />
-                    )
+                  >
+                    <SearchableSelect
+                      size="small"
+                      label="Item"
+                      options={items.map((i) => ({ value: i.id, label: i.sku ? `${i.name} (${i.sku})` : i.name }))}
+                      value={l.item_id}
+                      onChange={(val) => onSelectGrOrStockItem(idx, val)}
+                    />
+                    <TextField
+                      size="small"
+                      label="Qty"
+                      type="number"
+                      disabled={isSerialized}
+                      value={isSerialized ? 1 : l.qty}
+                      onChange={(e) => setLine(idx, { qty: e.target.value })}
+                    />
+                    {isSerialized && (
+                      isOutwardSerial ? (
+                        <SearchableSelect
+                          size="small"
+                          label="Serial #"
+                          options={availSerialOpts}
+                          value={l.serial_no}
+                          onChange={(val) => setLine(idx, { serial_no: val })}
+                        />
+                      ) : (
+                        <TextField
+                          size="small"
+                          label={tab === 'gr' ? 'Product Serial #' : 'Serial #'}
+                          value={l.serial_no}
+                          onChange={(e) => setLine(idx, { serial_no: e.target.value })}
+                        />
+                      )
+                    )}
+                    {showCost && <TextField size="small" label="Unit Cost" type="number" value={l.unit_cost} onChange={(e) => setLine(idx, { unit_cost: e.target.value })} />}
+                    {tab === 'transfer' && (
+                      <>
+                        <SearchableSelect
+                          size="small"
+                          label="From Loc"
+                          options={locations
+                            .filter((loc) => loc.is_active !== false && (!header.from_store_id || String(loc.store_id) === String(header.from_store_id)))
+                            .map((loc) => ({ value: loc.id, label: header.from_store_id ? loc.name : `${storeMap[loc.store_id] || ''} — ${loc.name}` }))}
+                          value={l.from_location_id}
+                          onChange={(val) => setLine(idx, { from_location_id: val, serial_no: '', ...(String(l.to_location_id) === String(val) ? { to_location_id: '' } : {}) })}
+                        />
+                        <SearchableSelect
+                          size="small"
+                          label="To Loc"
+                          options={locations
+                            .filter((loc) => loc.is_active !== false && (!header.to_store_id || String(loc.store_id) === String(header.to_store_id)) && String(loc.id) !== String(l.from_location_id))
+                            .map((loc) => ({ value: loc.id, label: header.to_store_id ? loc.name : `${storeMap[loc.store_id] || ''} — ${loc.name}` }))}
+                          value={l.to_location_id}
+                          onChange={(val) => setLine(idx, { to_location_id: val })}
+                        />
+                      </>
+                    )}
+                    <Button size="small" color="error" disabled={lines.length === 1} onClick={() => setLines((prev) => prev.filter((_, i) => i !== idx))}>Remove</Button>
+                  </Box>
+                  {hasBomSerials && (
+                    <Box
+                      sx={{
+                        mt: 1,
+                        ml: 2,
+                        p: 1.5,
+                        border: '1px solid #C6DFD1',
+                        borderRadius: 1.5,
+                        bgcolor: '#F8FCF9',
+                      }}
+                    >
+                      <Alert severity="info" sx={{ py: 0.25, mb: 1.25 }}>
+                        <Typography variant="caption" sx={{ fontWeight: 700 }}>
+                          BOM Serial Numbers Required
+                        </Typography>{' '}
+                        <Typography variant="caption">
+                          — BOM {l.bom_meta?.bom_code ? `${l.bom_meta.bom_code} (${l.bom_meta.bom_name || ''}${l.bom_meta.bom_version ? ` v${l.bom_meta.bom_version}` : ''})` : ''} requires {(l.bom_serials as InvBomSerial[]).filter((b) => b.is_serial_mandatory).length} mandatory / {l.bom_serials.length} total component serial(s) for Product Serial {l.serial_no ? `"${l.serial_no}"` : '(pending)'}.
+                        </Typography>
+                      </Alert>
+                      <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                        <thead>
+                          <tr style={{ borderBottom: '1px solid #DDEAE2' }}>
+                            <th style={{ textAlign: 'left', padding: '4px 8px', fontSize: 11, color: '#5A6D62' }}>Part #</th>
+                            <th style={{ textAlign: 'left', padding: '4px 8px', fontSize: 11, color: '#5A6D62' }}>Component</th>
+                            <th style={{ textAlign: 'left', padding: '4px 8px', fontSize: 11, color: '#5A6D62' }}>UoM</th>
+                            <th style={{ textAlign: 'left', padding: '4px 8px', fontSize: 11, color: '#5A6D62' }}>Component Serial #</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {(l.bom_serials as InvBomSerial[]).map((bs, sIdx) => {
+                            const hasMultiple = (l.bom_serials as InvBomSerial[]).filter(
+                              (other) => other.part_number === bs.part_number,
+                            ).length > 1;
+                            return (
+                              <tr key={`${bs.part_number}-${bs.unit_index}-${sIdx}`} style={{ borderTop: '1px solid #EDF4EF' }}>
+                                <td style={{ padding: '6px 8px', fontSize: 12, fontWeight: 600 }}>
+                                  {bs.part_number}
+                                </td>
+                                <td style={{ padding: '6px 8px', fontSize: 12 }}>
+                                  {bs.product_name}
+                                  {hasMultiple ? ` #${bs.unit_index}` : ''}
+                                  {bs.is_serial_mandatory && (
+                                    <Chip
+                                      label="Required"
+                                      size="small"
+                                      color="warning"
+                                      variant="outlined"
+                                      sx={{ ml: 1, height: 18, fontSize: 10 }}
+                                    />
+                                  )}
+                                </td>
+                                <td style={{ padding: '6px 8px', fontSize: 12, color: '#5A6D62' }}>{bs.uom}</td>
+                                <td style={{ padding: '4px 8px', minWidth: 200 }}>
+                                  <TextField
+                                    size="small"
+                                    fullWidth
+                                    required={bs.is_serial_mandatory}
+                                    placeholder={bs.is_serial_mandatory ? 'Scan or enter serial #' : 'Optional serial #'}
+                                    value={bs.serial_no || ''}
+                                    onChange={(e) => setBomSerial(idx, sIdx, e.target.value)}
+                                  />
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </Box>
                   )}
-                  {showCost && <TextField size="small" label="Unit Cost" type="number" value={l.unit_cost} onChange={(e) => setLine(idx, { unit_cost: e.target.value })} />}
-                  {tab === 'transfer' && (
-                    <>
-                      <SearchableSelect
-                        size="small"
-                        label="From Loc"
-                        options={locations
-                          .filter((loc) => loc.is_active !== false && (!header.from_store_id || String(loc.store_id) === String(header.from_store_id)))
-                          .map((loc) => ({ value: loc.id, label: header.from_store_id ? loc.name : `${storeMap[loc.store_id] || ''} — ${loc.name}` }))}
-                        value={l.from_location_id}
-                        onChange={(val) => setLine(idx, { from_location_id: val, serial_no: '', ...(String(l.to_location_id) === String(val) ? { to_location_id: '' } : {}) })}
-                      />
-                      <SearchableSelect
-                        size="small"
-                        label="To Loc"
-                        options={locations
-                          .filter((loc) => loc.is_active !== false && (!header.to_store_id || String(loc.store_id) === String(header.to_store_id)) && String(loc.id) !== String(l.from_location_id))
-                          .map((loc) => ({ value: loc.id, label: header.to_store_id ? loc.name : `${storeMap[loc.store_id] || ''} — ${loc.name}` }))}
-                        value={l.to_location_id}
-                        onChange={(val) => setLine(idx, { to_location_id: val })}
-                      />
-                    </>
-                  )}
-                  <Button size="small" color="error" disabled={lines.length === 1} onClick={() => setLines((prev) => prev.filter((_, i) => i !== idx))}>Remove</Button>
                 </Box>
               );
             })}

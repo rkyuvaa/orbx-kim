@@ -9,6 +9,7 @@ import type {
   InvGoodsReceipt,
   InvIssue,
   InvItem,
+  InvItemBomSummary,
   InvItemImportResult,
   InvLocation,
   InvNonMovingRow,
@@ -185,6 +186,9 @@ export const inventoryApi = baseApi.injectEndpoints({
     importItems: build.mutation<InvItemImportResult, { rows: Record<string, string>[] }>({
       query: (body) => ({ url: '/inventory/items/import', method: 'POST', body }),
       invalidatesTags: [...invTag('InvItems'), ...invTag('InvStock'), ...invTag('InvTransactions')] as any,
+    }),
+    getItemBom: build.query<InvItemBomSummary, number>({
+      query: (itemId) => `/inventory/items/${itemId}/bom`,
     }),
 
     // ---- Stock ----
@@ -507,6 +511,8 @@ export const {
   useUpdateItemMutation,
   useDeleteItemMutation,
   useImportItemsMutation,
+  useGetItemBomQuery,
+  useLazyGetItemBomQuery,
   useListBalancesQuery,
   useListSerialsQuery,
   useListMovesQuery,

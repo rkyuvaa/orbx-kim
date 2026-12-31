@@ -279,6 +279,57 @@ class InvStockBalanceOut(ORMModel):
     updated_at: datetime
 
 
+class InvBomSerialIn(BaseModel):
+    bom_id: Optional[int] = None
+    bom_line_id: Optional[int] = None
+    bom_code: Optional[str] = Field(None, max_length=60)
+    bom_name: Optional[str] = Field(None, max_length=200)
+    bom_version: Optional[str] = Field(None, max_length=20)
+    part_number: str = Field(..., min_length=1, max_length=80)
+    product_name: str = Field(..., min_length=1, max_length=200)
+    uom: str = Field(default="PCS", max_length=30)
+    unit_index: int = Field(default=1, ge=1)
+    serial_no: Optional[str] = Field(None, max_length=120)
+    is_serial_mandatory: bool = False
+
+
+class InvBomSerialOut(ORMModel):
+    id: int
+    bom_id: Optional[int] = None
+    bom_line_id: Optional[int] = None
+    bom_code: Optional[str] = None
+    bom_name: Optional[str] = None
+    bom_version: Optional[str] = None
+    part_number: str
+    product_name: str
+    uom: str
+    unit_index: int
+    serial_no: Optional[str] = None
+    is_serial_mandatory: bool
+
+
+class InvItemBomSlotOut(BaseModel):
+    bom_id: int
+    bom_line_id: Optional[int] = None
+    bom_code: str
+    bom_name: str
+    bom_version: str
+    part_number: str
+    product_name: str
+    uom: str
+    unit_index: int
+    is_serial_mandatory: bool
+
+
+class InvItemBomSummaryOut(BaseModel):
+    has_bom: bool
+    bom_id: Optional[int] = None
+    bom_code: Optional[str] = None
+    bom_name: Optional[str] = None
+    bom_version: Optional[str] = None
+    slots: List[InvItemBomSlotOut] = []
+
+
 class InvSerialOut(ORMModel):
     id: int
     item_id: int
@@ -291,6 +342,7 @@ class InvSerialOut(ORMModel):
     sales_order_id: Optional[int] = None
     created_at: datetime
     updated_at: datetime
+    bom_components: List[InvBomSerialOut] = []
 
 
 class InvStockMoveOut(ORMModel):
@@ -480,6 +532,7 @@ class InvGoodsReceiptLineCreate(BaseModel):
     store_id: int
     location_id: int
     po_line_id: Optional[int] = None
+    bom_serials: List[InvBomSerialIn] = []
 
 
 class InvGoodsReceiptLineOut(ORMModel):
@@ -493,6 +546,7 @@ class InvGoodsReceiptLineOut(ORMModel):
     store_id: int
     location_id: int
     po_line_id: Optional[int] = None
+    bom_serials: List[InvBomSerialOut] = []
 
 
 class InvGoodsReceiptCreate(BaseModel):

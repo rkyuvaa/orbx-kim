@@ -124,8 +124,45 @@ export interface KitSalesOrderVehicle {
   contact_number?: string | null;
   product_name?: string | null;
   bom_id?: number | null;
+  kit_number?: string | null;
   vehicle_year?: string | null;
   chassis_number?: string | null;
+}
+
+export interface KitSerialComponentSlot {
+  bom_id?: number | null;
+  bom_line_id?: number | null;
+  bom_code?: string | null;
+  bom_name?: string | null;
+  bom_version?: string | null;
+  part_number: string;
+  product_name: string;
+  uom: string;
+  unit_index: number;
+  is_serial_mandatory: boolean;
+  has_linked_serial: boolean;
+}
+
+export interface KitSerialComponentsResponse {
+  kit_number: string;
+  found_in_inventory: boolean;
+  has_linked_components: boolean;
+  bom_id?: number | null;
+  bom_code?: string | null;
+  bom_name?: string | null;
+  bom_version?: string | null;
+  slots: KitSerialComponentSlot[];
+}
+
+export interface KitVerifyComponentPayload {
+  part_number: string;
+  serial_number: string;
+  already_scanned: string[];
+}
+
+export interface KitVerifyComponentResponse {
+  matched: boolean;
+  message: string;
 }
 
 export interface KitVehicleModel {
@@ -318,13 +355,33 @@ export const kitInstallationApi = baseApi.injectEndpoints({
 
     listInstallations: build.query<
       KitInstallationRecord[],
-      { search?: string; status?: string } | void
+      { search?: string; status?: string; completed_only?: boolean } | void
     >({
       query: (params) => ({
         url: '/kit-installation/installations',
         params: params || undefined,
       }),
       providesTags: ['KitInstallations'],
+    }),
+    getKitSerialComponents: build.query<
+      KitSerialComponentsResponse,
+      { kitNumber: string; bomId?: number | null }
+    >({
+      query: ({ kitNumber, bomId }) => ({
+        url: `/kit-installation/kit-serial/${encodeURIComponent(kitNumber)}/components`,
+        params: bomId ? { bom_id: bomId } : undefined,
+      }),
+    }),
+    verifyKitComponentSerial: build.mutation<
+      KitVerifyComponentResponse,
+      { kitNumber: string; bomId?: number | null; body: KitVerifyComponentPayload }
+    >({
+      query: ({ kitNumber, bomId, body }) => ({
+        url: `/kit-installation/kit-serial/${encodeURIComponent(kitNumber)}/verify-component`,
+        method: 'POST',
+        params: bomId ? { bom_id: bomId } : undefined,
+        body,
+      }),
     }),
     createInstallation: build.mutation<KitInstallationRecord, KitInstallationPayload>({
       query: (body) => ({
@@ -469,6 +526,9 @@ export const {
   useDeleteKitBomMutation,
   useImportKitBomsMutation,
   useListInstallationsQuery,
+  useGetKitSerialComponentsQuery,
+  useLazyGetKitSerialComponentsQuery,
+  useVerifyKitComponentSerialMutation,
   useCreateInstallationMutation,
   useUpdateInstallationMutation,
   useDeleteInstallationMutation,
