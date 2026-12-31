@@ -183,6 +183,10 @@ export const inventoryApi = baseApi.injectEndpoints({
       query: (id) => ({ url: `/inventory/items/${id}`, method: 'DELETE' }),
       invalidatesTags: invTag('InvItems') as any,
     }),
+    bulkDeleteItems: build.mutation<{ deleted: number }, { item_ids: number[] }>({
+      query: (body) => ({ url: '/inventory/items/bulk-delete', method: 'POST', body }),
+      invalidatesTags: invTag('InvItems') as any,
+    }),
     importItems: build.mutation<InvItemImportResult, { rows: Record<string, string>[] }>({
       query: (body) => ({ url: '/inventory/items/import', method: 'POST', body }),
       invalidatesTags: [...invTag('InvItems'), ...invTag('InvStock'), ...invTag('InvTransactions')] as any,
@@ -510,6 +514,7 @@ export const {
   useCreateItemMutation,
   useUpdateItemMutation,
   useDeleteItemMutation,
+  useBulkDeleteItemsMutation,
   useImportItemsMutation,
   useGetItemBomQuery,
   useLazyGetItemBomQuery,

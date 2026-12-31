@@ -3,6 +3,7 @@ import { formatDate, formatDateTime } from '@/utils/format';
 import {
   Box,
   Button,
+  Checkbox,
   Dialog,
   DialogActions,
   DialogContent,
@@ -16,7 +17,7 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import { Package, MoreVertical, Upload, Download } from 'lucide-react';
+import { Package, MoreVertical, Upload, Download, Trash2 } from 'lucide-react';
 import * as XLSX from 'xlsx';
 
 import EmptyState from '@/components/ui/EmptyState';
@@ -24,6 +25,7 @@ import { ErrorState, PageLoader } from '@/components/ui/PageState';
 import { useToast } from '@/components/ui/ToastHost';
 import UniversalImportModal, { type ERPFieldOption } from '@/components/ui/UniversalImportModal';
 import {
+  useBulkDeleteItemsMutation,
   useCreateItemMutation,
   useListUnitsQuery,
   useDeleteItemMutation,
@@ -87,8 +89,11 @@ function CatalogueTab() {
   const [createItem, { isLoading: saving }] = useCreateItemMutation();
   const [updateItem] = useUpdateItemMutation();
   const [deleteItem] = useDeleteItemMutation();
+  const [bulkDeleteItems, { isLoading: bulkDeleting }] = useBulkDeleteItemsMutation();
   const [importItems] = useImportItemsMutation();
   const [importOpen, setImportOpen] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<number[]>([]);
+  const [confirmBulkDelete, setConfirmBulkDelete] = useState(false);
   const [menuAnchor, setMenuAnchor] = useState<null | HTMLElement>(null);
   const [menuItem, setMenuItem] = useState<InvItem | null>(null);
   const [search, setSearch] = useState('');
@@ -226,6 +231,17 @@ function CatalogueTab() {
     XLSX.writeFile(wb, 'inventory_items_export.xlsx');
   };
 
+  const handleBulkDelete = async () => {
+    try {
+      const res = await bulkDeleteItems({ item_ids: selectedIds }).unwrap();
+      showToast(`${res.deleted} item(s) deleted.`, 'success');
+      setSelectedIds([]);
+      setConfirmBulkDelete(false);
+    } catch (e: any) {
+      showToast(e?.data?.detail || 'Failed to delete selected items.', 'error');
+    }
+  };
+
   const handleImport = async (mappedRows: Record<string, string>[]) => {
     try {
       const result = await importItems({ rows: mappedRows }).unwrap();
@@ -255,6 +271,17 @@ function CatalogueTab() {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 16px', borderBottom: '1px solid #E4EBE1' }}>
         <span style={{ fontSize: 12, fontWeight: 700, color: '#7A8B80', textTransform: 'uppercase', letterSpacing: 0.6 }}>Parts Catalogue</span>
         <div style={{ display: 'flex', gap: 8 }}>
+          {selectedIds.length > 0 && (
+            <Button
+              size="small"
+              color="error"
+              variant="outlined"
+              startIcon={<Trash2 size={14} />}
+              onClick={() => setConfirmBulkDelete(true)}
+            >
+              Delete Selected ({selectedIds.length})
+            </Button>
+          )}
           <Button size="small" variant="outlined" startIcon={<Download size={14} />} onClick={handleExport}>
             Export
           </Button>
@@ -310,30 +337,56 @@ function CatalogueTab() {
       </Box>
       {items.length === 0 ? (
         <EmptyState title="No items yet" hint="Add parts and consumables to start tracking stock." />
-      ) : (
+      ) : (() => {
+        const filteredItems = items.filter((i) => {
+          const q = search.trim().toLowerCase();
+          if (q && !(i.name.toLowerCase().includes(q) || (i.internal_reference || '').toLowerCase().includes(q) || (i.barcode || '').toLowerCase().includes(q))) {
+            return false;
+          }
+          if (catFilter && String(i.category_id) !== String(catFilter)) return false;
+          if (typeFilter && i.item_type !== typeFilter) return false;
+          if (trackFilter && i.tracking_mode !== trackFilter) return false;
+          return true;
+        });
+        const allVisibleSelected = filteredItems.length > 0 && filteredItems.every((i) => selectedIds.includes(i.id));
+        return (
         <Box sx={{ overflowX: 'auto' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse' }}>
             <thead>
               <tr style={{ background: '#F7FAF6' }}>
+                <th style={{ padding: '10px 8px 10px 16px', width: 36 }}>
+                  <Checkbox
+                    size="small"
+                    checked={allVisibleSelected}
+                    indeterminate={selectedIds.length > 0 && !allVisibleSelected}
+                    onChange={(e) => {
+                      if (e.target.checked) {
+                        setSelectedIds(filteredItems.map((i) => i.id));
+                      } else {
+                        setSelectedIds([]);
+                      }
+                    }}
+                  />
+                </th>
                 {['Internal Reference', 'Name', 'Type', 'Category', 'Tracking', 'Stock Qty', 'Barcode', 'Sales Price', 'Created', 'Actions'].map((h) => (
                   <th key={h} style={{ textAlign: 'left', padding: '10px 16px', fontSize: 11, color: '#7A8B80', textTransform: 'uppercase' }}>{h}</th>
                 ))}
               </tr>
             </thead>
             <tbody>
-              {items
-                .filter((i) => {
-                  const q = search.trim().toLowerCase();
-                  if (q && !(i.name.toLowerCase().includes(q) || (i.internal_reference || '').toLowerCase().includes(q) || (i.barcode || '').toLowerCase().includes(q))) {
-                    return false;
-                  }
-                  if (catFilter && String(i.category_id) !== String(catFilter)) return false;
-                  if (typeFilter && i.item_type !== typeFilter) return false;
-                  if (trackFilter && i.tracking_mode !== trackFilter) return false;
-                  return true;
-                })
-                .map((i) => (
+              {filteredItems.map((i) => (
                 <tr key={i.id} style={{ borderTop: '1px solid #F0F4EE' }}>
+                  <td style={{ padding: '10px 8px 10px 16px' }}>
+                    <Checkbox
+                      size="small"
+                      checked={selectedIds.includes(i.id)}
+                      onChange={(e) => {
+                        setSelectedIds((prev) =>
+                          e.target.checked ? [...prev, i.id] : prev.filter((x) => x !== i.id),
+                        );
+                      }}
+                    />
+                  </td>
                   <td style={{ padding: '10px 16px', fontSize: 13 }}>{i.internal_reference || '-'}</td>
                   <td style={{ padding: '10px 16px', fontSize: 13, fontWeight: 600 }}>{i.name}</td>
                   <td style={{ padding: '10px 16px', fontSize: 13 }}>{i.item_type === 'SERVICE' ? 'Service' : 'Goods'}</td>
@@ -359,7 +412,8 @@ function CatalogueTab() {
             </tbody>
           </table>
         </Box>
-      )}
+        );
+      })()}
 
       <Menu anchorEl={menuAnchor} open={Boolean(menuAnchor)} onClose={() => setMenuAnchor(null)}>
         <MenuItem
@@ -427,6 +481,21 @@ function CatalogueTab() {
         onImport={handleImport}
         showDuplicateOptions={false}
       />
+
+      <Dialog open={confirmBulkDelete} onClose={() => setConfirmBulkDelete(false)} maxWidth="xs" fullWidth>
+        <DialogTitle>Delete Selected Items</DialogTitle>
+        <DialogContent>
+          <Typography variant="body2">
+            Are you sure you want to delete <strong>{selectedIds.length}</strong> selected item(s)? Items already used in transactions will be archived automatically.
+          </Typography>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setConfirmBulkDelete(false)}>Cancel</Button>
+          <Button color="error" variant="contained" disabled={bulkDeleting} onClick={handleBulkDelete}>
+            {bulkDeleting ? 'Deleting...' : 'Delete'}
+          </Button>
+        </DialogActions>
+      </Dialog>
     </Paper>
   );
 }
@@ -524,7 +593,8 @@ function BalancesTab() {
             </tbody>
           </table>
         </Box>
-      )}
+        );
+      })()}
     </Paper>
   );
 }
@@ -604,7 +674,8 @@ function MovesTab() {
             </tbody>
           </table>
         </Box>
-      )}
+        );
+      })()}
     </Paper>
   );
 }

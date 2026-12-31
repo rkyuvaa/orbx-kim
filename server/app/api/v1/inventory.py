@@ -738,16 +738,7 @@ def update_item(
     return out
 
 
-@router.delete("/items/{item_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_item(
-    item_id: int,
-    db: Session = Depends(get_db),
-    user: User = Depends(require_permission("delete", "inv_stock")),
-):
-    obj = db.get(InvItem, item_id)
-    if not obj:
-        raise HTTPException(status_code=404, detail="Item not found")
-
+def _delete_or_archive_item(db: Session, obj: InvItem) -> None:
     from app.models.inventory import (
         InvAdjustmentLine,
         InvGoodsReceiptLine,
@@ -763,7 +754,7 @@ def delete_item(
     from app.models.vehicle_service import VSComponentHistory
 
     in_use = any(
-        db.query(model.id).filter(col == item_id).first() is not None
+        db.query(model.id).filter(col == obj.id).first() is not None
         for model, col in (
             (InvPurchaseRequestLine, InvPurchaseRequestLine.item_id),
             (InvPurchaseOrderLine, InvPurchaseOrderLine.item_id),
@@ -783,11 +774,38 @@ def delete_item(
         # Soft-delete (archive) so existing transactions and historical records retain their product data
         obj.is_active = False
         db.add(obj)
-        db.commit()
-        return None
+    else:
+        db.delete(obj)
 
-    db.delete(obj)
+
+@router.delete("/items/{item_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_item(
+    item_id: int,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_permission("delete", "inv_stock")),
+):
+    obj = db.get(InvItem, item_id)
+    if not obj:
+        raise HTTPException(status_code=404, detail="Item not found")
+    _delete_or_archive_item(db, obj)
     db.commit()
+
+
+@router.post("/items/bulk-delete")
+def bulk_delete_items(
+    payload: dict,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_permission("delete", "inv_stock")),
+):
+    item_ids = payload.get("item_ids") or []
+    deleted = 0
+    for iid in item_ids:
+        obj = db.get(InvItem, int(iid))
+        if obj:
+            _delete_or_archive_item(db, obj)
+            deleted += 1
+    db.commit()
+    return {"deleted": deleted}
 
 
 @router.post("/items/import", response_model=InvItemImportResult)
