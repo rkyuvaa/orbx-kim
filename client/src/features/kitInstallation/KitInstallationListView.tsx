@@ -219,6 +219,41 @@ export function KitInstallationListView() {
   const finalQcInputRef = useRef<HTMLInputElement>(null);
   const loadedKitRef = useRef<string>('');
 
+  // Item-wise allocated serial numbers from the selected Sales Order
+  const selectedSalesOrder = useMemo(() => {
+    if (salesOrderId) {
+      return salesOrderVehicles.find((v) => v.sales_order_id === salesOrderId) || null;
+    }
+    const vn = vehicleNumber.trim().toLowerCase();
+    if (vn) {
+      return salesOrderVehicles.find((v) => v.vehicle_number.toLowerCase() === vn) || null;
+    }
+    return null;
+  }, [salesOrderVehicles, salesOrderId, vehicleNumber]);
+
+  const allocatedKitSerials = useMemo(() => {
+    if (!selectedSalesOrder) return [];
+    const items = selectedSalesOrder.items || [];
+    const pName = productName.trim().toLowerCase();
+    if (items.length > 0) {
+      const matched = items.find(
+        (it) =>
+          (bomId != null && it.bom_id === bomId) ||
+          (pName && it.product_name.trim().toLowerCase() === pName),
+      );
+      if (matched) {
+        return matched.serial_numbers || [];
+      }
+      if (!pName) {
+        const all = new Set<string>();
+        items.forEach((it) => (it.serial_numbers || []).forEach((s) => all.add(s)));
+        return Array.from(all);
+      }
+      return [];
+    }
+    return selectedSalesOrder.kit_number ? [selectedSalesOrder.kit_number] : [];
+  }, [selectedSalesOrder, bomId, productName]);
+
   const expandBomLinesForForm = (bom: KitBomTemplate): KitInstallationComponent[] => {
     const rows: KitInstallationComponent[] = [];
     (bom.lines || []).forEach((ln) => {
@@ -759,37 +794,63 @@ export function KitInstallationListView() {
                   </Grid>
                   <Grid item xs={12} sm={6}>
                     <OdooFieldRow label="KIT Number" labelWidth={105}>
-                      <TextField
-                        fullWidth
-                        variant="standard"
+                      <Autocomplete
+                        freeSolo
                         size="small"
+                        options={allocatedKitSerials}
                         value={kitNumber}
-                        onChange={(e) => setKitNumber(e.target.value)}
-                        onBlur={() => {
-                          const cleaned = kitNumber.trim();
-                          if (cleaned !== loadedKitRef.current) {
+                        inputValue={kitNumber}
+                        onInputChange={(_, val, reason) => {
+                          if (reason === 'input' || reason === 'clear') {
+                            setKitNumber(val);
+                          }
+                        }}
+                        onChange={(_, val) => {
+                          const nextVal = typeof val === 'string' ? val.trim() : '';
+                          setKitNumber(nextVal);
+                          if (nextVal && nextVal !== loadedKitRef.current) {
                             const matchedBom = bomId ? boms.find((b) => b.id === bomId) || null : null;
-                            void loadLinkedKitComponents(cleaned, bomId, {
+                            void loadLinkedKitComponents(nextVal, bomId, {
                               preserveExisting: false,
                               fallbackBom: matchedBom,
                             });
                           }
                         }}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter') {
-                            e.preventDefault();
-                            const cleaned = kitNumber.trim();
-                            if (cleaned !== loadedKitRef.current) {
-                              const matchedBom = bomId ? boms.find((b) => b.id === bomId) || null : null;
-                              void loadLinkedKitComponents(cleaned, bomId, {
-                                preserveExisting: false,
-                                fallbackBom: matchedBom,
-                              });
+                        renderInput={(params) => (
+                          <TextField
+                            {...params}
+                            variant="standard"
+                            onBlur={() => {
+                              const cleaned = kitNumber.trim();
+                              if (cleaned !== loadedKitRef.current) {
+                                const matchedBom = bomId ? boms.find((b) => b.id === bomId) || null : null;
+                                void loadLinkedKitComponents(cleaned, bomId, {
+                                  preserveExisting: false,
+                                  fallbackBom: matchedBom,
+                                });
+                              }
+                            }}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') {
+                                e.preventDefault();
+                                const cleaned = kitNumber.trim();
+                                if (cleaned !== loadedKitRef.current) {
+                                  const matchedBom = bomId ? boms.find((b) => b.id === bomId) || null : null;
+                                  void loadLinkedKitComponents(cleaned, bomId, {
+                                    preserveExisting: false,
+                                    fallbackBom: matchedBom,
+                                  });
+                                }
+                              }
+                            }}
+                            placeholder={
+                              allocatedKitSerials.length > 0
+                                ? 'Select allocated serial or enter...'
+                                : 'Enter or auto-load KIT #...'
                             }
-                          }
-                        }}
-                        placeholder="Enter or auto-load KIT #..."
-                        sx={odooStandardInputSx}
+                            sx={odooStandardInputSx}
+                          />
+                        )}
                       />
                     </OdooFieldRow>
                   </Grid>

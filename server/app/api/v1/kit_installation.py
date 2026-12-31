@@ -45,6 +45,7 @@ from app.schemas.kit_installation import (
     KitProductImportRequest,
     KitProductOut,
     KitProductUpdate,
+    KitSalesOrderItemSerialsOut,
     KitSalesOrderVehicleOut,
     KitSerialComponentSlotOut,
     KitSerialComponentsOut,
@@ -1149,6 +1150,55 @@ def list_sales_order_vehicles(
                     if allocated_kit_number:
                         break
 
+        # Build item-wise allocated serial numbers (combining SalesQuotationLine.serial_numbers + InvSerial)
+        serials_by_item: dict[int, list[str]] = {}
+        for s_rec in so_serials:
+            if s_rec.item_id is not None and s_rec.serial_no:
+                serials_by_item.setdefault(s_rec.item_id, []).append(s_rec.serial_no.strip())
+
+        item_serials_out: List[KitSalesOrderItemSerialsOut] = []
+        seen_item_keys: set[tuple[Optional[int], str]] = set()
+        for ln in (so.lines or []):
+            ln_name = (ln.product_name or "").strip()
+            ln_bom_id = None
+            if ln.item_id and ln.item_id in bom_by_item_id:
+                ln_bom_id = bom_by_item_id[ln.item_id]
+            elif ln_name and ln_name.lower() in bom_by_name:
+                ln_bom_id = bom_by_name[ln_name.lower()]
+
+            combined_sns: List[str] = []
+            for raw_tok in (ln.serial_numbers or "").replace("\n", ",").split(","):
+                tok = raw_tok.strip()
+                if tok and tok not in combined_sns:
+                    combined_sns.append(tok)
+            if ln.item_id and ln.item_id in serials_by_item:
+                for tok in serials_by_item[ln.item_id]:
+                    if tok and tok not in combined_sns:
+                        combined_sns.append(tok)
+
+            seen_item_keys.add((ln.item_id, ln_name.lower()))
+            item_serials_out.append(
+                KitSalesOrderItemSerialsOut(
+                    item_id=ln.item_id,
+                    product_name=ln_name or "Item",
+                    bom_id=ln_bom_id,
+                    serial_numbers=combined_sns,
+                )
+            )
+
+        # Include any InvSerial allocated to this SO whose item_id wasn't in so.lines
+        for item_id, sns in serials_by_item.items():
+            if not any(k[0] == item_id for k in seen_item_keys):
+                ln_bom_id = bom_by_item_id.get(item_id)
+                item_serials_out.append(
+                    KitSalesOrderItemSerialsOut(
+                        item_id=item_id,
+                        product_name=f"Item #{item_id}",
+                        bom_id=ln_bom_id,
+                        serial_numbers=list(dict.fromkeys(sns)),
+                    )
+                )
+
         results.append(
             KitSalesOrderVehicleOut(
                 sales_order_id=so.id,
@@ -1162,6 +1212,7 @@ def list_sales_order_vehicles(
                 kit_number=allocated_kit_number,
                 vehicle_year=so.vehicle_year,
                 chassis_number=so.chassis_number,
+                items=item_serials_out,
             )
         )
     return results

@@ -334,6 +334,13 @@ class KitFileUploadOut(BaseModel):
     filename: str
 
 
+class KitSalesOrderItemSerialsOut(BaseModel):
+    item_id: Optional[int] = None
+    product_name: str
+    bom_id: Optional[int] = None
+    serial_numbers: List[str] = Field(default_factory=list)
+
+
 class KitSalesOrderVehicleOut(BaseModel):
     sales_order_id: int
     order_no: Optional[str] = None
@@ -346,6 +353,7 @@ class KitSalesOrderVehicleOut(BaseModel):
     kit_number: Optional[str] = None
     vehicle_year: Optional[str] = None
     chassis_number: Optional[str] = None
+    items: List[KitSalesOrderItemSerialsOut] = Field(default_factory=list)
 
 
 class KitSerialComponentSlotOut(BaseModel):

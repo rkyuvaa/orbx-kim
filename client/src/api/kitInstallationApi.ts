@@ -115,6 +115,13 @@ export interface KitInstallationStagePayload {
   is_completed: boolean;
 }
 
+export interface KitSalesOrderItemSerials {
+  item_id?: number | null;
+  product_name: string;
+  bom_id?: number | null;
+  serial_numbers: string[];
+}
+
 export interface KitSalesOrderVehicle {
   sales_order_id: number;
   order_no?: string | null;
@@ -127,6 +134,7 @@ export interface KitSalesOrderVehicle {
   kit_number?: string | null;
   vehicle_year?: string | null;
   chassis_number?: string | null;
+  items?: KitSalesOrderItemSerials[];
 }
 
 export interface KitSerialComponentSlot {

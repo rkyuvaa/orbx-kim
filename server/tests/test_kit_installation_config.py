@@ -4,7 +4,7 @@ from datetime import date
 
 from app.core.security import create_access_token
 from app.models.enums import UserRole
-from app.models.inventory import InvItem, InvUnit
+from app.models.inventory import InvItem, InvSerial, InvSerialStatus, InvUnit
 from app.models.sales import SalesQuotation, SalesQuotationLine, SalesQuoteStatus
 from tests.conftest import make_user
 
@@ -598,3 +598,67 @@ def test_kit_vehicle_models_crud(client, db):
         f"/api/v1/kit-installation/vehicle-models/{vm['id']}", headers=headers
     )
     assert dlt.status_code == 204
+
+
+def test_sales_order_item_wise_allocated_serials(client, db):
+    headers = _auth_headers(db)
+
+    item_a = InvItem(sku="ITEM-A", name="X Jet 180", item_type="GOODS")
+    item_b = InvItem(sku="ITEM-B", name="Charger Unit", item_type="GOODS")
+    db.add_all([item_a, item_b])
+    db.commit()
+    db.refresh(item_a)
+    db.refresh(item_b)
+
+    so = SalesQuotation(
+        quote_no="QT-ITEM-01",
+        order_no="SO-ITEM-01",
+        status=SalesQuoteStatus.CONFIRMED,
+        customer_name="Item Wise Customer",
+        quote_date=date(2026, 12, 1),
+        expiry_date=date(2026, 12, 31),
+        vehicle_number="TN66P7023",
+    )
+    so.lines.append(
+        SalesQuotationLine(
+            item_id=item_a.id,
+            product_name="X Jet 180",
+            qty=2,
+            unit_price=1000,
+            serial_numbers="KIT-A1, KIT-A2",
+        )
+    )
+    so.lines.append(
+        SalesQuotationLine(
+            item_id=item_b.id,
+            product_name="Charger Unit",
+            qty=1,
+            unit_price=500,
+            serial_numbers="CHG-B1",
+        )
+    )
+    db.add(so)
+    db.commit()
+    db.refresh(so)
+
+    # Also allocate an InvSerial directly via sales_order_id for item_a
+    db.add(
+        InvSerial(
+            item_id=item_a.id,
+            serial_no="KIT-A3",
+            status=InvSerialStatus.SOLD,
+            sales_order_id=so.id,
+        )
+    )
+    db.commit()
+
+    res = client.get("/api/v1/kit-installation/sales-orders/vehicles", headers=headers)
+    assert res.status_code == 200, res.text
+    vehicles = res.json()
+    assert len(vehicles) == 1
+    items = vehicles[0]["items"]
+    assert len(items) == 2
+
+    by_name = {it["product_name"]: it for it in items}
+    assert by_name["X Jet 180"]["serial_numbers"] == ["KIT-A1", "KIT-A2", "KIT-A3"]
+    assert by_name["Charger Unit"]["serial_numbers"] == ["CHG-B1"]
