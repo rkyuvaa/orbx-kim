@@ -487,15 +487,20 @@ def test_item_import_upsert_and_stock_update(db_session):
     _seed_base(db_session)
     db_session.commit()
 
-    # 1. Create new item with opening stock = 2
+    # 1. Create new item with opening stock = 2 (including all mandatory fields)
     res1 = import_items(
         InvItemImportRequest(
             rows=[
                 InvItemImportRow(
                     name="Fare Meter",
+                    category="Meters",
+                    unit="Nos",
+                    item_type="GOODS",
+                    tracking_mode="BY_QUANTITY",
                     current_stock_qty="2",
                     purchase_price="500",
                     sales_price="800",
+                    hsn_sac_code="9029",
                 )
             ]
         ),
@@ -516,9 +521,14 @@ def test_item_import_upsert_and_stock_update(db_session):
                 InvItemImportRow(
                     item_id=str(item.id),
                     name="Fare Meter DLX",
+                    category="Meters",
+                    unit="Nos",
+                    item_type="GOODS",
+                    tracking_mode="BY_QUANTITY",
                     current_stock_qty="4",
                     purchase_price="500",
                     sales_price="900",
+                    hsn_sac_code="9029",
                 )
             ]
         ),

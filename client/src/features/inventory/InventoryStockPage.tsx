@@ -46,19 +46,19 @@ const money = (v: number) => `₹${v.toLocaleString('en-IN', { maximumFractionDi
 const ITEM_IMPORT_FIELDS: ERPFieldOption[] = [
   { key: 'item_id', label: 'Item ID' },
   { key: 'name', label: 'Product Name', required: true },
-  { key: 'category', label: 'Category' },
-  { key: 'unit', label: 'Unit' },
-  { key: 'item_type', label: 'Type (Goods/Service)' },
-  { key: 'tracking_mode', label: 'Inventory Tracking (By Quantity/By Serial Number)' },
+  { key: 'category', label: 'Category', required: true },
+  { key: 'unit', label: 'Unit', required: true },
+  { key: 'item_type', label: 'Type (Goods/Service)', required: true },
+  { key: 'tracking_mode', label: 'Inventory Tracking (By Quantity/By Serial Number)', required: true },
   { key: 'current_stock_qty', label: 'Current Stock Qty' },
   { key: 'serial_numbers', label: 'Serial Numbers' },
-  { key: 'sales_price', label: 'Sales Price' },
+  { key: 'sales_price', label: 'Sales Price', required: true },
   { key: 'sales_tax_pct', label: 'Sales Tax %' },
   { key: 'purchase_price', label: 'Purchase Cost' },
   { key: 'purchase_tax_pct', label: 'Purchase Tax %' },
   { key: 'internal_reference', label: 'Internal Reference' },
   { key: 'barcode', label: 'Barcode' },
-  { key: 'hsn_sac_code', label: 'HSN/SAC Code' },
+  { key: 'hsn_sac_code', label: 'HSN/SAC Code', required: true },
 ];
 
 export default function InventoryStockPage() {
@@ -439,36 +439,51 @@ function CatalogueTab() {
         <DialogTitle>{editing ? 'Edit Item' : 'Add Item'}</DialogTitle>
         <DialogContent dividers>
           <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 2, pt: 1 }}>
-            <TextField label="Product Name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
-            <TextField select label="Category" value={form.category_id ?? ''} onChange={(e) => setForm({ ...form, category_id: e.target.value ? Number(e.target.value) : null })}>
-              <MenuItem value="">None</MenuItem>
+            <TextField required label="Product Name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+            <TextField required select label="Category" value={form.category_id ?? ''} onChange={(e) => setForm({ ...form, category_id: e.target.value ? Number(e.target.value) : null })}>
+              <MenuItem value="">Select Category...</MenuItem>
               {categories.map((c) => <MenuItem key={c.id} value={c.id}>{c.name}</MenuItem>)}
             </TextField>
-            <TextField select label="Unit" value={form.unit_id ?? ''} onChange={(e) => setForm({ ...form, unit_id: e.target.value ? Number(e.target.value) : null })}>
-              <MenuItem value="">None</MenuItem>
+            <TextField required select label="Unit" value={form.unit_id ?? ''} onChange={(e) => setForm({ ...form, unit_id: e.target.value ? Number(e.target.value) : null })}>
+              <MenuItem value="">Select Unit...</MenuItem>
               {units.map((u) => <MenuItem key={u.id} value={u.id}>{u.name} ({u.code})</MenuItem>)}
             </TextField>
-            <TextField select label="Type" value={form.item_type} onChange={(e) => setForm({ ...form, item_type: e.target.value })}>
+            <TextField required select label="Type" value={form.item_type} onChange={(e) => setForm({ ...form, item_type: e.target.value })}>
               <MenuItem value="GOODS">Goods</MenuItem>
               <MenuItem value="SERVICE">Service</MenuItem>
             </TextField>
-            <TextField select label="Inventory Tracking" value={form.tracking_mode} onChange={(e) => setForm({ ...form, tracking_mode: e.target.value })}>
+            <TextField required select label="Inventory Tracking" value={form.tracking_mode} onChange={(e) => setForm({ ...form, tracking_mode: e.target.value })}>
               <MenuItem value="BY_QUANTITY">By Quantity</MenuItem>
               <MenuItem value="BY_SERIAL_NUMBER">By Serial Number</MenuItem>
             </TextField>
             <TextField label="Current Stock Qty" value={editing ? editing.current_stock_qty : 0} disabled />
-            <TextField label="Sales Price" type="number" inputProps={{ step: '0.01' }} value={form.sales_price} onChange={(e) => setForm({ ...form, sales_price: Number(e.target.value) })} />
+            <TextField required label="Sales Price" type="number" inputProps={{ step: '0.01' }} value={form.sales_price} onChange={(e) => setForm({ ...form, sales_price: e.target.value === '' ? '' : Number(e.target.value) })} />
             <TextField label="Sales Tax %" type="number" inputProps={{ step: '0.01' }} value={form.sales_tax_pct} onChange={(e) => setForm({ ...form, sales_tax_pct: Number(e.target.value) })} />
             <TextField label="Purchase Cost" type="number" inputProps={{ step: '0.01' }} value={form.purchase_price} onChange={(e) => setForm({ ...form, purchase_price: Number(e.target.value) })} />
             <TextField label="Purchase Tax %" type="number" inputProps={{ step: '0.01' }} value={form.purchase_tax_pct} onChange={(e) => setForm({ ...form, purchase_tax_pct: Number(e.target.value) })} />
             <TextField label="Internal Reference" value={form.internal_reference} onChange={(e) => setForm({ ...form, internal_reference: e.target.value })} />
             <TextField label="Barcode" value={form.barcode} onChange={(e) => setForm({ ...form, barcode: e.target.value })} />
-            <TextField label="HSN/SAC Code" value={form.hsn_sac_code} onChange={(e) => setForm({ ...form, hsn_sac_code: e.target.value })} />
+            <TextField required label="HSN/SAC Code" value={form.hsn_sac_code} onChange={(e) => setForm({ ...form, hsn_sac_code: e.target.value })} />
           </Box>
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setOpen(false)}>Cancel</Button>
-          <Button variant="contained" disabled={saving || !form.name} onClick={save}>Save</Button>
+          <Button
+            variant="contained"
+            disabled={
+              saving ||
+              !form.name?.trim() ||
+              !form.category_id ||
+              !form.unit_id ||
+              !form.item_type ||
+              !form.tracking_mode ||
+              String(form.sales_price ?? '').trim() === '' ||
+              !form.hsn_sac_code?.trim()
+            }
+            onClick={save}
+          >
+            Save
+          </Button>
         </DialogActions>
       </Dialog>
 

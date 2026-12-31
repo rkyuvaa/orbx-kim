@@ -689,6 +689,20 @@ def create_item(
     user: User = Depends(require_permission("create", "inv_stock")),
 ):
     data = payload.model_dump()
+    if not (data.get("name") or "").strip():
+        raise HTTPException(status_code=400, detail="Product Name is required")
+    if not data.get("category_id"):
+        raise HTTPException(status_code=400, detail="Category is required")
+    if not data.get("unit_id"):
+        raise HTTPException(status_code=400, detail="Unit is required")
+    if not (data.get("item_type") or "").strip():
+        raise HTTPException(status_code=400, detail="Type is required")
+    if not (data.get("tracking_mode") or "").strip():
+        raise HTTPException(status_code=400, detail="Inventory Tracking is required")
+    if data.get("sales_price") is None:
+        raise HTTPException(status_code=400, detail="Sales Price is required")
+    if not (data.get("hsn_sac_code") or "").strip():
+        raise HTTPException(status_code=400, detail="HSN/SAC Code is required")
     sku = (data.get("sku") or "").strip()
     if not sku:
         sku = generate_next_document_number(
@@ -843,18 +857,38 @@ def import_items(
         if not name:
             errors.append(f"Row {idx}: Product Name is required")
             continue
-        item_type = (row.item_type or "").strip().upper().replace(" ", "_").replace("-", "_") or "GOODS"
+        category_val = (row.category or "").strip()
+        if not category_val:
+            errors.append(f"Row {idx}: Category is required")
+            continue
+        unit_val = (row.unit or "").strip()
+        if not unit_val:
+            errors.append(f"Row {idx}: Unit is required")
+            continue
+        raw_type = (row.item_type or "").strip().upper().replace(" ", "_").replace("-", "_")
+        if not raw_type:
+            errors.append(f"Row {idx}: Type (GOODS/SERVICE) is required")
+            continue
+        item_type = raw_type
         if item_type not in ("GOODS", "SERVICE"):
             errors.append(f"Row {idx}: Type must be GOODS or SERVICE")
             continue
-        tracking_mode = (
-            (row.tracking_mode or "").strip().upper().replace(" ", "_").replace("-", "_")
-            or "BY_QUANTITY"
-        )
+        raw_tracking = (row.tracking_mode or "").strip().upper().replace(" ", "_").replace("-", "_")
+        if not raw_tracking:
+            errors.append(f"Row {idx}: Inventory Tracking (BY_QUANTITY/BY_SERIAL_NUMBER) is required")
+            continue
+        tracking_mode = raw_tracking
         if tracking_mode not in ("BY_QUANTITY", "BY_SERIAL_NUMBER"):
             errors.append(
                 f"Row {idx}: Inventory Tracking must be BY_QUANTITY or BY_SERIAL_NUMBER"
             )
+            continue
+        if row.sales_price is None or str(row.sales_price).strip() == "":
+            errors.append(f"Row {idx}: Sales Price is required")
+            continue
+        hsn_val = (row.hsn_sac_code or "").strip()
+        if not hsn_val:
+            errors.append(f"Row {idx}: HSN/SAC Code is required")
             continue
         try:
             sales_price = parse_num(row.sales_price)
