@@ -46,7 +46,7 @@ interface Props {
 
 export default function ApprovalsAndPartsSection({ wf, users }: Props) {
   const { showToast } = useToast();
-  const { data: items = [] } = useListItemsQuery({ is_active: true });
+  const { data: items = [] } = useListItemsQuery();
   const { data: stores = [] } = useListStoresQuery();
 
   const [saveWarranty, { isLoading: savingWa }] = useSaveVSWarrantyMutation();

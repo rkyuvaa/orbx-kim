@@ -35,7 +35,7 @@ export default function ComponentReplacementHistoryPanel() {
   const [searchText, setSearchText] = useState('');
   const [detailGroup, setDetailGroup] = useState<VSReplacementWorkOrderGroup | null>(null);
 
-  const { data: inventoryItems = [], isLoading: isItemsLoading } = useListItemsQuery({ is_active: true });
+  const { data: inventoryItems = [], isLoading: isItemsLoading } = useListItemsQuery();
   const {
     data,
     isLoading,

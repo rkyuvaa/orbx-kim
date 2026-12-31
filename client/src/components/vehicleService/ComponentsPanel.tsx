@@ -68,7 +68,8 @@ export default function ComponentsPanel({
 }) {
   const { showToast } = useToast();
   const { data: issues = [], isLoading } = useListIssuesQuery({ complaint_id: complaintId });
-  const { data: items = [] } = useListItemsQuery({ is_active: true });
+  const { data: allItems = [] } = useListItemsQuery();
+  const items = useMemo(() => allItems.filter((i) => i.is_active), [allItems]);
   const { data: catalogServices = [] } = useGetVSServicesQuery({ is_active: true });
   const [createIssue] = useCreateIssueMutation();
   const [updateIssue] = useUpdateIssueMutation();
@@ -78,8 +79,8 @@ export default function ComponentsPanel({
   const [deleteServiceCost] = useDeleteVSServiceCostMutation();
 
   const itemMap = useMemo(
-    () => Object.fromEntries(items.map((i) => [i.id, i])),
-    [items],
+    () => Object.fromEntries(allItems.map((i) => [i.id, i])),
+    [allItems],
   );
   const serviceMap = useMemo(
     () => Object.fromEntries(catalogServices.map((s) => [s.id, s])),
