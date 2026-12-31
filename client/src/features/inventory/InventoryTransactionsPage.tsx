@@ -20,8 +20,7 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import { Download, Plus, Upload } from 'lucide-react';
-import * as XLSX from 'xlsx';
+import { Plus, Upload } from 'lucide-react';
 import StandardDateInput from '@/components/common/StandardDateInput';
 import { formatDate, formatDateTime as formatSharedDateTime } from '@/utils/format';
 
@@ -145,82 +144,6 @@ export default function InventoryTransactionsPage() {
 
   const current = { pr, po, gr, issue, return: ret, transfer, adjustment: adj }[tab];
 
-  const handleDownloadSample = (kind: 'gr' | 'adjustment') => {
-    const today = new Date().toISOString().slice(0, 10);
-    if (kind === 'gr') {
-      const rows = [
-        {
-          'Document Ref': 'GR-01',
-          Supplier: 'ABC Suppliers',
-          'Receipt Date': today,
-          Item: 'Dhoor 120 Kit',
-          Qty: 2,
-          'Serial Numbers': 'SN-101, SN-102',
-          'Component Serials': 'MOT-01:M101, BAT-01:B101 | MOT-01:M102, BAT-01:B102',
-          'Unit Cost': 12000,
-          Notes: 'Batch 1',
-        },
-        {
-          'Document Ref': 'GR-01',
-          Supplier: 'ABC Suppliers',
-          'Receipt Date': today,
-          Item: 'First Aid Kit',
-          Qty: 10,
-          'Serial Numbers': '',
-          'Component Serials': '',
-          'Unit Cost': 150,
-          Notes: 'Batch 1',
-        },
-        {
-          'Document Ref': 'GR-02',
-          Supplier: 'XYZ Traders',
-          'Receipt Date': today,
-          Item: 'Dhoor 120 Kit',
-          Qty: 1,
-          'Serial Numbers': 'SN-103',
-          'Component Serials': 'MOT-01:M103, BAT-01:B103',
-          'Unit Cost': 12000,
-          Notes: '',
-        },
-      ];
-      const ws = XLSX.utils.json_to_sheet(rows);
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, 'GoodsReceipts');
-      XLSX.writeFile(wb, 'goods_receipts_sample.xlsx');
-    } else {
-      const rows = [
-        {
-          'Document Ref': 'ADJ-01',
-          'Adjustment Type': 'COUNT',
-          Date: today,
-          Store: 'Main Store',
-          Location: 'Main',
-          Item: 'Dhoor 120 Kit',
-          Qty: 2,
-          'Serial Numbers': 'SN-201, SN-202',
-          'Unit Cost': 12000,
-          Reason: 'Opening count',
-        },
-        {
-          'Document Ref': 'ADJ-01',
-          'Adjustment Type': 'COUNT',
-          Date: today,
-          Store: 'Main Store',
-          Location: 'Main',
-          Item: 'First Aid Kit',
-          Qty: 5,
-          'Serial Numbers': '',
-          'Unit Cost': 150,
-          Reason: 'Opening count',
-        },
-      ];
-      const ws = XLSX.utils.json_to_sheet(rows);
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, 'Adjustments');
-      XLSX.writeFile(wb, 'adjustments_sample.xlsx');
-    }
-  };
-
   const handleBulkImport = async (mappedRows: Record<string, string>[]) => {
     try {
       const res =
@@ -264,14 +187,6 @@ export default function InventoryTransactionsPage() {
                 label={<Typography variant="caption">Auto-Approve Import</Typography>}
                 sx={{ mr: 0.5 }}
               />
-              <Button
-                variant="outlined"
-                size="small"
-                startIcon={<Download size={15} />}
-                onClick={() => handleDownloadSample(tab)}
-              >
-                Download Sample
-              </Button>
               <Button
                 variant="outlined"
                 size="small"
