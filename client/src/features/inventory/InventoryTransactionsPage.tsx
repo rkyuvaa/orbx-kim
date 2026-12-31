@@ -1360,6 +1360,15 @@ function CreateDocDialog({
             </Box>
           </>
         ) : (
+          (() => {
+            const anySerialized = lines.some((ln) => itemMap[Number(ln.item_id)]?.tracking_mode === 'BY_SERIAL_NUMBER');
+            const rowGridCols =
+              tab === 'transfer'
+                ? anySerialized ? '2fr 0.7fr 1.3fr 1.3fr 1.3fr auto' : '2.5fr 1fr 1.5fr 1.5fr auto'
+                : anySerialized
+                  ? showCost ? '2.2fr 0.7fr 1.5fr 1fr auto' : '2.5fr 0.7fr 1.5fr auto'
+                  : showCost ? '3fr 1fr 1fr auto' : '3fr 1fr auto';
+            return (
           <>
             {lines.map((l, idx) => {
               const lineItem = itemMap[Number(l.item_id)];
@@ -1378,12 +1387,7 @@ function CreateDocDialog({
                   <Box
                     sx={{
                       display: 'grid',
-                      gridTemplateColumns:
-                        tab === 'transfer'
-                          ? isSerialized ? '2fr 0.7fr 1.3fr 1.3fr 1.3fr auto' : '2.5fr 1fr 1.5fr 1.5fr auto'
-                          : isSerialized
-                            ? showCost ? '2.2fr 0.7fr 1.5fr 1fr auto' : '2.5fr 0.7fr 1.5fr auto'
-                            : showCost ? '3fr 1fr 1fr auto' : '3fr 1fr auto',
+                      gridTemplateColumns: rowGridCols,
                       gap: 1.5,
                       alignItems: 'center',
                     }}
@@ -1403,21 +1407,31 @@ function CreateDocDialog({
                       value={isSerialized ? 1 : l.qty}
                       onChange={(e) => setLine(idx, { qty: e.target.value })}
                     />
-                    {isSerialized && (
-                      isOutwardSerial ? (
-                        <SearchableSelect
-                          size="small"
-                          label="Serial #"
-                          options={availSerialOpts}
-                          value={l.serial_no}
-                          onChange={(val) => setLine(idx, { serial_no: val })}
-                        />
+                    {anySerialized && (
+                      isSerialized ? (
+                        isOutwardSerial ? (
+                          <SearchableSelect
+                            size="small"
+                            label="Serial #"
+                            options={availSerialOpts}
+                            value={l.serial_no}
+                            onChange={(val) => setLine(idx, { serial_no: val })}
+                          />
+                        ) : (
+                          <TextField
+                            size="small"
+                            label={tab === 'gr' ? 'Product Serial #' : 'Serial #'}
+                            value={l.serial_no}
+                            onChange={(e) => setLine(idx, { serial_no: e.target.value })}
+                          />
+                        )
                       ) : (
                         <TextField
                           size="small"
+                          disabled
                           label={tab === 'gr' ? 'Product Serial #' : 'Serial #'}
-                          value={l.serial_no}
-                          onChange={(e) => setLine(idx, { serial_no: e.target.value })}
+                          placeholder="N/A"
+                          value=""
                         />
                       )
                     )}
@@ -1520,6 +1534,8 @@ function CreateDocDialog({
             })}
             <Button size="small" startIcon={<Plus size={14} />} onClick={() => setLines((prev) => [...prev, emptyLine()])}>Add Line</Button>
           </>
+            );
+          })()
         )}
       </DialogContent>
       <DialogActions>
