@@ -1548,7 +1548,7 @@ function CreateDocDialog({
 
 function PartsIssuesPanel({ data }: { data: InvIssue[] }) {
   const { showToast } = useToast();
-  const { data: items = [] } = useListItemsQuery({ is_active: true });
+  const { data: items = [] } = useListItemsQuery();
   const { data: balances = [] } = useListBalancesQuery();
   const { data: inStockSerials = [] } = useListSerialsQuery({ status: 'IN_STOCK' });
   const { data: stores = [] } = useListStoresQuery();
