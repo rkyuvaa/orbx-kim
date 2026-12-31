@@ -172,7 +172,7 @@ export default function PTReminderPanel({
                   <Chip
                     label={r.reminder_type}
                     size="small"
-                    sx={{ height: 18, fontSize: '0.65rem', fontWeight: 600 }}
+                    sx={{ height: 18, fontSize: '0.75rem', fontWeight: 600 }}
                   />
                   <Typography variant="caption" sx={{ fontWeight: 600 }}>
                     {formatStandardDateTime(r.scheduled_at)}
@@ -189,7 +189,7 @@ export default function PTReminderPanel({
                     size="small"
                     variant="text"
                     onClick={() => onSnoozeReminder(r.id, 15)}
-                    sx={{ fontSize: '0.7rem', py: 0.25, minWidth: 'auto' }}
+                    sx={{ fontSize: '0.8125rem', py: 0.25, minWidth: 'auto' }}
                   >
                     +15m
                   </Button>
@@ -199,7 +199,7 @@ export default function PTReminderPanel({
                     size="small"
                     variant="text"
                     onClick={() => onSnoozeReminder(r.id, 60)}
-                    sx={{ fontSize: '0.7rem', py: 0.25, minWidth: 'auto' }}
+                    sx={{ fontSize: '0.8125rem', py: 0.25, minWidth: 'auto' }}
                   >
                     +1h
                   </Button>

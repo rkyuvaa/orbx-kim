@@ -62,7 +62,7 @@ export default function ProjectTimesheetsView({ projectId }: ProjectTimesheetsVi
               <TableRow key={t.id} hover>
                 <TableCell>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <Avatar sx={{ width: 26, height: 26, fontSize: '0.75rem', bgcolor: 'primary.main', color: '#FFFFFF' }}>
+                    <Avatar sx={{ width: 26, height: 26, fontSize: '0.8125rem', bgcolor: 'primary.main', color: '#FFFFFF' }}>
                       {t.assignee_name?.charAt(0) || '?'}
                     </Avatar>
                     <Typography variant="body2" sx={{ fontWeight: 600 }}>

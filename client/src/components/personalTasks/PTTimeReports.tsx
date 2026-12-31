@@ -146,7 +146,7 @@ export default function PTTimeReports({ tasks, onExportCsv, onOpenTask }: PTTime
                     <Chip
                       label={t.is_completed ? 'Completed' : t.status_name || 'To Do'}
                       size="small"
-                      sx={{ height: 20, fontSize: '0.68rem' }}
+                      sx={{ height: 20, fontSize: '0.8125rem' }}
                     />
                   </TableCell>
                   <TableCell align="right" sx={{ fontWeight: 600 }}>{est}h</TableCell>
@@ -159,7 +159,7 @@ export default function PTTimeReports({ tasks, onExportCsv, onOpenTask }: PTTime
                       size="small"
                       sx={{
                         height: 20,
-                        fontSize: '0.68rem',
+                        fontSize: '0.8125rem',
                         fontWeight: 700,
                         backgroundColor: isOver ? 'rgba(239, 68, 68, 0.15)' : 'rgba(22, 196, 127, 0.15)',
                         color: isOver ? '#EF4444' : '#16C47F',

@@ -137,7 +137,7 @@ export default function PTWeeklyWorkloadView({
                             variant="body2"
                             sx={{
                               fontWeight: 600,
-                              fontSize: '0.8rem',
+                              fontSize: '0.875rem',
                               overflow: 'hidden',
                               textOverflow: 'ellipsis',
                               whiteSpace: 'nowrap',
@@ -149,7 +149,7 @@ export default function PTWeeklyWorkloadView({
                         <Chip
                           label={`${t.estimated_hours}h`}
                           size="small"
-                          sx={{ height: 18, fontSize: '0.65rem', fontWeight: 700 }}
+                          sx={{ height: 18, fontSize: '0.75rem', fontWeight: 700 }}
                         />
                       </Paper>
                     ))

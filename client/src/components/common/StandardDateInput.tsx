@@ -99,7 +99,7 @@ export const StandardDateInput: React.FC<StandardDateInputProps> = ({
         <Typography
           component="span"
           sx={{
-            fontSize: '0.8rem',
+            fontSize: '0.875rem',
             fontFamily: 'monospace',
             color: displayFormatted ? 'text.secondary' : 'text.disabled',
             whiteSpace: 'nowrap',

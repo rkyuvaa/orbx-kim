@@ -448,8 +448,8 @@ export default function FieldBuilderModal({ open, tabId, tabName, onClose }: Pro
                         <div>
                           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
                             <span style={{ fontWeight: 700, fontSize: 14, color: '#16231B' }}>{f.label}</span>
-                            <Chip label={f.field_type.toUpperCase()} size="small" sx={{ height: 18, fontSize: 9.5, fontWeight: 700 }} />
-                            {f.is_required && <Chip label="Required" color="error" size="small" sx={{ height: 18, fontSize: 9.5 }} />}
+                            <Chip label={f.field_type.toUpperCase()} size="small" sx={{ height: 18, fontSize: 11, fontWeight: 700 }} />
+                            {f.is_required && <Chip label="Required" color="error" size="small" sx={{ height: 18, fontSize: 11 }} />}
                             {normalizeDependentRules(f.dependent_rules).enabled && (
                               <Chip
                                 icon={<GitBranch size={11} />}
@@ -457,7 +457,7 @@ export default function FieldBuilderModal({ open, tabId, tabName, onClose }: Pro
                                 size="small"
                                 sx={{
                                   height: 18,
-                                  fontSize: 9.5,
+                                  fontSize: 11,
                                   fontWeight: 700,
                                   background: '#EAF6E8',
                                   color: '#04552B',
@@ -465,7 +465,7 @@ export default function FieldBuilderModal({ open, tabId, tabName, onClose }: Pro
                               />
                             )}
                           </Box>
-                          <span style={{ fontSize: 12, color: '#7A8B80' }}>Key: <code>{f.name}</code></span>
+                          <span style={{ fontSize: 13.5, color: '#7A8B80' }}>Key: <code>{f.name}</code></span>
                         </div>
                       </Box>
 
@@ -555,8 +555,8 @@ export default function FieldBuilderModal({ open, tabId, tabName, onClose }: Pro
                           >
                             <IconC size={20} color={isSel ? '#16C47F' : '#7A8B80'} />
                             <div>
-                              <div style={{ fontWeight: 700, fontSize: 13, color: '#16231B' }}>{t.label}</div>
-                              <div style={{ fontSize: 11, color: '#7A8B80' }}>{t.desc}</div>
+                              <div style={{ fontWeight: 700, fontSize: 14, color: '#16231B' }}>{t.label}</div>
+                              <div style={{ fontSize: 12.5, color: '#7A8B80' }}>{t.desc}</div>
                             </div>
                           </Paper>
                         );
@@ -589,7 +589,7 @@ export default function FieldBuilderModal({ open, tabId, tabName, onClose }: Pro
                       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, mt: 1 }}>
                         {options.map((opt, i) => (
                           <Paper key={i} sx={{ p: 1.2, display: 'flex', justifyContent: 'space-between', alignItems: 'center', border: '1px solid #E4EBE1' }}>
-                            <span style={{ fontSize: 13, fontWeight: 600 }}>{opt.label} (<code>{opt.value}</code>)</span>
+                            <span style={{ fontSize: 14, fontWeight: 600 }}>{opt.label} (<code>{opt.value}</code>)</span>
                             <IconButton size="small" color="error" onClick={() => removeOption(i)}>
                               <Trash2 size={16} />
                             </IconButton>
@@ -630,7 +630,7 @@ export default function FieldBuilderModal({ open, tabId, tabName, onClose }: Pro
                     const perm = rolePermissions[r.key] || { view: true, edit: true };
                     return (
                       <Paper key={r.key} sx={{ p: 1.5, display: 'flex', justifyContent: 'space-between', alignItems: 'center', border: '1px solid #E4EBE1' }}>
-                        <span style={{ fontSize: 13, fontWeight: 700 }}>{r.label}</span>
+                        <span style={{ fontSize: 14, fontWeight: 700 }}>{r.label}</span>
                         <Box sx={{ display: 'flex', gap: 2 }}>
                           <FormControlLabel
                             control={
@@ -748,7 +748,7 @@ export default function FieldBuilderModal({ open, tabId, tabName, onClose }: Pro
 
                             <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1.5 }}>
                               <FormControl size="small" fullWidth>
-                                <FormLabel sx={{ fontSize: 11.5, fontWeight: 700, mb: 0.5 }}>If Field (Trigger)</FormLabel>
+                                <FormLabel sx={{ fontSize: 12.5, fontWeight: 700, mb: 0.5 }}>If Field (Trigger)</FormLabel>
                                 <Select
                                   value={rule.depends_on_field_id || ''}
                                   onChange={(e) => {
@@ -782,7 +782,7 @@ export default function FieldBuilderModal({ open, tabId, tabName, onClose }: Pro
                               </FormControl>
 
                               <FormControl size="small" fullWidth>
-                                <FormLabel sx={{ fontSize: 11.5, fontWeight: 700, mb: 0.5 }}>Condition</FormLabel>
+                                <FormLabel sx={{ fontSize: 12.5, fontWeight: 700, mb: 0.5 }}>Condition</FormLabel>
                                 <Select
                                   value={cond}
                                   onChange={(e) =>
@@ -806,7 +806,7 @@ export default function FieldBuilderModal({ open, tabId, tabName, onClose }: Pro
                             <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: needsValue ? '1fr 1fr' : '1fr' }, gap: 1.5 }}>
                               {needsValue && (
                                 <FormControl size="small" fullWidth>
-                                  <FormLabel sx={{ fontSize: 11.5, fontWeight: 700, mb: 0.5 }}>
+                                  <FormLabel sx={{ fontSize: 12.5, fontWeight: 700, mb: 0.5 }}>
                                     Target Value{isMultiCond ? 's' : ''}
                                   </FormLabel>
                                   {triggerOptions.length > 0 && isMultiCond ? (
@@ -886,7 +886,7 @@ export default function FieldBuilderModal({ open, tabId, tabName, onClose }: Pro
                               )}
 
                               <FormControl size="small" fullWidth>
-                                <FormLabel sx={{ fontSize: 11.5, fontWeight: 700, mb: 0.5 }}>
+                                <FormLabel sx={{ fontSize: 12.5, fontWeight: 700, mb: 0.5 }}>
                                   Then Behavior on &ldquo;{label || 'This Field'}&rdquo;
                                 </FormLabel>
                                 <Select
@@ -940,8 +940,8 @@ export default function FieldBuilderModal({ open, tabId, tabName, onClose }: Pro
                     return (
                       <Paper key={st.id} sx={{ p: 1.5, display: 'flex', justifyContent: 'space-between', alignItems: 'center', border: '1px solid #E4EBE1' }}>
                         <div>
-                          <div style={{ fontSize: 13, fontWeight: 700, color: '#16231B' }}>{st.label}</div>
-                          <div style={{ fontSize: 11, color: '#7A8B80' }}>Key: {st.key}</div>
+                          <div style={{ fontSize: 14, fontWeight: 700, color: '#16231B' }}>{st.label}</div>
+                          <div style={{ fontSize: 12.5, color: '#7A8B80' }}>Key: {st.key}</div>
                         </div>
                         <Box sx={{ display: 'flex', gap: 1 }}>
                           <FormControlLabel
@@ -1060,7 +1060,7 @@ export default function FieldBuilderModal({ open, tabId, tabName, onClose }: Pro
 
                             <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1.5 }}>
                               <FormControl size="small" fullWidth>
-                                <FormLabel sx={{ fontSize: 11.5, fontWeight: 700, mb: 0.5 }}>If Field (Trigger)</FormLabel>
+                                <FormLabel sx={{ fontSize: 12.5, fontWeight: 700, mb: 0.5 }}>If Field (Trigger)</FormLabel>
                                 <Select
                                   value={rule.depends_on_field_id || ''}
                                   onChange={(e) => {
@@ -1094,7 +1094,7 @@ export default function FieldBuilderModal({ open, tabId, tabName, onClose }: Pro
                               </FormControl>
 
                               <FormControl size="small" fullWidth>
-                                <FormLabel sx={{ fontSize: 11.5, fontWeight: 700, mb: 0.5 }}>Condition</FormLabel>
+                                <FormLabel sx={{ fontSize: 12.5, fontWeight: 700, mb: 0.5 }}>Condition</FormLabel>
                                 <Select
                                   value={cond}
                                   onChange={(e) =>
@@ -1118,7 +1118,7 @@ export default function FieldBuilderModal({ open, tabId, tabName, onClose }: Pro
                             <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: needsValue ? '1fr 1fr' : '1fr' }, gap: 1.5 }}>
                               {needsValue && (
                                 <FormControl size="small" fullWidth>
-                                  <FormLabel sx={{ fontSize: 11.5, fontWeight: 700, mb: 0.5 }}>
+                                  <FormLabel sx={{ fontSize: 12.5, fontWeight: 700, mb: 0.5 }}>
                                     Target Value{isMultiCond ? 's' : ''}
                                   </FormLabel>
                                   {triggerOptions.length > 0 && isMultiCond ? (
@@ -1198,7 +1198,7 @@ export default function FieldBuilderModal({ open, tabId, tabName, onClose }: Pro
                               )}
 
                               <FormControl size="small" fullWidth>
-                                <FormLabel sx={{ fontSize: 11.5, fontWeight: 700, mb: 0.5 }}>
+                                <FormLabel sx={{ fontSize: 12.5, fontWeight: 700, mb: 0.5 }}>
                                   Then Behavior on &ldquo;{label || 'This Field'}&rdquo;
                                 </FormLabel>
                                 <Select
@@ -1249,7 +1249,7 @@ export default function FieldBuilderModal({ open, tabId, tabName, onClose }: Pro
               </Box>
 
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-                <FormLabel sx={{ fontWeight: 700, fontSize: 13, color: '#16231B' }}>
+                <FormLabel sx={{ fontWeight: 700, fontSize: 14, color: '#16231B' }}>
                   {label || 'Field Label'} {isRequired && <span style={{ color: 'red' }}>*</span>}
                 </FormLabel>
 
@@ -1273,8 +1273,8 @@ export default function FieldBuilderModal({ open, tabId, tabName, onClose }: Pro
                 {fieldType === 'file' && (
                   <Box sx={{ p: 2, border: '1px dashed #16C47F', borderRadius: 2, background: '#FFFFFF', textAlign: 'center' }}>
                     <Upload size={20} color="#16C47F" style={{ margin: '0 auto 4px' }} />
-                    <div style={{ fontSize: 11.5, fontWeight: 700, color: '#16231B' }}>Upload {label || 'File'}</div>
-                    <div style={{ fontSize: 10, color: '#7A8B80' }}>Allowed: {allowedExtensions} (Max {maxSizeMb}MB)</div>
+                    <div style={{ fontSize: 12.5, fontWeight: 700, color: '#16231B' }}>Upload {label || 'File'}</div>
+                    <div style={{ fontSize: 11.5, color: '#7A8B80' }}>Allowed: {allowedExtensions} (Max {maxSizeMb}MB)</div>
                   </Box>
                 )}
 
@@ -1289,7 +1289,7 @@ export default function FieldBuilderModal({ open, tabId, tabName, onClose }: Pro
                       background: '#EAF6E8',
                       color: '#04552B',
                       fontWeight: 700,
-                      fontSize: 11,
+                      fontSize: 12.5,
                     }}
                   />
                 )}

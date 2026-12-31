@@ -34,7 +34,7 @@ const formatSpareLabel = (item: { name: string; internal_reference?: string | nu
   item.internal_reference?.trim() ? `${item.internal_reference.trim()} - ${item.name}` : item.name;
 
 const standardInputSx = {
-  '& .MuiInputBase-root': { fontSize: 13 },
+  '& .MuiInputBase-root': { fontSize: 14 },
   '& .MuiInput-underline:before': { borderBottomColor: '#CBD5E1' },
   '& .MuiInput-underline:hover:not(.Mui-disabled):before': { borderBottomColor: '#023020' },
   '& .MuiInput-underline:after': { borderBottomColor: '#023020' },
@@ -405,7 +405,7 @@ export default function ComponentsPanel({
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, minWidth: 0 }}>
                       {lineIdx === 0 ? (
                         <>
-                          <Typography variant="body2" sx={{ fontSize: 12.5, fontWeight: 700, color: '#1E293B' }}>
+                          <Typography variant="body2" sx={{ fontSize: 13.5, fontWeight: 700, color: '#1E293B' }}>
                             {issue.issue_number}
                           </Typography>
                           {isDraft && (
@@ -414,7 +414,7 @@ export default function ComponentsPanel({
                               label="DRAFT"
                               sx={{
                                 height: 18,
-                                fontSize: 10,
+                                fontSize: 11.5,
                                 fontWeight: 700,
                                 bgcolor: '#EEF2F0',
                                 color: '#667085',
@@ -429,37 +429,37 @@ export default function ComponentsPanel({
                       )}
                     </Box>
 
-                    <Typography variant="body2" sx={{ fontSize: 13, color: '#1E293B', overflowWrap: 'anywhere' }}>
+                    <Typography variant="body2" sx={{ fontSize: 14, color: '#1E293B', overflowWrap: 'anywhere' }}>
                       {spareItem ? formatSpareLabel(spareItem) : l.item_id}
                     </Typography>
 
                     <Box sx={{ minWidth: 0 }}>
                       {allocatedSn ? (
-                        <Typography variant="body2" sx={{ fontSize: 12.5, fontFamily: 'monospace', color: '#0F172A', overflowWrap: 'anywhere' }}>
+                        <Typography variant="body2" sx={{ fontSize: 13.5, fontFamily: 'monospace', color: '#0F172A', overflowWrap: 'anywhere' }}>
                           {allocatedSn}
                         </Typography>
                       ) : null}
                       {currentSn && currentSn !== allocatedSn ? (
-                        <Typography variant="caption" sx={{ display: 'block', fontSize: 11, fontFamily: 'monospace', color: '#64748B', overflowWrap: 'anywhere' }}>
+                        <Typography variant="caption" sx={{ display: 'block', fontSize: 12.5, fontFamily: 'monospace', color: '#64748B', overflowWrap: 'anywhere' }}>
                           Curr: {currentSn}
                         </Typography>
                       ) : null}
                       {!allocatedSn && !currentSn && (
-                        <Typography variant="body2" sx={{ fontSize: 12.5, color: '#94A3B8' }}>
+                        <Typography variant="body2" sx={{ fontSize: 13.5, color: '#94A3B8' }}>
                           —
                         </Typography>
                       )}
                     </Box>
 
-                    <Typography variant="body2" sx={{ fontSize: 13, textAlign: 'right', color: '#475569' }}>
+                    <Typography variant="body2" sx={{ fontSize: 14, textAlign: 'right', color: '#475569' }}>
                       {l.qty}
                     </Typography>
 
-                    <Typography variant="body2" sx={{ fontSize: 13, textAlign: 'right', color: '#475569' }}>
+                    <Typography variant="body2" sx={{ fontSize: 14, textAlign: 'right', color: '#475569' }}>
                       {money(Number(l.unit_cost))}
                     </Typography>
 
-                    <Typography variant="body2" sx={{ fontSize: 13, fontWeight: 700, textAlign: 'right', color: '#0F172A' }}>
+                    <Typography variant="body2" sx={{ fontSize: 14, fontWeight: 700, textAlign: 'right', color: '#0F172A' }}>
                       {money(Number(l.unit_cost) * Number(l.qty))}
                     </Typography>
 
@@ -472,7 +472,7 @@ export default function ComponentsPanel({
                               variant="text"
                               disabled={submittingIssueId === issue.id}
                               onClick={() => handleSubmitSingleDraft(issue.id)}
-                              sx={{ textTransform: 'none', fontWeight: 700, fontSize: 11.5, py: 0.25, px: 0.75, color: '#023020', minWidth: 0 }}
+                              sx={{ textTransform: 'none', fontWeight: 700, fontSize: 12.5, py: 0.25, px: 0.75, color: '#023020', minWidth: 0 }}
                             >
                               {submittingIssueId === issue.id ? 'Sending...' : 'Indent'}
                             </Button>
@@ -484,9 +484,9 @@ export default function ComponentsPanel({
                           </>
                         ) : null
                       ) : l.is_done ? (
-                        <Chip size="small" label="Issued" sx={{ height: 18, fontSize: 10, fontWeight: 700, bgcolor: '#E7F7EF', color: '#067647' }} />
+                        <Chip size="small" label="Issued" sx={{ height: 18, fontSize: 11.5, fontWeight: 700, bgcolor: '#E7F7EF', color: '#067647' }} />
                       ) : (
-                        <Chip size="small" label="Pending" sx={{ height: 18, fontSize: 10, fontWeight: 700, bgcolor: '#FEF3E7', color: '#B54708' }} />
+                        <Chip size="small" label="Pending" sx={{ height: 18, fontSize: 11.5, fontWeight: 700, bgcolor: '#FEF3E7', color: '#B54708' }} />
                       )}
                     </Box>
                   </Box>
@@ -561,7 +561,7 @@ export default function ComponentsPanel({
                       )}
                     />
 
-                    <Typography variant="body2" sx={{ fontSize: 12.5, fontFamily: 'monospace', color: '#64748B', overflowWrap: 'anywhere' }}>
+                    <Typography variant="body2" sx={{ fontSize: 13.5, fontFamily: 'monospace', color: '#64748B', overflowWrap: 'anywhere' }}>
                       {selectedItem ? (getCurrentSerialNumber(selectedItem) ? `Curr: ${getCurrentSerialNumber(selectedItem)}` : '—') : '—'}
                     </Typography>
 
@@ -575,11 +575,11 @@ export default function ComponentsPanel({
                       sx={standardInputSx}
                     />
 
-                    <Typography variant="body2" sx={{ fontSize: 13, textAlign: 'right', color: '#475569' }}>
+                    <Typography variant="body2" sx={{ fontSize: 14, textAlign: 'right', color: '#475569' }}>
                       {money(price)}
                     </Typography>
 
-                    <Typography variant="body2" sx={{ fontSize: 13, fontWeight: 700, textAlign: 'right', color: '#0F172A' }}>
+                    <Typography variant="body2" sx={{ fontSize: 14, fontWeight: 700, textAlign: 'right', color: '#0F172A' }}>
                       {money(price * Number(d.qty || 0))}
                     </Typography>
 
@@ -683,22 +683,22 @@ export default function ComponentsPanel({
                     borderBottom: '1px solid #F1F5F9',
                   }}
                 >
-                  <Typography variant="body2" sx={{ fontSize: 12.5, fontWeight: 700, color: 'text.secondary' }}>
+                  <Typography variant="body2" sx={{ fontSize: 13.5, fontWeight: 700, color: 'text.secondary' }}>
                     {index + 1}.
                   </Typography>
-                  <Typography variant="body2" sx={{ fontSize: 13, color: '#1E293B', overflowWrap: 'anywhere' }}>
+                  <Typography variant="body2" sx={{ fontSize: 14, color: '#1E293B', overflowWrap: 'anywhere' }}>
                     {c.item_name}
                   </Typography>
-                  <Typography variant="body2" sx={{ fontSize: 13, textAlign: 'right', color: '#475569' }}>
+                  <Typography variant="body2" sx={{ fontSize: 14, textAlign: 'right', color: '#475569' }}>
                     {c.quantity}
                   </Typography>
-                  <Typography variant="body2" sx={{ fontSize: 13, textAlign: 'right', color: '#475569' }}>
+                  <Typography variant="body2" sx={{ fontSize: 14, textAlign: 'right', color: '#475569' }}>
                     {money(Number(c.unit_price || 0))}
                   </Typography>
-                  <Typography variant="body2" sx={{ fontSize: 13, textAlign: 'right', color: '#475569' }}>
+                  <Typography variant="body2" sx={{ fontSize: 14, textAlign: 'right', color: '#475569' }}>
                     {Number(c.tax_pct ?? 0)}%
                   </Typography>
-                  <Typography variant="body2" sx={{ fontSize: 13, fontWeight: 700, textAlign: 'right', color: '#0F172A' }}>
+                  <Typography variant="body2" sx={{ fontSize: 14, fontWeight: 700, textAlign: 'right', color: '#0F172A' }}>
                     {money(Number(c.total_price || 0))}
                   </Typography>
                   <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
@@ -757,15 +757,15 @@ export default function ComponentsPanel({
                       sx={standardInputSx}
                     />
 
-                    <Typography variant="body2" sx={{ fontSize: 13, textAlign: 'right', color: '#475569' }}>
+                    <Typography variant="body2" sx={{ fontSize: 14, textAlign: 'right', color: '#475569' }}>
                       {money(Number(d.rate || 0))}
                     </Typography>
 
-                    <Typography variant="body2" sx={{ fontSize: 13, textAlign: 'right', color: '#475569' }}>
+                    <Typography variant="body2" sx={{ fontSize: 14, textAlign: 'right', color: '#475569' }}>
                       {Number(d.tax_pct || 0)}%
                     </Typography>
 
-                    <Typography variant="body2" sx={{ fontSize: 13, fontWeight: 700, textAlign: 'right', color: '#0F172A' }}>
+                    <Typography variant="body2" sx={{ fontSize: 14, fontWeight: 700, textAlign: 'right', color: '#0F172A' }}>
                       {money(lineTotal)}
                     </Typography>
 

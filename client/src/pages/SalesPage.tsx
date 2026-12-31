@@ -308,7 +308,7 @@ export function SalesPage() {
             minWidth: isSmallMobile ? '100%' : 200,
             '& .MuiOutlinedInput-root': {
               borderRadius: '8px',
-              fontSize: '13px',
+              fontSize: '14px',
               height: 38,
             },
           }}
@@ -350,7 +350,7 @@ export function SalesPage() {
             >
               <ChevronLeft size={16} />
             </IconButton>
-            <span style={{ fontSize: 12, color: 'var(--text-secondary)', fontWeight: 600 }}>
+            <span style={{ fontSize: 13.5, color: 'var(--text-secondary)', fontWeight: 600 }}>
               Page {page + 1} of {totalPages}
             </span>
             <IconButton
@@ -443,7 +443,7 @@ export function SalesPage() {
                         size="small"
                         label={STATUS_LABEL[q.status]}
                         color={STATUS_COLORS[q.status]}
-                        sx={{ height: 22, fontSize: 11, fontWeight: 700 }}
+                        sx={{ height: 22, fontSize: 12.5, fontWeight: 700 }}
                       />
                     </TableCell>
                     <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>

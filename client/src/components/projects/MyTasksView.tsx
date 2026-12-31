@@ -78,9 +78,9 @@ export default function MyTasksView({ tasks = [], onOpenTaskDetail }: MyTasksVie
                   <Chip
                     label={task.task_number ? task.task_number.replace(/0+([1-9]\d*)$/, '$1') : `TASK-${task.id}`}
                     size="small"
-                    sx={{ height: 18, fontSize: '0.65rem', ...getTaskIdBadgeStyle(task) }}
+                    sx={{ height: 18, fontSize: '0.75rem', ...getTaskIdBadgeStyle(task) }}
                   />
-                  <Chip label={task.priority} size="small" sx={{ height: 18, fontSize: '0.65rem', fontWeight: 700 }} />
+                  <Chip label={task.priority} size="small" sx={{ height: 18, fontSize: '0.75rem', fontWeight: 700 }} />
                 </Box>
 
                 <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 0.5 }}>
@@ -98,7 +98,7 @@ export default function MyTasksView({ tasks = [], onOpenTaskDetail }: MyTasksVie
                     Due: {task.due_date ? formatDate(task.due_date) : 'No date'}
                   </Typography>
 
-                  <Avatar sx={{ width: 22, height: 22, fontSize: 10, bgcolor: '#203020', color: '#FFFFFF' }}>
+                  <Avatar sx={{ width: 22, height: 22, fontSize: 11.5, bgcolor: '#203020', color: '#FFFFFF' }}>
                     {task.assignees?.[0]?.full_name?.charAt(0) || 'U'}
                   </Avatar>
                 </Box>

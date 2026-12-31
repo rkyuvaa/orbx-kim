@@ -33,7 +33,7 @@ export default function PermissionRegistryPage() {
           <h1 style={{ fontSize: 24, fontWeight: 800, color: '#023020', margin: 0, letterSpacing: -0.3 }}>
             Permission Structure Registry
           </h1>
-          <p style={{ fontSize: 13, color: '#7A8B80', margin: '4px 0 0' }}>
+          <p style={{ fontSize: 14, color: '#7A8B80', margin: '4px 0 0' }}>
             System Module → Resource → Action hierarchy. Register custom actions dynamically.
           </p>
         </div>
@@ -48,7 +48,7 @@ export default function PermissionRegistryPage() {
             color: '#FFFFFF',
             borderRadius: 10,
             fontWeight: 700,
-            fontSize: 13.5,
+            fontSize: 14,
             border: 'none',
             cursor: 'pointer',
           }}
@@ -67,7 +67,7 @@ export default function PermissionRegistryPage() {
               <div style={{ padding: '14px 20px', background: '#F8FAF8', borderBottom: '1px solid #E4EBE1', display: 'flex', alignItems: 'center', gap: 10 }}>
                 <Folder size={20} color="#16C47F" />
                 <h3 style={{ margin: 0, fontSize: 16, fontWeight: 800, color: '#023020' }}>{mod.name}</h3>
-                <span style={{ fontSize: 12, fontFamily: 'monospace', color: '#7A8B80' }}>({mod.code})</span>
+                <span style={{ fontSize: 13.5, fontFamily: 'monospace', color: '#7A8B80' }}>({mod.code})</span>
               </div>
 
               <div style={{ padding: 20, display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(360px, 1fr))', gap: 16 }}>
@@ -75,13 +75,13 @@ export default function PermissionRegistryPage() {
                   <div key={res.id} style={{ border: '1px solid #E4EBE1', borderRadius: 10, padding: 14, background: '#FAFCFA' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8, fontWeight: 700, color: '#04552B', fontSize: 14 }}>
                       <FileText size={16} /> {res.name}
-                      <span style={{ fontSize: 11, fontFamily: 'monospace', color: '#7A8B80', fontWeight: 500 }}>({res.code})</span>
+                      <span style={{ fontSize: 12.5, fontFamily: 'monospace', color: '#7A8B80', fontWeight: 500 }}>({res.code})</span>
                     </div>
 
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                       {res.actions.map((act) => (
-                        <span key={act.id} style={{ padding: '4px 10px', background: '#EAF6E8', color: '#16C47F', borderRadius: 6, fontSize: 12, fontWeight: 600 }}>
-                          {act.name} <span style={{ opacity: 0.7, fontSize: 10 }}>({act.code})</span>
+                        <span key={act.id} style={{ padding: '4px 10px', background: '#EAF6E8', color: '#16C47F', borderRadius: 6, fontSize: 13.5, fontWeight: 600 }}>
+                          {act.name} <span style={{ opacity: 0.7, fontSize: 11.5 }}>({act.code})</span>
                         </span>
                       ))}
                     </div>
@@ -100,11 +100,11 @@ export default function PermissionRegistryPage() {
             <h3 style={{ margin: '0 0 16px', fontSize: 18, fontWeight: 800, color: '#023020' }}>Register Custom Action</h3>
             <form onSubmit={handleCreateSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
               <div>
-                <label style={{ fontSize: 12, fontWeight: 700, color: '#44584C' }}>Target Resource *</label>
+                <label style={{ fontSize: 13.5, fontWeight: 700, color: '#44584C' }}>Target Resource *</label>
                 <select
                   required
                   onChange={(e) => setForm({ ...form, resource_id: Number(e.target.value) })}
-                  style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1px solid #D8E2D5', fontSize: 13 }}
+                  style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1px solid #D8E2D5', fontSize: 14 }}
                 >
                   <option value="">Select Resource</option>
                   {registry?.flatMap((m) => m.resources).map((r) => (
@@ -116,24 +116,24 @@ export default function PermissionRegistryPage() {
               </div>
 
               <div>
-                <label style={{ fontSize: 12, fontWeight: 700, color: '#44584C' }}>Action Name * (e.g. Approve, Convert)</label>
+                <label style={{ fontSize: 13.5, fontWeight: 700, color: '#44584C' }}>Action Name * (e.g. Approve, Convert)</label>
                 <input
                   type="text"
                   required
                   value={form.action_name}
                   onChange={(e) => setForm({ ...form, action_name: e.target.value, action_code: e.target.value.toLowerCase().replace(/\s+/g, '_') })}
-                  style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1px solid #D8E2D5', fontSize: 13 }}
+                  style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1px solid #D8E2D5', fontSize: 14 }}
                 />
               </div>
 
               <div>
-                <label style={{ fontSize: 12, fontWeight: 700, color: '#44584C' }}>Action Code *</label>
+                <label style={{ fontSize: 13.5, fontWeight: 700, color: '#44584C' }}>Action Code *</label>
                 <input
                   type="text"
                   required
                   value={form.action_code}
                   onChange={(e) => setForm({ ...form, action_code: e.target.value })}
-                  style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1px solid #D8E2D5', fontSize: 13 }}
+                  style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1px solid #D8E2D5', fontSize: 14 }}
                 />
               </div>
 

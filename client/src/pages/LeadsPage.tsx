@@ -634,7 +634,7 @@ export default function LeadsPage() {
               minWidth: isSmallMobile ? '100%' : 200,
               '& .MuiOutlinedInput-root': {
                 borderRadius: '8px',
-                fontSize: '13px',
+                fontSize: '14px',
                 height: 38,
               },
             }}
@@ -648,7 +648,7 @@ export default function LeadsPage() {
                 size="small"
                 onDelete={() => setSelectedIds(new Set())}
                 color="primary"
-                sx={{ fontSize: 11, fontWeight: 600, borderRadius: '6px' }}
+                sx={{ fontSize: 12.5, fontWeight: 600, borderRadius: '6px' }}
               />
               {totalMatchingCount > selectedIds.size && (
                 <Button
@@ -656,7 +656,7 @@ export default function LeadsPage() {
                   variant="outlined"
                   disabled={selectingAllMatching}
                   onClick={handleSelectAllMatching}
-                  sx={{ textTransform: 'none', fontWeight: 600, fontSize: 11, py: 0.35, px: 1.25, whiteSpace: 'nowrap' }}
+                  sx={{ textTransform: 'none', fontWeight: 600, fontSize: 12.5, py: 0.35, px: 1.25, whiteSpace: 'nowrap' }}
                 >
                   {selectingAllMatching ? 'Selecting...' : `Select all ${totalMatchingCount}`}
                 </Button>
@@ -674,7 +674,7 @@ export default function LeadsPage() {
               }}
               color="primary"
               variant="outlined"
-              sx={{ fontSize: 11, fontWeight: 600, borderRadius: '6px' }}
+              sx={{ fontSize: 12.5, fontWeight: 600, borderRadius: '6px' }}
             />
           )}
           <Button
@@ -695,7 +695,7 @@ export default function LeadsPage() {
             sx={{
               textTransform: 'none',
               fontWeight: 600,
-              fontSize: 12,
+              fontSize: 13.5,
               height: 38,
               px: 1.75,
               flexShrink: 0,
@@ -717,7 +717,7 @@ export default function LeadsPage() {
               }}
               color="primary"
               variant="outlined"
-              sx={{ fontSize: 11, fontWeight: 600, borderRadius: '6px' }}
+              sx={{ fontSize: 12.5, fontWeight: 600, borderRadius: '6px' }}
             />
           )}
           {selectedAssignees.length > 0 && (
@@ -731,7 +731,7 @@ export default function LeadsPage() {
               }}
               color="primary"
               variant="outlined"
-              sx={{ fontSize: 11, fontWeight: 600, borderRadius: '6px' }}
+              sx={{ fontSize: 12.5, fontWeight: 600, borderRadius: '6px' }}
             />
           )}
           {selectedSources.length > 0 && (
@@ -745,7 +745,7 @@ export default function LeadsPage() {
               }}
               color="primary"
               variant="outlined"
-              sx={{ fontSize: 11, fontWeight: 600, borderRadius: '6px' }}
+              sx={{ fontSize: 12.5, fontWeight: 600, borderRadius: '6px' }}
             />
           )}
           {selectedStagesFilter.length > 0 && (
@@ -759,7 +759,7 @@ export default function LeadsPage() {
               }}
               color="primary"
               variant="outlined"
-              sx={{ fontSize: 11, fontWeight: 600, borderRadius: '6px' }}
+              sx={{ fontSize: 12.5, fontWeight: 600, borderRadius: '6px' }}
             />
           )}
           {selectedCustomerStatuses.length > 0 && (
@@ -773,7 +773,7 @@ export default function LeadsPage() {
               }}
               color="primary"
               variant="outlined"
-              sx={{ fontSize: 11, fontWeight: 600, borderRadius: '6px' }}
+              sx={{ fontSize: 12.5, fontWeight: 600, borderRadius: '6px' }}
             />
           )}
           {isOpportunityRoute && selectedFinanceCompanyId && (
@@ -790,7 +790,7 @@ export default function LeadsPage() {
               }}
               color="primary"
               variant="outlined"
-              sx={{ fontSize: 11, fontWeight: 600, borderRadius: '6px' }}
+              sx={{ fontSize: 12.5, fontWeight: 600, borderRadius: '6px' }}
             />
           )}
           <Popover
@@ -802,7 +802,7 @@ export default function LeadsPage() {
             PaperProps={{ sx: { p: 2, width: 340, borderRadius: '12px', mt: 0.5 } }}
           >
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-              <div style={{ fontSize: 13, fontWeight: 700, color: '#023020' }}>Custom Filter</div>
+              <div style={{ fontSize: 14, fontWeight: 700, color: '#023020' }}>Custom Filter</div>
               <TextField
                 select
                 fullWidth
@@ -1091,7 +1091,7 @@ export default function LeadsPage() {
                 borderRadius: '8px',
                 px: 1.5,
                 py: 0.5,
-                fontSize: 12,
+                fontSize: 13.5,
                 fontWeight: 600,
                 color: '#526658',
                 textTransform: 'none',
@@ -1176,7 +1176,7 @@ export default function LeadsPage() {
               >
                 <ChevronLeft size={18} />
               </IconButton>
-              <span style={{ fontSize: 12, color: 'var(--text-muted)', minWidth: 60, textAlign: 'center' }}>
+              <span style={{ fontSize: 13.5, color: 'var(--text-muted)', minWidth: 60, textAlign: 'center' }}>
                 Page {page + 1} of {totalPages}
               </span>
               <IconButton
@@ -1219,7 +1219,7 @@ export default function LeadsPage() {
                         <th
                           style={{
                             background: 'var(--primary-lighter)',
-                            fontSize: 10,
+                            fontSize: 11.5,
                             fontWeight: 700,
                             color: 'var(--text-muted)',
                             textTransform: 'uppercase',
@@ -1274,19 +1274,19 @@ export default function LeadsPage() {
                             />
                           </td>
                         )}
-                        <td style={{ padding: '11px 16px', borderBottom: '1px solid var(--border)', fontWeight: 600, color: 'var(--text)', fontSize: 13 }}>
+                        <td style={{ padding: '11px 16px', borderBottom: '1px solid var(--border)', fontWeight: 600, color: 'var(--text)', fontSize: 14 }}>
                           {app.customer_name}
                         </td>
-                        <td style={{ padding: '11px 16px', borderBottom: '1px solid var(--border)', color: 'var(--text-soft)', fontSize: 13 }}>
+                        <td style={{ padding: '11px 16px', borderBottom: '1px solid var(--border)', color: 'var(--text-soft)', fontSize: 14 }}>
                           {app.customer_phone || '—'}
                         </td>
-                        <td style={{ padding: '11px 16px', borderBottom: '1px solid var(--border)', color: 'var(--text-soft)', fontSize: 12.5 }}>
+                        <td style={{ padding: '11px 16px', borderBottom: '1px solid var(--border)', color: 'var(--text-soft)', fontSize: 13.5 }}>
                           {resolveDropdownLabel(app.customer_status, customerStatuses) || '—'}
                         </td>
-                        <td style={{ padding: '11px 16px', borderBottom: '1px solid var(--border)', color: 'var(--text-soft)', fontSize: 12.5 }}>
+                        <td style={{ padding: '11px 16px', borderBottom: '1px solid var(--border)', color: 'var(--text-soft)', fontSize: 13.5 }}>
                           {resolveDropdownLabel(app.lead_source, leadSources) || '—'}
                         </td>
-                        <td style={{ padding: '11px 16px', borderBottom: '1px solid var(--border)', color: 'var(--text-soft)', fontSize: 12.5 }}>
+                        <td style={{ padding: '11px 16px', borderBottom: '1px solid var(--border)', color: 'var(--text-soft)', fontSize: 13.5 }}>
                           {app.assigned_to_name || 'Unassigned'}
                         </td>
                         <td style={{ padding: '11px 16px', borderBottom: '1px solid var(--border)' }}>
@@ -1295,7 +1295,7 @@ export default function LeadsPage() {
                               display: 'inline-block',
                               padding: '3px 10px',
                               borderRadius: 999,
-                              fontSize: 11,
+                              fontSize: 12.5,
                               fontWeight: 700,
                               background: '#F0F4EE',
                               color: '#04552B',
@@ -1306,13 +1306,13 @@ export default function LeadsPage() {
                             {resolveStageLabel(app)}
                           </span>
                         </td>
-                        <td style={{ padding: '11px 16px', borderBottom: '1px solid var(--border)', color: 'var(--text-muted)', fontSize: 12, whiteSpace: 'nowrap' }}>
+                        <td style={{ padding: '11px 16px', borderBottom: '1px solid var(--border)', color: 'var(--text-muted)', fontSize: 13.5, whiteSpace: 'nowrap' }}>
                           {formatDate(app.created_at)}
                         </td>
-                        <td style={{ padding: '11px 16px', borderBottom: '1px solid var(--border)', color: 'var(--text-muted)', fontSize: 12, whiteSpace: 'nowrap' }}>
+                        <td style={{ padding: '11px 16px', borderBottom: '1px solid var(--border)', color: 'var(--text-muted)', fontSize: 13.5, whiteSpace: 'nowrap' }}>
                           {formatDate(app.updated_at)}
                         </td>
-                        <td style={{ padding: '11px 16px', borderBottom: '1px solid var(--border)', color: 'var(--text-soft)', fontSize: 12, whiteSpace: 'nowrap' }}>
+                        <td style={{ padding: '11px 16px', borderBottom: '1px solid var(--border)', color: 'var(--text-soft)', fontSize: 13.5, whiteSpace: 'nowrap' }}>
                           {formatAgingDays(app.created_at)}
                         </td>
                         <td style={{ padding: '11px 16px', borderBottom: '1px solid var(--border)', textAlign: 'right' }}>
@@ -1415,13 +1415,13 @@ export default function LeadsPage() {
                             background: col.color,
                           }}
                         />
-                        <span style={{ fontWeight: 700, fontSize: 13, color: '#16231B' }}>{col.label}</span>
+                        <span style={{ fontWeight: 700, fontSize: 14, color: '#16231B' }}>{col.label}</span>
                       </div>
                       <span
                         style={{
                           background: col.badgeBg,
                           color: col.badgeColor,
-                          fontSize: 11,
+                          fontSize: 12.5,
                           fontWeight: 700,
                           padding: '2px 8px',
                           borderRadius: 12,
@@ -1449,7 +1449,7 @@ export default function LeadsPage() {
                             padding: '30px 10px',
                             textAlign: 'center',
                             color: '#9BA99F',
-                            fontSize: 12,
+                            fontSize: 13.5,
                             border: '1px dashed #D5E0D2',
                             borderRadius: 10,
                             margin: '8px 0',
@@ -1480,14 +1480,14 @@ export default function LeadsPage() {
                           >
                             {/* Card Top: App ID & Aging */}
                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-                              <span style={{ fontWeight: 700, fontSize: 12.5, color: '#16C47F' }}>
+                              <span style={{ fontWeight: 700, fontSize: 13.5, color: '#16C47F' }}>
                                 {isOpportunityRoute ? app.app_no : (app.vehicle || 'Lead')}
                               </span>
                               <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
                                 <Tooltip title="Aging duration">
                                   <span
                                     style={{
-                                      fontSize: 10.5,
+                                      fontSize: 11.5,
                                       fontWeight: 600,
                                       color: '#526658',
                                       background: '#F0F4EE',
@@ -1518,10 +1518,10 @@ export default function LeadsPage() {
 
                             {/* Customer info */}
                             <div style={{ marginBottom: 8 }}>
-                              <div style={{ fontWeight: 600, fontSize: 13, color: '#16231B', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                              <div style={{ fontWeight: 600, fontSize: 14, color: '#16231B', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                                 {app.customer_name}
                               </div>
-                              <div style={{ fontSize: 11, color: '#7A8B80' }}>{app.customer_phone}</div>
+                              <div style={{ fontSize: 12.5, color: '#7A8B80' }}>{app.customer_phone}</div>
                             </div>
 
                             {/* Vehicle & Amount */}
@@ -1534,7 +1534,7 @@ export default function LeadsPage() {
                                 padding: '6px 8px',
                                 borderRadius: 8,
                                 marginBottom: 8,
-                                fontSize: 11.5,
+                                fontSize: 12.5,
                               }}
                             >
                               <span style={{ color: '#44584C', fontWeight: 500 }}>{app.vehicle}</span>
@@ -1547,7 +1547,7 @@ export default function LeadsPage() {
                                 display: 'flex',
                                 justifyContent: 'space-between',
                                 alignItems: 'center',
-                                fontSize: 10.5,
+                                fontSize: 11.5,
                                 color: '#7A8B80',
                                 paddingTop: '4px',
                                 borderTop: '1px dashed #EAF0E9',
@@ -1653,7 +1653,7 @@ export default function LeadsPage() {
         <DialogContent sx={{ pt: 2 }}>
           {bulkActionType === 'assign' && (
             <div>
-              <div style={{ fontSize: 13, color: '#44584C', marginBottom: 12, fontWeight: 600 }}>
+              <div style={{ fontSize: 14, color: '#44584C', marginBottom: 12, fontWeight: 600 }}>
                 Assign {selectedIds.size} lead{selectedIds.size !== 1 ? 's' : ''} to:
               </div>
               <Select
@@ -1674,7 +1674,7 @@ export default function LeadsPage() {
           )}
           {bulkActionType === 'status' && (
             <div>
-              <div style={{ fontSize: 13, color: '#44584C', marginBottom: 12, fontWeight: 600 }}>
+              <div style={{ fontSize: 14, color: '#44584C', marginBottom: 12, fontWeight: 600 }}>
                 Change status for {selectedIds.size} lead{selectedIds.size !== 1 ? 's' : ''} to:
               </div>
               <Select
@@ -1695,7 +1695,7 @@ export default function LeadsPage() {
           )}
           {bulkActionType === 'customer_status' && (
             <div>
-              <div style={{ fontSize: 13, color: '#44584C', marginBottom: 12, fontWeight: 600 }}>
+              <div style={{ fontSize: 14, color: '#44584C', marginBottom: 12, fontWeight: 600 }}>
                 Change customer status for {selectedIds.size} lead{selectedIds.size !== 1 ? 's' : ''} to:
               </div>
               <Select
@@ -1723,10 +1723,10 @@ export default function LeadsPage() {
           )}
           {bulkActionType === 'delete' && (
             <div style={{ padding: '12px', background: '#FEF2F2', borderRadius: 8, border: '1px solid #FCE4EC' }}>
-              <div style={{ fontSize: 13, color: '#C62828', fontWeight: 700, marginBottom: 8 }}>
+              <div style={{ fontSize: 14, color: '#C62828', fontWeight: 700, marginBottom: 8 }}>
                 ⚠️ Warning
               </div>
-              <div style={{ fontSize: 12, color: '#D32F2F' }}>
+              <div style={{ fontSize: 13.5, color: '#D32F2F' }}>
                 This will permanently delete {selectedIds.size} lead{selectedIds.size !== 1 ? 's' : ''}. This action cannot be undone.
               </div>
             </div>

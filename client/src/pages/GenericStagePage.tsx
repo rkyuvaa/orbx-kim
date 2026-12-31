@@ -104,7 +104,7 @@ export default function GenericStagePage({ section }: { section: Section }) {
       <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 14, marginBottom: 16, flexWrap: 'wrap' }}>
         <div>
           <div style={{ fontSize: 19, fontWeight: 800, letterSpacing: -0.3, color: '#023020' }}>{config.title}</div>
-          <div style={{ fontSize: 13, color: '#7A8B80', marginTop: 3 }}>{config.subtitle}</div>
+          <div style={{ fontSize: 14, color: '#7A8B80', marginTop: 3 }}>{config.subtitle}</div>
         </div>
       </div>
 
@@ -133,7 +133,7 @@ export default function GenericStagePage({ section }: { section: Section }) {
                       key={col.key}
                       style={{
                         background: '#F2FAF0',
-                        fontSize: 10,
+                        fontSize: 11.5,
                         fontWeight: 700,
                         color: '#7A8B80',
                         textTransform: 'uppercase',
@@ -172,7 +172,7 @@ export default function GenericStagePage({ section }: { section: Section }) {
                                   borderRadius: '50%',
                                   background: '#EAF6E8',
                                   color: '#04552B',
-                                  fontSize: 11.5,
+                                  fontSize: 12.5,
                                   fontWeight: 700,
                                   display: 'flex',
                                   alignItems: 'center',
@@ -182,14 +182,14 @@ export default function GenericStagePage({ section }: { section: Section }) {
                               >
                                 {initialsOf(String(value ?? ''))}
                               </span>
-                              <span style={{ fontWeight: 600, color: '#16231B', fontSize: 13 }}>{value}</span>
+                              <span style={{ fontWeight: 600, color: '#16231B', fontSize: 14 }}>{value}</span>
                             </div>
                           </td>
                         );
                       }
                       if (col.key.endsWith('_at') && value) {
                         return (
-                          <td key={col.key} style={{ padding: '11px 16px', borderBottom: '1px solid #F0F4EE', color: '#7A8B80', fontSize: 12 }}>
+                          <td key={col.key} style={{ padding: '11px 16px', borderBottom: '1px solid #F0F4EE', color: '#7A8B80', fontSize: 13.5 }}>
                             {formatDate(String(value))}
                           </td>
                         );
@@ -202,7 +202,7 @@ export default function GenericStagePage({ section }: { section: Section }) {
                             borderBottom: '1px solid #F0F4EE',
                             color: col.key === 'status' ? '#04552B' : '#44584C',
                             fontWeight: col.key === 'status' ? 600 : 400,
-                            fontSize: 12,
+                            fontSize: 13.5,
                           }}
                         >
                           {value || '—'}

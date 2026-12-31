@@ -457,12 +457,12 @@ export default function EmployeeMaster() {
             <Chip
               label={`${selectedEmpIds.length} Selected`}
               size="small"
-              sx={{ bgcolor: '#16C47F', color: '#FFF', fontWeight: 700, fontSize: 12 }}
+              sx={{ bgcolor: '#16C47F', color: '#FFF', fontWeight: 700, fontSize: 13.5 }}
             />
             <Button
               size="small"
               onClick={() => setSelectedEmpIds([])}
-              sx={{ textTransform: 'none', color: '#A0B2A6', fontSize: 12, '&:hover': { color: '#FFF' } }}
+              sx={{ textTransform: 'none', color: '#A0B2A6', fontSize: 13.5, '&:hover': { color: '#FFF' } }}
             >
               Clear Selection
             </Button>
@@ -481,7 +481,7 @@ export default function EmployeeMaster() {
               sx={{
                 bgcolor: '#233827',
                 color: '#FFF',
-                fontSize: 12.5,
+                fontSize: 13.5,
                 fontWeight: 600,
                 borderRadius: 1.5,
                 minWidth: 120,
@@ -506,7 +506,7 @@ export default function EmployeeMaster() {
               sx={{
                 bgcolor: '#233827',
                 color: '#FFF',
-                fontSize: 12.5,
+                fontSize: 13.5,
                 fontWeight: 600,
                 borderRadius: 1.5,
                 minWidth: 140,
@@ -537,7 +537,7 @@ export default function EmployeeMaster() {
               sx={{
                 bgcolor: '#233827',
                 color: '#FFF',
-                fontSize: 12.5,
+                fontSize: 13.5,
                 fontWeight: 600,
                 borderRadius: 1.5,
                 minWidth: 130,
@@ -566,7 +566,7 @@ export default function EmployeeMaster() {
                 color: '#4ADE80',
                 borderColor: '#233827',
                 fontWeight: 600,
-                fontSize: 12.5,
+                fontSize: 13.5,
                 bgcolor: '#233827',
                 '&:hover': { bgcolor: '#2C442E', borderColor: '#16C47F' },
               }}
@@ -584,7 +584,7 @@ export default function EmployeeMaster() {
               sx={{
                 textTransform: 'none',
                 fontWeight: 600,
-                fontSize: 12.5,
+                fontSize: 13.5,
                 borderRadius: 1.5,
               }}
             >
@@ -612,14 +612,14 @@ export default function EmployeeMaster() {
                   sx={{ color: '#64748b', '&.Mui-checked': { color: '#16C47F' }, '&.MuiCheckbox-indeterminate': { color: '#16C47F' } }}
                 />
               </TableCell>
-              <ErpSortHeaderCell variant="mui" field="emp_id" label="EMP ID" sortState={sortState} onSort={handleSort} sx={{ fontSize: 12, color: '#475569' }} />
-              <ErpSortHeaderCell variant="mui" field="name" label="NAME" sortState={sortState} onSort={handleSort} sx={{ fontSize: 12, color: '#475569' }} />
-              <ErpSortHeaderCell variant="mui" field="designation" label="DESIGNATION" sortState={sortState} onSort={handleSort} sx={{ fontSize: 12, color: '#475569' }} />
-              <ErpSortHeaderCell variant="mui" field="department" label="DEPARTMENT" sortState={sortState} onSort={handleSort} sx={{ fontSize: 12, color: '#475569' }} />
-              <ErpSortHeaderCell variant="mui" field="branch" label="BRANCH" sortState={sortState} onSort={handleSort} sx={{ fontSize: 12, color: '#475569' }} />
-              <ErpSortHeaderCell variant="mui" field="shift" label="SHIFT" sortState={sortState} onSort={handleSort} sx={{ fontSize: 12, color: '#475569' }} />
-              <ErpSortHeaderCell variant="mui" field="status" label="STATUS" sortState={sortState} onSort={handleSort} sx={{ fontSize: 12, color: '#475569' }} />
-              <ErpSortHeaderCell variant="mui" label="ACTIONS" align="center" sortable={false} sx={{ fontSize: 12, color: '#475569' }} />
+              <ErpSortHeaderCell variant="mui" field="emp_id" label="EMP ID" sortState={sortState} onSort={handleSort} sx={{ fontSize: 13.5, color: '#475569' }} />
+              <ErpSortHeaderCell variant="mui" field="name" label="NAME" sortState={sortState} onSort={handleSort} sx={{ fontSize: 13.5, color: '#475569' }} />
+              <ErpSortHeaderCell variant="mui" field="designation" label="DESIGNATION" sortState={sortState} onSort={handleSort} sx={{ fontSize: 13.5, color: '#475569' }} />
+              <ErpSortHeaderCell variant="mui" field="department" label="DEPARTMENT" sortState={sortState} onSort={handleSort} sx={{ fontSize: 13.5, color: '#475569' }} />
+              <ErpSortHeaderCell variant="mui" field="branch" label="BRANCH" sortState={sortState} onSort={handleSort} sx={{ fontSize: 13.5, color: '#475569' }} />
+              <ErpSortHeaderCell variant="mui" field="shift" label="SHIFT" sortState={sortState} onSort={handleSort} sx={{ fontSize: 13.5, color: '#475569' }} />
+              <ErpSortHeaderCell variant="mui" field="status" label="STATUS" sortState={sortState} onSort={handleSort} sx={{ fontSize: 13.5, color: '#475569' }} />
+              <ErpSortHeaderCell variant="mui" label="ACTIONS" align="center" sortable={false} sx={{ fontSize: 13.5, color: '#475569' }} />
             </TableRow>
           </TableHead>
           <TableBody>
@@ -640,22 +640,22 @@ export default function EmployeeMaster() {
                       sx={{ color: '#cbd5e1', '&.Mui-checked': { color: '#16C47F' } }}
                     />
                   </TableCell>
-                  <TableCell sx={{ fontWeight: 700, color: '#16C47F', fontSize: 13 }}>
+                  <TableCell sx={{ fontWeight: 700, color: '#16C47F', fontSize: 14 }}>
                     {emp.emp_id}
                   </TableCell>
-                  <TableCell sx={{ fontWeight: 600, color: '#0f172a', fontSize: 13.5 }}>
+                  <TableCell sx={{ fontWeight: 600, color: '#0f172a', fontSize: 14 }}>
                     {emp.name}
                   </TableCell>
-                  <TableCell sx={{ color: '#334155', fontSize: 13 }}>
+                  <TableCell sx={{ color: '#334155', fontSize: 14 }}>
                     {emp.designation}
                   </TableCell>
-                  <TableCell sx={{ color: '#334155', fontSize: 13 }}>
+                  <TableCell sx={{ color: '#334155', fontSize: 14 }}>
                     {emp.department}
                   </TableCell>
-                  <TableCell sx={{ color: '#475569', fontSize: 13 }}>
+                  <TableCell sx={{ color: '#475569', fontSize: 14 }}>
                     {emp.branch}
                   </TableCell>
-                  <TableCell sx={{ color: '#475569', fontSize: 13 }}>
+                  <TableCell sx={{ color: '#475569', fontSize: 14 }}>
                     {emp.shift}
                   </TableCell>
                   <TableCell>
@@ -666,7 +666,7 @@ export default function EmployeeMaster() {
                         bgcolor: emp.status === 'Active' ? '#e6f4ea' : '#fce8e6',
                         color: emp.status === 'Active' ? '#047857' : '#c5221f',
                         fontWeight: 700,
-                        fontSize: 11.5,
+                        fontSize: 12.5,
                         height: 24,
                         borderRadius: 999,
                         px: 1,

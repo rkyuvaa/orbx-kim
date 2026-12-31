@@ -135,7 +135,7 @@ export default function EffectiveAccessModal({
             </div>
             <div>
               <h3 style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>Effective Access Inspector</h3>
-              <p style={{ margin: '2px 0 0', fontSize: 13, opacity: 0.85 }}>{userName}</p>
+              <p style={{ margin: '2px 0 0', fontSize: 14, opacity: 0.85 }}>{userName}</p>
             </div>
           </div>
           <button
@@ -164,35 +164,35 @@ export default function EffectiveAccessModal({
               {/* Summary Cards */}
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginBottom: 24 }}>
                 <div style={{ padding: 16, background: '#F4F7F4', borderRadius: 12, border: '1px solid #E4EBE1' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, fontWeight: 700, color: '#04552B', textTransform: 'uppercase' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13.5, fontWeight: 700, color: '#04552B', textTransform: 'uppercase' }}>
                     <Award size={16} /> Assigned Roles
                   </div>
                   <div style={{ marginTop: 8, display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                     {data.roles.length > 0 ? (
                       data.roles.map((r) => (
-                        <span key={r} style={{ padding: '3px 10px', background: '#EAF6E8', color: '#16C47F', borderRadius: 20, fontSize: 12, fontWeight: 600 }}>
+                        <span key={r} style={{ padding: '3px 10px', background: '#EAF6E8', color: '#16C47F', borderRadius: 20, fontSize: 13.5, fontWeight: 600 }}>
                           {r}
                         </span>
                       ))
                     ) : (
-                      <span style={{ fontSize: 13, color: '#9BA99F' }}>No roles assigned</span>
+                      <span style={{ fontSize: 14, color: '#9BA99F' }}>No roles assigned</span>
                     )}
                   </div>
                 </div>
 
                 <div style={{ padding: 16, background: '#F4F7F4', borderRadius: 12, border: '1px solid #E4EBE1' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, fontWeight: 700, color: '#04552B', textTransform: 'uppercase' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13.5, fontWeight: 700, color: '#04552B', textTransform: 'uppercase' }}>
                     <MapPin size={16} /> Departments
                   </div>
                   <div style={{ marginTop: 8, display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                     {data.departments.length > 0 ? (
                       data.departments.map((d) => (
-                        <span key={d} style={{ padding: '3px 10px', background: '#EAF6E8', color: '#04552B', borderRadius: 20, fontSize: 12, fontWeight: 600 }}>
+                        <span key={d} style={{ padding: '3px 10px', background: '#EAF6E8', color: '#04552B', borderRadius: 20, fontSize: 13.5, fontWeight: 600 }}>
                           {d}
                         </span>
                       ))
                     ) : (
-                      <span style={{ fontSize: 13, color: '#9BA99F' }}>No department assigned</span>
+                      <span style={{ fontSize: 14, color: '#9BA99F' }}>No department assigned</span>
                     )}
                   </div>
                 </div>
@@ -211,13 +211,13 @@ export default function EffectiveAccessModal({
                       value={search}
                       onChange={(e) => setSearch(e.target.value)}
                       placeholder="Filter (e.g. inv_stock)..."
-                      style={{ padding: '6px 10px 6px 28px', borderRadius: 8, border: '1px solid #D8E2D5', fontSize: 12, width: 180 }}
+                      style={{ padding: '6px 10px 6px 28px', borderRadius: 8, border: '1px solid #D8E2D5', fontSize: 13.5, width: 180 }}
                     />
                   </div>
                   <select
                     value={moduleFilter}
                     onChange={(e) => setModuleFilter(e.target.value)}
-                    style={{ padding: '6px 10px', borderRadius: 8, border: '1px solid #D8E2D5', fontSize: 12, background: '#FFF' }}
+                    style={{ padding: '6px 10px', borderRadius: 8, border: '1px solid #D8E2D5', fontSize: 13.5, background: '#FFF' }}
                   >
                     <option value="ALL">All Modules</option>
                     {moduleOptions.map((m) => (
@@ -230,7 +230,7 @@ export default function EffectiveAccessModal({
               </div>
 
               <div style={{ borderRadius: 10, border: '1px solid #E4EBE1', overflow: 'hidden' }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13, textAlign: 'left' }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14, textAlign: 'left' }}>
                   <thead>
                     <tr style={{ background: '#F8FAF8', borderBottom: '1px solid #E4EBE1', color: '#44584C' }}>
                       <th style={{ padding: '10px 14px' }}>Permission Code</th>
@@ -251,11 +251,11 @@ export default function EffectiveAccessModal({
                         </td>
                         <td style={{ padding: '10px 14px' }}>
                           {p.granted ? (
-                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: '#16C47F', fontWeight: 700, fontSize: 12 }}>
+                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: '#16C47F', fontWeight: 700, fontSize: 13.5 }}>
                               <CheckCircle size={14} /> Granted
                             </span>
                           ) : (
-                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: '#DC2626', fontWeight: 700, fontSize: 12 }}>
+                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: '#DC2626', fontWeight: 700, fontSize: 13.5 }}>
                               <XCircle size={14} /> Denied
                             </span>
                           )}
@@ -265,7 +265,7 @@ export default function EffectiveAccessModal({
                             style={{
                               padding: '2px 8px',
                               borderRadius: 6,
-                              fontSize: 11,
+                              fontSize: 12.5,
                               fontWeight: 600,
                               background:
                                 p.source_type === 'SUPER_ADMIN'
@@ -292,7 +292,7 @@ export default function EffectiveAccessModal({
                             {p.source_name}
                           </span>
                         </td>
-                        <td style={{ padding: '10px 14px', fontSize: 12, color: '#7A8B80' }}>{p.scope_type}</td>
+                        <td style={{ padding: '10px 14px', fontSize: 13.5, color: '#7A8B80' }}>{p.scope_type}</td>
                         {canEditPermissions && (
                           <td style={{ padding: '10px 14px', textAlign: 'right' }}>
                             {canOverride ? (
@@ -303,7 +303,7 @@ export default function EffectiveAccessModal({
                                 style={{
                                   padding: '4px 10px',
                                   borderRadius: 6,
-                                  fontSize: 11,
+                                  fontSize: 12.5,
                                   fontWeight: 700,
                                   cursor: busy ? 'not-allowed' : 'pointer',
                                   border: `1px solid ${p.granted ? '#FCA5A5' : '#86EFAC'}`,
@@ -314,7 +314,7 @@ export default function EffectiveAccessModal({
                                 {busy ? 'Saving...' : p.granted ? 'Restrict' : 'Grant'}
                               </button>
                             ) : (
-                              <span style={{ fontSize: 11, color: '#9BA99F' }}>—</span>
+                              <span style={{ fontSize: 12.5, color: '#9BA99F' }}>—</span>
                             )}
                           </td>
                         )}

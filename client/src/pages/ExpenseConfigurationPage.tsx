@@ -464,7 +464,7 @@ export default function ExpenseConfigurationPage() {
           <Typography sx={{ fontSize: 19, fontWeight: 800, letterSpacing: -0.3, color: '#023020' }}>
             Expenses & Claim Configuration
           </Typography>
-          <Typography sx={{ fontSize: 13, color: '#7A8B80', mt: 0.5 }}>
+          <Typography sx={{ fontSize: 14, color: '#7A8B80', mt: 0.5 }}>
             Configure Vision LLM provider credentials, expense categories, claim periods & approval policies.
           </Typography>
         </div>
@@ -488,7 +488,7 @@ export default function ExpenseConfigurationPage() {
           sx={{
             '& .MuiTab-root': {
               textTransform: 'none',
-              fontSize: 13,
+              fontSize: 14,
               fontWeight: 600,
               minHeight: 44,
             },
@@ -509,7 +509,7 @@ export default function ExpenseConfigurationPage() {
               <Typography sx={{ fontSize: 16, fontWeight: 700, color: '#023020' }}>
                 Vision AI Extractor Engines
               </Typography>
-              <Typography sx={{ fontSize: 13, color: '#667085', mt: 0.25 }}>
+              <Typography sx={{ fontSize: 14, color: '#667085', mt: 0.25 }}>
                 Select and configure the model used to read bill receipts and extract amounts, GST taxes, and vendor details.
               </Typography>
             </div>
@@ -522,7 +522,7 @@ export default function ExpenseConfigurationPage() {
                 bgcolor: '#023020',
                 '&:hover': { bgcolor: '#2A402A' },
                 borderRadius: 2,
-                fontSize: 13,
+                fontSize: 14,
                 fontWeight: 600,
               }}
             >
@@ -548,10 +548,10 @@ export default function ExpenseConfigurationPage() {
                     </Button>
                   }
                 >
-                  <Typography sx={{ fontSize: 13, fontWeight: 700 }}>
+                  <Typography sx={{ fontSize: 14, fontWeight: 700 }}>
                     Default Vision Provider ({defaultProv.label}) requires an API Key
                   </Typography>
-                  <Typography sx={{ fontSize: 12 }}>
+                  <Typography sx={{ fontSize: 13.5 }}>
                     Uploaded bills will not be automatically parsed by AI until a valid API key is entered. Click "Configure Key" to set your API key.
                   </Typography>
                 </Alert>
@@ -576,7 +576,7 @@ export default function ExpenseConfigurationPage() {
                   <Typography sx={{ fontSize: 15, fontWeight: 700, color: '#16231B' }}>
                     No Vision AI Providers Configured
                   </Typography>
-                  <Typography sx={{ fontSize: 13, color: '#667085', mt: 0.5, mb: 2 }}>
+                  <Typography sx={{ fontSize: 14, color: '#667085', mt: 0.5, mb: 2 }}>
                     Add a Vision model (Google Gemini, Nvidia NIM, OpenRouter, Kilo, or Ollama) to automatically extract receipts.
                   </Typography>
                   <Button
@@ -588,7 +588,7 @@ export default function ExpenseConfigurationPage() {
                       bgcolor: '#023020',
                       '&:hover': { bgcolor: '#2A402A' },
                       borderRadius: 2,
-                      fontSize: 13,
+                      fontSize: 14,
                       fontWeight: 600,
                     }}
                   >
@@ -629,7 +629,7 @@ export default function ExpenseConfigurationPage() {
                               bgcolor: 'rgba(22, 196, 127, 0.15)',
                               color: '#0F766E',
                               fontWeight: 700,
-                              fontSize: 11,
+                              fontSize: 12.5,
                             }}
                           />
                         ) : (
@@ -637,12 +637,12 @@ export default function ExpenseConfigurationPage() {
                             label={provider.is_active ? 'Available' : 'Disabled'}
                             size="small"
                             variant="outlined"
-                            sx={{ fontSize: 11 }}
+                            sx={{ fontSize: 12.5 }}
                           />
                         )}
                       </Box>
 
-                      <Box sx={{ fontSize: 12, color: '#526356', my: 1.5 }}>
+                      <Box sx={{ fontSize: 13.5, color: '#526356', my: 1.5 }}>
                         <div>
                           <strong>Model:</strong>{' '}
                           <code style={{ fontFamily: 'monospace', color: '#023020', fontWeight: 600 }}>
@@ -651,7 +651,7 @@ export default function ExpenseConfigurationPage() {
                         </div>
                         <div style={{ marginTop: 4, textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>
                           <strong>Endpoint:</strong>{' '}
-                          <span style={{ color: '#7A8B80', fontSize: 11 }}>
+                          <span style={{ color: '#7A8B80', fontSize: 12.5 }}>
                             {provider.api_endpoint || 'Default Platform Endpoint'}
                           </span>
                         </div>
@@ -671,7 +671,7 @@ export default function ExpenseConfigurationPage() {
                         size="small"
                         startIcon={<Settings size={14} />}
                         onClick={() => handleOpenProviderModal(provider)}
-                        sx={{ fontSize: 12, color: '#526356' }}
+                        sx={{ fontSize: 13.5, color: '#526356' }}
                       >
                         Configure
                       </Button>
@@ -682,7 +682,7 @@ export default function ExpenseConfigurationPage() {
                           variant="outlined"
                           onClick={() => handleMakeDefaultProvider(provider)}
                           sx={{
-                            fontSize: 12,
+                            fontSize: 13.5,
                             borderColor: '#023020',
                             color: '#023020',
                             '&:hover': { borderColor: '#2A402A', bgcolor: 'rgba(2, 48, 32, 0.04)' },
@@ -708,7 +708,7 @@ export default function ExpenseConfigurationPage() {
               <Typography sx={{ fontSize: 16, fontWeight: 700, color: '#023020' }}>
                 Expense Categories & Spend Limits
               </Typography>
-              <Typography sx={{ fontSize: 13, color: '#667085', mt: 0.25 }}>
+              <Typography sx={{ fontSize: 14, color: '#667085', mt: 0.25 }}>
                 Define expense categories with optional policy limits per expense, daily, or monthly.
               </Typography>
             </div>
@@ -724,7 +724,7 @@ export default function ExpenseConfigurationPage() {
                 setCatGL('');
                 setCategoryModalOpen(true);
               }}
-              sx={{ bgcolor: '#023020', '&:hover': { bgcolor: '#2A402A' }, borderRadius: 2, fontSize: 13 }}
+              sx={{ bgcolor: '#023020', '&:hover': { bgcolor: '#2A402A' }, borderRadius: 2, fontSize: 14 }}
             >
               Add Category
             </Button>
@@ -733,12 +733,12 @@ export default function ExpenseConfigurationPage() {
           <Table sx={{ border: '1px solid #E4EBE1', borderRadius: 2 }}>
             <TableHead sx={{ bgcolor: '#F8FAF8' }}>
               <TableRow>
-                <TableCell sx={{ fontWeight: 700, fontSize: 12, color: '#526356' }}>CATEGORY NAME</TableCell>
-                <TableCell sx={{ fontWeight: 700, fontSize: 12, color: '#526356' }}>CODE</TableCell>
-                <TableCell sx={{ fontWeight: 700, fontSize: 12, color: '#526356' }}>SPEND LIMIT</TableCell>
-                <TableCell sx={{ fontWeight: 700, fontSize: 12, color: '#526356' }}>GL ACCOUNT CODE</TableCell>
-                <TableCell sx={{ fontWeight: 700, fontSize: 12, color: '#526356', textAlign: 'center' }}>STATUS</TableCell>
-                <TableCell sx={{ fontWeight: 700, fontSize: 12, color: '#526356', textAlign: 'right' }}>ACTION</TableCell>
+                <TableCell sx={{ fontWeight: 700, fontSize: 13.5, color: '#526356' }}>CATEGORY NAME</TableCell>
+                <TableCell sx={{ fontWeight: 700, fontSize: 13.5, color: '#526356' }}>CODE</TableCell>
+                <TableCell sx={{ fontWeight: 700, fontSize: 13.5, color: '#526356' }}>SPEND LIMIT</TableCell>
+                <TableCell sx={{ fontWeight: 700, fontSize: 13.5, color: '#526356' }}>GL ACCOUNT CODE</TableCell>
+                <TableCell sx={{ fontWeight: 700, fontSize: 13.5, color: '#526356', textAlign: 'center' }}>STATUS</TableCell>
+                <TableCell sx={{ fontWeight: 700, fontSize: 13.5, color: '#526356', textAlign: 'right' }}>ACTION</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -752,17 +752,17 @@ export default function ExpenseConfigurationPage() {
                 categories.map((c) => (
                   <TableRow key={c.id} hover>
                     <TableCell sx={{ fontWeight: 600, color: '#16231B' }}>{c.name}</TableCell>
-                    <TableCell sx={{ fontFamily: 'monospace', fontSize: 12 }}>{c.code}</TableCell>
+                    <TableCell sx={{ fontFamily: 'monospace', fontSize: 13.5 }}>{c.code}</TableCell>
                     <TableCell>
                       {c.limit_amount ? (
                         <span style={{ fontFamily: 'monospace', fontWeight: 600 }}>
                           ₹{Number(c.limit_amount).toFixed(2)} ({c.limit_period.toLowerCase()})
                         </span>
                       ) : (
-                        <span style={{ color: '#94A3B8', fontStyle: 'italic', fontSize: 12 }}>No Limit</span>
+                        <span style={{ color: '#94A3B8', fontStyle: 'italic', fontSize: 13.5 }}>No Limit</span>
                       )}
                     </TableCell>
-                    <TableCell sx={{ fontFamily: 'monospace', fontSize: 12, color: '#526356' }}>
+                    <TableCell sx={{ fontFamily: 'monospace', fontSize: 13.5, color: '#526356' }}>
                       {c.gl_account_code || '—'}
                     </TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>
@@ -800,7 +800,7 @@ export default function ExpenseConfigurationPage() {
               <Typography sx={{ fontSize: 16, fontWeight: 700, color: '#023020' }}>
                 Claim Cycles & Submission Windows
               </Typography>
-              <Typography sx={{ fontSize: 13, color: '#667085', mt: 0.25 }}>
+              <Typography sx={{ fontSize: 14, color: '#667085', mt: 0.25 }}>
                 Define cycle frequencies (Daily, 2 Days, 3 Days, Weekly, Fortnightly) for automatic bill bundling.
               </Typography>
             </div>
@@ -816,7 +816,7 @@ export default function ExpenseConfigurationPage() {
                   color: '#023020',
                   '&:hover': { borderColor: '#2A402A', bgcolor: 'rgba(2, 48, 32, 0.04)' },
                   borderRadius: 2,
-                  fontSize: 13,
+                  fontSize: 14,
                   fontWeight: 600,
                   textTransform: 'none',
                 }}
@@ -836,7 +836,7 @@ export default function ExpenseConfigurationPage() {
                   setCycleName(def.name);
                   setCycleModalOpen(true);
                 }}
-                sx={{ bgcolor: '#023020', '&:hover': { bgcolor: '#2A402A' }, borderRadius: 2, fontSize: 13 }}
+                sx={{ bgcolor: '#023020', '&:hover': { bgcolor: '#2A402A' }, borderRadius: 2, fontSize: 14 }}
               >
                 Configure New Cycle
               </Button>
@@ -846,11 +846,11 @@ export default function ExpenseConfigurationPage() {
           <Table sx={{ border: '1px solid #E4EBE1', borderRadius: 2 }}>
             <TableHead sx={{ bgcolor: '#F8FAF8' }}>
               <TableRow>
-                <TableCell sx={{ fontWeight: 700, fontSize: 12, color: '#526356' }}>CYCLE NAME</TableCell>
-                <TableCell sx={{ fontWeight: 700, fontSize: 12, color: '#526356' }}>FREQUENCY</TableCell>
-                <TableCell sx={{ fontWeight: 700, fontSize: 12, color: '#526356' }}>PERIOD START & END</TableCell>
-                <TableCell sx={{ fontWeight: 700, fontSize: 12, color: '#526356' }}>DUE DATE</TableCell>
-                <TableCell sx={{ fontWeight: 700, fontSize: 12, color: '#526356', textAlign: 'center' }}>STATUS</TableCell>
+                <TableCell sx={{ fontWeight: 700, fontSize: 13.5, color: '#526356' }}>CYCLE NAME</TableCell>
+                <TableCell sx={{ fontWeight: 700, fontSize: 13.5, color: '#526356' }}>FREQUENCY</TableCell>
+                <TableCell sx={{ fontWeight: 700, fontSize: 13.5, color: '#526356' }}>PERIOD START & END</TableCell>
+                <TableCell sx={{ fontWeight: 700, fontSize: 13.5, color: '#526356' }}>DUE DATE</TableCell>
+                <TableCell sx={{ fontWeight: 700, fontSize: 13.5, color: '#526356', textAlign: 'center' }}>STATUS</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -886,7 +886,7 @@ export default function ExpenseConfigurationPage() {
           <Typography sx={{ fontSize: 16, fontWeight: 700, color: '#023020', mb: 0.5 }}>
             Approval Hierarchy & Financial Policy Rules
           </Typography>
-          <Typography sx={{ fontSize: 13, color: '#667085', mb: 3 }}>
+          <Typography sx={{ fontSize: 14, color: '#667085', mb: 3 }}>
             Configure multi-tier approver roles (CFO and Accountant), cycle auto-submission, and payout reconciliation thresholds.
           </Typography>
 
@@ -898,7 +898,7 @@ export default function ExpenseConfigurationPage() {
                   <Typography sx={{ fontSize: 15, fontWeight: 800, color: '#023020' }}>
                     Multi-Level Approver Hierarchy Configuration
                   </Typography>
-                  <Typography sx={{ fontSize: 12, color: '#526356', mt: 0.25 }}>
+                  <Typography sx={{ fontSize: 13.5, color: '#526356', mt: 0.25 }}>
                     Define which team members have authority to review and approve claims at each stage.
                   </Typography>
                 </Box>
@@ -920,16 +920,16 @@ export default function ExpenseConfigurationPage() {
                     <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                       <Box>
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                          <Chip label="Level 1" size="small" sx={{ height: 20, fontSize: 10, bgcolor: '#DCFCE7', color: '#166534', fontWeight: 700 }} />
-                          <Typography sx={{ fontSize: 13, fontWeight: 700, color: '#16231B' }}>
+                          <Chip label="Level 1" size="small" sx={{ height: 20, fontSize: 11.5, bgcolor: '#DCFCE7', color: '#166534', fontWeight: 700 }} />
+                          <Typography sx={{ fontSize: 14, fontWeight: 700, color: '#16231B' }}>
                             Line / Reporting Manager
                           </Typography>
                         </Box>
-                        <Typography sx={{ fontSize: 12, color: '#667085', mt: 0.5 }}>
+                        <Typography sx={{ fontSize: 13.5, color: '#667085', mt: 0.5 }}>
                           Automatically routed based on each employee's configured <strong>Reporting Manager</strong> in User Management. Line Managers approve Stage 1 submitted claims.
                         </Typography>
                       </Box>
-                      <Chip label="Configured in Users" size="small" sx={{ bgcolor: '#F0F4F0', color: '#526356', fontSize: 11 }} />
+                      <Chip label="Configured in Users" size="small" sx={{ bgcolor: '#F0F4F0', color: '#526356', fontSize: 12.5 }} />
                     </Box>
                   </Paper>
                 </Grid>
@@ -938,12 +938,12 @@ export default function ExpenseConfigurationPage() {
                 <Grid item xs={12} sm={6}>
                   <Paper variant="outlined" sx={{ p: 2, bgcolor: '#FFFFFF', borderColor: '#E4EBE1', borderRadius: 1.5, height: '100%', display: 'flex', flexDirection: 'column' }}>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
-                      <Chip label="Level 2" size="small" sx={{ height: 20, fontSize: 10, bgcolor: '#FEF3C7', color: '#92400E', fontWeight: 700 }} />
-                      <Typography sx={{ fontSize: 13, fontWeight: 700, color: '#16231B' }}>
+                      <Chip label="Level 2" size="small" sx={{ height: 20, fontSize: 11.5, bgcolor: '#FEF3C7', color: '#92400E', fontWeight: 700 }} />
+                      <Typography sx={{ fontSize: 14, fontWeight: 700, color: '#16231B' }}>
                         CFO / Management Approver(s)
                       </Typography>
                     </Box>
-                    <Typography sx={{ fontSize: 12, color: '#667085', mb: 1.5 }}>
+                    <Typography sx={{ fontSize: 13.5, color: '#667085', mb: 1.5 }}>
                       Select users responsible for Level 2 financial and budget approval. If none selected, defaults to System Admins.
                     </Typography>
 
@@ -961,7 +961,7 @@ export default function ExpenseConfigurationPage() {
                           <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
                             {selected.map((val) => {
                               const cand = approverCandidates.find((c) => c.id === val);
-                              return <Chip key={val} label={cand?.full_name || `User #${val}`} size="small" sx={{ height: 22, fontSize: 11 }} />;
+                              return <Chip key={val} label={cand?.full_name || `User #${val}`} size="small" sx={{ height: 22, fontSize: 12.5 }} />;
                             })}
                           </Box>
                         )}
@@ -970,7 +970,7 @@ export default function ExpenseConfigurationPage() {
                           <MenuItem key={u.id} value={u.id}>
                             <Box sx={{ display: 'flex', justifyContent: 'space-between', width: '100%' }}>
                               <span>{u.full_name}</span>
-                              <span style={{ fontSize: 11, color: '#94A3B8' }}>{u.role}</span>
+                              <span style={{ fontSize: 12.5, color: '#94A3B8' }}>{u.role}</span>
                             </Box>
                           </MenuItem>
                         ))}
@@ -983,12 +983,12 @@ export default function ExpenseConfigurationPage() {
                 <Grid item xs={12} sm={6}>
                   <Paper variant="outlined" sx={{ p: 2, bgcolor: '#FFFFFF', borderColor: '#E4EBE1', borderRadius: 1.5, height: '100%', display: 'flex', flexDirection: 'column' }}>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
-                      <Chip label="Level 3" size="small" sx={{ height: 20, fontSize: 10, bgcolor: '#DBEAFE', color: '#1E40AF', fontWeight: 700 }} />
-                      <Typography sx={{ fontSize: 13, fontWeight: 700, color: '#16231B' }}>
+                      <Chip label="Level 3" size="small" sx={{ height: 20, fontSize: 11.5, bgcolor: '#DBEAFE', color: '#1E40AF', fontWeight: 700 }} />
+                      <Typography sx={{ fontSize: 14, fontWeight: 700, color: '#16231B' }}>
                         Accountant / Finance Officer(s)
                       </Typography>
                     </Box>
-                    <Typography sx={{ fontSize: 12, color: '#667085', mb: 1.5 }}>
+                    <Typography sx={{ fontSize: 13.5, color: '#667085', mb: 1.5 }}>
                       Select users responsible for GST/tax check, payout batch creation, and recording bank UTRs. If none selected, defaults to Finance Officers and Admins.
                     </Typography>
 
@@ -1006,7 +1006,7 @@ export default function ExpenseConfigurationPage() {
                           <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
                             {selected.map((val) => {
                               const cand = approverCandidates.find((c) => c.id === val);
-                              return <Chip key={val} label={cand?.full_name || `User #${val}`} size="small" sx={{ height: 22, fontSize: 11 }} />;
+                              return <Chip key={val} label={cand?.full_name || `User #${val}`} size="small" sx={{ height: 22, fontSize: 12.5 }} />;
                             })}
                           </Box>
                         )}
@@ -1015,7 +1015,7 @@ export default function ExpenseConfigurationPage() {
                           <MenuItem key={u.id} value={u.id}>
                             <Box sx={{ display: 'flex', justifyContent: 'space-between', width: '100%' }}>
                               <span>{u.full_name}</span>
-                              <span style={{ fontSize: 11, color: '#94A3B8' }}>{u.role}</span>
+                              <span style={{ fontSize: 12.5, color: '#94A3B8' }}>{u.role}</span>
                             </Box>
                           </MenuItem>
                         ))}
@@ -1033,7 +1033,7 @@ export default function ExpenseConfigurationPage() {
                   <Typography sx={{ fontSize: 14, fontWeight: 700, color: '#16231B' }}>
                     Cycle-Based Automatic Claim Submission
                   </Typography>
-                  <Typography sx={{ fontSize: 12, color: '#7A8B80', mt: 0.25 }}>
+                  <Typography sx={{ fontSize: 13.5, color: '#7A8B80', mt: 0.25 }}>
                     When enabled, all Ready bills are automatically bundled and submitted into claims at cycle close without requiring employee manual intervention.
                   </Typography>
                 </div>
@@ -1051,7 +1051,7 @@ export default function ExpenseConfigurationPage() {
                     />
                   }
                   label={
-                    <Typography sx={{ fontSize: 13, fontWeight: 600, color: '#023020' }}>
+                    <Typography sx={{ fontSize: 14, fontWeight: 600, color: '#023020' }}>
                       {policies.manual_claim_submission_enabled === 'true' ? 'Manual Mode' : 'Auto-Bundling'}
                     </Typography>
                   }
@@ -1066,7 +1066,7 @@ export default function ExpenseConfigurationPage() {
                   <Typography sx={{ fontSize: 14, fontWeight: 700, color: '#16231B' }}>
                     Escalate Unconfirmed Transfers to Accountant Queue
                   </Typography>
-                  <Typography sx={{ fontSize: 12, color: '#7A8B80', mt: 0.25 }}>
+                  <Typography sx={{ fontSize: 13.5, color: '#7A8B80', mt: 0.25 }}>
                     Elapsed hours after bank transfer UTR is recorded before alerting the accountant to follow up.
                   </Typography>
                 </div>
@@ -1079,7 +1079,7 @@ export default function ExpenseConfigurationPage() {
                     sx={{ width: 85 }}
                     inputProps={{ style: { textAlign: 'center', fontFamily: 'monospace', fontWeight: 600 } }}
                   />
-                  <Typography sx={{ fontSize: 12, color: '#667085' }}>hours</Typography>
+                  <Typography sx={{ fontSize: 13.5, color: '#667085' }}>hours</Typography>
                   <Button
                     size="small"
                     variant="outlined"
@@ -1099,7 +1099,7 @@ export default function ExpenseConfigurationPage() {
                   <Typography sx={{ fontSize: 14, fontWeight: 700, color: '#16231B' }}>
                     Auto-Reconcile Undisputed Payouts
                   </Typography>
-                  <Typography sx={{ fontSize: 12, color: '#7A8B80', mt: 0.25 }}>
+                  <Typography sx={{ fontSize: 13.5, color: '#7A8B80', mt: 0.25 }}>
                     Days after bank transfer to automatically mark the reimbursement confirmed if no dispute is raised.
                   </Typography>
                 </div>
@@ -1112,7 +1112,7 @@ export default function ExpenseConfigurationPage() {
                     sx={{ width: 85 }}
                     inputProps={{ style: { textAlign: 'center', fontFamily: 'monospace', fontWeight: 600 } }}
                   />
-                  <Typography sx={{ fontSize: 12, color: '#667085' }}>days</Typography>
+                  <Typography sx={{ fontSize: 13.5, color: '#667085' }}>days</Typography>
                   <Button
                     size="small"
                     variant="outlined"
@@ -1132,7 +1132,7 @@ export default function ExpenseConfigurationPage() {
                   <Typography sx={{ fontSize: 14, fontWeight: 700, color: '#16231B' }}>
                     Maximum Allowed Bill Age
                   </Typography>
-                  <Typography sx={{ fontSize: 12, color: '#7A8B80', mt: 0.25 }}>
+                  <Typography sx={{ fontSize: 13.5, color: '#7A8B80', mt: 0.25 }}>
                     Maximum age in days from invoice date for a receipt to remain eligible for reimbursement.
                   </Typography>
                 </div>
@@ -1145,7 +1145,7 @@ export default function ExpenseConfigurationPage() {
                     sx={{ width: 85 }}
                     inputProps={{ style: { textAlign: 'center', fontFamily: 'monospace', fontWeight: 600 } }}
                   />
-                  <Typography sx={{ fontSize: 12, color: '#667085' }}>days</Typography>
+                  <Typography sx={{ fontSize: 13.5, color: '#667085' }}>days</Typography>
                   <Button
                     size="small"
                     variant="outlined"
@@ -1228,7 +1228,7 @@ export default function ExpenseConfigurationPage() {
           />
 
           {testResult && (
-            <Alert severity={testResult.success ? 'success' : 'error'} sx={{ fontSize: 12 }}>
+            <Alert severity={testResult.success ? 'success' : 'error'} sx={{ fontSize: 13.5 }}>
               {testResult.message}
             </Alert>
           )}
@@ -1242,7 +1242,7 @@ export default function ExpenseConfigurationPage() {
                   color="primary"
                 />
               }
-              label={<Typography sx={{ fontSize: 13, fontWeight: 600 }}>Set as Active Default Provider</Typography>}
+              label={<Typography sx={{ fontSize: 14, fontWeight: 600 }}>Set as Active Default Provider</Typography>}
             />
 
             <Button

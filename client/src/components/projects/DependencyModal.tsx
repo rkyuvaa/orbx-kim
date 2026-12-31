@@ -279,7 +279,7 @@ export default function DependencyModal({
             <Typography variant="caption" sx={{ fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.5, color: 'text.secondary' }}>
               Predecessor Task <span style={{ color: '#DC2626' }}>*</span>
             </Typography>
-            <Typography variant="caption" color="textSecondary" sx={{ fontSize: '0.72rem' }}>
+            <Typography variant="caption" color="textSecondary" sx={{ fontSize: '0.8125rem' }}>
               Only tasks in the same project can be selected
             </Typography>
           </Box>
@@ -310,13 +310,13 @@ export default function DependencyModal({
                     <Chip
                       label={option.task_number ? option.task_number.replace(/0+([1-9]\d*)$/, '$1') : `TASK-${option.id}`}
                       size="small"
-                      sx={{ height: 18, fontSize: '0.65rem', fontFamily: 'monospace', fontWeight: 700, ...getTaskIdBadgeStyle(0) }}
+                      sx={{ height: 18, fontSize: '0.75rem', fontFamily: 'monospace', fontWeight: 700, ...getTaskIdBadgeStyle(0) }}
                     />
                     <Typography variant="body2" sx={{ fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       {option.title}
                     </Typography>
                   </Box>
-                  <Typography variant="caption" color="textSecondary" sx={{ flexShrink: 0, fontSize: '0.72rem' }}>
+                  <Typography variant="caption" color="textSecondary" sx={{ flexShrink: 0, fontSize: '0.8125rem' }}>
                     {option.due_date ? `Due: ${formatDate(option.due_date)}` : 'No date'}
                   </Typography>
                 </Box>
@@ -365,19 +365,19 @@ export default function DependencyModal({
                           size="small"
                           sx={{
                             height: 20,
-                            fontSize: '0.68rem',
+                            fontSize: '0.8125rem',
                             fontWeight: 800,
                             fontFamily: 'monospace',
                             bgcolor: isSelected ? (isDark ? '#16C47F' : '#203020') : 'action.hover',
                             color: isSelected ? '#FFFFFF' : 'text.primary',
                           }}
                         />
-                        <Typography variant="body2" sx={{ fontWeight: 700, fontSize: '0.82rem' }}>
+                        <Typography variant="body2" sx={{ fontWeight: 700, fontSize: '0.875rem' }}>
                           {t.name}
                         </Typography>
                       </Box>
                     </Box>
-                    <Typography variant="caption" color="textSecondary" sx={{ fontSize: '0.72rem', display: 'block', lineHeight: 1.3 }}>
+                    <Typography variant="caption" color="textSecondary" sx={{ fontSize: '0.8125rem', display: 'block', lineHeight: 1.3 }}>
                       {t.description}
                     </Typography>
                   </Paper>
@@ -432,7 +432,7 @@ export default function DependencyModal({
             </Grid>
           </Grid>
 
-          <Typography variant="caption" color="textSecondary" sx={{ display: 'block', mt: 1, fontStyle: 'italic', fontSize: '0.74rem' }}>
+          <Typography variant="caption" color="textSecondary" sx={{ display: 'block', mt: 1, fontStyle: 'italic', fontSize: '0.8125rem' }}>
             ℹ️ Positive values add delay (Lag); negative values represent lead time (Lead).
           </Typography>
         </Box>
@@ -458,7 +458,7 @@ export default function DependencyModal({
               startIcon={<Trash2 size={14} />}
               onClick={handleRemove}
               disabled={isSaving}
-              sx={{ textTransform: 'none', fontWeight: 600, fontSize: '0.8rem' }}
+              sx={{ textTransform: 'none', fontWeight: 600, fontSize: '0.875rem' }}
             >
               Remove Dependency
             </Button>
@@ -470,7 +470,7 @@ export default function DependencyModal({
             size="small"
             onClick={() => handleReset(true)}
             disabled={isSaving}
-            sx={{ textTransform: 'none', color: 'text.secondary', fontSize: '0.82rem' }}
+            sx={{ textTransform: 'none', color: 'text.secondary', fontSize: '0.875rem' }}
           >
             Reset
           </Button>
@@ -479,7 +479,7 @@ export default function DependencyModal({
             size="small"
             onClick={handleCancel}
             disabled={isSaving}
-            sx={{ textTransform: 'none', color: 'text.secondary', fontSize: '0.82rem' }}
+            sx={{ textTransform: 'none', color: 'text.secondary', fontSize: '0.875rem' }}
           >
             Cancel
           </Button>
@@ -495,7 +495,7 @@ export default function DependencyModal({
               '&:hover': { bgcolor: isDark ? '#4DB873' : '#2A402A' },
               textTransform: 'none',
               fontWeight: 700,
-              fontSize: '0.82rem',
+              fontSize: '0.875rem',
               px: 2.5,
               py: 0.75,
               borderRadius: '8px',

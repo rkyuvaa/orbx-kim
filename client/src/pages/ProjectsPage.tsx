@@ -357,13 +357,13 @@ export default function ProjectsPage() {
                         <Chip
                           label={project.category}
                           size="small"
-                          sx={{ backgroundColor: 'action.hover', color: 'text.primary', fontWeight: 600, fontSize: '0.75rem' }}
+                          sx={{ backgroundColor: 'action.hover', color: 'text.primary', fontWeight: 600, fontSize: '0.8125rem' }}
                         />
                         {project.prefix && (
                           <Chip
                             label={project.prefix}
                             size="small"
-                            sx={{ backgroundColor: '#E2E8F0', color: '#1E293B', fontWeight: 700, fontSize: '0.75rem', fontFamily: 'monospace' }}
+                            sx={{ backgroundColor: '#E2E8F0', color: '#1E293B', fontWeight: 700, fontSize: '0.8125rem', fontFamily: 'monospace' }}
                           />
                         )}
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
@@ -377,7 +377,7 @@ export default function ProjectsPage() {
                                   backgroundColor: stInfo.bg,
                                   color: stInfo.color,
                                   fontWeight: 700,
-                                  fontSize: '0.72rem',
+                                  fontSize: '0.8125rem',
                                 }}
                               />
                             );

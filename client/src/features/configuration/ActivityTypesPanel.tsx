@@ -200,7 +200,7 @@ export default function ActivityTypesPanel() {
                       key={h}
                       style={{
                         background: '#F2FAF0',
-                        fontSize: 10,
+                        fontSize: 11.5,
                         fontWeight: 700,
                         color: '#7A8B80',
                         textTransform: 'uppercase',
@@ -222,7 +222,7 @@ export default function ActivityTypesPanel() {
                     <td style={{ padding: '11px 16px', borderBottom: '1px solid #F0F4EE', fontWeight: 600, color: '#16231B' }}>
                       {t.name}
                     </td>
-                    <td style={{ padding: '11px 16px', borderBottom: '1px solid #F0F4EE', color: '#44584C', fontSize: 13 }}>
+                    <td style={{ padding: '11px 16px', borderBottom: '1px solid #F0F4EE', color: '#44584C', fontSize: 14 }}>
                       {t.description || '—'}
                     </td>
                     {isAdmin && (

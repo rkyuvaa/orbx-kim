@@ -753,7 +753,7 @@ export default function TaskDetailPanel({ open, onClose, task, initialEditingDep
               onClick={() => setActiveTaskId(currentTask.parent_task_id!)}
               sx={{
                 textTransform: 'none',
-                fontSize: 12,
+                fontSize: 13.5,
                 py: 0.25,
                 px: 1,
                 color: isDark ? '#16C47F' : '#203020',
@@ -813,7 +813,7 @@ export default function TaskDetailPanel({ open, onClose, task, initialEditingDep
               color={isTimerRunning ? 'error' : 'primary'}
               startIcon={isTimerRunning ? <Square size={12} /> : <Play size={12} />}
               onClick={handleToggleTimer}
-              sx={{ height: 24, fontSize: 11, textTransform: 'none', px: 1 }}
+              sx={{ height: 24, fontSize: 12.5, textTransform: 'none', px: 1 }}
             >
               {isTimerRunning ? 'Stop & Log' : 'Start Timer'}
             </Button>
@@ -875,7 +875,7 @@ export default function TaskDetailPanel({ open, onClose, task, initialEditingDep
                       bgcolor: '#DC2626',
                       '&:hover': { bgcolor: '#991B1B' },
                       textTransform: 'none',
-                      fontSize: 12,
+                      fontSize: 13.5,
                       fontWeight: 700,
                       px: 2,
                     }}
@@ -957,7 +957,7 @@ export default function TaskDetailPanel({ open, onClose, task, initialEditingDep
                         size="small"
                         sx={{
                           height: 18,
-                          fontSize: '0.65rem',
+                          fontSize: '0.75rem',
                           ...getTaskIdBadgeStyle(currentTask?.parent_task_id ? 2 : 1),
                         }}
                       />
@@ -987,7 +987,7 @@ export default function TaskDetailPanel({ open, onClose, task, initialEditingDep
                           size="small"
                           sx={{
                             height: 18,
-                            fontSize: '0.6rem',
+                            fontSize: '0.75rem',
                             fontWeight: 700,
                             bgcolor: sub.priority === 'URGENT' ? (isDark ? 'rgba(239, 68, 68, 0.2)' : '#FEE2E2') : sub.priority === 'HIGH' ? (isDark ? 'rgba(245, 158, 11, 0.2)' : '#FEF3C7') : 'action.hover',
                             color: sub.priority === 'URGENT' ? '#EF4444' : sub.priority === 'HIGH' ? '#F59E0B' : 'text.secondary',
@@ -1017,7 +1017,7 @@ export default function TaskDetailPanel({ open, onClose, task, initialEditingDep
                 value={newSubtaskTitle}
                 onChange={(e) => setNewSubtaskTitle(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && handleAddSubtask()}
-                sx={{ '& .MuiOutlinedInput-root': { height: 36, fontSize: 13 } }}
+                sx={{ '& .MuiOutlinedInput-root': { height: 36, fontSize: 14 } }}
               />
               <Button
                 variant="contained"
@@ -1071,7 +1071,7 @@ export default function TaskDetailPanel({ open, onClose, task, initialEditingDep
                         <Button
                           size="small"
                           onClick={() => handleConvertChecklistItemToSubtask(item.id)}
-                          sx={{ fontSize: 10, textTransform: 'none' }}
+                          sx={{ fontSize: 11.5, textTransform: 'none' }}
                         >
                           Convert to Subtask
                         </Button>
@@ -1088,7 +1088,7 @@ export default function TaskDetailPanel({ open, onClose, task, initialEditingDep
                       value={newChecklistItemTitles[chk.id] || ''}
                       onChange={(e) => setNewChecklistItemTitles((prev) => ({ ...prev, [chk.id]: e.target.value }))}
                       onKeyDown={(e) => e.key === 'Enter' && handleAddChecklistItem(chk.id)}
-                      sx={{ '& .MuiOutlinedInput-root': { height: 32, fontSize: 12 } }}
+                      sx={{ '& .MuiOutlinedInput-root': { height: 32, fontSize: 13.5 } }}
                     />
                     <Button size="small" variant="outlined" onClick={() => handleAddChecklistItem(chk.id)}>
                       Add Item
@@ -1111,7 +1111,7 @@ export default function TaskDetailPanel({ open, onClose, task, initialEditingDep
                 value={newChecklistTitle}
                 onChange={(e) => setNewChecklistTitle(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && handleAddChecklist()}
-                sx={{ '& .MuiOutlinedInput-root': { height: 34, fontSize: 13 } }}
+                sx={{ '& .MuiOutlinedInput-root': { height: 34, fontSize: 14 } }}
               />
               <Button variant="outlined" size="small" onClick={handleAddChecklist} sx={{ textTransform: 'none' }}>
                 Add Checklist
@@ -1132,7 +1132,7 @@ export default function TaskDetailPanel({ open, onClose, task, initialEditingDep
                 size="small"
                 startIcon={<Plus size={14} />}
                 onClick={() => setIsAddDepDialogOpen(true)}
-                sx={{ textTransform: 'none', height: 30, fontSize: 12, borderColor: '#D97706', color: '#D97706' }}
+                sx={{ textTransform: 'none', height: 30, fontSize: 13.5, borderColor: '#D97706', color: '#D97706' }}
               >
                 Add Dependency
               </Button>
@@ -1152,8 +1152,8 @@ export default function TaskDetailPanel({ open, onClose, task, initialEditingDep
                       sx={{ p: 1.25, px: 1.5, display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderRadius: '8px', bgcolor: 'background.default' }}
                     >
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                        <Chip label="BLOCKING" size="small" sx={{ height: 18, fontSize: '0.65rem', fontWeight: 700, bgcolor: '#FEF3C7', color: '#D97706' }} />
-                        <Chip label={dep.depends_on_task_number ? dep.depends_on_task_number.replace(/0+([1-9]\d*)$/, '$1') : `TASK-${dep.depends_on_task_id}`} size="small" sx={{ height: 18, fontSize: '0.65rem', fontFamily: 'monospace', fontWeight: 700 }} />
+                        <Chip label="BLOCKING" size="small" sx={{ height: 18, fontSize: '0.75rem', fontWeight: 700, bgcolor: '#FEF3C7', color: '#D97706' }} />
+                        <Chip label={dep.depends_on_task_number ? dep.depends_on_task_number.replace(/0+([1-9]\d*)$/, '$1') : `TASK-${dep.depends_on_task_id}`} size="small" sx={{ height: 18, fontSize: '0.75rem', fontFamily: 'monospace', fontWeight: 700 }} />
                         <Typography
                           variant="body2"
                           onClick={() => setActiveTaskId(dep.depends_on_task_id)}
@@ -1168,7 +1168,7 @@ export default function TaskDetailPanel({ open, onClose, task, initialEditingDep
                             onClick={() => handleOpenEditDep(dep)}
                             sx={{
                               height: 18,
-                              fontSize: '0.65rem',
+                              fontSize: '0.75rem',
                               cursor: 'pointer',
                               fontWeight: 600,
                               bgcolor: isDark ? 'rgba(245, 158, 11, 0.15)' : '#FEF3C7',
@@ -1182,7 +1182,7 @@ export default function TaskDetailPanel({ open, onClose, task, initialEditingDep
                       </Box>
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
                         {dep.depends_on_status_name && (
-                          <Chip label={dep.depends_on_status_name} size="small" sx={{ height: 18, fontSize: '0.6rem' }} />
+                          <Chip label={dep.depends_on_status_name} size="small" sx={{ height: 18, fontSize: '0.75rem' }} />
                         )}
                         <Tooltip title="Edit dependency type & lag days">
                           <IconButton size="small" onClick={() => handleOpenEditDep(dep)}>
@@ -1199,7 +1199,7 @@ export default function TaskDetailPanel({ open, onClose, task, initialEditingDep
                   ))}
                 </Box>
               ) : (
-                <Typography variant="body2" color="textSecondary" sx={{ fontSize: 13, fontStyle: 'italic', pl: 1 }}>
+                <Typography variant="body2" color="textSecondary" sx={{ fontSize: 14, fontStyle: 'italic', pl: 1 }}>
                   No tasks are blocked by this task.
                 </Typography>
               )}
@@ -1233,13 +1233,13 @@ export default function TaskDetailPanel({ open, onClose, task, initialEditingDep
                           size="small"
                           sx={{
                             height: 18,
-                            fontSize: '0.65rem',
+                            fontSize: '0.75rem',
                             fontWeight: 700,
                             bgcolor: dep.depends_on_is_completed ? (isDark ? 'rgba(22, 196, 127, 0.2)' : '#DCFCE7') : (isDark ? 'rgba(239, 68, 68, 0.2)' : '#FEE2E2'),
                             color: dep.depends_on_is_completed ? (isDark ? '#16C47F' : '#166534') : '#DC2626',
                           }}
                         />
-                        <Chip label={dep.depends_on_task_number ? dep.depends_on_task_number.replace(/0+([1-9]\d*)$/, '$1') : `TASK-${dep.depends_on_task_id}`} size="small" sx={{ height: 18, fontSize: '0.65rem', fontFamily: 'monospace', fontWeight: 700 }} />
+                        <Chip label={dep.depends_on_task_number ? dep.depends_on_task_number.replace(/0+([1-9]\d*)$/, '$1') : `TASK-${dep.depends_on_task_id}`} size="small" sx={{ height: 18, fontSize: '0.75rem', fontFamily: 'monospace', fontWeight: 700 }} />
                         <Typography
                           variant="body2"
                           onClick={() => setActiveTaskId(dep.depends_on_task_id)}
@@ -1254,7 +1254,7 @@ export default function TaskDetailPanel({ open, onClose, task, initialEditingDep
                             onClick={() => handleOpenEditDep(dep)}
                             sx={{
                               height: 18,
-                              fontSize: '0.65rem',
+                              fontSize: '0.75rem',
                               cursor: 'pointer',
                               fontWeight: 600,
                               bgcolor: isDark ? 'rgba(56, 189, 248, 0.15)' : '#E0F2FE',
@@ -1268,7 +1268,7 @@ export default function TaskDetailPanel({ open, onClose, task, initialEditingDep
                       </Box>
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
                         {dep.depends_on_status_name && (
-                          <Chip label={dep.depends_on_status_name} size="small" sx={{ height: 18, fontSize: '0.6rem' }} />
+                          <Chip label={dep.depends_on_status_name} size="small" sx={{ height: 18, fontSize: '0.75rem' }} />
                         )}
                         <Tooltip title="Edit dependency type & lag days">
                           <IconButton size="small" onClick={() => handleOpenEditDep(dep)}>
@@ -1285,7 +1285,7 @@ export default function TaskDetailPanel({ open, onClose, task, initialEditingDep
                   ))}
                 </Box>
               ) : (
-                <Typography variant="body2" color="textSecondary" sx={{ fontSize: 13, fontStyle: 'italic', pl: 1 }}>
+                <Typography variant="body2" color="textSecondary" sx={{ fontSize: 14, fontStyle: 'italic', pl: 1 }}>
                   This task is not blocked by any tasks.
                 </Typography>
               )}
@@ -1332,7 +1332,7 @@ export default function TaskDetailPanel({ open, onClose, task, initialEditingDep
             </Typography>
 
             <Box sx={{ display: 'flex', gap: 1.5, mb: 3 }}>
-              <Avatar sx={{ width: 32, height: 32, bgcolor: isDark ? '#2A402A' : '#203020', fontSize: 13, fontWeight: 700 }}>A</Avatar>
+              <Avatar sx={{ width: 32, height: 32, bgcolor: isDark ? '#2A402A' : '#203020', fontSize: 14, fontWeight: 700 }}>A</Avatar>
               <TextField
                 fullWidth
                 size="small"
@@ -1351,9 +1351,9 @@ export default function TaskDetailPanel({ open, onClose, task, initialEditingDep
             {/* Comments Timeline */}
             {comments.map((c) => (
               <Box key={c.id} sx={{ display: 'flex', gap: 1.5, mb: 2 }}>
-                <Avatar sx={{ width: 28, height: 28, fontSize: 12, bgcolor: '#64748B' }}>{c.user_name?.charAt(0) || 'U'}</Avatar>
+                <Avatar sx={{ width: 28, height: 28, fontSize: 13.5, bgcolor: '#64748B' }}>{c.user_name?.charAt(0) || 'U'}</Avatar>
                 <Paper variant="outlined" sx={{ p: 1.5, flex: 1, borderRadius: '8px', bgcolor: 'background.default' }}>
-                  <Typography variant="subtitle2" sx={{ fontWeight: 700, fontSize: 12 }}>{c.user_name || 'User'}</Typography>
+                  <Typography variant="subtitle2" sx={{ fontWeight: 700, fontSize: 13.5 }}>{c.user_name || 'User'}</Typography>
                   <Typography variant="body2" sx={{ color: 'text.primary', mt: 0.5 }}>{c.content}</Typography>
                 </Paper>
               </Box>
@@ -1380,7 +1380,7 @@ export default function TaskDetailPanel({ open, onClose, task, initialEditingDep
 
         {/* Right Column (Master Data Properties) */}
         <Box sx={{ width: { xs: '100%', md: 300 }, p: 3, borderLeft: { md: '1px solid' }, borderColor: 'divider', bgcolor: 'background.default' }}>
-          <Typography variant="subtitle2" sx={{ color: 'text.secondary', mb: 2, textTransform: 'uppercase', fontWeight: 700, fontSize: '0.7rem' }}>
+          <Typography variant="subtitle2" sx={{ color: 'text.secondary', mb: 2, textTransform: 'uppercase', fontWeight: 700, fontSize: '0.8125rem' }}>
             Work Item Properties
           </Typography>
 
@@ -1396,7 +1396,7 @@ export default function TaskDetailPanel({ open, onClose, task, initialEditingDep
                 value={currentTask.status_id || ''}
                 onChange={(e) => handleStatusChange(Number(e.target.value))}
                 displayEmpty
-                sx={{ height: 36, fontSize: 13, bgcolor: 'background.paper' }}
+                sx={{ height: 36, fontSize: 14, bgcolor: 'background.paper' }}
               >
                 <MenuItem value=""><em>Select Status</em></MenuItem>
                 {(statuses as any[]).map((st) => (
@@ -1421,7 +1421,7 @@ export default function TaskDetailPanel({ open, onClose, task, initialEditingDep
                 value={currentTask.milestone_id || ''}
                 onChange={(e) => handleMilestoneChange(e.target.value as any)}
                 displayEmpty
-                sx={{ height: 36, fontSize: 13, bgcolor: 'background.paper' }}
+                sx={{ height: 36, fontSize: 14, bgcolor: 'background.paper' }}
               >
                 <MenuItem value=""><em>No Milestone (Unassigned)</em></MenuItem>
                 {projectMilestones.map((m) => (
@@ -1443,7 +1443,7 @@ export default function TaskDetailPanel({ open, onClose, task, initialEditingDep
                 value={currentTask.task_list_id || ''}
                 onChange={(e) => handleTaskListChange(e.target.value as any)}
                 displayEmpty
-                sx={{ height: 36, fontSize: 13, bgcolor: 'background.paper' }}
+                sx={{ height: 36, fontSize: 14, bgcolor: 'background.paper' }}
               >
                 <MenuItem value=""><em>None (Directly under Milestone)</em></MenuItem>
                 {availableTaskLists.map((tl) => (
@@ -1464,7 +1464,7 @@ export default function TaskDetailPanel({ open, onClose, task, initialEditingDep
                 fullWidth
                 value={currentTask.priority || 'NORMAL'}
                 onChange={(e) => handlePriorityChange(e.target.value)}
-                sx={{ height: 36, fontSize: 13, bgcolor: 'background.paper' }}
+                sx={{ height: 36, fontSize: 14, bgcolor: 'background.paper' }}
               >
                 <MenuItem value="URGENT">🔴 URGENT</MenuItem>
                 <MenuItem value="HIGH">🟠 HIGH</MenuItem>
@@ -1497,7 +1497,7 @@ export default function TaskDetailPanel({ open, onClose, task, initialEditingDep
                             min="1900-01-01"
                             max="2100-12-31"
                             sx={{
-                              '& .MuiOutlinedInput-root': { height: 36, fontSize: 12, bgcolor: isParentTask ? 'action.hover' : 'background.paper' },
+                              '& .MuiOutlinedInput-root': { height: 36, fontSize: 13.5, bgcolor: isParentTask ? 'action.hover' : 'background.paper' },
                             }}
                           />
                         </Box>
@@ -1526,7 +1526,7 @@ export default function TaskDetailPanel({ open, onClose, task, initialEditingDep
                           }}
                           InputLabelProps={{ shrink: true }}
                           sx={{
-                            '& .MuiOutlinedInput-root': { height: 36, fontSize: 12, bgcolor: isParentTask ? 'action.hover' : 'background.paper' },
+                            '& .MuiOutlinedInput-root': { height: 36, fontSize: 13.5, bgcolor: isParentTask ? 'action.hover' : 'background.paper' },
                             '& .MuiInputBase-input': { cursor: isParentTask ? 'default' : 'pointer' },
                           }}
                         />
@@ -1554,7 +1554,7 @@ export default function TaskDetailPanel({ open, onClose, task, initialEditingDep
                             min="1900-01-01"
                             max="2100-12-31"
                             sx={{
-                              '& .MuiOutlinedInput-root': { height: 36, fontSize: 12, bgcolor: isParentTask ? 'action.hover' : 'background.paper' },
+                              '& .MuiOutlinedInput-root': { height: 36, fontSize: 13.5, bgcolor: isParentTask ? 'action.hover' : 'background.paper' },
                             }}
                           />
                         </Box>
@@ -1583,7 +1583,7 @@ export default function TaskDetailPanel({ open, onClose, task, initialEditingDep
                           }}
                           InputLabelProps={{ shrink: true }}
                           sx={{
-                            '& .MuiOutlinedInput-root': { height: 36, fontSize: 12, bgcolor: isParentTask ? 'action.hover' : 'background.paper' },
+                            '& .MuiOutlinedInput-root': { height: 36, fontSize: 13.5, bgcolor: isParentTask ? 'action.hover' : 'background.paper' },
                             '& .MuiInputBase-input': { cursor: isParentTask ? 'default' : 'pointer' },
                           }}
                         />
@@ -1608,7 +1608,7 @@ export default function TaskDetailPanel({ open, onClose, task, initialEditingDep
                             handleCompletionDateChange(val);
                           }}
                           sx={{
-                            '& .MuiOutlinedInput-root': { height: 36, fontSize: 12, bgcolor: isParentTask ? 'action.hover' : 'background.paper' },
+                            '& .MuiOutlinedInput-root': { height: 36, fontSize: 13.5, bgcolor: isParentTask ? 'action.hover' : 'background.paper' },
                           }}
                         />
                       </Grid>
@@ -1634,7 +1634,7 @@ export default function TaskDetailPanel({ open, onClose, task, initialEditingDep
                           }}
                           InputLabelProps={{ shrink: true }}
                           sx={{
-                            '& .MuiOutlinedInput-root': { height: 36, fontSize: 12, bgcolor: isParentTask ? 'action.hover' : 'background.paper' },
+                            '& .MuiOutlinedInput-root': { height: 36, fontSize: 13.5, bgcolor: isParentTask ? 'action.hover' : 'background.paper' },
                             '& .MuiInputBase-input': { cursor: isParentTask ? 'default' : 'pointer' },
                           }}
                         />
@@ -1690,7 +1690,7 @@ export default function TaskDetailPanel({ open, onClose, task, initialEditingDep
                             }}
                             inputProps={{ min: 0 }}
                             sx={{
-                              '& .MuiOutlinedInput-root': { height: 36, fontSize: 13, bgcolor: 'background.paper' },
+                              '& .MuiOutlinedInput-root': { height: 36, fontSize: 14, bgcolor: 'background.paper' },
                               '& input::-webkit-outer-spin-button, & input::-webkit-inner-spin-button': { WebkitAppearance: 'none', margin: 0 },
                               '& input[type=number]': { MozAppearance: 'textfield' },
                             }}
@@ -1736,7 +1736,7 @@ export default function TaskDetailPanel({ open, onClose, task, initialEditingDep
                             }}
                             inputProps={{ min: 0 }}
                             sx={{
-                              '& .MuiOutlinedInput-root': { height: 36, fontSize: 13, bgcolor: 'background.paper' },
+                              '& .MuiOutlinedInput-root': { height: 36, fontSize: 14, bgcolor: 'background.paper' },
                               '& input::-webkit-outer-spin-button, & input::-webkit-inner-spin-button': { WebkitAppearance: 'none', margin: 0 },
                               '& input[type=number]': { MozAppearance: 'textfield' },
                             }}
@@ -1774,7 +1774,7 @@ export default function TaskDetailPanel({ open, onClose, task, initialEditingDep
                     setReminderAt(val);
                     autoSave.saveField('reminder_at', val ? new Date(val).toISOString() : null);
                   }}
-                  sx={{ '& .MuiOutlinedInput-root': { height: 36, fontSize: 12, bgcolor: 'background.paper' } }}
+                  sx={{ '& .MuiOutlinedInput-root': { height: 36, fontSize: 13.5, bgcolor: 'background.paper' } }}
                 />
               </Box>
               <Box>
@@ -1786,7 +1786,7 @@ export default function TaskDetailPanel({ open, onClose, task, initialEditingDep
                   fullWidth
                   value={recurrenceType}
                   onChange={e => handleRecurrenceTypeChange(e.target.value)}
-                  sx={{ height: 36, fontSize: 12, bgcolor: 'background.paper' }}
+                  sx={{ height: 36, fontSize: 13.5, bgcolor: 'background.paper' }}
                 >
                   <MenuItem value="None">None</MenuItem>
                   <MenuItem value="Daily">Daily</MenuItem>
@@ -1808,7 +1808,7 @@ export default function TaskDetailPanel({ open, onClose, task, initialEditingDep
                     fullWidth
                     value={recurrenceEndDate}
                     onChange={(val) => handleRecurrenceEndDateChange(val)}
-                    sx={{ '& .MuiOutlinedInput-root': { height: 36, fontSize: 12, bgcolor: 'background.paper' } }}
+                    sx={{ '& .MuiOutlinedInput-root': { height: 36, fontSize: 13.5, bgcolor: 'background.paper' } }}
                   />
                 </Box>
                 {(currentTask.recurring_task_id || currentTask.recurrence_rule) && (
@@ -1845,7 +1845,7 @@ export default function TaskDetailPanel({ open, onClose, task, initialEditingDep
                   }}
                   onBlur={handleEstimatedCostBlur}
                   sx={{
-                    '& .MuiOutlinedInput-root': { height: 36, fontSize: 13, bgcolor: 'background.paper' },
+                    '& .MuiOutlinedInput-root': { height: 36, fontSize: 14, bgcolor: 'background.paper' },
                     '& input::-webkit-outer-spin-button, & input::-webkit-inner-spin-button': {
                       WebkitAppearance: 'none',
                       margin: 0,
@@ -1872,7 +1872,7 @@ export default function TaskDetailPanel({ open, onClose, task, initialEditingDep
                   }}
                   onBlur={handleActualCostBlur}
                   sx={{
-                    '& .MuiOutlinedInput-root': { height: 36, fontSize: 13, bgcolor: 'background.paper' },
+                    '& .MuiOutlinedInput-root': { height: 36, fontSize: 14, bgcolor: 'background.paper' },
                     '& input::-webkit-outer-spin-button, & input::-webkit-inner-spin-button': {
                       WebkitAppearance: 'none',
                       margin: 0,
@@ -1888,7 +1888,7 @@ export default function TaskDetailPanel({ open, onClose, task, initialEditingDep
                   Variance (₹)
                 </Typography>
                 <Box sx={{ height: 36, display: 'flex', alignItems: 'center' }}>
-                  <Typography variant="body2" sx={{ fontFamily: 'monospace', fontSize: 13, fontWeight: 600, color: ((currentTask.estimated_cost || 0) - (currentTask.actual_cost || 0)) < 0 ? '#DC2626' : (isDark ? '#16C47F' : '#16A34A') }}>
+                  <Typography variant="body2" sx={{ fontFamily: 'monospace', fontSize: 14, fontWeight: 600, color: ((currentTask.estimated_cost || 0) - (currentTask.actual_cost || 0)) < 0 ? '#DC2626' : (isDark ? '#16C47F' : '#16A34A') }}>
                     ₹{((currentTask.estimated_cost || 0) - (currentTask.actual_cost || 0)).toLocaleString('en-IN')}
                   </Typography>
                 </Box>
@@ -1913,7 +1913,7 @@ export default function TaskDetailPanel({ open, onClose, task, initialEditingDep
                 }}
                 onBlur={handleEstimatedHoursBlur}
                 sx={{
-                  '& .MuiOutlinedInput-root': { height: 36, fontSize: 13, bgcolor: 'background.paper' },
+                  '& .MuiOutlinedInput-root': { height: 36, fontSize: 14, bgcolor: 'background.paper' },
                   '& input::-webkit-outer-spin-button, & input::-webkit-inner-spin-button': {
                     WebkitAppearance: 'none',
                     margin: 0,
@@ -1936,7 +1936,7 @@ export default function TaskDetailPanel({ open, onClose, task, initialEditingDep
                 value={currentTask.cost_center_id || ''}
                 onChange={(e) => handleCostCenterChange(e.target.value ? Number(e.target.value) : '')}
                 displayEmpty
-                sx={{ height: 36, fontSize: 13, bgcolor: 'background.paper' }}
+                sx={{ height: 36, fontSize: 14, bgcolor: 'background.paper' }}
               >
                 <MenuItem value=""><em>None Selected</em></MenuItem>
                 {costCenters.map((cc) => (
@@ -1974,10 +1974,10 @@ export default function TaskDetailPanel({ open, onClose, task, initialEditingDep
                         return (
                           <Chip
                             key={uid}
-                            avatar={<Avatar sx={{ width: 18, height: 18, fontSize: 10 }}>{(name || 'U').charAt(0)}</Avatar>}
+                            avatar={<Avatar sx={{ width: 18, height: 18, fontSize: 11.5 }}>{(name || 'U').charAt(0)}</Avatar>}
                             label={name}
                             size="small"
-                            sx={{ height: 22, fontSize: 11 }}
+                            sx={{ height: 22, fontSize: 12.5 }}
                           />
                         );
                       })}
@@ -1987,8 +1987,8 @@ export default function TaskDetailPanel({ open, onClose, task, initialEditingDep
                 sx={{ bgcolor: 'background.paper', borderRadius: '8px', minHeight: 36 }}
               >
                 {(users as any[]).map((u) => (
-                  <MenuItem key={u.id} value={u.id} sx={{ fontSize: 13 }}>
-                    <Avatar sx={{ width: 24, height: 24, fontSize: 11, mr: 1 }}>{(u.full_name || u.username || 'U').charAt(0)}</Avatar>
+                  <MenuItem key={u.id} value={u.id} sx={{ fontSize: 14 }}>
+                    <Avatar sx={{ width: 24, height: 24, fontSize: 12.5, mr: 1 }}>{(u.full_name || u.username || 'U').charAt(0)}</Avatar>
                     {u.full_name || u.username}
                   </MenuItem>
                 ))}
@@ -2025,7 +2025,7 @@ export default function TaskDetailPanel({ open, onClose, task, initialEditingDep
                             label={name}
                             size="small"
                             variant="outlined"
-                            sx={{ height: 22, fontSize: 11 }}
+                            sx={{ height: 22, fontSize: 12.5 }}
                           />
                         );
                       })}
@@ -2035,8 +2035,8 @@ export default function TaskDetailPanel({ open, onClose, task, initialEditingDep
                 sx={{ bgcolor: 'background.paper', borderRadius: '8px', minHeight: 36 }}
               >
                 {(users as any[]).map((u) => (
-                  <MenuItem key={u.id} value={u.id} sx={{ fontSize: 13 }}>
-                    <Avatar sx={{ width: 24, height: 24, fontSize: 11, mr: 1 }}>{(u.full_name || u.username || 'U').charAt(0)}</Avatar>
+                  <MenuItem key={u.id} value={u.id} sx={{ fontSize: 14 }}>
+                    <Avatar sx={{ width: 24, height: 24, fontSize: 12.5, mr: 1 }}>{(u.full_name || u.username || 'U').charAt(0)}</Avatar>
                     {u.full_name || u.username}
                   </MenuItem>
                 ))}
@@ -2045,7 +2045,7 @@ export default function TaskDetailPanel({ open, onClose, task, initialEditingDep
 
             {/* Custom Fields */}
             <Divider sx={{ my: 1 }} />
-            <Typography variant="subtitle2" sx={{ color: 'text.secondary', textTransform: 'uppercase', fontWeight: 700, fontSize: '0.7rem' }}>
+            <Typography variant="subtitle2" sx={{ color: 'text.secondary', textTransform: 'uppercase', fontWeight: 700, fontSize: '0.8125rem' }}>
               Custom Fields
             </Typography>
             {customDefs.map((def) => {
@@ -2218,12 +2218,12 @@ export default function TaskDetailPanel({ open, onClose, task, initialEditingDep
               >
                 <Box>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <Chip label={t.task_number ? t.task_number.replace(/0+([1-9]\d*)$/, '$1') : `TASK-${t.id}`} size="small" sx={{ height: 18, fontSize: '0.65rem', fontFamily: 'monospace', fontWeight: 700 }} />
+                    <Chip label={t.task_number ? t.task_number.replace(/0+([1-9]\d*)$/, '$1') : `TASK-${t.id}`} size="small" sx={{ height: 18, fontSize: '0.75rem', fontFamily: 'monospace', fontWeight: 700 }} />
                     <Typography variant="body2" sx={{ fontWeight: 700 }}>
                       {t.title}
                     </Typography>
                   </Box>
-                  <Typography variant="caption" color="textSecondary" sx={{ fontSize: 11 }}>
+                  <Typography variant="caption" color="textSecondary" sx={{ fontSize: 12.5 }}>
                     {t.project_name || 'General Project'} • {t.assignee_name || 'Unassigned'} • Due: {t.due_date ? formatDate(t.due_date) : 'No Date'}
                   </Typography>
                 </Box>
@@ -2232,7 +2232,7 @@ export default function TaskDetailPanel({ open, onClose, task, initialEditingDep
                   size="small"
                   sx={{
                     height: 18,
-                    fontSize: '0.6rem',
+                    fontSize: '0.75rem',
                     fontWeight: 700,
                     bgcolor: t.priority === 'URGENT' ? '#FEE2E2' : t.priority === 'HIGH' ? '#FEF3C7' : '#F1F5F9',
                     color: t.priority === 'URGENT' ? '#DC2626' : t.priority === 'HIGH' ? '#D97706' : '#475569',
@@ -2295,7 +2295,7 @@ export default function TaskDetailPanel({ open, onClose, task, initialEditingDep
                     size="small"
                     sx={{
                       height: 18,
-                      fontSize: '0.65rem',
+                      fontSize: '0.75rem',
                       fontWeight: 700,
                       bgcolor: editingDep.direction === 'BLOCKING' ? '#FEF3C7' : '#DCFCE7',
                       color: editingDep.direction === 'BLOCKING' ? '#D97706' : '#166534',
@@ -2306,13 +2306,13 @@ export default function TaskDetailPanel({ open, onClose, task, initialEditingDep
                   <Chip
                     label={editingDep.depends_on_task_number ? editingDep.depends_on_task_number.replace(/0+([1-9]\d*)$/, '$1') : `TASK-${editingDep.depends_on_task_id}`}
                     size="small"
-                    sx={{ height: 20, fontSize: '0.7rem', fontFamily: 'monospace', fontWeight: 700 }}
+                    sx={{ height: 20, fontSize: '0.8125rem', fontFamily: 'monospace', fontWeight: 700 }}
                   />
                   <Typography variant="body2" sx={{ fontWeight: 700, color: 'text.primary' }}>
                     {editingDep.depends_on_task_title || editingDep.predecessor_task_title || 'Untitled Task'}
                   </Typography>
                 </Box>
-                <Typography variant="caption" sx={{ color: 'text.secondary', fontStyle: 'italic', display: 'block', fontSize: '0.75rem' }}>
+                <Typography variant="caption" sx={{ color: 'text.secondary', fontStyle: 'italic', display: 'block', fontSize: '0.8125rem' }}>
                   Task details cannot be changed from dependency settings. Only dependency type and lag days are editable.
                 </Typography>
               </Paper>
@@ -2331,25 +2331,25 @@ export default function TaskDetailPanel({ open, onClose, task, initialEditingDep
                     <MenuItem value="FS">
                       <Box sx={{ py: 0.5 }}>
                         <Typography variant="body2" sx={{ fontWeight: 600 }}>Finish to Start (FS)</Typography>
-                        <Typography variant="caption" color="textSecondary" sx={{ fontSize: 11, display: 'block' }}>Successor starts after predecessor finishes</Typography>
+                        <Typography variant="caption" color="textSecondary" sx={{ fontSize: 12.5, display: 'block' }}>Successor starts after predecessor finishes</Typography>
                       </Box>
                     </MenuItem>
                     <MenuItem value="SS">
                       <Box sx={{ py: 0.5 }}>
                         <Typography variant="body2" sx={{ fontWeight: 600 }}>Start to Start (SS)</Typography>
-                        <Typography variant="caption" color="textSecondary" sx={{ fontSize: 11, display: 'block' }}>Successor starts after predecessor starts</Typography>
+                        <Typography variant="caption" color="textSecondary" sx={{ fontSize: 12.5, display: 'block' }}>Successor starts after predecessor starts</Typography>
                       </Box>
                     </MenuItem>
                     <MenuItem value="FF">
                       <Box sx={{ py: 0.5 }}>
                         <Typography variant="body2" sx={{ fontWeight: 600 }}>Finish to Finish (FF)</Typography>
-                        <Typography variant="caption" color="textSecondary" sx={{ fontSize: 11, display: 'block' }}>Successor finishes after predecessor finishes</Typography>
+                        <Typography variant="caption" color="textSecondary" sx={{ fontSize: 12.5, display: 'block' }}>Successor finishes after predecessor finishes</Typography>
                       </Box>
                     </MenuItem>
                     <MenuItem value="SF">
                       <Box sx={{ py: 0.5 }}>
                         <Typography variant="body2" sx={{ fontWeight: 600 }}>Start to Finish (SF)</Typography>
-                        <Typography variant="caption" color="textSecondary" sx={{ fontSize: 11, display: 'block' }}>Successor finishes after predecessor starts</Typography>
+                        <Typography variant="caption" color="textSecondary" sx={{ fontSize: 12.5, display: 'block' }}>Successor finishes after predecessor starts</Typography>
                       </Box>
                     </MenuItem>
                   </Select>

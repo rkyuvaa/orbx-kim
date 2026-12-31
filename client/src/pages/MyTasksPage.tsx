@@ -693,7 +693,7 @@ export default function MyTasksPage() {
                     '& .MuiToggleButton-root': {
                       textTransform: 'none',
                       fontWeight: 600,
-                      fontSize: '0.8125rem',
+                      fontSize: '0.875rem',
                       px: 1.75,
                       py: 0.5,
                       color: isDark ? '#94A3B8' : '#64748B',
@@ -1129,7 +1129,7 @@ export default function MyTasksPage() {
             sx={{
               borderRadius: 999,
               height: 28,
-              fontSize: '0.75rem',
+              fontSize: '0.8125rem',
               fontWeight: 700,
               textTransform: 'none',
               px: 1.5,

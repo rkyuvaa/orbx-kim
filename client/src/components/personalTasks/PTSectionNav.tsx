@@ -178,7 +178,7 @@ export default function PTSectionNav({
                   color={item.badgeColor || 'primary'}
                   sx={{
                     '& .MuiBadge-badge': {
-                      fontSize: '0.62rem',
+                      fontSize: '0.75rem',
                       height: 15,
                       minWidth: 15,
                       px: 0.4,
@@ -197,7 +197,7 @@ export default function PTSectionNav({
                 variant="caption"
                 sx={{
                   mt: 0.5,
-                  fontSize: '0.72rem',
+                  fontSize: '0.8125rem',
                   fontWeight: isActive ? 600 : 500,
                   whiteSpace: 'nowrap',
                   lineHeight: 1.2,
@@ -264,7 +264,7 @@ export default function PTSectionNav({
             <ListItemIcon>
               <Download size={16} />
             </ListItemIcon>
-            <ListItemText primary="Export Tasks (CSV)" primaryTypographyProps={{ fontSize: '0.82rem' }} />
+            <ListItemText primary="Export Tasks (CSV)" primaryTypographyProps={{ fontSize: '0.875rem' }} />
           </MenuItem>
           <MenuItem
             onClick={() => {
@@ -275,7 +275,7 @@ export default function PTSectionNav({
             <ListItemIcon>
               <CalendarRange size={16} />
             </ListItemIcon>
-            <ListItemText primary="Sync Calendar (iCal)" primaryTypographyProps={{ fontSize: '0.82rem' }} />
+            <ListItemText primary="Sync Calendar (iCal)" primaryTypographyProps={{ fontSize: '0.875rem' }} />
           </MenuItem>
         </Menu>
       </Box>

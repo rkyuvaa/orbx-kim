@@ -44,9 +44,59 @@ export const lightSurfaces = {
   textMuted: '#7A8B80',
 };
 
-export const getMuiTheme = (mode: 'light' | 'dark') => {
+export type FontScale = 'compact' | 'normal' | 'large';
+
+const FONT_SCALE_CONFIG: Record<
+  FontScale,
+  {
+    htmlPx: number;
+    bodyPx: number;
+    muiBase: number;
+    tableHeadPx: string;
+    tableCellPx: number;
+    menuItemPx: number;
+    tooltipPx: number;
+    inputPx: number;
+  }
+> = {
+  compact: {
+    htmlPx: 15,
+    bodyPx: 14,
+    muiBase: 14,
+    tableHeadPx: '0.75rem',
+    tableCellPx: 13,
+    menuItemPx: 13,
+    tooltipPx: 11.5,
+    inputPx: 13.5,
+  },
+  normal: {
+    htmlPx: 16,
+    bodyPx: 15,
+    muiBase: 15,
+    tableHeadPx: '0.8125rem',
+    tableCellPx: 14,
+    menuItemPx: 14,
+    tooltipPx: 12,
+    inputPx: 14,
+  },
+  large: {
+    htmlPx: 17.5,
+    bodyPx: 16.5,
+    muiBase: 16,
+    tableHeadPx: '0.875rem',
+    tableCellPx: 15,
+    menuItemPx: 15,
+    tooltipPx: 13,
+    inputPx: 15,
+  },
+};
+
+export const getFontScaleMetrics = (scale: FontScale) => FONT_SCALE_CONFIG[scale];
+
+export const getMuiTheme = (mode: 'light' | 'dark', fontScale: FontScale = 'normal') => {
   const isDark = mode === 'dark';
   const surfaces = isDark ? darkSurfaces : lightSurfaces;
+  const fs = FONT_SCALE_CONFIG[fontScale];
 
   return createTheme({
     palette: {
@@ -83,6 +133,7 @@ export const getMuiTheme = (mode: 'light' | 'dark') => {
     shape: { borderRadius: 10 },
     typography: {
       fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
+      fontSize: fs.muiBase,
       button: { textTransform: 'none', fontWeight: 600 },
       h4: { fontWeight: 800, letterSpacing: '-0.3px' },
       h5: { fontWeight: 700, letterSpacing: '-0.2px' },
@@ -170,7 +221,7 @@ export const getMuiTheme = (mode: 'light' | 'dark') => {
             backgroundColor: isDark ? '#13171B' : '#F5F7F5',
             '& .MuiTableCell-head': {
               backgroundColor: isDark ? '#13171B' : '#F5F7F5',
-              fontSize: '0.75rem',
+              fontSize: fs.tableHeadPx,
               fontWeight: 600,
               color: surfaces.textSecondary,
               letterSpacing: '0.3px',
@@ -196,7 +247,7 @@ export const getMuiTheme = (mode: 'light' | 'dark') => {
           root: {
             borderBottomColor: surfaces.border,
             color: surfaces.textPrimary,
-            fontSize: 13,
+            fontSize: fs.tableCellPx,
             whiteSpace: 'nowrap',
             padding: '8px 12px',
             transition: 'background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease',
@@ -208,6 +259,7 @@ export const getMuiTheme = (mode: 'light' | 'dark') => {
           root: {
             backgroundColor: isDark ? '#14181D' : '#FFFFFF',
             color: surfaces.textPrimary,
+            fontSize: fs.inputPx,
             borderRadius: 8,
             transition: 'border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease',
             '& fieldset': {
@@ -242,7 +294,7 @@ export const getMuiTheme = (mode: 'light' | 'dark') => {
       MuiMenuItem: {
         styleOverrides: {
           root: {
-            fontSize: 13,
+            fontSize: fs.menuItemPx,
             fontWeight: 500,
             borderRadius: 6,
             margin: '2px 4px',
@@ -269,7 +321,7 @@ export const getMuiTheme = (mode: 'light' | 'dark') => {
             borderRadius: 8,
             boxShadow: isDark ? '0 8px 24px rgba(0, 0, 0, 0.45)' : '0 8px 24px rgba(32, 48, 32, 0.08)',
             '& .MuiMenuItem-root': {
-              fontSize: 13,
+              fontSize: fs.menuItemPx,
               transition: 'background-color 0.12s ease',
               '&:hover': {
                 backgroundColor: surfaces.hover,
@@ -343,7 +395,7 @@ export const getMuiTheme = (mode: 'light' | 'dark') => {
           tooltip: {
             backgroundColor: isDark ? '#252D36' : brandColors.primary,
             color: '#FFFFFF',
-            fontSize: 11,
+            fontSize: fs.tooltipPx,
             fontWeight: 500,
             padding: '5px 9px',
             borderRadius: 6,

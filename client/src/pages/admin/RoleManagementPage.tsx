@@ -112,7 +112,7 @@ export default function RoleManagementPage() {
           <h1 style={{ fontSize: 24, fontWeight: 800, color: '#023020', margin: 0, letterSpacing: -0.3 }}>
             Role & Permission Matrix Management
           </h1>
-          <p style={{ fontSize: 13, color: '#7A8B80', margin: '4px 0 0' }}>
+          <p style={{ fontSize: 14, color: '#7A8B80', margin: '4px 0 0' }}>
             Configure dynamic system roles, action matrices, and data scopes without code changes.
           </p>
         </div>
@@ -131,7 +131,7 @@ export default function RoleManagementPage() {
               color: '#FFFFFF',
               borderRadius: 10,
               fontWeight: 700,
-              fontSize: 13.5,
+              fontSize: 14,
               border: 'none',
               cursor: 'pointer',
               boxShadow: '0 4px 12px rgba(8, 122, 61, 0.25)',
@@ -144,7 +144,7 @@ export default function RoleManagementPage() {
 
       {/* Roles Grid / Table */}
       <div className="table-scroll-wrap scroll-touch" style={{ background: '#FFFFFF', borderRadius: 14, border: '1px solid #E4EBE1', overflowX: 'auto' }}>
-        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13, textAlign: 'left' }}>
+        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14, textAlign: 'left' }}>
           <thead>
             <tr style={{ background: '#F8FAF8', borderBottom: '1px solid #E4EBE1', color: '#44584C', fontWeight: 700 }}>
               <th style={{ padding: '12px 16px' }}>Role Name</th>
@@ -176,7 +176,7 @@ export default function RoleManagementPage() {
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                       <Shield size={16} color="#16C47F" /> {r.name}
                       {r.is_system && (
-                        <span style={{ fontSize: 10, padding: '2px 6px', background: '#FEF3C7', color: '#B45309', borderRadius: 4, fontWeight: 700 }}>
+                        <span style={{ fontSize: 11.5, padding: '2px 6px', background: '#FEF3C7', color: '#B45309', borderRadius: 4, fontWeight: 700 }}>
                           SYSTEM
                         </span>
                       )}
@@ -185,17 +185,17 @@ export default function RoleManagementPage() {
                   <td style={{ padding: '12px 16px', fontFamily: 'monospace', color: '#44584C' }}>{r.code}</td>
                   <td style={{ padding: '12px 16px', color: '#7A8B80' }}>{r.description || '-'}</td>
                   <td style={{ padding: '12px 16px' }}>
-                    <span style={{ padding: '3px 10px', background: '#EAF6E8', color: '#04552B', borderRadius: 20, fontWeight: 700, fontSize: 12 }}>
+                    <span style={{ padding: '3px 10px', background: '#EAF6E8', color: '#04552B', borderRadius: 20, fontWeight: 700, fontSize: 13.5 }}>
                       {r.user_count} Users
                     </span>
                   </td>
                   <td style={{ padding: '12px 16px' }}>
-                    <span style={{ padding: '3px 10px', background: '#E0F2FE', color: '#0369A1', borderRadius: 20, fontWeight: 700, fontSize: 12 }}>
+                    <span style={{ padding: '3px 10px', background: '#E0F2FE', color: '#0369A1', borderRadius: 20, fontWeight: 700, fontSize: 13.5 }}>
                       {r.permission_count} Perms
                     </span>
                   </td>
                   <td style={{ padding: '12px 16px' }}>
-                    <span style={{ padding: '3px 9px', borderRadius: 20, fontSize: 11, fontWeight: 700, background: r.status === 'ACTIVE' ? '#DCFCE7' : '#F3F4F6', color: r.status === 'ACTIVE' ? '#15803D' : '#4B5563' }}>
+                    <span style={{ padding: '3px 9px', borderRadius: 20, fontSize: 12.5, fontWeight: 700, background: r.status === 'ACTIVE' ? '#DCFCE7' : '#F3F4F6', color: r.status === 'ACTIVE' ? '#15803D' : '#4B5563' }}>
                       {r.status}
                     </span>
                   </td>
@@ -255,34 +255,34 @@ export default function RoleManagementPage() {
             <form onSubmit={isCreateOpen ? handleCreateSubmit : handleEditSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
                 <div>
-                  <label style={{ fontSize: 12, fontWeight: 700, color: '#44584C' }}>Role Name *</label>
+                  <label style={{ fontSize: 13.5, fontWeight: 700, color: '#44584C' }}>Role Name *</label>
                   <input
                     type="text"
                     required
                     value={form.name}
                     onChange={(e) => setForm({ ...form, name: e.target.value })}
-                    style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1px solid #D8E2D5', fontSize: 13 }}
+                    style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1px solid #D8E2D5', fontSize: 14 }}
                   />
                 </div>
                 <div>
-                  <label style={{ fontSize: 12, fontWeight: 700, color: '#44584C' }}>Role Code *</label>
+                  <label style={{ fontSize: 13.5, fontWeight: 700, color: '#44584C' }}>Role Code *</label>
                   <input
                     type="text"
                     required
                     value={form.code}
                     onChange={(e) => setForm({ ...form, code: e.target.value })}
-                    style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1px solid #D8E2D5', fontSize: 13 }}
+                    style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1px solid #D8E2D5', fontSize: 14 }}
                   />
                 </div>
               </div>
 
               <div>
-                <label style={{ fontSize: 12, fontWeight: 700, color: '#44584C' }}>Description</label>
+                <label style={{ fontSize: 13.5, fontWeight: 700, color: '#44584C' }}>Description</label>
                 <input
                   type="text"
                   value={form.description}
                   onChange={(e) => setForm({ ...form, description: e.target.value })}
-                  style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1px solid #D8E2D5', fontSize: 13 }}
+                  style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1px solid #D8E2D5', fontSize: 14 }}
                 />
               </div>
 
@@ -290,7 +290,7 @@ export default function RoleManagementPage() {
               <div style={{ marginTop: 12 }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
                   <h3 style={{ fontSize: 15, fontWeight: 700, color: '#023020', margin: 0 }}>Dynamic Permission Matrix</h3>
-                  <span style={{ fontSize: 12, color: '#16C47F', fontWeight: 700 }}>
+                  <span style={{ fontSize: 13.5, color: '#16C47F', fontWeight: 700 }}>
                     {selectedPermIds.length} Permissions Selected
                   </span>
                 </div>
@@ -298,19 +298,19 @@ export default function RoleManagementPage() {
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
                   {registry?.map((mod) => (
                     <div key={mod.id} style={{ border: '1px solid #E4EBE1', borderRadius: 10, overflow: 'hidden' }}>
-                      <div style={{ padding: '10px 14px', background: '#F4F7F4', borderBottom: '1px solid #E4EBE1', fontWeight: 700, color: '#04552B', fontSize: 13.5 }}>
+                      <div style={{ padding: '10px 14px', background: '#F4F7F4', borderBottom: '1px solid #E4EBE1', fontWeight: 700, color: '#04552B', fontSize: 14 }}>
                         {mod.name} ({mod.code})
                       </div>
                       <div style={{ padding: 12 }}>
                         {mod.resources.map((res) => (
                           <div key={res.id} style={{ marginBottom: 12 }}>
-                            <div style={{ fontSize: 12.5, fontWeight: 700, color: '#023020', marginBottom: 6 }}>{res.name}</div>
+                            <div style={{ fontSize: 13.5, fontWeight: 700, color: '#023020', marginBottom: 6 }}>{res.name}</div>
                             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
                               {res.actions.map((act) => {
                                 const permId = act.permission_id || act.id;
                                 const isChecked = Boolean(permId && selectedPermIds.includes(permId));
                                 return (
-                                  <label key={act.id} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12, padding: '4px 10px', background: isChecked ? '#EAF6E8' : '#F9FAFB', border: `1px solid ${isChecked ? '#A3E635' : '#E5E7EB'}`, borderRadius: 6, cursor: 'pointer' }}>
+                                  <label key={act.id} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13.5, padding: '4px 10px', background: isChecked ? '#EAF6E8' : '#F9FAFB', border: `1px solid ${isChecked ? '#A3E635' : '#E5E7EB'}`, borderRadius: 6, cursor: 'pointer' }}>
                                     <input
                                       type="checkbox"
                                       checked={isChecked}
@@ -349,23 +349,23 @@ export default function RoleManagementPage() {
             <h3 style={{ margin: '0 0 16px', fontSize: 18, fontWeight: 800, color: '#023020' }}>Duplicate Role</h3>
             <form onSubmit={handleDuplicateSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
               <div>
-                <label style={{ fontSize: 12, fontWeight: 700, color: '#44584C' }}>New Role Name *</label>
+                <label style={{ fontSize: 13.5, fontWeight: 700, color: '#44584C' }}>New Role Name *</label>
                 <input
                   type="text"
                   required
                   value={dupForm.new_name}
                   onChange={(e) => setDupForm({ ...dupForm, new_name: e.target.value })}
-                  style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1px solid #D8E2D5', fontSize: 13 }}
+                  style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1px solid #D8E2D5', fontSize: 14 }}
                 />
               </div>
               <div>
-                <label style={{ fontSize: 12, fontWeight: 700, color: '#44584C' }}>New Role Code *</label>
+                <label style={{ fontSize: 13.5, fontWeight: 700, color: '#44584C' }}>New Role Code *</label>
                 <input
                   type="text"
                   required
                   value={dupForm.new_code}
                   onChange={(e) => setDupForm({ ...dupForm, new_code: e.target.value })}
-                  style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1px solid #D8E2D5', fontSize: 13 }}
+                  style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1px solid #D8E2D5', fontSize: 14 }}
                 />
               </div>
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 12 }}>

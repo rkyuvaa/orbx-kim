@@ -254,7 +254,7 @@ export default function PTQuickCapture({ onQuickAdd, isLoading, onOpenAssignTask
                     size="small"
                     sx={{
                       height: 20,
-                      fontSize: '0.68rem',
+                      fontSize: '0.8125rem',
                       fontWeight: 600,
                       backgroundColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)',
                     }}
@@ -345,7 +345,7 @@ export default function PTQuickCapture({ onQuickAdd, isLoading, onOpenAssignTask
                 clickable
                 sx={{
                   height: 22,
-                  fontSize: '0.72rem',
+                  fontSize: '0.8125rem',
                   fontWeight: 700,
                   borderRadius: 1.5,
                   cursor: 'pointer',
@@ -381,7 +381,7 @@ export default function PTQuickCapture({ onQuickAdd, isLoading, onOpenAssignTask
                 sx={{
                   color: isDark ? '#94A3B8' : '#64748B',
                   fontWeight: 600,
-                  fontSize: '0.72rem',
+                  fontSize: '0.8125rem',
                 }}
               >
                 Tags:
@@ -404,7 +404,7 @@ export default function PTQuickCapture({ onQuickAdd, isLoading, onOpenAssignTask
                   variant={isSelected ? 'filled' : 'outlined'}
                   sx={{
                     height: 24,
-                    fontSize: '0.7rem',
+                    fontSize: '0.8125rem',
                     fontWeight: 600,
                     borderRadius: 1.5,
                     cursor: 'pointer',

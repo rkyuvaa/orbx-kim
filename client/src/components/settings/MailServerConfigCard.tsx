@@ -183,7 +183,7 @@ export default function MailServerConfigCard() {
               color="success"
             />
           }
-          label={<span style={{ fontWeight: 700, fontSize: 13, color: isEnabled ? '#16C47F' : '#7A8B80' }}>{isEnabled ? 'Mail Service Enabled' : 'Service Disabled'}</span>}
+          label={<span style={{ fontWeight: 700, fontSize: 14, color: isEnabled ? '#16C47F' : '#7A8B80' }}>{isEnabled ? 'Mail Service Enabled' : 'Service Disabled'}</span>}
         />
       </Box>
 
@@ -191,7 +191,7 @@ export default function MailServerConfigCard() {
       <Box sx={{ mb: 2.5, p: 2, backgroundColor: '#F8FAF7', borderRadius: '10px', border: '1px solid #E4EBE1' }}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
           <Zap size={14} color="#16C47F" />
-          <Typography sx={{ fontSize: 12, fontWeight: 700, color: '#023020', textTransform: 'uppercase' }}>
+          <Typography sx={{ fontSize: 13.5, fontWeight: 700, color: '#023020', textTransform: 'uppercase' }}>
             Quick Presets (1-Click Provider Setup)
           </Typography>
         </Box>
@@ -199,52 +199,52 @@ export default function MailServerConfigCard() {
           <Chip
             label="Gmail / Google Workspace"
             onClick={() => applyPreset('smtp.gmail.com', 587, 'TLS')}
-            sx={{ fontWeight: 700, fontSize: 11.5, cursor: 'pointer', backgroundColor: '#FFFFFF', border: '1px solid #D6E4D9' }}
+            sx={{ fontWeight: 700, fontSize: 12.5, cursor: 'pointer', backgroundColor: '#FFFFFF', border: '1px solid #D6E4D9' }}
           />
           <Chip
             label="Zoho Mail (India - .in)"
             onClick={() => applyPreset('smtp.zoho.in', 587, 'TLS')}
-            sx={{ fontWeight: 700, fontSize: 11.5, cursor: 'pointer', backgroundColor: '#FFFFFF', border: '1px solid #D6E4D9' }}
+            sx={{ fontWeight: 700, fontSize: 12.5, cursor: 'pointer', backgroundColor: '#FFFFFF', border: '1px solid #D6E4D9' }}
           />
           <Chip
             label="Zoho Mail (Global - .com)"
             onClick={() => applyPreset('smtp.zoho.com', 587, 'TLS')}
-            sx={{ fontWeight: 700, fontSize: 11.5, cursor: 'pointer', backgroundColor: '#FFFFFF', border: '1px solid #D6E4D9' }}
+            sx={{ fontWeight: 700, fontSize: 12.5, cursor: 'pointer', backgroundColor: '#FFFFFF', border: '1px solid #D6E4D9' }}
           />
           <Chip
             label="Microsoft 365 (Work/School)"
             onClick={() => applyPreset('smtp.office365.com', 587, 'TLS')}
-            sx={{ fontWeight: 700, fontSize: 11.5, cursor: 'pointer', backgroundColor: '#FFFFFF', border: '1px solid #D6E4D9' }}
+            sx={{ fontWeight: 700, fontSize: 12.5, cursor: 'pointer', backgroundColor: '#FFFFFF', border: '1px solid #D6E4D9' }}
           />
           <Chip
             label="Outlook / Hotmail (Personal)"
             onClick={() => applyPreset('smtp-mail.outlook.com', 587, 'TLS')}
-            sx={{ fontWeight: 700, fontSize: 11.5, cursor: 'pointer', backgroundColor: '#FFFFFF', border: '1px solid #D6E4D9' }}
+            sx={{ fontWeight: 700, fontSize: 12.5, cursor: 'pointer', backgroundColor: '#FFFFFF', border: '1px solid #D6E4D9' }}
           />
           <Chip
             label="SendGrid"
             onClick={() => applyPreset('smtp.sendgrid.net', 587, 'TLS')}
-            sx={{ fontWeight: 700, fontSize: 11.5, cursor: 'pointer', backgroundColor: '#FFFFFF', border: '1px solid #D6E4D9' }}
+            sx={{ fontWeight: 700, fontSize: 12.5, cursor: 'pointer', backgroundColor: '#FFFFFF', border: '1px solid #D6E4D9' }}
           />
         </Box>
       </Box>
 
       {hostVal?.toLowerCase().includes('gmail') ? (
-        <Alert severity="warning" sx={{ mb: 2.5, borderRadius: '10px', '& .MuiAlert-message': { fontSize: 13, lineHeight: 1.5 } }}>
+        <Alert severity="warning" sx={{ mb: 2.5, borderRadius: '10px', '& .MuiAlert-message': { fontSize: 14, lineHeight: 1.5 } }}>
           <strong>Google Gmail Setup:</strong> Google requires a 16-character <strong>App Password</strong> (normal login passwords will fail with 535 error). Turn on 2-Step Verification on your Google account and generate an App Password at <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noreferrer" style={{ fontWeight: 700, color: '#16C47F' }}>myaccount.google.com/apppasswords</a>.
         </Alert>
       ) : hostVal?.toLowerCase().includes('zoho') ? (
-        <Alert severity="info" sx={{ mb: 2.5, borderRadius: '10px', '& .MuiAlert-message': { fontSize: 13, lineHeight: 1.5 } }}>
+        <Alert severity="info" sx={{ mb: 2.5, borderRadius: '10px', '& .MuiAlert-message': { fontSize: 14, lineHeight: 1.5 } }}>
           <strong>Zoho Mail Setup:</strong> Use <code>smtp.zoho.in</code> for India accounts or <code>smtp.zoho.com</code> for Global. Ensure <em>SMTP Access</em> is enabled in your Zoho Mail account settings. If 2FA is active, generate an App Password under Zoho Account Security.
         </Alert>
       ) : hostVal?.toLowerCase().includes('office365') || hostVal?.toLowerCase().includes('outlook') || hostVal?.toLowerCase().includes('microsoft') ? (
-        <Alert severity="info" sx={{ mb: 2.5, borderRadius: '10px', '& .MuiAlert-message': { fontSize: 13, lineHeight: 1.5 } }}>
+        <Alert severity="info" sx={{ mb: 2.5, borderRadius: '10px', '& .MuiAlert-message': { fontSize: 14, lineHeight: 1.5 } }}>
           <strong>Microsoft 365 / Outlook Setup:</strong><br />
           • <strong>Business / Work Account:</strong> Host <code>smtp.office365.com</code>, Port <code>587</code> (TLS). Ensure <em>Authenticated SMTP</em> is enabled for your mailbox in M365 Admin Center.<br />
           • <strong>Personal Outlook (@outlook.com / @hotmail.com):</strong> Host <code>smtp-mail.outlook.com</code>, Port <code>587</code> (TLS). If 2FA is enabled on your Microsoft Account, generate an App Password at <a href="https://account.live.com/proofs/AppPassword" target="_blank" rel="noreferrer" style={{ fontWeight: 700, color: '#16C47F' }}>account.live.com/proofs/AppPassword</a>.
         </Alert>
       ) : (
-        <Alert severity="info" sx={{ mb: 2.5, borderRadius: '10px', '& .MuiAlert-message': { fontSize: 13, lineHeight: 1.5 } }}>
+        <Alert severity="info" sx={{ mb: 2.5, borderRadius: '10px', '& .MuiAlert-message': { fontSize: 14, lineHeight: 1.5 } }}>
           Enter your SMTP Host, Port (587 for TLS, 465 for SSL), Username, and App Password. Click <strong>Test Connection</strong> to verify settings before saving.
         </Alert>
       )}
@@ -396,7 +396,7 @@ export default function MailServerConfigCard() {
           {testResult && (
             <Alert
               severity={testResult.success ? 'success' : 'error'}
-              sx={{ borderRadius: '8px', '& .MuiAlert-message': { fontSize: 13, lineHeight: 1.5 } }}
+              sx={{ borderRadius: '8px', '& .MuiAlert-message': { fontSize: 14, lineHeight: 1.5 } }}
             >
               {testResult.message}
               {testResult.success && (

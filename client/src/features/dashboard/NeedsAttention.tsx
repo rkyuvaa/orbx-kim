@@ -52,7 +52,7 @@ export default function NeedsAttention() {
       >
         <span
           style={{
-            fontSize: 12,
+            fontSize: 13.5,
             fontWeight: 700,
             color: '#7A8B80',
             textTransform: 'uppercase',
@@ -67,7 +67,7 @@ export default function NeedsAttention() {
         </span>
         <span
           style={{
-            fontSize: 11,
+            fontSize: 12.5,
             fontWeight: 700,
             background: '#EAF6E8',
             color: '#04552B',
@@ -99,12 +99,12 @@ export default function NeedsAttention() {
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                <span className="app-id" style={{ fontSize: 11.5 }}>
+                <span className="app-id" style={{ fontSize: 12.5 }}>
                   {item.app_no}
                 </span>
                 <span
                   style={{
-                    fontSize: 10.5,
+                    fontSize: 11.5,
                     fontWeight: 700,
                     color: item.urgent ? '#DC2626' : '#D97706',
                     display: 'inline-flex',
@@ -117,10 +117,10 @@ export default function NeedsAttention() {
                   {item.wait_label}
                 </span>
               </div>
-              <div style={{ fontSize: 13, fontWeight: 600, color: '#16231B', marginTop: 3 }}>
+              <div style={{ fontSize: 14, fontWeight: 600, color: '#16231B', marginTop: 3 }}>
                 {item.customer_name}
               </div>
-              <div style={{ fontSize: 12, color: '#7A8B80', marginTop: 1 }}>{item.issue}</div>
+              <div style={{ fontSize: 13.5, color: '#7A8B80', marginTop: 1 }}>{item.issue}</div>
               <button
                 type="button"
                 onClick={(e) => {
@@ -137,7 +137,7 @@ export default function NeedsAttention() {
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: 5,
-                  fontSize: 11.5,
+                  fontSize: 12.5,
                   fontWeight: 700,
                   color: '#16C47F',
                   background: '#EAF6E8',
@@ -164,7 +164,7 @@ export default function NeedsAttention() {
             display: 'inline-flex',
             alignItems: 'center',
             gap: 4,
-            fontSize: 12,
+            fontSize: 13.5,
             fontWeight: 600,
             color: '#16C47F',
             background: 'none',
@@ -188,7 +188,7 @@ const retryStyle: React.CSSProperties = {
   borderRadius: 8,
   background: '#fff',
   color: '#04552B',
-  fontSize: 12,
+  fontSize: 13.5,
   fontWeight: 600,
   cursor: 'pointer',
   fontFamily: 'inherit',

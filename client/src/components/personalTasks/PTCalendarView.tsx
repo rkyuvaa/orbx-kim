@@ -189,7 +189,7 @@ export default function PTCalendarView({
                   </Typography>
 
                   {dayTasks.length > 0 && (
-                    <Typography variant="caption" sx={{ fontSize: '0.65rem', color: '#64748B', fontWeight: 600 }}>
+                    <Typography variant="caption" sx={{ fontSize: '0.75rem', color: '#64748B', fontWeight: 600 }}>
                       {dayTasks.length} task{dayTasks.length > 1 ? 's' : ''}
                     </Typography>
                   )}
@@ -206,7 +206,7 @@ export default function PTCalendarView({
                         px: 0.75,
                         py: 0.25,
                         borderRadius: 1,
-                        fontSize: '0.72rem',
+                        fontSize: '0.8125rem',
                         fontWeight: 600,
                         cursor: 'pointer',
                         whiteSpace: 'nowrap',
@@ -225,7 +225,7 @@ export default function PTCalendarView({
                     </Paper>
                   ))}
                   {dayTasks.length > 3 && (
-                    <Typography variant="caption" sx={{ fontSize: '0.65rem', color: '#64748B', textAlign: 'center' }}>
+                    <Typography variant="caption" sx={{ fontSize: '0.75rem', color: '#64748B', textAlign: 'center' }}>
                       +{dayTasks.length - 3} more
                     </Typography>
                   )}

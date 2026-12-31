@@ -66,8 +66,8 @@ function MiniScoreGauge({ score }: { score: number }) {
         />
       </svg>
       <Box sx={{ whiteSpace: 'nowrap' }}>
-        <div style={{ fontSize: 12, fontWeight: 800, color, lineHeight: 1 }}>{score}/100</div>
-        <div style={{ fontSize: 9, fontWeight: 700, color: '#7A8B80', marginTop: 1 }}>{label}</div>
+        <div style={{ fontSize: 13.5, fontWeight: 800, color, lineHeight: 1 }}>{score}/100</div>
+        <div style={{ fontSize: 11, fontWeight: 700, color: '#7A8B80', marginTop: 1 }}>{label}</div>
       </Box>
     </Box>
   );
@@ -163,12 +163,12 @@ export default function DocumentVerificationPanel({ applicationId, customerName 
           <Table size="small">
             <TableHead sx={{ background: '#F8FAF8' }}>
               <TableRow>
-                <TableCell sx={{ fontWeight: 700, fontSize: 12, color: '#44584C' }}>Document Name</TableCell>
-                <TableCell sx={{ fontWeight: 700, fontSize: 12, color: '#44584C' }}>Type</TableCell>
-                <TableCell sx={{ fontWeight: 700, fontSize: 12, color: '#44584C' }}>Quality Score</TableCell>
-                <TableCell sx={{ fontWeight: 700, fontSize: 12, color: '#44584C' }}>Status</TableCell>
-                <TableCell align="center" sx={{ fontWeight: 700, fontSize: 12, color: '#44584C' }}>Verified</TableCell>
-                <TableCell align="right" sx={{ fontWeight: 700, fontSize: 12, color: '#44584C' }}>Action</TableCell>
+                <TableCell sx={{ fontWeight: 700, fontSize: 13.5, color: '#44584C' }}>Document Name</TableCell>
+                <TableCell sx={{ fontWeight: 700, fontSize: 13.5, color: '#44584C' }}>Type</TableCell>
+                <TableCell sx={{ fontWeight: 700, fontSize: 13.5, color: '#44584C' }}>Quality Score</TableCell>
+                <TableCell sx={{ fontWeight: 700, fontSize: 13.5, color: '#44584C' }}>Status</TableCell>
+                <TableCell align="center" sx={{ fontWeight: 700, fontSize: 13.5, color: '#44584C' }}>Verified</TableCell>
+                <TableCell align="right" sx={{ fontWeight: 700, fontSize: 13.5, color: '#44584C' }}>Action</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -182,8 +182,8 @@ export default function DocumentVerificationPanel({ applicationId, customerName 
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.2, minWidth: 0 }}>
                         <FileText size={18} color="#16C47F" style={{ flexShrink: 0 }} />
                         <div style={{ minWidth: 0 }}>
-                          <div style={{ fontSize: 12.5, fontWeight: 700, color: '#16231B' }}>{doc.field_label}</div>
-                          <div style={{ fontSize: 10.5, color: '#7A8B80', wordBreak: 'break-all' }}>
+                          <div style={{ fontSize: 13.5, fontWeight: 700, color: '#16231B' }}>{doc.field_label}</div>
+                          <div style={{ fontSize: 11.5, color: '#7A8B80', wordBreak: 'break-all' }}>
                             {doc.file_name} {doc.file_size ? `• ${(doc.file_size / 1024).toFixed(1)} KB` : ''}
                           </div>
                         </div>
@@ -191,7 +191,7 @@ export default function DocumentVerificationPanel({ applicationId, customerName 
                     </TableCell>
 
                     <TableCell>
-                      <Chip label={ext} size="small" sx={{ fontWeight: 700, fontSize: 9.5, height: 18 }} />
+                      <Chip label={ext} size="small" sx={{ fontWeight: 700, fontSize: 11, height: 18 }} />
                     </TableCell>
 
                     <TableCell>
@@ -206,10 +206,10 @@ export default function DocumentVerificationPanel({ applicationId, customerName 
                             label="Verified"
                             color="success"
                             size="small"
-                            sx={{ fontWeight: 700, fontSize: 10.5, height: 20 }}
+                            sx={{ fontWeight: 700, fontSize: 11.5, height: 20 }}
                           />
                           {doc.verified_by_name && (
-                            <div style={{ fontSize: 9.5, color: '#7A8B80', marginTop: 2 }}>
+                            <div style={{ fontSize: 11, color: '#7A8B80', marginTop: 2 }}>
                               By {doc.verified_by_name} {doc.verified_at ? `on ${formatDate(doc.verified_at)}` : ''}
                             </div>
                           )}
@@ -219,7 +219,7 @@ export default function DocumentVerificationPanel({ applicationId, customerName 
                           label="Pending Verification"
                           color="warning"
                           size="small"
-                          sx={{ fontWeight: 700, fontSize: 10.5, height: 20 }}
+                          sx={{ fontWeight: 700, fontSize: 11.5, height: 20 }}
                         />
                       )}
                     </TableCell>

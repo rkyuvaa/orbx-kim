@@ -185,7 +185,7 @@ export function AppDropdown<T extends string | number = string>({
           isStandard
             ? {
                 backgroundColor: 'transparent',
-                fontSize: 13,
+                fontSize: 14,
                 fontWeight: 500,
                 color: '#0F172A',
                 '&:before': {
@@ -238,7 +238,7 @@ export function AppDropdown<T extends string | number = string>({
           <MenuItem
             value=""
             sx={{
-              fontSize: 13,
+              fontSize: 14,
               fontStyle: 'italic',
               color: '#7A8B80',
               py: 1,
@@ -257,7 +257,7 @@ export function AppDropdown<T extends string | number = string>({
               value={opt.value as any}
               disabled={opt.disabled}
               sx={{
-                fontSize: 13,
+                fontSize: 14,
                 fontWeight: isSelected ? 700 : 500,
                 color: isSelected ? '#023020' : '#16231B',
                 backgroundColor: isSelected ? '#E8F5E9' : 'transparent',
@@ -273,7 +273,7 @@ export function AppDropdown<T extends string | number = string>({
             >
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                 {opt.icon && <Box sx={{ display: 'flex', alignItems: 'center' }}>{opt.icon}</Box>}
-                <Typography sx={{ fontSize: 13, fontWeight: isSelected ? 700 : 500 }}>
+                <Typography sx={{ fontSize: 14, fontWeight: isSelected ? 700 : 500 }}>
                   {opt.label}
                 </Typography>
               </Box>
@@ -286,7 +286,7 @@ export function AppDropdown<T extends string | number = string>({
       </Select>
 
       {helperText && (
-        <FormHelperText sx={{ fontSize: 11.5, mx: 0.5, mt: 0.5 }}>
+        <FormHelperText sx={{ fontSize: 12.5, mx: 0.5, mt: 0.5 }}>
           {helperText}
         </FormHelperText>
       )}

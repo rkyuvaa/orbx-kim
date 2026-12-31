@@ -356,7 +356,7 @@ export default function PTSettingsDrawer({
                   bgcolor: isDark ? 'rgba(21, 128, 61, 0.2)' : '#DCFCE7',
                   color: isDark ? '#4ADE80' : '#15803D',
                   fontWeight: 600,
-                  fontSize: 10.5,
+                  fontSize: 11.5,
                   height: 20,
                 }}
               />
@@ -369,7 +369,7 @@ export default function PTSettingsDrawer({
                   bgcolor: isDark ? 'rgba(217, 119, 6, 0.2)' : '#FEF3C7',
                   color: isDark ? '#FBBF24' : '#B45309',
                   fontWeight: 600,
-                  fontSize: 10.5,
+                  fontSize: 11.5,
                   height: 20,
                 }}
               />
@@ -381,7 +381,7 @@ export default function PTSettingsDrawer({
                   bgcolor: isDark ? 'rgba(255,255,255,0.06)' : '#F1F5F9',
                   color: '#94A3B8',
                   fontWeight: 500,
-                  fontSize: 10.5,
+                  fontSize: 11.5,
                   height: 20,
                 }}
               />
@@ -414,7 +414,7 @@ export default function PTSettingsDrawer({
                 startIcon={<Bell size={13} />}
                 sx={{
                   textTransform: 'none',
-                  fontSize: 11.5,
+                  fontSize: 12.5,
                   py: 0.4,
                   px: 1.2,
                   bgcolor: '#04552B',
@@ -436,7 +436,7 @@ export default function PTSettingsDrawer({
                 startIcon={<Send size={12} />}
                 sx={{
                   textTransform: 'none',
-                  fontSize: 11,
+                  fontSize: 12.5,
                   py: 0.25,
                   px: 1,
                   borderColor: isDark ? '#334155' : '#CBD5E1',

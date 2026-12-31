@@ -1009,7 +1009,7 @@ export default function ProjectTasksList({ projectId }: ProjectTasksListProps) {
                       size="small"
                       sx={{
                         height: 16,
-                        fontSize: '0.6rem',
+                        fontSize: '0.75rem',
                         ...getTaskIdBadgeStyle(depth + 1),
                       }}
                     />
@@ -1017,7 +1017,7 @@ export default function ProjectTasksList({ projectId }: ProjectTasksListProps) {
                       variant="body2"
                       sx={{
                         fontWeight: 600,
-                        fontSize: '0.82rem',
+                        fontSize: '0.875rem',
                         color: isSubCompleted ? 'text.secondary' : 'text.primary',
                         textDecoration: isSubCompleted ? 'line-through' : 'none',
                         whiteSpace: 'nowrap',
@@ -1067,7 +1067,7 @@ export default function ProjectTasksList({ projectId }: ProjectTasksListProps) {
                         <Typography
                           variant="caption"
                           sx={{
-                            fontSize: 10,
+                            fontSize: 11.5,
                             color: isSubOverdue ? '#DC2626' : 'text.secondary',
                             fontWeight: isSubOverdue ? 700 : 500,
                           }}
@@ -1080,7 +1080,7 @@ export default function ProjectTasksList({ projectId }: ProjectTasksListProps) {
                     )}
 
                     {sub.assignees && sub.assignees.length > 0 && (
-                      <AvatarGroup max={2} sx={{ '& .MuiAvatar-root': { width: 18, height: 18, fontSize: 9, bgcolor: tTokens.primaryBtn, color: '#FFFFFF' } }}>
+                      <AvatarGroup max={2} sx={{ '& .MuiAvatar-root': { width: 18, height: 18, fontSize: 11, bgcolor: tTokens.primaryBtn, color: '#FFFFFF' } }}>
                         {sub.assignees.map((a) => (
                           <Avatar key={a.id} title={a.full_name}>
                             {a.full_name ? a.full_name.charAt(0).toUpperCase() : 'U'}
@@ -1103,7 +1103,7 @@ export default function ProjectTasksList({ projectId }: ProjectTasksListProps) {
                       pt: 0.5,
                       cursor: 'pointer',
                       color: isDark ? '#16C47F' : '#203020',
-                      fontSize: '0.72rem',
+                      fontSize: '0.8125rem',
                       fontWeight: 700,
                     }}
                   >
@@ -1290,7 +1290,7 @@ export default function ProjectTasksList({ projectId }: ProjectTasksListProps) {
                     cursor: 'pointer',
                     userSelect: 'none',
                     fontWeight: 'bold',
-                    fontSize: '0.75rem',
+                    fontSize: '0.8125rem',
                     display: 'inline-flex',
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -1338,7 +1338,7 @@ export default function ProjectTasksList({ projectId }: ProjectTasksListProps) {
                   size="small"
                   sx={{
                     height: 20,
-                    fontSize: '0.7rem',
+                    fontSize: '0.8125rem',
                     ...getTaskIdBadgeStyle(depth),
                   }}
                 />
@@ -1350,7 +1350,7 @@ export default function ProjectTasksList({ projectId }: ProjectTasksListProps) {
                     size="small"
                     sx={{
                       height: 18,
-                      fontSize: '0.62rem',
+                      fontSize: '0.75rem',
                       fontWeight: 700,
                       bgcolor: '#FEF2F2',
                       color: '#DC2626',
@@ -1399,7 +1399,7 @@ export default function ProjectTasksList({ projectId }: ProjectTasksListProps) {
                   size="small"
                   sx={{
                     height: 18,
-                    fontSize: '0.62rem',
+                    fontSize: '0.75rem',
                     fontWeight: 700,
                     bgcolor: isExpanded ? (isDark ? 'rgba(22, 196, 127, 0.15)' : 'rgba(32, 48, 32, 0.08)') : tTokens.subtleBg,
                     color: isExpanded ? (isDark ? '#16C47F' : '#203020') : 'text.secondary',
@@ -1499,7 +1499,7 @@ export default function ProjectTasksList({ projectId }: ProjectTasksListProps) {
                         deleteIcon={<X size={12} />}
                         sx={{
                           height: 22,
-                          fontSize: '0.65rem',
+                          fontSize: '0.75rem',
                           fontWeight: 700,
                           bgcolor: isDark ? 'rgba(22, 196, 127, 0.15)' : '#E8F5E9',
                           color: isDark ? '#A7F3D0' : '#203020',
@@ -1528,7 +1528,7 @@ export default function ProjectTasksList({ projectId }: ProjectTasksListProps) {
                     sx={{
                       color: 'text.disabled',
                       cursor: 'pointer',
-                      fontSize: '0.75rem',
+                      fontSize: '0.8125rem',
                       px: 1,
                       py: 0.25,
                       borderRadius: '4px',
@@ -1620,7 +1620,7 @@ export default function ProjectTasksList({ projectId }: ProjectTasksListProps) {
                             noWrap
                             component="span"
                             sx={{
-                              fontSize: '0.72rem',
+                              fontSize: '0.8125rem',
                               fontWeight: 600,
                               color: colorInfo.color,
                               lineHeight: 1.2,
@@ -1636,7 +1636,7 @@ export default function ProjectTasksList({ projectId }: ProjectTasksListProps) {
                     );
                   })
                 ) : (
-                  <Typography variant="body2" sx={{ fontSize: '0.78rem', color: 'text.secondary', fontStyle: 'italic' }}>
+                  <Typography variant="body2" sx={{ fontSize: '0.875rem', color: 'text.secondary', fontStyle: 'italic' }}>
                     Unassigned
                   </Typography>
                 )}
@@ -1678,7 +1678,7 @@ export default function ProjectTasksList({ projectId }: ProjectTasksListProps) {
                   InputProps={{ disableUnderline: true }}
                   sx={{
                     '& .MuiInputBase-input': {
-                      fontSize: '0.75rem',
+                      fontSize: '0.8125rem',
                       color: 'text.secondary',
                       py: 0.25,
                       px: 0.25,
@@ -1727,7 +1727,7 @@ export default function ProjectTasksList({ projectId }: ProjectTasksListProps) {
                   InputProps={{ disableUnderline: true }}
                   sx={{
                     '& .MuiInputBase-input': {
-                      fontSize: '0.75rem',
+                      fontSize: '0.8125rem',
                       color: 'text.secondary',
                       py: 0.25,
                       px: 0.25,
@@ -1767,7 +1767,7 @@ export default function ProjectTasksList({ projectId }: ProjectTasksListProps) {
                       size="small"
                       sx={{
                         height: 22,
-                        fontSize: '0.72rem',
+                        fontSize: '0.8125rem',
                         fontWeight: 700,
                         bgcolor: st?.color || task.status_color || '#64748B',
                         color: '#FFFFFF',
@@ -1819,7 +1819,7 @@ export default function ProjectTasksList({ projectId }: ProjectTasksListProps) {
                   sx={{
                     width: 70,
                     '& .MuiInputBase-input': {
-                      fontSize: '0.75rem',
+                      fontSize: '0.8125rem',
                       color: 'text.secondary',
                       py: 0.25,
                       px: 0.25,
@@ -1859,7 +1859,7 @@ export default function ProjectTasksList({ projectId }: ProjectTasksListProps) {
                 sx={{
                   width: 80,
                   '& .MuiInputBase-input': {
-                    fontSize: '0.82rem',
+                    fontSize: '0.875rem',
                     fontFamily: 'monospace',
                     color: 'text.primary',
                     py: 0.25,
@@ -1904,7 +1904,7 @@ export default function ProjectTasksList({ projectId }: ProjectTasksListProps) {
                 sx={{
                   width: 80,
                   '& .MuiInputBase-input': {
-                    fontSize: '0.82rem',
+                    fontSize: '0.875rem',
                     fontFamily: 'monospace',
                     color: 'text.primary',
                     py: 0.25,
@@ -1953,7 +1953,7 @@ export default function ProjectTasksList({ projectId }: ProjectTasksListProps) {
                   sx={{
                     maxWidth: 260,
                     '& .MuiInputBase-input': {
-                      fontSize: '0.78rem',
+                      fontSize: '0.875rem',
                       fontStyle: 'italic',
                       py: 0.25,
                       px: 0.75,
@@ -1971,7 +1971,7 @@ export default function ProjectTasksList({ projectId }: ProjectTasksListProps) {
                     onClick={() => handleCreateSubtask(task.id)}
                     sx={{
                       height: 24,
-                      fontSize: '0.68rem',
+                      fontSize: '0.8125rem',
                       bgcolor: tTokens.primaryBtn,
                       '&:hover': { bgcolor: tTokens.primaryBtnHover },
                       textTransform: 'none',
@@ -2043,7 +2043,7 @@ export default function ProjectTasksList({ projectId }: ProjectTasksListProps) {
               '& .MuiToggleButton-root': {
                 textTransform: 'none',
                 fontWeight: 600,
-                fontSize: 12,
+                fontSize: 13.5,
                 px: 1.5,
                 '&.Mui-selected': { bgcolor: 'primary.main', color: '#FFFFFF', fontWeight: 700 },
               },
@@ -2061,7 +2061,7 @@ export default function ProjectTasksList({ projectId }: ProjectTasksListProps) {
             <Select
               value={groupBy}
               onChange={(e) => setGroupBy(e.target.value as 'status' | 'milestone')}
-              sx={{ height: 32, fontSize: 12, bgcolor: 'background.paper' }}
+              sx={{ height: 32, fontSize: 13.5, bgcolor: 'background.paper' }}
             >
               <MenuItem value="status">Group: Status</MenuItem>
               <MenuItem value="milestone">Group: Milestone</MenuItem>
@@ -2072,7 +2072,7 @@ export default function ProjectTasksList({ projectId }: ProjectTasksListProps) {
             size="small"
             variant="outlined"
             onClick={handleToggleExpandAll}
-            sx={{ height: 32, fontSize: 12, textTransform: 'none', color: '#475569', borderColor: '#CBD5E1', fontWeight: 600 }}
+            sx={{ height: 32, fontSize: 13.5, textTransform: 'none', color: '#475569', borderColor: '#CBD5E1', fontWeight: 600 }}
           >
             {isAllExpanded ? 'Collapse All' : 'Expand All'}
           </Button>
@@ -2085,7 +2085,7 @@ export default function ProjectTasksList({ projectId }: ProjectTasksListProps) {
               icon={<RefreshCw size={12} className="animate-spin" />}
               label="Recalculating..."
               size="small"
-              sx={{ bgcolor: '#FEF3C7', color: '#D97706', fontWeight: 600, fontSize: 11, border: '1px solid #FDE68A' }}
+              sx={{ bgcolor: '#FEF3C7', color: '#D97706', fontWeight: 600, fontSize: 12.5, border: '1px solid #FDE68A' }}
             />
           )}
 
@@ -2094,7 +2094,7 @@ export default function ProjectTasksList({ projectId }: ProjectTasksListProps) {
               value={priorityFilter}
               onChange={(e) => setPriorityFilter(e.target.value)}
               displayEmpty
-              sx={{ height: 32, fontSize: 12, bgcolor: 'background.paper' }}
+              sx={{ height: 32, fontSize: 13.5, bgcolor: 'background.paper' }}
             >
               <MenuItem value="ALL">All Priorities</MenuItem>
               <MenuItem value="URGENT">Urgent 🚩</MenuItem>
@@ -2116,7 +2116,7 @@ export default function ProjectTasksList({ projectId }: ProjectTasksListProps) {
                 </InputAdornment>
               ),
             }}
-            sx={{ width: 220, '& .MuiOutlinedInput-root': { height: 32, fontSize: 12 } }}
+            sx={{ width: 220, '& .MuiOutlinedInput-root': { height: 32, fontSize: 13.5 } }}
           />
 
           <Button
@@ -2124,7 +2124,7 @@ export default function ProjectTasksList({ projectId }: ProjectTasksListProps) {
             size="small"
             startIcon={<Plus size={15} />}
             onClick={() => handleOpenQuickTaskListModal()}
-            sx={{ bgcolor: tTokens.primaryBtn, '&:hover': { bgcolor: tTokens.primaryBtnHover }, height: 32, textTransform: 'none', fontSize: 13, fontWeight: 600 }}
+            sx={{ bgcolor: tTokens.primaryBtn, '&:hover': { bgcolor: tTokens.primaryBtnHover }, height: 32, textTransform: 'none', fontSize: 14, fontWeight: 600 }}
           >
             Task List
           </Button>
@@ -2134,7 +2134,7 @@ export default function ProjectTasksList({ projectId }: ProjectTasksListProps) {
             size="small"
             startIcon={<Plus size={15} />}
             onClick={() => handleOpenCreateModal(1)}
-            sx={{ bgcolor: tTokens.primaryBtn, '&:hover': { bgcolor: tTokens.primaryBtnHover }, height: 32, textTransform: 'none', fontSize: 13, fontWeight: 600 }}
+            sx={{ bgcolor: tTokens.primaryBtn, '&:hover': { bgcolor: tTokens.primaryBtnHover }, height: 32, textTransform: 'none', fontSize: 14, fontWeight: 600 }}
           >
             Add Task
           </Button>
@@ -2186,7 +2186,7 @@ export default function ProjectTasksList({ projectId }: ProjectTasksListProps) {
                         bgcolor: st.color,
                         color: '#FFFFFF',
                         fontWeight: 700,
-                        fontSize: '0.68rem',
+                        fontSize: '0.8125rem',
                         height: 22,
                         px: 0.5,
                       }}
@@ -2268,7 +2268,7 @@ export default function ProjectTasksList({ projectId }: ProjectTasksListProps) {
                             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                               {/* Assignee Avatar */}
                               <Tooltip title={task.assignee_name || 'Unassigned'}>
-                                <Avatar sx={{ width: 22, height: 22, fontSize: 10, bgcolor: tTokens.primaryBtn, color: '#FFFFFF', fontWeight: 700 }}>
+                                <Avatar sx={{ width: 22, height: 22, fontSize: 11.5, bgcolor: tTokens.primaryBtn, color: '#FFFFFF', fontWeight: 700 }}>
                                   {task.assignee_name?.charAt(0) || '?'}
                                 </Avatar>
                               </Tooltip>
@@ -2284,12 +2284,12 @@ export default function ProjectTasksList({ projectId }: ProjectTasksListProps) {
                               {task.due_date && (
                                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.4, color: 'text.secondary' }}>
                                   <Calendar size={12} />
-                                  <Typography variant="caption" sx={{ fontSize: 11, fontWeight: 500 }}>
+                                  <Typography variant="caption" sx={{ fontSize: 12.5, fontWeight: 500 }}>
                                     {formatDate(task.due_date)}
                                   </Typography>
                                 </Box>
                               )}
-                              <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 11, fontFamily: 'monospace' }}>
+                              <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 12.5, fontFamily: 'monospace' }}>
                                 {task.actual_hours}h/{task.estimated_hours}h
                               </Typography>
                             </Box>
@@ -2327,7 +2327,7 @@ export default function ProjectTasksList({ projectId }: ProjectTasksListProps) {
                                   sx={{
                                     fontWeight: 700,
                                     color: isDark ? '#16C47F' : '#203020',
-                                    fontSize: '0.75rem',
+                                    fontSize: '0.8125rem',
                                     display: 'flex',
                                     alignItems: 'center',
                                     gap: 0.5,
@@ -2341,7 +2341,7 @@ export default function ProjectTasksList({ projectId }: ProjectTasksListProps) {
                                 </Typography>
                               </Box>
 
-                              <Typography variant="caption" sx={{ fontSize: '0.68rem', fontWeight: 600, color: 'text.secondary' }}>
+                              <Typography variant="caption" sx={{ fontSize: '0.8125rem', fontWeight: 600, color: 'text.secondary' }}>
                                 {isExpanded ? 'Collapse' : 'Expand'}
                               </Typography>
                             </Box>
@@ -2370,7 +2370,7 @@ export default function ProjectTasksList({ projectId }: ProjectTasksListProps) {
                                   sx={{
                                     '& .MuiOutlinedInput-root': {
                                       height: 30,
-                                      fontSize: '0.75rem',
+                                      fontSize: '0.8125rem',
                                       bgcolor: 'background.paper',
                                       borderRadius: '6px',
                                     },
@@ -2383,7 +2383,7 @@ export default function ProjectTasksList({ projectId }: ProjectTasksListProps) {
                                     onClick={() => handleCreateSubtask(task.id)}
                                     sx={{
                                       height: 30,
-                                      fontSize: '0.7rem',
+                                      fontSize: '0.8125rem',
                                       minWidth: 50,
                                       px: 1.5,
                                       bgcolor: tTokens.primaryBtn,
@@ -2418,7 +2418,7 @@ export default function ProjectTasksList({ projectId }: ProjectTasksListProps) {
                     sx={{
                       '& .MuiOutlinedInput-root': {
                         height: 32,
-                        fontSize: 12,
+                        fontSize: 13.5,
                         bgcolor: 'background.paper',
                       },
                     }}
@@ -2545,7 +2545,7 @@ export default function ProjectTasksList({ projectId }: ProjectTasksListProps) {
                           }}
                         >
                           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                            <Chip label={status.name} size="small" sx={{ bgcolor: status.color, color: 'white', fontWeight: 600, height: 20, fontSize: '0.7rem' }} />
+                            <Chip label={status.name} size="small" sx={{ bgcolor: status.color, color: 'white', fontWeight: 600, height: 20, fontSize: '0.8125rem' }} />
                             <Typography variant="body2" sx={{ color: 'text.secondary', fontWeight: 600 }}>{statusTasks.length} Tasks</Typography>
                           </Box>
                         </TableCell>
@@ -2632,13 +2632,13 @@ export default function ProjectTasksList({ projectId }: ProjectTasksListProps) {
                               <Chip
                                 label={`${mTasks.length} Tasks`}
                                 size="small"
-                                sx={{ height: 20, fontSize: '0.7rem', fontWeight: 600, bgcolor: tTokens.subtleBg, color: 'text.secondary' }}
+                                sx={{ height: 20, fontSize: '0.8125rem', fontWeight: 600, bgcolor: tTokens.subtleBg, color: 'text.secondary' }}
                               />
                               {mTaskLists.length > 0 && (
                                 <Chip
                                   label={`${mTaskLists.length} Task Lists`}
                                   size="small"
-                                  sx={{ height: 20, fontSize: '0.7rem', fontWeight: 600, bgcolor: '#EDE9FE', color: '#6D28D9' }}
+                                  sx={{ height: 20, fontSize: '0.8125rem', fontWeight: 600, bgcolor: '#EDE9FE', color: '#6D28D9' }}
                                 />
                               )}
                             </Box>
@@ -2651,7 +2651,7 @@ export default function ProjectTasksList({ projectId }: ProjectTasksListProps) {
                                   onClick={() => handleOpenCreateTaskList(milestone.id as number)}
                                   sx={{
                                     height: 24,
-                                    fontSize: '0.72rem',
+                                    fontSize: '0.8125rem',
                                     fontWeight: 600,
                                     textTransform: 'none',
                                     py: 0,
@@ -2815,7 +2815,7 @@ export default function ProjectTasksList({ projectId }: ProjectTasksListProps) {
                                         <Chip
                                           label={`${tlTasks.length} tasks`}
                                           size="small"
-                                          sx={{ height: 18, fontSize: '0.62rem', fontWeight: 600, bgcolor: tTokens.subtleBg, color: 'text.secondary', flexShrink: 0 }}
+                                          sx={{ height: 18, fontSize: '0.75rem', fontWeight: 600, bgcolor: tTokens.subtleBg, color: 'text.secondary', flexShrink: 0 }}
                                         />
                                       </Box>
 
@@ -2840,19 +2840,19 @@ export default function ProjectTasksList({ projectId }: ProjectTasksListProps) {
                                   </TableCell>
 
                                   {/* Dependencies: No dependencies allowed for Task List */}
-                                  <TableCell sx={{ bgcolor: 'inherit', whiteSpace: 'nowrap', color: 'text.disabled', fontSize: '0.8rem', width: 170, minWidth: 170, maxWidth: 170 }}>
+                                  <TableCell sx={{ bgcolor: 'inherit', whiteSpace: 'nowrap', color: 'text.disabled', fontSize: '0.875rem', width: 170, minWidth: 170, maxWidth: 170 }}>
                                     —
                                   </TableCell>
 
                                   {/* Assigned To: No assigned to allowed for Task List */}
-                                  <TableCell sx={{ bgcolor: 'inherit', whiteSpace: 'nowrap', color: 'text.disabled', fontSize: '0.8rem', width: 170, minWidth: 170, maxWidth: 170 }}>
+                                  <TableCell sx={{ bgcolor: 'inherit', whiteSpace: 'nowrap', color: 'text.disabled', fontSize: '0.875rem', width: 170, minWidth: 170, maxWidth: 170 }}>
                                     —
                                   </TableCell>
 
                                   {/* Start Date: Automatically Calculated (MIN) - Read-only */}
                                   <TableCell sx={{ bgcolor: 'inherit', whiteSpace: 'nowrap' }}>
                                     <Tooltip title="Calculated: Earliest Start Date & Time among direct child tasks">
-                                      <Typography variant="body2" sx={{ fontSize: '0.78rem', fontFamily: 'monospace', color: tl.start_date ? 'text.primary' : 'text.disabled' }}>
+                                      <Typography variant="body2" sx={{ fontSize: '0.875rem', fontFamily: 'monospace', color: tl.start_date ? 'text.primary' : 'text.disabled' }}>
                                         {tl.start_date ? formatStandardDateTime(tl.start_date, tl.start_time, '09:00') : '—'}
                                       </Typography>
                                     </Tooltip>
@@ -2861,7 +2861,7 @@ export default function ProjectTasksList({ projectId }: ProjectTasksListProps) {
                                   {/* Due Date (End): Automatically Calculated (MAX) - Read-only */}
                                   <TableCell sx={{ bgcolor: 'inherit', whiteSpace: 'nowrap' }}>
                                     <Tooltip title="Calculated: Latest End Date & Time among direct child tasks">
-                                      <Typography variant="body2" sx={{ fontSize: '0.78rem', fontFamily: 'monospace', color: tl.end_date ? 'text.primary' : 'text.disabled' }}>
+                                      <Typography variant="body2" sx={{ fontSize: '0.875rem', fontFamily: 'monospace', color: tl.end_date ? 'text.primary' : 'text.disabled' }}>
                                         {tl.end_date ? formatStandardDateTime(tl.end_date, tl.end_time, '18:00') : '—'}
                                       </Typography>
                                     </Tooltip>
@@ -2872,19 +2872,19 @@ export default function ProjectTasksList({ projectId }: ProjectTasksListProps) {
                                     <Tooltip title={tl.duration_working_days != null ? "Calculated: Working duration between earliest start and latest end" : "Blank until tasks exist"}>
                                       {tl.duration_working_days != null ? (
                                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                                          <Typography variant="body2" sx={{ fontSize: '0.78rem', fontFamily: 'monospace', fontWeight: 600, color: 'text.primary' }}>
+                                          <Typography variant="body2" sx={{ fontSize: '0.875rem', fontFamily: 'monospace', fontWeight: 600, color: 'text.primary' }}>
                                             {tl.duration_working_days} WD
                                           </Typography>
                                           {Boolean(tl.duration_working_hours) && (
                                             <Chip
                                               label={`+${tl.duration_working_hours}h`}
                                               size="small"
-                                              sx={{ height: 16, fontSize: '0.62rem', fontWeight: 600, bgcolor: '#FEF3C7', color: '#92400E' }}
+                                              sx={{ height: 16, fontSize: '0.75rem', fontWeight: 600, bgcolor: '#FEF3C7', color: '#92400E' }}
                                             />
                                           )}
                                         </Box>
                                       ) : (
-                                        <Typography variant="body2" sx={{ fontSize: '0.78rem', fontFamily: 'monospace', color: 'text.disabled' }}>
+                                        <Typography variant="body2" sx={{ fontSize: '0.875rem', fontFamily: 'monospace', color: 'text.disabled' }}>
                                           —
                                         </Typography>
                                       )}
@@ -2892,22 +2892,22 @@ export default function ProjectTasksList({ projectId }: ProjectTasksListProps) {
                                   </TableCell>
 
                                   {/* Status: No status for Task List */}
-                                  <TableCell sx={{ bgcolor: 'inherit', whiteSpace: 'nowrap', color: 'text.disabled', fontSize: '0.8rem' }}>
+                                  <TableCell sx={{ bgcolor: 'inherit', whiteSpace: 'nowrap', color: 'text.disabled', fontSize: '0.875rem' }}>
                                     —
                                   </TableCell>
 
                                   {/* Completion Date: None for Task List */}
-                                  <TableCell sx={{ bgcolor: 'inherit', whiteSpace: 'nowrap', color: 'text.disabled', fontSize: '0.8rem' }}>
+                                  <TableCell sx={{ bgcolor: 'inherit', whiteSpace: 'nowrap', color: 'text.disabled', fontSize: '0.875rem' }}>
                                     —
                                   </TableCell>
 
                                   {/* Estimated Cost: No separate cost for Task List */}
-                                  <TableCell sx={{ bgcolor: 'inherit', whiteSpace: 'nowrap', color: 'text.disabled', fontSize: '0.8rem' }}>
+                                  <TableCell sx={{ bgcolor: 'inherit', whiteSpace: 'nowrap', color: 'text.disabled', fontSize: '0.875rem' }}>
                                     —
                                   </TableCell>
 
                                   {/* Actual Cost: No separate cost for Task List */}
-                                  <TableCell sx={{ bgcolor: 'inherit', whiteSpace: 'nowrap', color: 'text.disabled', fontSize: '0.8rem' }}>
+                                  <TableCell sx={{ bgcolor: 'inherit', whiteSpace: 'nowrap', color: 'text.disabled', fontSize: '0.875rem' }}>
                                     —
                                   </TableCell>
                                 </TableRow>
@@ -2929,7 +2929,7 @@ export default function ProjectTasksList({ projectId }: ProjectTasksListProps) {
                                               onClick={() => handleOpenCreateModal(1, milestone.id as number, tl.id)}
                                               sx={{
                                                 textTransform: 'none',
-                                                fontSize: '0.75rem',
+                                                fontSize: '0.8125rem',
                                                 fontWeight: 600,
                                                 color: isDark ? '#16C47F' : '#203020',
                                                 '&:hover': { bgcolor: isDark ? 'rgba(22, 196, 127, 0.1)' : 'rgba(32, 48, 32, 0.05)' },
@@ -2952,7 +2952,7 @@ export default function ProjectTasksList({ projectId }: ProjectTasksListProps) {
                                               onClick={() => handleOpenCreateModal(1, milestone.id as number, tl.id)}
                                               sx={{
                                                 textTransform: 'none',
-                                                fontSize: '0.78rem',
+                                                fontSize: '0.875rem',
                                                 fontWeight: 600,
                                                 color: isDark ? '#16C47F' : '#203020',
                                                 '&:hover': { bgcolor: isDark ? 'rgba(22, 196, 127, 0.1)' : 'rgba(32, 48, 32, 0.05)' },
@@ -2975,7 +2975,7 @@ export default function ProjectTasksList({ projectId }: ProjectTasksListProps) {
                             <TableRow sx={{ bgcolor: tTokens.subtleBg }}>
                               <TableCell sx={{ bgcolor: tTokens.subtleBg }} />
                               <TableCell colSpan={10} sx={{ py: 0.75, pl: 2, bgcolor: tTokens.subtleBg, borderRight: '1px solid', borderColor: 'divider' }}>
-                                <Typography variant="caption" sx={{ fontWeight: 700, color: 'text.secondary', textTransform: 'uppercase', letterSpacing: 0.5, fontSize: '0.7rem' }}>
+                                <Typography variant="caption" sx={{ fontWeight: 700, color: 'text.secondary', textTransform: 'uppercase', letterSpacing: 0.5, fontSize: '0.8125rem' }}>
                                   Other Tasks (Ungrouped)
                                 </Typography>
                               </TableCell>
@@ -3043,7 +3043,7 @@ export default function ProjectTasksList({ projectId }: ProjectTasksListProps) {
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                 <Folder size={16} color="#6D28D9" />
                 <Box>
-                  <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', fontSize: '0.68rem', fontWeight: 600 }}>
+                  <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', fontSize: '0.8125rem', fontWeight: 600 }}>
                     CREATING UNDER TASK LIST
                   </Typography>
                   <Typography variant="body2" sx={{ fontWeight: 700, color: isDark ? '#DDD6FE' : '#5B21B6', fontSize: '0.85rem' }}>
@@ -3054,7 +3054,7 @@ export default function ProjectTasksList({ projectId }: ProjectTasksListProps) {
               <Chip
                 label={milestones.find((m) => m.id === Number(milestoneId))?.title || 'Milestone'}
                 size="small"
-                sx={{ height: 20, fontSize: '0.65rem', fontWeight: 600, bgcolor: isDark ? 'rgba(22, 196, 127, 0.15)' : '#E8F5E9', color: isDark ? '#16C47F' : '#203020' }}
+                sx={{ height: 20, fontSize: '0.75rem', fontWeight: 600, bgcolor: isDark ? 'rgba(22, 196, 127, 0.15)' : '#E8F5E9', color: isDark ? '#16C47F' : '#203020' }}
               />
             </Box>
           ) : (
@@ -3580,7 +3580,7 @@ export default function ProjectTasksList({ projectId }: ProjectTasksListProps) {
               color: 'text.secondary',
               textTransform: 'uppercase',
               letterSpacing: 0.5,
-              fontSize: '0.68rem',
+              fontSize: '0.8125rem',
             }}
           >
             Select Assignees
@@ -3589,7 +3589,7 @@ export default function ProjectTasksList({ projectId }: ProjectTasksListProps) {
 
         <Box sx={{ maxHeight: 220, overflowY: 'auto', py: 0.5 }}>
           {users.length === 0 ? (
-            <Typography variant="body2" sx={{ p: 2, fontSize: '0.8rem', color: 'text.secondary', textAlign: 'center' }}>
+            <Typography variant="body2" sx={{ p: 2, fontSize: '0.875rem', color: 'text.secondary', textAlign: 'center' }}>
               No users available
             </Typography>
           ) : (
@@ -3643,7 +3643,7 @@ export default function ProjectTasksList({ projectId }: ProjectTasksListProps) {
                     <Typography
                       noWrap
                       sx={{
-                        fontSize: '0.82rem',
+                        fontSize: '0.875rem',
                         fontWeight: isSelected ? 600 : 500,
                         color: isSelected ? colorInfo.color : 'text.primary',
                         lineHeight: 1.25,
@@ -3675,7 +3675,7 @@ export default function ProjectTasksList({ projectId }: ProjectTasksListProps) {
             onClick={() => setAssigneeMenuAnchor(null)}
             sx={{
               textTransform: 'none',
-              fontSize: '0.75rem',
+              fontSize: '0.8125rem',
               color: 'text.secondary',
               minWidth: 50,
               py: 0.25,
@@ -3694,7 +3694,7 @@ export default function ProjectTasksList({ projectId }: ProjectTasksListProps) {
             }}
             sx={{
               textTransform: 'none',
-              fontSize: '0.75rem',
+              fontSize: '0.8125rem',
               fontWeight: 600,
               bgcolor: tTokens.primaryBtn,
               '&:hover': { bgcolor: tTokens.primaryBtnHover },

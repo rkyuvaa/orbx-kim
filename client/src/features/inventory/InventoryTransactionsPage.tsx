@@ -429,7 +429,7 @@ function GrPdfImportModal({
             )}
 
             <Paper variant="outlined" sx={{ maxHeight: 360, overflow: 'auto' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13.5 }}>
                 <thead>
                   <tr style={{ background: '#f8fafc', textAlign: 'left', borderBottom: '1px solid #e2e8f0' }}>
                     <th style={{ padding: '8px 10px' }}>#</th>
@@ -450,7 +450,7 @@ function GrPdfImportModal({
                       <td style={{ padding: '6px 10px' }}>
                         {r.matched_item_name || r.product_name}
                         {r.message && (
-                          <div style={{ color: r.status === 'NEW_PRODUCT' ? '#b45309' : '#b91c1c', fontSize: 11 }}>
+                          <div style={{ color: r.status === 'NEW_PRODUCT' ? '#b45309' : '#b91c1c', fontSize: 12.5 }}>
                             {r.message}
                           </div>
                         )}
@@ -484,7 +484,7 @@ function GrPdfImportModal({
 
 function StatusChip({ status }: { status: InvDocStatus }) {
   const color: any = { DRAFT: 'default', PENDING_APPROVAL: 'warning', APPROVED: 'success', CANCELLED: 'error' }[status] || 'default';
-  return <span style={{ fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 10, background: { DRAFT: '#EEF2F0', PENDING_APPROVAL: '#FEF3E7', APPROVED: '#E7F7EF', CANCELLED: '#FDECEC' }[status], color: { DRAFT: '#667085', PENDING_APPROVAL: '#B54708', APPROVED: '#067647', CANCELLED: '#B42318' }[status] }}>{status.replace('_', ' ')}</span>;
+  return <span style={{ fontSize: 12.5, fontWeight: 700, padding: '2px 8px', borderRadius: 10, background: { DRAFT: '#EEF2F0', PENDING_APPROVAL: '#FEF3E7', APPROVED: '#E7F7EF', CANCELLED: '#FDECEC' }[status], color: { DRAFT: '#667085', PENDING_APPROVAL: '#B54708', APPROVED: '#067647', CANCELLED: '#B42318' }[status] }}>{status.replace('_', ' ')}</span>;
 }
 
 function numberField(tab: TabKey, d: any): string {
@@ -575,7 +575,7 @@ function DocList({
           <thead>
             <tr style={{ background: '#F7FAF6' }}>
               {headers.map((h) => (
-                <th key={h} style={{ textAlign: 'left', padding: '10px 16px', fontSize: 11, color: '#7A8B80', textTransform: 'uppercase' }}>{h}</th>
+                <th key={h} style={{ textAlign: 'left', padding: '10px 16px', fontSize: 12.5, color: '#7A8B80', textTransform: 'uppercase' }}>{h}</th>
               ))}
             </tr>
           </thead>
@@ -592,27 +592,27 @@ function DocList({
                     cursor: isGrTab ? 'pointer' : 'default',
                   }}
                 >
-                  <td style={{ padding: '10px 16px', fontSize: 13, fontWeight: 600 }}>{numberField(tab, d)}</td>
+                  <td style={{ padding: '10px 16px', fontSize: 14, fontWeight: 600 }}>{numberField(tab, d)}</td>
                   {isPurchaseTab && (
                     <>
-                      <td style={{ padding: '10px 16px', fontSize: 12 }}>{d.supplier_id ? (supplierMap[d.supplier_id] || '-') : '-'}</td>
-                      <td style={{ padding: '10px 16px', fontSize: 12 }}>{d.ship_to_location_id ? (locationMap[d.ship_to_location_id] || '-') : '-'}</td>
-                      <td style={{ padding: '10px 16px', fontSize: 12, color: '#7A8B80' }}>{d.vendor_reference || '-'}</td>
+                      <td style={{ padding: '10px 16px', fontSize: 13.5 }}>{d.supplier_id ? (supplierMap[d.supplier_id] || '-') : '-'}</td>
+                      <td style={{ padding: '10px 16px', fontSize: 13.5 }}>{d.ship_to_location_id ? (locationMap[d.ship_to_location_id] || '-') : '-'}</td>
+                      <td style={{ padding: '10px 16px', fontSize: 13.5, color: '#7A8B80' }}>{d.vendor_reference || '-'}</td>
                     </>
                   )}
                   {isGrTab && (
-                    <td style={{ padding: '10px 16px', fontSize: 12, color: '#374151', fontWeight: 500 }}>
+                    <td style={{ padding: '10px 16px', fontSize: 13.5, color: '#374151', fontWeight: 500 }}>
                       {d.notes || '-'}
                     </td>
                   )}
-                  <td style={{ padding: '10px 16px', fontSize: 12, color: '#7A8B80' }}>{dateField(tab, d) || '-'}</td>
+                  <td style={{ padding: '10px 16px', fontSize: 13.5, color: '#7A8B80' }}>{dateField(tab, d) || '-'}</td>
                   {isGrTab && (
-                    <td style={{ padding: '10px 16px', fontSize: 12, fontWeight: 700 }}>{totalQty}</td>
+                    <td style={{ padding: '10px 16px', fontSize: 13.5, fontWeight: 700 }}>{totalQty}</td>
                   )}
                   {isPurchaseTab && (
                     <>
-                      <td style={{ padding: '10px 16px', fontSize: 12, color: '#7A8B80' }}>{d.expected_date || '-'}</td>
-                      <td style={{ padding: '10px 16px', fontSize: 12, fontWeight: 600 }}>{money(Number(d.total_amount ?? 0))}</td>
+                      <td style={{ padding: '10px 16px', fontSize: 13.5, color: '#7A8B80' }}>{d.expected_date || '-'}</td>
+                      <td style={{ padding: '10px 16px', fontSize: 13.5, fontWeight: 600 }}>{money(Number(d.total_amount ?? 0))}</td>
                     </>
                   )}
                   <td style={{ padding: '10px 16px' }}><StatusChip status={d.status} /></td>
@@ -651,7 +651,7 @@ function DocList({
                           );
                         }
                         return (
-                          <span style={{ fontSize: 11, fontWeight: 700, color: '#067647', alignSelf: 'center', padding: '0 6px' }}>
+                          <span style={{ fontSize: 12.5, fontWeight: 700, color: '#067647', alignSelf: 'center', padding: '0 6px' }}>
                             Received
                           </span>
                         );
@@ -682,7 +682,7 @@ function DocList({
               </Typography>
             </Box>
             <Paper variant="outlined" sx={{ maxHeight: 380, overflow: 'auto' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13.5 }}>
                 <thead>
                   <tr style={{ background: '#F7FAF6', textAlign: 'left', borderBottom: '1px solid #E4EBE1' }}>
                     <th style={{ padding: '8px 10px' }}>#</th>
@@ -1276,7 +1276,7 @@ function CreateDocDialog({
           )}
         </Box>
 
-        <Typography sx={{ fontSize: 12, fontWeight: 700, color: '#7A8B80', textTransform: 'uppercase', mt: 2.5, mb: 1 }}>
+        <Typography sx={{ fontSize: 13.5, fontWeight: 700, color: '#7A8B80', textTransform: 'uppercase', mt: 2.5, mb: 1 }}>
           {isPurchaseTab ? 'Item Details' : 'Lines'}
         </Typography>
 
@@ -1284,7 +1284,7 @@ function CreateDocDialog({
           <>
             <Box sx={{ display: 'grid', gridTemplateColumns: '2.5fr 0.8fr 1fr 1fr 1.3fr 1fr auto', gap: 1, mb: 1, px: 0.5 }}>
               {['Product', 'Qty', 'Unit', 'Unit Price', 'Taxes', 'Amount', ''].map((h) => (
-                <Typography key={h} sx={{ fontSize: 11, fontWeight: 700, color: '#7A8B80', textTransform: 'uppercase' }}>{h}</Typography>
+                <Typography key={h} sx={{ fontSize: 12.5, fontWeight: 700, color: '#7A8B80', textTransform: 'uppercase' }}>{h}</Typography>
               ))}
             </Box>
             {lines.map((l, idx) => {
@@ -1332,7 +1332,7 @@ function CreateDocDialog({
                       <MenuItem key={t.id} value={t.id}>{t.name} ({t.rate}%)</MenuItem>
                     ))}
                   </TextField>
-                  <Typography sx={{ fontSize: 13, fontWeight: 600, px: 1 }}>
+                  <Typography sx={{ fontSize: 14, fontWeight: 600, px: 1 }}>
                     {money(lineAmount)}
                   </Typography>
                   <Button size="small" color="error" disabled={lines.length === 1} onClick={() => setLines((prev) => prev.filter((_, i) => i !== idx))}>
@@ -1344,11 +1344,11 @@ function CreateDocDialog({
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mt: 1.5 }}>
               <Button size="small" startIcon={<Plus size={14} />} onClick={() => setLines((prev) => [...prev, emptyLine()])}>Add Line</Button>
               <Box sx={{ minWidth: 240, display: 'flex', flexDirection: 'column', gap: 0.5, bgcolor: '#F7FAF6', p: 1.5, borderRadius: 1.5, border: '1px solid #E4EBE1' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: '#475467' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13.5, color: '#475467' }}>
                   <span>Untaxed Amount</span>
                   <span>{money(purchaseTotals.untaxed)}</span>
                 </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: '#475467' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13.5, color: '#475467' }}>
                   <span>Taxes</span>
                   <span>{money(purchaseTotals.tax)}</span>
                 </div>
@@ -1482,10 +1482,10 @@ function CreateDocDialog({
                       <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                         <thead>
                           <tr style={{ borderBottom: '1px solid #DDEAE2' }}>
-                            <th style={{ textAlign: 'left', padding: '4px 8px', fontSize: 11, color: '#5A6D62' }}>Part #</th>
-                            <th style={{ textAlign: 'left', padding: '4px 8px', fontSize: 11, color: '#5A6D62' }}>Component</th>
-                            <th style={{ textAlign: 'left', padding: '4px 8px', fontSize: 11, color: '#5A6D62' }}>UoM</th>
-                            <th style={{ textAlign: 'left', padding: '4px 8px', fontSize: 11, color: '#5A6D62' }}>Component Serial #</th>
+                            <th style={{ textAlign: 'left', padding: '4px 8px', fontSize: 12.5, color: '#5A6D62' }}>Part #</th>
+                            <th style={{ textAlign: 'left', padding: '4px 8px', fontSize: 12.5, color: '#5A6D62' }}>Component</th>
+                            <th style={{ textAlign: 'left', padding: '4px 8px', fontSize: 12.5, color: '#5A6D62' }}>UoM</th>
+                            <th style={{ textAlign: 'left', padding: '4px 8px', fontSize: 12.5, color: '#5A6D62' }}>Component Serial #</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -1495,10 +1495,10 @@ function CreateDocDialog({
                             ).length > 1;
                             return (
                               <tr key={`${bs.part_number}-${bs.unit_index}-${sIdx}`} style={{ borderTop: '1px solid #EDF4EF' }}>
-                                <td style={{ padding: '6px 8px', fontSize: 12, fontWeight: 600 }}>
+                                <td style={{ padding: '6px 8px', fontSize: 13.5, fontWeight: 600 }}>
                                   {bs.part_number}
                                 </td>
-                                <td style={{ padding: '6px 8px', fontSize: 12 }}>
+                                <td style={{ padding: '6px 8px', fontSize: 13.5 }}>
                                   {bs.product_name}
                                   {hasMultiple ? ` #${bs.unit_index}` : ''}
                                   {bs.is_serial_mandatory && (
@@ -1507,11 +1507,11 @@ function CreateDocDialog({
                                       size="small"
                                       color="warning"
                                       variant="outlined"
-                                      sx={{ ml: 1, height: 18, fontSize: 10 }}
+                                      sx={{ ml: 1, height: 18, fontSize: 11.5 }}
                                     />
                                   )}
                                 </td>
-                                <td style={{ padding: '6px 8px', fontSize: 12, color: '#5A6D62' }}>{bs.uom}</td>
+                                <td style={{ padding: '6px 8px', fontSize: 13.5, color: '#5A6D62' }}>{bs.uom}</td>
                                 <td style={{ padding: '4px 8px', minWidth: 200 }}>
                                   <TextField
                                     size="small"
@@ -1745,14 +1745,14 @@ function PartsIssuesPanel({ data }: { data: InvIssue[] }) {
           <thead>
             <tr style={{ background: '#F7FAF6' }}>
               {['Issue Ref', 'Work Order Number', 'Indent Date (Time)', 'Requested by', 'Issued by', 'Item Qty', 'Amount (Sales Value)', 'Status'].map((h) => (
-                <th key={h} style={{ textAlign: 'left', padding: '10px 16px', fontSize: 11, color: '#7A8B80', textTransform: 'uppercase' }}>{h}</th>
+                <th key={h} style={{ textAlign: 'left', padding: '10px 16px', fontSize: 12.5, color: '#7A8B80', textTransform: 'uppercase' }}>{h}</th>
               ))}
             </tr>
           </thead>
           <tbody>
             {paged.length === 0 ? (
               <tr>
-                <td colSpan={8} style={{ padding: '24px 16px', textAlign: 'center', fontSize: 13, color: '#7A8B80' }}>
+                <td colSpan={8} style={{ padding: '24px 16px', textAlign: 'center', fontSize: 14, color: '#7A8B80' }}>
                   No matching parts issues found.
                 </td>
               </tr>
@@ -1773,15 +1773,15 @@ function PartsIssuesPanel({ data }: { data: InvIssue[] }) {
                     onMouseEnter={(e) => { e.currentTarget.style.background = '#F7FAF6'; }}
                     onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}
                   >
-                    <td style={{ padding: '10px 16px', fontSize: 13, fontWeight: 700, color: '#023020' }}>{issue.issue_number}</td>
-                    <td style={{ padding: '10px 16px', fontSize: 13 }}>{issue.work_order_number || issue.sales_order_number || (issue.complaint_id ? `Job #${issue.complaint_id}` : '-')}</td>
-                    <td style={{ padding: '10px 16px', fontSize: 13 }}>{formatDateTime(issue.created_at, issue.issue_date)}</td>
-                    <td style={{ padding: '10px 16px', fontSize: 13 }}>{issue.raised_by_name || '-'}</td>
-                    <td style={{ padding: '10px 16px', fontSize: 13 }}>{issue.issued_by_name || '-'}</td>
-                    <td style={{ padding: '10px 16px', fontSize: 13 }}>{totalQty}</td>
-                    <td style={{ padding: '10px 16px', fontSize: 13 }}>{money(totalAmount)}</td>
-                    <td style={{ padding: '10px 16px', fontSize: 13 }}>
-                      <span style={{ fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 10, ...st }}>
+                    <td style={{ padding: '10px 16px', fontSize: 14, fontWeight: 700, color: '#023020' }}>{issue.issue_number}</td>
+                    <td style={{ padding: '10px 16px', fontSize: 14 }}>{issue.work_order_number || issue.sales_order_number || (issue.complaint_id ? `Job #${issue.complaint_id}` : '-')}</td>
+                    <td style={{ padding: '10px 16px', fontSize: 14 }}>{formatDateTime(issue.created_at, issue.issue_date)}</td>
+                    <td style={{ padding: '10px 16px', fontSize: 14 }}>{issue.raised_by_name || '-'}</td>
+                    <td style={{ padding: '10px 16px', fontSize: 14 }}>{issue.issued_by_name || '-'}</td>
+                    <td style={{ padding: '10px 16px', fontSize: 14 }}>{totalQty}</td>
+                    <td style={{ padding: '10px 16px', fontSize: 14 }}>{money(totalAmount)}</td>
+                    <td style={{ padding: '10px 16px', fontSize: 14 }}>
+                      <span style={{ fontSize: 12.5, fontWeight: 700, padding: '2px 8px', borderRadius: 10, ...st }}>
                         {issueStatusLabel(issue)}
                       </span>
                     </td>
@@ -1809,7 +1809,7 @@ function PartsIssuesPanel({ data }: { data: InvIssue[] }) {
           <>
             <DialogTitle sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <span>Parts Issue · {selectedIssue.issue_number}</span>
-              <span style={{ fontSize: 11, fontWeight: 700, padding: '3px 10px', borderRadius: 10, ...issueStatusStyle(selectedIssue) }}>
+              <span style={{ fontSize: 12.5, fontWeight: 700, padding: '3px 10px', borderRadius: 10, ...issueStatusStyle(selectedIssue) }}>
                 {issueStatusLabel(selectedIssue)}
               </span>
             </DialogTitle>
@@ -1838,7 +1838,7 @@ function PartsIssuesPanel({ data }: { data: InvIssue[] }) {
                   <thead>
                     <tr style={{ background: '#F7FAF6' }}>
                       {['Item', 'Requested Qty', 'Available Stock', 'Sales Value', 'Serial # / Acknowledge', 'Status'].map((h) => (
-                        <th key={h} style={{ textAlign: 'left', padding: '8px 12px', fontSize: 11, color: '#7A8B80', textTransform: 'uppercase' }}>{h}</th>
+                        <th key={h} style={{ textAlign: 'left', padding: '8px 12px', fontSize: 12.5, color: '#7A8B80', textTransform: 'uppercase' }}>{h}</th>
                       ))}
                     </tr>
                   </thead>
@@ -1857,17 +1857,17 @@ function PartsIssuesPanel({ data }: { data: InvIssue[] }) {
 
                       return (
                         <tr key={line.id} style={{ borderTop: '1px solid #F0F4EE' }}>
-                          <td style={{ padding: '8px 12px', fontSize: 13 }}>
+                          <td style={{ padding: '8px 12px', fontSize: 14 }}>
                             {item ? item.name : `Item #${line.item_id}`}
                           </td>
-                          <td style={{ padding: '8px 12px', fontSize: 13 }}>{line.qty}</td>
-                          <td style={{ padding: '8px 12px', fontSize: 13, fontWeight: 700, color: sufficient ? '#067647' : '#B42318' }}>
+                          <td style={{ padding: '8px 12px', fontSize: 14 }}>{line.qty}</td>
+                          <td style={{ padding: '8px 12px', fontSize: 14, fontWeight: 700, color: sufficient ? '#067647' : '#B42318' }}>
                             {avail} {sufficient ? '(In Stock)' : '(Low Stock)'}
                           </td>
-                          <td style={{ padding: '8px 12px', fontSize: 13 }}>{money(lineSalesAmount(line))}</td>
-                          <td style={{ padding: '8px 12px', fontSize: 13, minWidth: 260 }}>
+                          <td style={{ padding: '8px 12px', fontSize: 14 }}>{money(lineSalesAmount(line))}</td>
+                          <td style={{ padding: '8px 12px', fontSize: 14, minWidth: 260 }}>
                             {line.is_done ? (
-                              <Typography variant="body2" sx={{ fontSize: 12.5, color: '#067647', fontWeight: 600 }}>
+                              <Typography variant="body2" sx={{ fontSize: 13.5, color: '#067647', fontWeight: 600 }}>
                                 {line.serial_no ? `Serial: ${line.serial_no}` : 'Acknowledged'}
                               </Typography>
                             ) : isSerialized ? (
@@ -1953,10 +1953,10 @@ function PartsIssuesPanel({ data }: { data: InvIssue[] }) {
                               </Box>
                             )}
                           </td>
-                          <td style={{ padding: '8px 12px', fontSize: 13 }}>
+                          <td style={{ padding: '8px 12px', fontSize: 14 }}>
                             <span
                               style={{
-                                fontSize: 11,
+                                fontSize: 12.5,
                                 fontWeight: 700,
                                 padding: '2px 8px',
                                 borderRadius: 10,

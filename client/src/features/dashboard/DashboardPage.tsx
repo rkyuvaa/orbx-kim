@@ -30,7 +30,7 @@ export default function DashboardPage() {
           <div style={{ fontSize: 19, fontWeight: 800, letterSpacing: -0.3, color: '#023020' }}>
             Dashboard
           </div>
-          <div style={{ fontSize: 13, color: '#7A8B80', marginTop: 3 }}>
+          <div style={{ fontSize: 14, color: '#7A8B80', marginTop: 3 }}>
             Real-time overview of your vehicle finance pipeline.
           </div>
         </div>
@@ -166,7 +166,7 @@ export default function DashboardPage() {
                     padding: '9px 15px',
                     background: '#fff',
                     color: '#04552B',
-                    fontSize: 13,
+                    fontSize: 14,
                   }}
                 >
                   View All Applications →
@@ -188,7 +188,7 @@ export default function DashboardPage() {
               gap: 12,
               flexWrap: 'wrap',
               padding: '18px 2px 8px',
-              fontSize: 12,
+              fontSize: 13.5,
               color: '#9BA99F',
             }}
           >
@@ -220,7 +220,7 @@ const linkStyle: React.CSSProperties = {
   display: 'inline-flex',
   alignItems: 'center',
   gap: 4,
-  fontSize: 12,
+  fontSize: 13.5,
   fontWeight: 600,
   color: '#16C47F',
   background: 'none',
@@ -234,7 +234,7 @@ const footerLinkStyle: React.CSSProperties = {
   color: '#7A8B80',
   textDecoration: 'none',
   fontWeight: 500,
-  fontSize: 12,
+  fontSize: 13.5,
   background: 'none',
   border: 'none',
   cursor: 'pointer',

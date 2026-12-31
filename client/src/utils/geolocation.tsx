@@ -214,7 +214,7 @@ export function LocationDisplay({
             sx={{
               fontWeight: 600,
               color: '#1D4ED8',
-              fontSize: 11,
+              fontSize: 12.5,
               lineHeight: 1.25,
               whiteSpace: 'normal',
               overflowWrap: 'break-word',
@@ -269,7 +269,7 @@ export function LocationDisplay({
             sx={{
               fontWeight: 700,
               color: '#1E293B',
-              fontSize: 13,
+              fontSize: 14,
               whiteSpace: 'nowrap',
               overflow: 'hidden',
               textOverflow: 'ellipsis',
@@ -277,7 +277,7 @@ export function LocationDisplay({
           >
             {displayText}
           </Typography>
-          <Typography variant="caption" sx={{ color: '#64748B', fontSize: 11, display: 'block' }}>
+          <Typography variant="caption" sx={{ color: '#64748B', fontSize: 12.5, display: 'block' }}>
             GPS: {lat.toFixed(4)}, {lng.toFixed(4)}
           </Typography>
         </Box>
@@ -292,7 +292,7 @@ export function LocationDisplay({
           rel="noreferrer"
           endIcon={<ExternalLink size={12} />}
           sx={{
-            fontSize: 11.5,
+            fontSize: 12.5,
             fontWeight: 600,
             textTransform: 'none',
             px: 1.5,

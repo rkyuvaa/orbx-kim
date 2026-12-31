@@ -324,7 +324,7 @@ export function CustomerMasterPage() {
                 borderBottom: '1px solid #DCE3DC',
                 px: 2,
                 bgcolor: '#F8FAF8',
-                '& .MuiTab-root': { textTransform: 'none', fontWeight: 700, fontSize: 12.5 },
+                '& .MuiTab-root': { textTransform: 'none', fontWeight: 700, fontSize: 13.5 },
               }}
             >
               <Tab label={`Invoices / Sales (${invoices.length})`} />
@@ -491,7 +491,7 @@ export function CustomerMasterPage() {
             minWidth: isSmallMobile ? '100%' : 200,
             '& .MuiOutlinedInput-root': {
               borderRadius: '8px',
-              fontSize: '13px',
+              fontSize: '14px',
               height: 38,
             },
           }}
@@ -544,7 +544,7 @@ export function CustomerMasterPage() {
             >
               <ChevronLeft size={16} />
             </IconButton>
-            <span style={{ fontSize: 12, color: 'var(--text-secondary)', fontWeight: 600 }}>
+            <span style={{ fontSize: 13.5, color: 'var(--text-secondary)', fontWeight: 600 }}>
               Page {page + 1} of {totalPages}
             </span>
             <IconButton
@@ -572,15 +572,15 @@ export function CustomerMasterPage() {
             <Table size="small">
               <TableHead sx={{ backgroundColor: '#F8FAF7' }}>
                 <TableRow>
-                  <TableCell sx={{ fontWeight: 700, fontSize: 12, py: 1 }}>Code</TableCell>
-                  <TableCell sx={{ fontWeight: 700, fontSize: 12, py: 1 }}>Customer Name</TableCell>
-                  <TableCell sx={{ fontWeight: 700, fontSize: 12, py: 1 }}>Phone</TableCell>
-                  <TableCell sx={{ fontWeight: 700, fontSize: 12, py: 1 }}>City / Pin</TableCell>
-                  <TableCell sx={{ fontWeight: 700, fontSize: 12, py: 1 }}>Vehicle / Chassis</TableCell>
-                  <TableCell sx={{ fontWeight: 700, fontSize: 12, py: 1 }}>Invoice #</TableCell>
-                  <TableCell sx={{ fontWeight: 700, fontSize: 12, py: 1 }}>Installation #</TableCell>
-                  <TableCell sx={{ fontWeight: 700, fontSize: 12, py: 1 }}>Service History</TableCell>
-                  <TableCell align="right" sx={{ fontWeight: 700, fontSize: 12, py: 1 }}>Actions</TableCell>
+                  <TableCell sx={{ fontWeight: 700, fontSize: 13.5, py: 1 }}>Code</TableCell>
+                  <TableCell sx={{ fontWeight: 700, fontSize: 13.5, py: 1 }}>Customer Name</TableCell>
+                  <TableCell sx={{ fontWeight: 700, fontSize: 13.5, py: 1 }}>Phone</TableCell>
+                  <TableCell sx={{ fontWeight: 700, fontSize: 13.5, py: 1 }}>City / Pin</TableCell>
+                  <TableCell sx={{ fontWeight: 700, fontSize: 13.5, py: 1 }}>Vehicle / Chassis</TableCell>
+                  <TableCell sx={{ fontWeight: 700, fontSize: 13.5, py: 1 }}>Invoice #</TableCell>
+                  <TableCell sx={{ fontWeight: 700, fontSize: 13.5, py: 1 }}>Installation #</TableCell>
+                  <TableCell sx={{ fontWeight: 700, fontSize: 13.5, py: 1 }}>Service History</TableCell>
+                  <TableCell align="right" sx={{ fontWeight: 700, fontSize: 13.5, py: 1 }}>Actions</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -594,26 +594,26 @@ export function CustomerMasterPage() {
                     }}
                     sx={{ cursor: 'pointer' }}
                   >
-                    <TableCell sx={{ fontWeight: 700, fontSize: 12.5, py: 0.75 }}>{c.customer_code}</TableCell>
+                    <TableCell sx={{ fontWeight: 700, fontSize: 13.5, py: 0.75 }}>{c.customer_code}</TableCell>
                     <TableCell sx={{ py: 0.75 }}>
-                      <Typography variant="body2" fontWeight={600} sx={{ fontSize: 12.5 }}>{c.customer_name}</Typography>
+                      <Typography variant="body2" fontWeight={600} sx={{ fontSize: 13.5 }}>{c.customer_name}</Typography>
                       {c.address && (
-                        <Typography variant="caption" color="text.secondary" sx={{ fontSize: 11 }}>
+                        <Typography variant="caption" color="text.secondary" sx={{ fontSize: 12.5 }}>
                           {c.address}
                         </Typography>
                       )}
                     </TableCell>
-                    <TableCell sx={{ fontSize: 12.5, py: 0.75 }}>{c.phone_number || '-'}</TableCell>
-                    <TableCell sx={{ fontSize: 12.5, py: 0.75 }}>
+                    <TableCell sx={{ fontSize: 13.5, py: 0.75 }}>{c.phone_number || '-'}</TableCell>
+                    <TableCell sx={{ fontSize: 13.5, py: 0.75 }}>
                       {[c.city, c.pin_code].filter(Boolean).join(' - ') || '-'}
                     </TableCell>
-                    <TableCell sx={{ fontSize: 12.5, py: 0.75 }}>
+                    <TableCell sx={{ fontSize: 13.5, py: 0.75 }}>
                       {[c.vehicle_number, c.chassis_number].filter(Boolean).join(' / ') || '-'}
                     </TableCell>
-                    <TableCell sx={{ fontSize: 12.5, py: 0.75 }}>
+                    <TableCell sx={{ fontSize: 13.5, py: 0.75 }}>
                       {c.invoice_numbers.length > 0 ? c.invoice_numbers.join(', ') : c.latest_invoice_no || '-'}
                     </TableCell>
-                    <TableCell sx={{ fontSize: 12.5, py: 0.75 }}>
+                    <TableCell sx={{ fontSize: 13.5, py: 0.75 }}>
                       {c.installation_numbers.length > 0 ? c.installation_numbers.join(', ') : '-'}
                     </TableCell>
                     <TableCell sx={{ py: 0.75 }}>
@@ -621,7 +621,7 @@ export function CustomerMasterPage() {
                         size="small"
                         label={`${c.service_count} record${c.service_count === 1 ? '' : 's'}`}
                         color={c.service_count > 0 ? 'info' : 'default'}
-                        sx={{ height: 20, fontSize: 10.5, fontWeight: 700 }}
+                        sx={{ height: 20, fontSize: 11.5, fontWeight: 700 }}
                       />
                     </TableCell>
                     <TableCell align="right" sx={{ whiteSpace: 'nowrap', py: 0.75 }}>

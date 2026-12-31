@@ -303,7 +303,7 @@ export default function TaskListView({
                     cursor: 'pointer',
                     userSelect: 'none',
                     fontWeight: 'bold',
-                    fontSize: '0.8rem',
+                    fontSize: '0.875rem',
                     color: isExpanded ? tTokens.primaryColor : 'text.secondary',
                     mr: 0.25,
                     display: 'inline-flex',
@@ -324,7 +324,7 @@ export default function TaskListView({
                 size="small"
                 sx={{
                   height: 20,
-                  fontSize: '0.7rem',
+                  fontSize: '0.8125rem',
                   ...getTaskIdBadgeStyle(depth),
                 }}
               />
@@ -372,7 +372,7 @@ export default function TaskListView({
                 <Chip
                   label="BLOCKED"
                   size="small"
-                  sx={{ height: 18, fontSize: '0.6rem', fontWeight: 800, bgcolor: '#FEE2E2', color: '#DC2626', flexShrink: 0 }}
+                  sx={{ height: 18, fontSize: '0.75rem', fontWeight: 800, bgcolor: '#FEE2E2', color: '#DC2626', flexShrink: 0 }}
                 />
               )}
 
@@ -380,7 +380,7 @@ export default function TaskListView({
                 <Chip
                   label={`${task.completed_subtask_count || 0}/${task.subtask_count} subtasks`}
                   size="small"
-                  sx={{ height: 18, fontSize: '0.62rem', fontWeight: 700, bgcolor: tTokens.subtleBg, color: 'text.secondary', flexShrink: 0 }}
+                  sx={{ height: 18, fontSize: '0.75rem', fontWeight: 700, bgcolor: tTokens.subtleBg, color: 'text.secondary', flexShrink: 0 }}
                 />
               )}
             </Box>
@@ -413,7 +413,7 @@ export default function TaskListView({
                         }}
                         sx={{
                           height: 18,
-                          fontSize: '0.62rem',
+                          fontSize: '0.75rem',
                           fontWeight: 700,
                           fontFamily: 'monospace',
                           bgcolor: colors.bg,
@@ -426,7 +426,7 @@ export default function TaskListView({
                   );
                 })}
                 {task.dependencies.length > 2 && (
-                  <Typography variant="caption" sx={{ fontSize: 10, color: 'text.secondary', alignSelf: 'center' }}>
+                  <Typography variant="caption" sx={{ fontSize: 11.5, color: 'text.secondary', alignSelf: 'center' }}>
                     +{task.dependencies.length - 2}
                   </Typography>
                 )}
@@ -435,7 +435,7 @@ export default function TaskListView({
               <Typography
                 variant="caption"
                 onClick={() => onOpenTaskDetail(task)}
-                sx={{ color: 'text.disabled', fontSize: 11, cursor: 'pointer', '&:hover': { color: tTokens.primaryColor, textDecoration: 'underline' } }}
+                sx={{ color: 'text.disabled', fontSize: 12.5, cursor: 'pointer', '&:hover': { color: tTokens.primaryColor, textDecoration: 'underline' } }}
               >
                 —
               </Typography>
@@ -463,14 +463,14 @@ export default function TaskListView({
                         <Chip
                           key={u.id}
                           avatar={
-                            <Avatar sx={{ width: 18, height: 18, fontSize: '0.65rem', bgcolor: isDark ? '#2A402A' : '#203020', color: '#fff' }}>
+                            <Avatar sx={{ width: 18, height: 18, fontSize: '0.75rem', bgcolor: isDark ? '#2A402A' : '#203020', color: '#fff' }}>
                               {(u.full_name || u.email || '?').charAt(0).toUpperCase()}
                             </Avatar>
                           }
                           label={u.full_name || u.email}
                           size="small"
                           variant="outlined"
-                          sx={{ height: 22, fontSize: '0.7rem', fontWeight: 600 }}
+                          sx={{ height: 22, fontSize: '0.8125rem', fontWeight: 600 }}
                         />
                       ))}
                     </Box>
@@ -478,14 +478,14 @@ export default function TaskListView({
                 }}
                 disableUnderline
                 sx={{
-                  fontSize: '0.8rem',
+                  fontSize: '0.875rem',
                   '& .MuiSelect-select': { py: 0.25, px: 0.5, borderRadius: '4px', '&:hover': { bgcolor: tTokens.inputBgHover } },
                 }}
               >
                 {users.map((u) => (
                   <MenuItem key={u.id} value={u.id}>
                     <Checkbox size="small" checked={(task.assignees || []).some((a) => a.user_id === u.id)} />
-                    <ListItemText primary={u.full_name || u.email} primaryTypographyProps={{ fontSize: 13 }} />
+                    <ListItemText primary={u.full_name || u.email} primaryTypographyProps={{ fontSize: 14 }} />
                   </MenuItem>
                 ))}
               </Select>
@@ -524,7 +524,7 @@ export default function TaskListView({
                   InputProps={{ disableUnderline: true }}
                   sx={{
                     '& .MuiInputBase-input': {
-                      fontSize: '0.75rem',
+                      fontSize: '0.8125rem',
                       color: 'text.secondary',
                       py: 0.25,
                       px: 0.25,
@@ -573,7 +573,7 @@ export default function TaskListView({
                   InputProps={{ disableUnderline: true }}
                   sx={{
                     '& .MuiInputBase-input': {
-                      fontSize: '0.75rem',
+                      fontSize: '0.8125rem',
                       color: 'text.secondary',
                       py: 0.25,
                       px: 0.25,
@@ -613,7 +613,7 @@ export default function TaskListView({
                       size="small"
                       sx={{
                         height: 22,
-                        fontSize: '0.72rem',
+                        fontSize: '0.8125rem',
                         fontWeight: 700,
                         bgcolor: st?.color || task.status_color || '#64748B',
                         color: '#FFFFFF',
@@ -664,7 +664,7 @@ export default function TaskListView({
                 sx={{
                   width: 70,
                   '& .MuiInputBase-input': {
-                    fontSize: '0.75rem',
+                    fontSize: '0.8125rem',
                     color: 'text.secondary',
                     py: 0.25,
                     px: 0.25,
@@ -703,7 +703,7 @@ export default function TaskListView({
                 sx={{
                   width: 80,
                   '& .MuiInputBase-input': {
-                    fontSize: '0.82rem',
+                    fontSize: '0.875rem',
                     fontFamily: 'monospace',
                     color: 'text.primary',
                     py: 0.25,
@@ -748,7 +748,7 @@ export default function TaskListView({
                 sx={{
                   width: 80,
                   '& .MuiInputBase-input': {
-                    fontSize: '0.82rem',
+                    fontSize: '0.875rem',
                     fontFamily: 'monospace',
                     color: 'text.primary',
                     py: 0.25,

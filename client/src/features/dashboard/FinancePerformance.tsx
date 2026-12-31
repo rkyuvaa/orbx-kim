@@ -29,7 +29,7 @@ export default function FinancePerformance() {
       >
         <span
           style={{
-            fontSize: 12,
+            fontSize: 13.5,
             fontWeight: 700,
             color: '#7A8B80',
             textTransform: 'uppercase',
@@ -42,7 +42,7 @@ export default function FinancePerformance() {
           <BarChart3 size={15} color="#16C47F" />
           Finance Company Performance
         </span>
-        <span style={{ fontSize: 11, color: '#7A8B80', fontWeight: 500 }}>This month</span>
+        <span style={{ fontSize: 12.5, color: '#7A8B80', fontWeight: 500 }}>This month</span>
       </div>
 
       {companies.length === 0 ? (
@@ -56,7 +56,7 @@ export default function FinancePerformance() {
                   <th
                     key={h}
                     style={{
-                      fontSize: 10,
+                      fontSize: 11.5,
                       fontWeight: 700,
                       color: '#7A8B80',
                       textTransform: 'uppercase',
@@ -75,16 +75,16 @@ export default function FinancePerformance() {
             <tbody>
               {companies.map((c, i) => (
                 <tr key={c.id}>
-                  <td style={{ padding: '10px 16px', fontSize: 12.5, fontWeight: 600, color: '#16231B' }}>
+                  <td style={{ padding: '10px 16px', fontSize: 13.5, fontWeight: 600, color: '#16231B' }}>
                     {c.name}
                   </td>
-                  <td style={{ padding: '10px 16px', fontSize: 12.5 }}>{c.total_apps}</td>
-                  <td style={{ padding: '10px 16px', fontSize: 12.5, color: '#16C47F', fontWeight: 600 }}>
+                  <td style={{ padding: '10px 16px', fontSize: 13.5 }}>{c.total_apps}</td>
+                  <td style={{ padding: '10px 16px', fontSize: 13.5, color: '#16C47F', fontWeight: 600 }}>
                     {c.approved}
                   </td>
-                  <td style={{ padding: '10px 16px', fontSize: 12.5, color: '#DC2626' }}>{c.rejected}</td>
+                  <td style={{ padding: '10px 16px', fontSize: 13.5, color: '#DC2626' }}>{c.rejected}</td>
                   <td style={{ padding: '10px 16px', minWidth: 120 }}>
-                    <div style={{ fontSize: 12, fontWeight: 600 }}>{c.avg_time_days}d</div>
+                    <div style={{ fontSize: 13.5, fontWeight: 600 }}>{c.avg_time_days}d</div>
                     <div style={{ height: 5, borderRadius: 3, background: '#E4EBE1', marginTop: 4, overflow: 'hidden' }}>
                       <div
                         style={{

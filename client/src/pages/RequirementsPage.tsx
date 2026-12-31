@@ -104,13 +104,13 @@ const STORE_MANAGER_STATUS_ORDER: Record<string, string> = {
 const getPriorityChip = (priority: string) => {
   switch (priority) {
     case 'CRITICAL':
-      return <Chip label="CRITICAL" size="small" sx={{ bgcolor: '#FEE2E2', color: '#DC2626', fontWeight: 700, fontSize: '0.65rem' }} />;
+      return <Chip label="CRITICAL" size="small" sx={{ bgcolor: '#FEE2E2', color: '#DC2626', fontWeight: 700, fontSize: '0.75rem' }} />;
     case 'HIGH':
-      return <Chip label="HIGH" size="small" sx={{ bgcolor: '#FFEDD5', color: '#EA580C', fontWeight: 700, fontSize: '0.65rem' }} />;
+      return <Chip label="HIGH" size="small" sx={{ bgcolor: '#FFEDD5', color: '#EA580C', fontWeight: 700, fontSize: '0.75rem' }} />;
     case 'MEDIUM':
-      return <Chip label="MEDIUM" size="small" sx={{ bgcolor: '#FEF3C7', color: '#D97706', fontWeight: 700, fontSize: '0.65rem' }} />;
+      return <Chip label="MEDIUM" size="small" sx={{ bgcolor: '#FEF3C7', color: '#D97706', fontWeight: 700, fontSize: '0.75rem' }} />;
     default:
-      return <Chip label="LOW" size="small" sx={{ bgcolor: '#F1F5F9', color: '#475569', fontWeight: 700, fontSize: '0.65rem' }} />;
+      return <Chip label="LOW" size="small" sx={{ bgcolor: '#F1F5F9', color: '#475569', fontWeight: 700, fontSize: '0.75rem' }} />;
   }
 };
 
@@ -118,33 +118,33 @@ const getStatusChip = (status: string) => {
   switch (status) {
     case 'FULFILLED':
     case 'COMPLETED':
-      return <Chip label="COMPLETED" size="small" icon={<CheckCircle2 size={12} />} sx={{ bgcolor: '#DCFCE7', color: '#15803D', fontWeight: 700, fontSize: '0.68rem' }} />;
+      return <Chip label="COMPLETED" size="small" icon={<CheckCircle2 size={12} />} sx={{ bgcolor: '#DCFCE7', color: '#15803D', fontWeight: 700, fontSize: '0.8125rem' }} />;
     case 'CLOSED':
-      return <Chip label="CLOSED" size="small" icon={<CheckCircle2 size={12} />} sx={{ bgcolor: '#E2E8F0', color: '#475569', fontWeight: 700, fontSize: '0.68rem' }} />;
+      return <Chip label="CLOSED" size="small" icon={<CheckCircle2 size={12} />} sx={{ bgcolor: '#E2E8F0', color: '#475569', fontWeight: 700, fontSize: '0.8125rem' }} />;
     case 'APPROVED':
-      return <Chip label="APPROVED" size="small" sx={{ bgcolor: '#DBEAFE', color: '#1D4ED8', fontWeight: 700, fontSize: '0.68rem' }} />;
+      return <Chip label="APPROVED" size="small" sx={{ bgcolor: '#DBEAFE', color: '#1D4ED8', fontWeight: 700, fontSize: '0.8125rem' }} />;
     case 'NEW':
-      return <Chip label="NEW" size="small" icon={<Clock size={12} />} sx={{ bgcolor: '#DBEAFE', color: '#1D4ED8', fontWeight: 700, fontSize: '0.68rem' }} />;
+      return <Chip label="NEW" size="small" icon={<Clock size={12} />} sx={{ bgcolor: '#DBEAFE', color: '#1D4ED8', fontWeight: 700, fontSize: '0.8125rem' }} />;
     case 'IN_PROGRESS':
-      return <Chip label="IN PROGRESS" size="small" icon={<Clock size={12} />} sx={{ bgcolor: '#FEF3C7', color: '#B45309', fontWeight: 700, fontSize: '0.68rem' }} />;
+      return <Chip label="IN PROGRESS" size="small" icon={<Clock size={12} />} sx={{ bgcolor: '#FEF3C7', color: '#B45309', fontWeight: 700, fontSize: '0.8125rem' }} />;
     case 'SOURCING':
-      return <Chip label="SOURCING" size="small" icon={<Truck size={12} />} sx={{ bgcolor: '#E0E7FF', color: '#4338CA', fontWeight: 700, fontSize: '0.68rem' }} />;
+      return <Chip label="SOURCING" size="small" icon={<Truck size={12} />} sx={{ bgcolor: '#E0E7FF', color: '#4338CA', fontWeight: 700, fontSize: '0.8125rem' }} />;
     case 'SUBMITTED':
-      return <Chip label="SUBMITTED" size="small" icon={<Clock size={12} />} sx={{ bgcolor: '#FEF3C7', color: '#B45309', fontWeight: 700, fontSize: '0.68rem' }} />;
+      return <Chip label="SUBMITTED" size="small" icon={<Clock size={12} />} sx={{ bgcolor: '#FEF3C7', color: '#B45309', fontWeight: 700, fontSize: '0.8125rem' }} />;
     case 'MANAGER_APPROVAL':
-      return <Chip label="MANAGER APPROVAL" size="small" icon={<Clock size={12} />} sx={{ bgcolor: '#DBEAFE', color: '#1D4ED8', fontWeight: 700, fontSize: '0.68rem' }} />;
+      return <Chip label="MANAGER APPROVAL" size="small" icon={<Clock size={12} />} sx={{ bgcolor: '#DBEAFE', color: '#1D4ED8', fontWeight: 700, fontSize: '0.8125rem' }} />;
     case 'IT_MANAGER_REVIEW':
-      return <Chip label="IT REVIEW" size="small" icon={<Clock size={12} />} sx={{ bgcolor: '#E0E7FF', color: '#4338CA', fontWeight: 700, fontSize: '0.68rem' }} />;
+      return <Chip label="IT REVIEW" size="small" icon={<Clock size={12} />} sx={{ bgcolor: '#E0E7FF', color: '#4338CA', fontWeight: 700, fontSize: '0.8125rem' }} />;
     case 'DEPT_HEAD_APPROVAL':
-      return <Chip label="DEPT APPROVAL" size="small" icon={<Clock size={12} />} sx={{ bgcolor: '#F3E8FF', color: '#7E22CE', fontWeight: 700, fontSize: '0.68rem' }} />;
+      return <Chip label="DEPT APPROVAL" size="small" icon={<Clock size={12} />} sx={{ bgcolor: '#F3E8FF', color: '#7E22CE', fontWeight: 700, fontSize: '0.8125rem' }} />;
     case 'IT_PROCESSING':
-      return <Chip label="IT PROCESSING" size="small" icon={<Laptop size={12} />} sx={{ bgcolor: '#CCFBF1', color: '#0F766E', fontWeight: 700, fontSize: '0.68rem' }} />;
+      return <Chip label="IT PROCESSING" size="small" icon={<Laptop size={12} />} sx={{ bgcolor: '#CCFBF1', color: '#0F766E', fontWeight: 700, fontSize: '0.8125rem' }} />;
     case 'REJECTED':
-      return <Chip label="REJECTED" size="small" icon={<XCircle size={12} />} sx={{ bgcolor: '#FEE2E2', color: '#B91C1C', fontWeight: 700, fontSize: '0.68rem' }} />;
+      return <Chip label="REJECTED" size="small" icon={<XCircle size={12} />} sx={{ bgcolor: '#FEE2E2', color: '#B91C1C', fontWeight: 700, fontSize: '0.8125rem' }} />;
     case 'DRAFT':
-      return <Chip label="DRAFT" size="small" sx={{ bgcolor: '#F1F5F9', color: '#64748B', fontWeight: 700, fontSize: '0.68rem' }} />;
+      return <Chip label="DRAFT" size="small" sx={{ bgcolor: '#F1F5F9', color: '#64748B', fontWeight: 700, fontSize: '0.8125rem' }} />;
     default:
-      return <Chip label="PENDING" size="small" icon={<AlertTriangle size={12} />} sx={{ bgcolor: '#FEF3C7', color: '#B45309', fontWeight: 700, fontSize: '0.68rem' }} />;
+      return <Chip label="PENDING" size="small" icon={<AlertTriangle size={12} />} sx={{ bgcolor: '#FEF3C7', color: '#B45309', fontWeight: 700, fontSize: '0.8125rem' }} />;
   }
 };
 
@@ -224,8 +224,8 @@ function RequirementRow({ item, isIT, setSelectedDetailItem, handleOpenEdit, han
         </TableCell>
       )}
       <TableCell>{item.department}</TableCell>
-      <TableCell sx={{ fontSize: '0.8rem' }}>{formatDate(item.preferred_go_live_date || item.required_by_date)}</TableCell>
-      <TableCell sx={{ fontSize: '0.8rem' }}>{item.created_at ? formatDate(item.created_at) : '-'}</TableCell>
+      <TableCell sx={{ fontSize: '0.875rem' }}>{formatDate(item.preferred_go_live_date || item.required_by_date)}</TableCell>
+      <TableCell sx={{ fontSize: '0.875rem' }}>{item.created_at ? formatDate(item.created_at) : '-'}</TableCell>
       <TableCell>{item.urgency ? <Chip label={item.urgency} size="small" variant="outlined" /> : getPriorityChip(item.priority)}</TableCell>
       <TableCell>{getStatusChip(item.status)}</TableCell>
       <TableCell align="right" onClick={(e) => e.stopPropagation()}>
@@ -241,27 +241,27 @@ function RequirementRow({ item, isIT, setSelectedDetailItem, handleOpenEdit, han
           transformOrigin={{ vertical: 'top', horizontal: 'right' }}
         >
           {canView && (
-            <MenuItem onClick={handleView} dense sx={{ py: 1, fontSize: '0.8rem' }}>
+            <MenuItem onClick={handleView} dense sx={{ py: 1, fontSize: '0.875rem' }}>
               <Box sx={{ mr: 1, display: 'inline-flex' }}><Eye size={14} /></Box> View
             </MenuItem>
           )}
           {canEdit && (
-            <MenuItem onClick={handleEdit} dense sx={{ py: 1, fontSize: '0.8rem', color: '#2563EB' }}>
+            <MenuItem onClick={handleEdit} dense sx={{ py: 1, fontSize: '0.875rem', color: '#2563EB' }}>
               <Box sx={{ mr: 1, display: 'inline-flex' }}><Edit3 size={14} /></Box> Edit
             </MenuItem>
           )}
           {canApprove && canApproveReject && (
             <>
-              <MenuItem onClick={handleApprove} dense sx={{ py: 1, fontSize: '0.8rem', color: '#15803D' }}>
+              <MenuItem onClick={handleApprove} dense sx={{ py: 1, fontSize: '0.875rem', color: '#15803D' }}>
                 <Box sx={{ mr: 1, display: 'inline-flex' }}><CheckCircle2 size={14} /></Box> Approve
               </MenuItem>
-              <MenuItem onClick={handleReject} dense sx={{ py: 1, fontSize: '0.8rem', color: '#DC2626' }}>
+              <MenuItem onClick={handleReject} dense sx={{ py: 1, fontSize: '0.875rem', color: '#DC2626' }}>
                 <Box sx={{ mr: 1, display: 'inline-flex' }}><XCircle size={14} /></Box> Reject
               </MenuItem>
             </>
           )}
           {canDelete && (
-            <MenuItem onClick={handleDelete} dense sx={{ py: 1, fontSize: '0.8rem', color: '#DC2626' }}>
+            <MenuItem onClick={handleDelete} dense sx={{ py: 1, fontSize: '0.875rem', color: '#DC2626' }}>
               <Box sx={{ mr: 1, display: 'inline-flex' }}><Trash2 size={14} /></Box> Delete
             </MenuItem>
           )}
@@ -1026,7 +1026,7 @@ export default function RequirementsPage() {
         <Grid item xs={12} sm={6} md={3}>
           <Paper elevation={0} sx={{ p: 2, border: '1px solid', borderColor: 'divider', borderRadius: '10px', bgcolor: 'background.paper' }}>
             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
-              <Typography variant="body2" color="textSecondary" sx={{ fontWeight: 600, fontSize: 13 }}>
+              <Typography variant="body2" color="textSecondary" sx={{ fontWeight: 600, fontSize: 14 }}>
                 {isIT ? 'Total Requests' : 'Total Requisitions'}
               </Typography>
               <Box sx={{ p: 0.8, borderRadius: '8px', bgcolor: '#F1F5F9', color: '#475569' }}>
@@ -1042,7 +1042,7 @@ export default function RequirementsPage() {
         <Grid item xs={12} sm={6} md={3}>
           <Paper elevation={0} sx={{ p: 2, border: '1px solid', borderColor: 'divider', borderRadius: '10px', bgcolor: 'background.paper' }}>
             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
-              <Typography variant="body2" color="textSecondary" sx={{ fontWeight: 600, fontSize: 13 }}>
+              <Typography variant="body2" color="textSecondary" sx={{ fontWeight: 600, fontSize: 14 }}>
                 Pending / Draft
               </Typography>
               <Box sx={{ p: 0.8, borderRadius: '8px', bgcolor: '#FEF3C7', color: '#D97706' }}>
@@ -1058,7 +1058,7 @@ export default function RequirementsPage() {
         <Grid item xs={12} sm={6} md={3}>
           <Paper elevation={0} sx={{ p: 2, border: '1px solid', borderColor: 'divider', borderRadius: '10px', bgcolor: 'background.paper' }}>
             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
-              <Typography variant="body2" color="textSecondary" sx={{ fontWeight: 600, fontSize: 13 }}>
+              <Typography variant="body2" color="textSecondary" sx={{ fontWeight: 600, fontSize: 14 }}>
                 {isIT ? 'In Processing / Review' : 'Approved / Procuring'}
               </Typography>
               <Box sx={{ p: 0.8, borderRadius: '8px', bgcolor: '#DBEAFE', color: '#1D4ED8' }}>
@@ -1074,7 +1074,7 @@ export default function RequirementsPage() {
         <Grid item xs={12} sm={6} md={3}>
           <Paper elevation={0} sx={{ p: 2, border: '1px solid', borderColor: 'divider', borderRadius: '10px', bgcolor: 'background.paper' }}>
             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
-              <Typography variant="body2" color="textSecondary" sx={{ fontWeight: 600, fontSize: 13 }}>
+              <Typography variant="body2" color="textSecondary" sx={{ fontWeight: 600, fontSize: 14 }}>
                 {isIT ? 'Completed Requests' : 'Est. Total Investment'}
               </Typography>
               <Box sx={{ p: 0.8, borderRadius: '8px', bgcolor: '#DCFCE7', color: '#15803D' }}>
@@ -1614,7 +1614,7 @@ export default function RequirementsPage() {
                   {formAttachments.length > 0 && (
                     <Box sx={{ mt: 1, maxHeight: 120, overflowY: 'auto', borderTop: '1px solid', borderColor: 'divider', pt: 0.5 }}>
                       {formAttachments.map((a) => (
-                        <Box key={a.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', px: 1, py: 0.5, fontSize: '0.75rem', borderBottom: '1px solid', borderColor: 'divider' }}>
+                        <Box key={a.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', px: 1, py: 0.5, fontSize: '0.8125rem', borderBottom: '1px solid', borderColor: 'divider' }}>
                           <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, flex: 1, minWidth: 0 }}>
                             <Paperclip size={14} color="#04552B" />
                             <a href={a.data_url || `#`} target="_blank" rel="noopener noreferrer" style={{ color: '#1976d2', textDecoration: 'none', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{a.name}</a>
@@ -1632,10 +1632,10 @@ export default function RequirementsPage() {
                         Pending upload — files will be attached when you submit
                       </Typography>
                       {pendingAttachments.map((attachment) => (
-                        <Box key={attachment.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', px: 1, py: 0.5, fontSize: '0.75rem', borderBottom: '1px solid', borderColor: 'divider' }}>
+                        <Box key={attachment.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', px: 1, py: 0.5, fontSize: '0.8125rem', borderBottom: '1px solid', borderColor: 'divider' }}>
                           <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, flex: 1, minWidth: 0 }}>
                             <Paperclip size={14} color="#04552B" />
-                            <Typography noWrap sx={{ fontSize: '0.75rem' }}>{attachment.name}</Typography>
+                            <Typography noWrap sx={{ fontSize: '0.8125rem' }}>{attachment.name}</Typography>
                           </Box>
                           <IconButton
                             size="small"
@@ -1789,7 +1789,7 @@ export default function RequirementsPage() {
               {/* Store Manager status progression buttons (post-approval stage) */}
               {isStoreManager && Boolean(STORE_MANAGER_STATUS_ORDER[selectedDetailItem.status]) && (
                 <Box sx={{ mb: 2 }}>
-                  <Typography variant="caption" color="textSecondary" sx={{ mb: 0.75, fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: 0.5 }}>
+                  <Typography variant="caption" color="textSecondary" sx={{ mb: 0.75, fontSize: '0.8125rem', textTransform: 'uppercase', letterSpacing: 0.5 }}>
                     Store Manager — Next Status
                   </Typography>
                   <Button

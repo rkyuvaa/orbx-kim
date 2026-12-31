@@ -124,7 +124,7 @@ export default function VSDashboardTab() {
         <div style={{ fontSize: 19, fontWeight: 800, letterSpacing: -0.3, color: '#023020' }}>
           Dashboard
         </div>
-        <div style={{ fontSize: 13, color: '#7A8B80', marginTop: 3 }}>
+        <div style={{ fontSize: 14, color: '#7A8B80', marginTop: 3 }}>
           Real-time overview of your retrofitted fleet service and active breakdown alerts.
         </div>
       </div>
@@ -396,7 +396,7 @@ export default function VSDashboardTab() {
             ) : (
               <ResponsiveContainer width="100%" height={270}>
                 <BarChart data={byCategory} margin={{ top: 15, right: 20, left: 0, bottom: 20 }}>
-                  <XAxis dataKey="category" tick={{ fontSize: 11 }} interval={0} angle={-25} textAnchor="end" />
+                  <XAxis dataKey="category" tick={{ fontSize: 12.5 }} interval={0} angle={-25} textAnchor="end" />
                   <YAxis allowDecimals={false} />
                   <RechartsTooltip />
                   <Bar dataKey="count" name="Complaints" radius={[4, 4, 0, 0]}>
@@ -508,12 +508,12 @@ export default function VSDashboardTab() {
                           bgcolor: `${SEVERITY_COLORS[c.severity]}15`,
                           color: SEVERITY_COLORS[c.severity],
                           fontWeight: 700,
-                          fontSize: 11,
+                          fontSize: 12.5,
                         }}
                       />
                     </TableCell>
                     <TableCell>
-                      <Chip label={c.status} size="small" sx={{ fontSize: 11 }} />
+                      <Chip label={c.status} size="small" sx={{ fontSize: 12.5 }} />
                     </TableCell>
                     <TableCell>
                       <Typography variant="caption" fontWeight={600} display="block">
@@ -529,7 +529,7 @@ export default function VSDashboardTab() {
                         size="small"
                         color={c.registered_via === 'QR' ? 'primary' : 'default'}
                         variant={c.registered_via === 'QR' ? 'filled' : 'outlined'}
-                        sx={{ fontSize: 10, height: 20 }}
+                        sx={{ fontSize: 11.5, height: 20 }}
                       />
                     </TableCell>
                     <TableCell align="right">
@@ -538,7 +538,7 @@ export default function VSDashboardTab() {
                           size="small"
                           variant="outlined"
                           onClick={() => handleQuickAcknowledge(c.id)}
-                          sx={{ textTransform: 'none', fontSize: 11, py: 0.2 }}
+                          sx={{ textTransform: 'none', fontSize: 12.5, py: 0.2 }}
                         >
                           Acknowledge
                         </Button>

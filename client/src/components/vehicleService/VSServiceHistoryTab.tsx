@@ -248,7 +248,7 @@ export default function VSServiceHistoryTab() {
           <div style={{ fontSize: 19, fontWeight: 800, letterSpacing: -0.3, color: '#023020' }}>
             Vehicle Service & Component History
           </div>
-          <div style={{ fontSize: 13, color: '#7A8B80', marginTop: 3 }}>
+          <div style={{ fontSize: 14, color: '#7A8B80', marginTop: 3 }}>
             Track full life-cycle history, kit component serials, and parts replacements.
           </div>
         </div>
@@ -298,19 +298,19 @@ export default function VSServiceHistoryTab() {
                   '& .MuiOutlinedInput-root': {
                     borderRadius: '8px',
                     backgroundColor: '#FFFFFF',
-                    fontSize: 13,
+                    fontSize: 14,
                     '& fieldset': { borderColor: '#E2E8E2' },
                     '&:hover fieldset': { borderColor: '#023020' },
                     '&.Mui-focused fieldset': { borderColor: '#023020', borderWidth: '1.5px' },
                   },
-                  '& .MuiInputLabel-root': { fontSize: 13, fontWeight: 600, color: '#526356' },
+                  '& .MuiInputLabel-root': { fontSize: 14, fontWeight: 600, color: '#526356' },
                   '& .MuiInputLabel-root.Mui-focused': { color: '#023020' },
                 }}
               />
             )}
             renderOption={(props, opt) => (
               <li {...props} key={opt.id}>
-                <Typography sx={{ fontSize: 13 }}>{opt.label}</Typography>
+                <Typography sx={{ fontSize: 14 }}>{opt.label}</Typography>
               </li>
             )}
             slotProps={{
@@ -321,7 +321,7 @@ export default function VSServiceHistoryTab() {
                   boxShadow: '0 8px 24px rgba(0,0,0,0.12)',
                   mt: 0.5,
                   '& .MuiAutocomplete-listbox': { py: 0.5 },
-                  '& .MuiAutocomplete-option': { fontSize: 13, py: 1, px: 1.5 },
+                  '& .MuiAutocomplete-option': { fontSize: 14, py: 1, px: 1.5 },
                 },
               },
             }}
@@ -334,7 +334,7 @@ export default function VSServiceHistoryTab() {
           value={historyMode}
           onChange={(_, val) => setHistoryMode(val)}
           sx={{
-            '& .MuiTab-root': { textTransform: 'none', fontWeight: 700, fontSize: 13.5 },
+            '& .MuiTab-root': { textTransform: 'none', fontWeight: 700, fontSize: 14 },
             '& .MuiTabs-indicator': { bgcolor: '#023020', height: 2.5 },
             '& .Mui-selected': { color: '#023020 !important' },
           }}
@@ -452,7 +452,7 @@ export default function VSServiceHistoryTab() {
                         href={`/vs/register/${effectiveVehicle.qr_token}`}
                         target="_blank"
                         rel="noreferrer"
-                        sx={{ textTransform: 'none', fontSize: 11 }}
+                        sx={{ textTransform: 'none', fontSize: 12.5 }}
                       >
                         Open Form
                       </Button>
@@ -530,7 +530,7 @@ export default function VSServiceHistoryTab() {
                                   size="small"
                                   color={comp.history && comp.history.length > 0 ? 'warning' : 'default'}
                                   variant="outlined"
-                                  sx={{ fontSize: 11 }}
+                                  sx={{ fontSize: 12.5 }}
                                 />
                               </TableCell>
                               <TableCell align="right">
@@ -538,7 +538,7 @@ export default function VSServiceHistoryTab() {
                                   size="small"
                                   variant="outlined"
                                   onClick={() => handleOpenReplace(comp)}
-                                  sx={{ textTransform: 'none', fontSize: 11 }}
+                                  sx={{ textTransform: 'none', fontSize: 12.5 }}
                                 >
                                   Replace Serial
                                 </Button>

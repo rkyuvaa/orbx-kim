@@ -223,7 +223,7 @@ export default function ProjectWorkspace() {
               }}
               sx={{ minWidth: 240, maxWidth: 450 }}
             />
-            <Chip size="small" label={projectCode} variant="outlined" sx={{ fontWeight: 600, fontSize: 12, borderRadius: '6px' }} />
+            <Chip size="small" label={projectCode} variant="outlined" sx={{ fontWeight: 600, fontSize: 13.5, borderRadius: '6px' }} />
             <AutoSaveStatusBadge
               status={autoSave.status}
               lastSaved={autoSave.lastSaved}
@@ -240,7 +240,7 @@ export default function ProjectWorkspace() {
                   color: isDark ? '#16C47F' : '#FFFFFF',
                   border: isDark ? '1px solid rgba(22, 196, 127, 0.3)' : 'none',
                   fontWeight: 700,
-                  fontSize: 12,
+                  fontSize: 13.5,
                   height: 32,
                   borderRadius: '9999px',
                   boxShadow: '0 1px 3px rgba(0,0,0,0.1)',
@@ -254,7 +254,7 @@ export default function ProjectWorkspace() {
                   color: isDark ? '#16C47F' : '#FFFFFF',
                   border: isDark ? '1px solid rgba(22, 196, 127, 0.3)' : 'none',
                   fontWeight: 700,
-                  fontSize: 12,
+                  fontSize: 13.5,
                   height: 32,
                   borderRadius: '9999px',
                   boxShadow: '0 1px 3px rgba(0,0,0,0.1)',
@@ -268,7 +268,7 @@ export default function ProjectWorkspace() {
                   color: isDark ? '#16C47F' : '#FFFFFF',
                   border: isDark ? '1px solid rgba(22, 196, 127, 0.3)' : 'none',
                   fontWeight: 700,
-                  fontSize: 12,
+                  fontSize: 13.5,
                   height: 32,
                   borderRadius: '9999px',
                   boxShadow: '0 1px 3px rgba(0,0,0,0.1)',
@@ -299,7 +299,7 @@ export default function ProjectWorkspace() {
             '& .MuiTab-root': {
               textTransform: 'none',
               fontWeight: 600,
-              fontSize: 13,
+              fontSize: 14,
               minHeight: 40,
               py: 1,
             },
@@ -359,7 +359,7 @@ export default function ProjectWorkspace() {
                           setCategory(val);
                           autoSave.saveField('category', val, project.category);
                         }}
-                        sx={{ bgcolor: 'background.paper', fontSize: 13, fontWeight: 600 }}
+                        sx={{ bgcolor: 'background.paper', fontSize: 14, fontWeight: 600 }}
                       >
                         {DEFAULT_PROJECT_CATEGORIES.map((c) => (
                           <MenuItem key={c} value={c}>{c}</MenuItem>
@@ -381,7 +381,7 @@ export default function ProjectWorkspace() {
                           setOwnerId(val ?? '');
                           autoSave.saveField('owner_id', val || null, project.owner_id);
                         }}
-                        sx={{ bgcolor: 'background.paper', fontSize: 13, fontWeight: 600 }}
+                        sx={{ bgcolor: 'background.paper', fontSize: 14, fontWeight: 600 }}
                       >
                         <MenuItem value=""><em>Unassigned</em></MenuItem>
                         {users.map((u) => (
@@ -426,7 +426,7 @@ export default function ProjectWorkspace() {
                             }}
                             sx={{
                               width: 110,
-                              '& .MuiOutlinedInput-root': { height: 36, fontSize: 12, bgcolor: hasTasks ? 'action.hover' : 'background.paper' },
+                              '& .MuiOutlinedInput-root': { height: 36, fontSize: 13.5, bgcolor: hasTasks ? 'action.hover' : 'background.paper' },
                               '& .MuiInputBase-input': { cursor: hasTasks ? 'default' : 'pointer' },
                             }}
                           />
@@ -468,7 +468,7 @@ export default function ProjectWorkspace() {
                             }}
                             sx={{
                               width: 110,
-                              '& .MuiOutlinedInput-root': { height: 36, fontSize: 12, bgcolor: hasTasks ? 'action.hover' : 'background.paper' },
+                              '& .MuiOutlinedInput-root': { height: 36, fontSize: 13.5, bgcolor: hasTasks ? 'action.hover' : 'background.paper' },
                               '& .MuiInputBase-input': { cursor: hasTasks ? 'default' : 'pointer' },
                             }}
                           />
@@ -512,7 +512,7 @@ export default function ProjectWorkspace() {
                             autoSave.registerPendingChange('completion_time', val || null, project.completion_time);
                           }}
                           onBlur={() => autoSave.saveField('completion_time', completionTime || null, project.completion_time)}
-                          sx={{ width: 110, '& .MuiOutlinedInput-root': { height: 36, fontSize: 12, bgcolor: 'background.paper' } }}
+                          sx={{ width: 110, '& .MuiOutlinedInput-root': { height: 36, fontSize: 13.5, bgcolor: 'background.paper' } }}
                         />
                       </Box>
                     </Box>
@@ -557,7 +557,7 @@ export default function ProjectWorkspace() {
                     variant="outlined"
                     size="small"
                     onClick={() => navigate(`/leads/${project.lead_id}`)}
-                    sx={{ textTransform: 'none', fontSize: 12 }}
+                    sx={{ textTransform: 'none', fontSize: 13.5 }}
                   >
                     View CRM Lead Details
                   </Button>
@@ -587,7 +587,7 @@ export default function ProjectWorkspace() {
                       }}
                       sx={{
                         width: 150,
-                        '& .MuiOutlinedInput-root': { height: 32, fontSize: 13, fontWeight: 700, bgcolor: 'background.default' },
+                        '& .MuiOutlinedInput-root': { height: 32, fontSize: 14, fontWeight: 700, bgcolor: 'background.default' },
                         '& input::-webkit-outer-spin-button, & input::-webkit-inner-spin-button': {
                           WebkitAppearance: 'none',
                           margin: 0,

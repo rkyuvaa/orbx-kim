@@ -313,7 +313,7 @@ export default function VSServiceInvoiceTab() {
             size="small"
             sx={{
               height: 22,
-              fontSize: 11.5,
+              fontSize: 12.5,
               fontWeight: 700,
               bgcolor: '#DCFCE7',
               color: '#15803D',
@@ -419,7 +419,7 @@ export default function VSServiceInvoiceTab() {
                           size="small"
                           sx={{
                             height: 22,
-                            fontSize: 11,
+                            fontSize: 12.5,
                             fontWeight: 700,
                             bgcolor: pct === 100 ? '#DCFCE7' : pct > 0 ? '#E0F2FE' : '#F1F5F9',
                             color: pct === 100 ? '#15803D' : pct > 0 ? '#0369A1' : '#64748B',
@@ -434,7 +434,7 @@ export default function VSServiceInvoiceTab() {
                           label={c.status}
                           size="small"
                           color={c.status === 'CLOSED' ? 'default' : 'success'}
-                          sx={{ fontWeight: 600, fontSize: 11 }}
+                          sx={{ fontWeight: 600, fontSize: 12.5 }}
                         />
                       </TableCell>
                       <TableCell>

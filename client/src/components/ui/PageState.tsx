@@ -73,7 +73,7 @@ export function PanelHead({
     >
       <span
         style={{
-          fontSize: 12,
+          fontSize: 13.5,
           fontWeight: 700,
           color: '#7A8B80',
           textTransform: 'uppercase',

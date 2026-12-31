@@ -125,7 +125,7 @@ export default function ApplicationsPage() {
       >
         <div>
           <div style={{ fontSize: 19, fontWeight: 800, letterSpacing: -0.3, color: '#023020' }}>Applications</div>
-          <div style={{ fontSize: 13, color: '#7A8B80', marginTop: 3 }}>
+          <div style={{ fontSize: 14, color: '#7A8B80', marginTop: 3 }}>
             Search, filter and manage every application in the pipeline.
           </div>
         </div>
@@ -150,7 +150,7 @@ export default function ApplicationsPage() {
                 border: 'none',
                 background: tab === t.key ? '#16C47F' : 'transparent',
                 color: tab === t.key ? '#fff' : '#7A8B80',
-                fontSize: 13,
+                fontSize: 14,
                 fontWeight: 600,
                 cursor: 'pointer',
                 borderBottom: tab === t.key ? '2px solid #16C47F' : 'transparent',
@@ -205,7 +205,7 @@ export default function ApplicationsPage() {
         ) : (
           <>
             <div className="table-scroll-wrap scroll-touch" style={{ overflowX: 'auto', width: '100%' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14 }}>
                 <thead>
                   <tr>
                     <ErpSortHeaderCell field="app_no" label="Application" sortState={sortState} onSort={handleSort} />
@@ -224,10 +224,10 @@ export default function ApplicationsPage() {
                     const urgent = isUnassigned;
                     return (
                       <tr key={app.id} style={{ borderBottom: '1px solid #ECF0ED' }}>
-                        <td style={{ padding: '8px 14px', fontSize: 12, color: '#7A8B80' }}>{app.app_no}</td>
+                        <td style={{ padding: '8px 14px', fontSize: 13.5, color: '#7A8B80' }}>{app.app_no}</td>
                         <td style={{ padding: '8px 14px' }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                            <Avatar sx={{ width: 26, height: 26, fontSize: 11, bgcolor: urgent ? '#FEF3C6' : '#D1FAE5', color: urgent ? '#92400D' : '#065F46' }}>
+                            <Avatar sx={{ width: 26, height: 26, fontSize: 12.5, bgcolor: urgent ? '#FEF3C6' : '#D1FAE5', color: urgent ? '#92400D' : '#065F46' }}>
                               {initialsOf(app.customer_name)}
                             </Avatar>
                             <span style={{ fontWeight: 500, color: '#16231B' }}>{app.customer_name}</span>
@@ -239,7 +239,7 @@ export default function ApplicationsPage() {
                         </td>
                         <td style={{ padding: '8px 14px', color: '#44584C' }}>{app.finance_company_name ?? <span style={{ color: '#9BA99F' }}>—</span>}</td>
                         <td style={{ padding: '8px 14px' }}><StatusBadge status={app.status} /></td>
-                        <td style={{ padding: '8px 14px', fontSize: 12, color: '#7A8B80' }}>{formatDate(app.updated_at)}</td>
+                        <td style={{ padding: '8px 14px', fontSize: 13.5, color: '#7A8B80' }}>{formatDate(app.updated_at)}</td>
                         <td style={{ padding: '8px 14px', textAlign: 'center' }}>
                           <IconButton size="small" onClick={() => setMenuFor(app)}><MoreVertical size={16} /></IconButton>
                         </td>
@@ -253,7 +253,7 @@ export default function ApplicationsPage() {
             {data?.items?.length === 0 && <EmptyState title="No applications found" hint="Adjust filters or create a new application." />}
 
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 16px', borderBottom: '1px solid #ECF0ED' }}>
-              <div style={{ fontSize: 13, color: '#7A8B80' }}>
+              <div style={{ fontSize: 14, color: '#7A8B80' }}>
                 Showing {((page - 1) * PAGE_SIZE) + 1}-{Math.min(page * PAGE_SIZE, total)} of {total}
               </div>
               <div style={{ display: 'flex', gap: 2 }}>
@@ -262,7 +262,7 @@ export default function ApplicationsPage() {
                 </Button>
                 {pagesToShow.map((p) =>
                   p === '…' ? (
-                    <span key={`…`} style={{ padding: '4px 8px', fontSize: 13, color: '#9BA99F' }}>…</span>
+                    <span key={`…`} style={{ padding: '4px 8px', fontSize: 14, color: '#9BA99F' }}>…</span>
                   ) : (
                     <Button
                       key={p}

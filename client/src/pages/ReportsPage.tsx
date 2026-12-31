@@ -79,7 +79,7 @@ export default function ReportsPage() {
     <div>
       <div style={{ marginBottom: 16 }}>
         <div style={{ fontSize: 19, fontWeight: 800, letterSpacing: -0.3, color: '#023020' }}>Reports</div>
-        <div style={{ fontSize: 13, color: '#7A8B80', marginTop: 3 }}>
+        <div style={{ fontSize: 14, color: '#7A8B80', marginTop: 3 }}>
           Analytics &amp; reports across the application pipeline.
         </div>
       </div>
@@ -90,8 +90,8 @@ export default function ReportsPage() {
           <ResponsiveContainer width="100%" height={280}>
             <BarChart data={barData} margin={{ left: -20 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="#EEF2EC" />
-              <XAxis dataKey="name" tick={{ fontSize: 11 }} />
-              <YAxis tick={{ fontSize: 11 }} />
+              <XAxis dataKey="name" tick={{ fontSize: 12.5 }} />
+              <YAxis tick={{ fontSize: 12.5 }} />
               <Tooltip />
               <Bar dataKey="count" radius={[6, 6, 0, 0]}>
                 {(data?.pipeline ?? []).map((s) => (
@@ -112,7 +112,7 @@ export default function ReportsPage() {
                 ))}
               </Pie>
               <Tooltip />
-              <Legend wrapperStyle={{ fontSize: 11 }} />
+              <Legend wrapperStyle={{ fontSize: 12.5 }} />
             </PieChart>
           </ResponsiveContainer>
         </Paper>
@@ -122,10 +122,10 @@ export default function ReportsPage() {
           <ResponsiveContainer width="100%" height={280}>
             <BarChart data={financeBarData} margin={{ left: -20 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="#EEF2EC" />
-              <XAxis dataKey="name" tick={{ fontSize: 11 }} />
-              <YAxis tick={{ fontSize: 11 }} />
+              <XAxis dataKey="name" tick={{ fontSize: 12.5 }} />
+              <YAxis tick={{ fontSize: 12.5 }} />
               <Tooltip />
-              <Legend wrapperStyle={{ fontSize: 11 }} />
+              <Legend wrapperStyle={{ fontSize: 12.5 }} />
               <Bar dataKey="Approved" fill="#16C47F" radius={[6, 6, 0, 0]} />
               <Bar dataKey="Rejected" fill="#DC2626" radius={[6, 6, 0, 0]} />
             </BarChart>
@@ -137,8 +137,8 @@ export default function ReportsPage() {
           <ResponsiveContainer width="100%" height={280}>
             <LineChart data={data?.monthly ?? []} margin={{ left: -20 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="#EEF2EC" />
-              <XAxis dataKey="month" tick={{ fontSize: 11 }} />
-              <YAxis tick={{ fontSize: 11 }} />
+              <XAxis dataKey="month" tick={{ fontSize: 12.5 }} />
+              <YAxis tick={{ fontSize: 12.5 }} />
               <Tooltip />
               <Line type="monotone" dataKey="count" stroke="#16C47F" strokeWidth={2} dot={{ r: 3 }} />
             </LineChart>
@@ -147,7 +147,7 @@ export default function ReportsPage() {
       </Box>
 
       <Box sx={{ mt: 2 }}>
-        <Typography sx={{ fontSize: 12, color: '#9BA99F' }}>
+        <Typography sx={{ fontSize: 13.5, color: '#9BA99F' }}>
           Advanced reporting (S3 exports, PDF generation, custom date ranges) arrives in a later phase.
         </Typography>
       </Box>

@@ -349,16 +349,16 @@ export default function PolicyCompliancePage() {
     switch (status) {
       case 'ACTIVE':
       case 'COMPLIANT':
-        return <Chip label={status} size="small" icon={<CheckCircle2 size={12} />} sx={{ bgcolor: '#DCFCE7', color: '#15803D', fontWeight: 700, fontSize: '0.68rem' }} />;
+        return <Chip label={status} size="small" icon={<CheckCircle2 size={12} />} sx={{ bgcolor: '#DCFCE7', color: '#15803D', fontWeight: 700, fontSize: '0.8125rem' }} />;
       case 'UNDER_REVIEW':
       case 'DRAFT':
-        return <Chip label={status.replace('_', ' ')} size="small" icon={<Clock size={12} />} sx={{ bgcolor: '#DBEAFE', color: '#1D4ED8', fontWeight: 700, fontSize: '0.68rem' }} />;
+        return <Chip label={status.replace('_', ' ')} size="small" icon={<Clock size={12} />} sx={{ bgcolor: '#DBEAFE', color: '#1D4ED8', fontWeight: 700, fontSize: '0.8125rem' }} />;
       case 'NON_COMPLIANT':
-        return <Chip label="NON COMPLIANT" size="small" icon={<XCircle size={12} />} sx={{ bgcolor: '#FEE2E2', color: '#B91C1C', fontWeight: 700, fontSize: '0.68rem' }} />;
+        return <Chip label="NON COMPLIANT" size="small" icon={<XCircle size={12} />} sx={{ bgcolor: '#FEE2E2', color: '#B91C1C', fontWeight: 700, fontSize: '0.8125rem' }} />;
       case 'ARCHIVED':
-        return <Chip label="ARCHIVED" size="small" sx={{ bgcolor: '#F1F5F9', color: '#64748B', fontWeight: 700, fontSize: '0.68rem' }} />;
+        return <Chip label="ARCHIVED" size="small" sx={{ bgcolor: '#F1F5F9', color: '#64748B', fontWeight: 700, fontSize: '0.8125rem' }} />;
       default:
-        return <Chip label={status} size="small" sx={{ bgcolor: '#FEF3C7', color: '#B45309', fontWeight: 700, fontSize: '0.68rem' }} />;
+        return <Chip label={status} size="small" sx={{ bgcolor: '#FEF3C7', color: '#B45309', fontWeight: 700, fontSize: '0.8125rem' }} />;
     }
   };
 
@@ -376,7 +376,7 @@ export default function PolicyCompliancePage() {
               color: activeSection === 'POLICIES' ? '#ffffff' : 'text.secondary',
               textTransform: 'none',
               fontWeight: 700,
-              fontSize: '13.5px',
+              fontSize: '14px',
               borderRadius: '8px 8px 0 0',
               px: 2,
               py: 0.9,
@@ -395,7 +395,7 @@ export default function PolicyCompliancePage() {
               color: activeSection === 'AUDIT' ? '#ffffff' : 'text.secondary',
               textTransform: 'none',
               fontWeight: 700,
-              fontSize: '13.5px',
+              fontSize: '14px',
               borderRadius: '8px 8px 0 0',
               px: 2,
               py: 0.9,
@@ -414,7 +414,7 @@ export default function PolicyCompliancePage() {
               color: activeSection === 'SOPS' ? '#ffffff' : 'text.secondary',
               textTransform: 'none',
               fontWeight: 700,
-              fontSize: '13.5px',
+              fontSize: '14px',
               borderRadius: '8px 8px 0 0',
               px: 2,
               py: 0.9,
@@ -433,7 +433,7 @@ export default function PolicyCompliancePage() {
               color: activeSection === 'ACKNOWLEDGEMENTS' ? '#ffffff' : 'text.secondary',
               textTransform: 'none',
               fontWeight: 700,
-              fontSize: '13.5px',
+              fontSize: '14px',
               borderRadius: '8px 8px 0 0',
               px: 2,
               py: 0.9,
@@ -472,7 +472,7 @@ export default function PolicyCompliancePage() {
         <Grid item xs={12} sm={6} md={3}>
           <Paper elevation={0} sx={{ p: 2, border: '1px solid', borderColor: 'divider', borderRadius: '10px', bgcolor: 'background.paper' }}>
             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
-              <Typography variant="body2" color="textSecondary" sx={{ fontWeight: 600, fontSize: 13 }}>
+              <Typography variant="body2" color="textSecondary" sx={{ fontWeight: 600, fontSize: 14 }}>
                 Company Policies
               </Typography>
               <Box sx={{ p: 0.8, borderRadius: '8px', bgcolor: '#DCFCE7', color: '#15803D' }}>
@@ -488,7 +488,7 @@ export default function PolicyCompliancePage() {
         <Grid item xs={12} sm={6} md={3}>
           <Paper elevation={0} sx={{ p: 2, border: '1px solid', borderColor: 'divider', borderRadius: '10px', bgcolor: 'background.paper' }}>
             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
-              <Typography variant="body2" color="textSecondary" sx={{ fontWeight: 600, fontSize: 13 }}>
+              <Typography variant="body2" color="textSecondary" sx={{ fontWeight: 600, fontSize: 14 }}>
                 Compliance Audits
               </Typography>
               <Box sx={{ p: 0.8, borderRadius: '8px', bgcolor: '#DBEAFE', color: '#1D4ED8' }}>
@@ -504,7 +504,7 @@ export default function PolicyCompliancePage() {
         <Grid item xs={12} sm={6} md={3}>
           <Paper elevation={0} sx={{ p: 2, border: '1px solid', borderColor: 'divider', borderRadius: '10px', bgcolor: 'background.paper' }}>
             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
-              <Typography variant="body2" color="textSecondary" sx={{ fontWeight: 600, fontSize: 13 }}>
+              <Typography variant="body2" color="textSecondary" sx={{ fontWeight: 600, fontSize: 14 }}>
                 Published SOPs
               </Typography>
               <Box sx={{ p: 0.8, borderRadius: '8px', bgcolor: '#FEF3C7', color: '#D97706' }}>
@@ -520,7 +520,7 @@ export default function PolicyCompliancePage() {
         <Grid item xs={12} sm={6} md={3}>
           <Paper elevation={0} sx={{ p: 2, border: '1px solid', borderColor: 'divider', borderRadius: '10px', bgcolor: 'background.paper' }}>
             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
-              <Typography variant="body2" color="textSecondary" sx={{ fontWeight: 600, fontSize: 13 }}>
+              <Typography variant="body2" color="textSecondary" sx={{ fontWeight: 600, fontSize: 14 }}>
                 Acknowledgements
               </Typography>
               <Box sx={{ p: 0.8, borderRadius: '8px', bgcolor: '#F1F5F9', color: '#475569' }}>
@@ -624,12 +624,12 @@ export default function PolicyCompliancePage() {
                 </TableCell>
                 <TableCell sx={{ fontWeight: 600 }}>{item.title}</TableCell>
                 <TableCell>
-                  <Chip label={item.category} size="small" variant="outlined" sx={{ height: 20, fontSize: '0.7rem' }} />
+                  <Chip label={item.category} size="small" variant="outlined" sx={{ height: 20, fontSize: '0.8125rem' }} />
                 </TableCell>
-                <TableCell sx={{ fontFamily: 'monospace', fontWeight: 600, fontSize: '0.75rem' }}>{item.version}</TableCell>
+                <TableCell sx={{ fontFamily: 'monospace', fontWeight: 600, fontSize: '0.8125rem' }}>{item.version}</TableCell>
                 <TableCell>{item.department}</TableCell>
                 <TableCell>{item.owner}</TableCell>
-                <TableCell sx={{ fontSize: '0.8rem' }}>{formatDate(item.effective_date)}</TableCell>
+                <TableCell sx={{ fontSize: '0.875rem' }}>{formatDate(item.effective_date)}</TableCell>
                 <TableCell>{getStatusChip(item.status)}</TableCell>
                 <TableCell align="right" onClick={(e) => e.stopPropagation()}>
                   <Tooltip title="View Details">

@@ -69,7 +69,7 @@ export default function AccessDeniedPage() {
           color: '#FFFFFF',
           borderRadius: 8,
           fontWeight: 700,
-          fontSize: 13.5,
+          fontSize: 14,
           border: 'none',
           cursor: 'pointer',
           boxShadow: '0 4px 12px rgba(8, 122, 61, 0.2)',

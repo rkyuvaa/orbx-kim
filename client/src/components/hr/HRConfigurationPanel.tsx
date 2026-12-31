@@ -261,7 +261,7 @@ export default function HRConfigurationPanel() {
           <Typography sx={{ fontSize: 20, fontWeight: 800, color: '#023020' }}>
             HR & Recruitment Configuration
           </Typography>
-          <Typography sx={{ fontSize: 13, color: '#667085', mt: 0.5 }}>
+          <Typography sx={{ fontSize: 14, color: '#667085', mt: 0.5 }}>
             Manage the AI Recruitment Engine, deterministic scoring weights, DLT compliance, leave quotas, and shift rules.
           </Typography>
         </div>
@@ -290,7 +290,7 @@ export default function HRConfigurationPanel() {
           sx={{
             '& .MuiTab-root': {
               textTransform: 'none',
-              fontSize: 13,
+              fontSize: 14,
               fontWeight: 600,
               minHeight: 44,
             },
@@ -314,7 +314,7 @@ export default function HRConfigurationPanel() {
                   <Typography sx={{ fontSize: 16, fontWeight: 700, color: '#023020' }}>
                     Active AI Providers & Fallback Chain
                   </Typography>
-                  <Typography sx={{ fontSize: 13, color: '#667085' }}>
+                  <Typography sx={{ fontSize: 14, color: '#667085' }}>
                     Configure credentials for Google Gemini, OpenRouter, Nvidia NIM, and Local Ollama.
                   </Typography>
                 </div>
@@ -329,7 +329,7 @@ export default function HRConfigurationPanel() {
                   label={
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
                       <Lock size={14} color={localAIOnly ? '#D97706' : '#667085'} />
-                      <Typography sx={{ fontSize: 13, fontWeight: 600, color: localAIOnly ? '#D97706' : '#2A402A' }}>
+                      <Typography sx={{ fontSize: 14, fontWeight: 600, color: localAIOnly ? '#D97706' : '#2A402A' }}>
                         Local AI Only (Block Cloud Providers)
                       </Typography>
                     </Box>
@@ -364,10 +364,10 @@ export default function HRConfigurationPanel() {
                           <Chip label="Default" size="small" sx={{ bgcolor: '#DCFCE7', color: '#166534', fontWeight: 700 }} />
                         )}
                       </Box>
-                      <Typography sx={{ fontSize: 12, color: '#667085', mb: 1 }}>
+                      <Typography sx={{ fontSize: 13.5, color: '#667085', mb: 1 }}>
                         Model: <strong>{prov.model_name}</strong>
                       </Typography>
-                      <Typography sx={{ fontSize: 12, color: '#667085', mb: 1.5 }}>
+                      <Typography sx={{ fontSize: 13.5, color: '#667085', mb: 1.5 }}>
                         API Key: {prov.api_key_override ? <span style={{ fontFamily: 'monospace' }}>{prov.api_key_override}</span> : <span style={{ fontStyle: 'italic' }}>Not Configured</span>}
                       </Typography>
                       <Stack direction="row" spacing={1}>
@@ -383,7 +383,7 @@ export default function HRConfigurationPanel() {
                               endpoint: prov.api_endpoint || '',
                             })
                           }
-                          sx={{ textTransform: 'none', borderRadius: 1.5, fontSize: 12 }}
+                          sx={{ textTransform: 'none', borderRadius: 1.5, fontSize: 13.5 }}
                         >
                           Configure
                         </Button>
@@ -392,7 +392,7 @@ export default function HRConfigurationPanel() {
                           variant="contained"
                           disabled={testingProvider}
                           onClick={() => handleTestConnection(prov)}
-                          sx={{ bgcolor: '#023020', textTransform: 'none', borderRadius: 1.5, fontSize: 12 }}
+                          sx={{ bgcolor: '#023020', textTransform: 'none', borderRadius: 1.5, fontSize: 13.5 }}
                         >
                           Test
                         </Button>
@@ -418,14 +418,14 @@ export default function HRConfigurationPanel() {
                   sx={{ fontWeight: 700 }}
                 />
               </Box>
-              <Typography sx={{ fontSize: 13, color: '#667085', mb: 2.5 }}>
+              <Typography sx={{ fontSize: 14, color: '#667085', mb: 2.5 }}>
                 Sub-scores are returned by the AI model; the final total is calculated in code using these exact weights. Must sum to exactly 100%.
               </Typography>
 
               <Box sx={{ mb: 2.5 }}>
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5 }}>
-                  <Typography sx={{ fontSize: 13, fontWeight: 600 }}>Skills Weight (50%)</Typography>
-                  <Typography sx={{ fontSize: 13, fontWeight: 700, color: '#16C47F' }}>{skillsWeight}%</Typography>
+                  <Typography sx={{ fontSize: 14, fontWeight: 600 }}>Skills Weight (50%)</Typography>
+                  <Typography sx={{ fontSize: 14, fontWeight: 700, color: '#16C47F' }}>{skillsWeight}%</Typography>
                 </Box>
                 <Slider
                   value={skillsWeight}
@@ -439,8 +439,8 @@ export default function HRConfigurationPanel() {
 
               <Box sx={{ mb: 2.5 }}>
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5 }}>
-                  <Typography sx={{ fontSize: 13, fontWeight: 600 }}>Experience Weight (30%)</Typography>
-                  <Typography sx={{ fontSize: 13, fontWeight: 700, color: '#2563EB' }}>{experienceWeight}%</Typography>
+                  <Typography sx={{ fontSize: 14, fontWeight: 600 }}>Experience Weight (30%)</Typography>
+                  <Typography sx={{ fontSize: 14, fontWeight: 700, color: '#2563EB' }}>{experienceWeight}%</Typography>
                 </Box>
                 <Slider
                   value={experienceWeight}
@@ -454,8 +454,8 @@ export default function HRConfigurationPanel() {
 
               <Box sx={{ mb: 2.5 }}>
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5 }}>
-                  <Typography sx={{ fontSize: 13, fontWeight: 600 }}>Education Weight (20%)</Typography>
-                  <Typography sx={{ fontSize: 13, fontWeight: 700, color: '#7C3AED' }}>{educationWeight}%</Typography>
+                  <Typography sx={{ fontSize: 14, fontWeight: 600 }}>Education Weight (20%)</Typography>
+                  <Typography sx={{ fontSize: 14, fontWeight: 700, color: '#7C3AED' }}>{educationWeight}%</Typography>
                 </Box>
                 <Slider
                   value={educationWeight}
@@ -471,8 +471,8 @@ export default function HRConfigurationPanel() {
 
               <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <div>
-                  <Typography sx={{ fontSize: 13, fontWeight: 600 }}>Passing Match Threshold</Typography>
-                  <Typography sx={{ fontSize: 12, color: '#667085' }}>Minimum score to tag candidate as High Match</Typography>
+                  <Typography sx={{ fontSize: 14, fontWeight: 600 }}>Passing Match Threshold</Typography>
+                  <Typography sx={{ fontSize: 13.5, color: '#667085' }}>Minimum score to tag candidate as High Match</Typography>
                 </div>
                 <TextField
                   type="number"
@@ -492,7 +492,7 @@ export default function HRConfigurationPanel() {
               <Typography sx={{ fontSize: 16, fontWeight: 700, color: '#023020', mb: 1 }}>
                 Monthly AI Usage & Token Tracking
               </Typography>
-              <Typography sx={{ fontSize: 13, color: '#667085', mb: 3 }}>
+              <Typography sx={{ fontSize: 14, color: '#667085', mb: 3 }}>
                 Automated telemetry tracking calls, prompt tokens, and latency for HR AI operations.
               </Typography>
 
@@ -500,7 +500,7 @@ export default function HRConfigurationPanel() {
                 <Grid container spacing={2}>
                   <Grid item xs={6}>
                     <Card variant="outlined" sx={{ p: 2, borderRadius: 2, bgcolor: '#F8FAF9' }}>
-                      <Typography sx={{ fontSize: 12, color: '#667085' }}>Total AI Calls</Typography>
+                      <Typography sx={{ fontSize: 13.5, color: '#667085' }}>Total AI Calls</Typography>
                       <Typography sx={{ fontSize: 22, fontWeight: 800, color: '#023020' }}>
                         {usageSummary.total_calls}
                       </Typography>
@@ -508,7 +508,7 @@ export default function HRConfigurationPanel() {
                   </Grid>
                   <Grid item xs={6}>
                     <Card variant="outlined" sx={{ p: 2, borderRadius: 2, bgcolor: '#F8FAF9' }}>
-                      <Typography sx={{ fontSize: 12, color: '#667085' }}>Avg Latency</Typography>
+                      <Typography sx={{ fontSize: 13.5, color: '#667085' }}>Avg Latency</Typography>
                       <Typography sx={{ fontSize: 22, fontWeight: 800, color: '#023020' }}>
                         {usageSummary.avg_latency_ms} ms
                       </Typography>
@@ -516,7 +516,7 @@ export default function HRConfigurationPanel() {
                   </Grid>
                   <Grid item xs={6}>
                     <Card variant="outlined" sx={{ p: 2, borderRadius: 2, bgcolor: '#F8FAF9' }}>
-                      <Typography sx={{ fontSize: 12, color: '#667085' }}>Prompt Tokens</Typography>
+                      <Typography sx={{ fontSize: 13.5, color: '#667085' }}>Prompt Tokens</Typography>
                       <Typography sx={{ fontSize: 18, fontWeight: 700, color: '#2A402A' }}>
                         {usageSummary.total_prompt_tokens.toLocaleString()}
                       </Typography>
@@ -524,7 +524,7 @@ export default function HRConfigurationPanel() {
                   </Grid>
                   <Grid item xs={6}>
                     <Card variant="outlined" sx={{ p: 2, borderRadius: 2, bgcolor: '#F8FAF9' }}>
-                      <Typography sx={{ fontSize: 12, color: '#667085' }}>Completion Tokens</Typography>
+                      <Typography sx={{ fontSize: 13.5, color: '#667085' }}>Completion Tokens</Typography>
                       <Typography sx={{ fontSize: 18, fontWeight: 700, color: '#2A402A' }}>
                         {usageSummary.total_completion_tokens.toLocaleString()}
                       </Typography>
@@ -532,7 +532,7 @@ export default function HRConfigurationPanel() {
                   </Grid>
                 </Grid>
               ) : (
-                <Typography sx={{ fontSize: 13, color: '#667085', fontStyle: 'italic' }}>
+                <Typography sx={{ fontSize: 14, color: '#667085', fontStyle: 'italic' }}>
                   No AI calls logged yet for this billing cycle.
                 </Typography>
               )}
@@ -561,7 +561,7 @@ export default function HRConfigurationPanel() {
           <Typography sx={{ fontSize: 16, fontWeight: 700, color: '#023020', mb: 1 }}>
             Annual Leave Policy Quotas
           </Typography>
-          <Typography sx={{ fontSize: 13, color: '#667085', mb: 3 }}>
+          <Typography sx={{ fontSize: 14, color: '#667085', mb: 3 }}>
             Configure default annual leave allocations per employee. Stored persistently in the database.
           </Typography>
 
@@ -607,7 +607,7 @@ export default function HRConfigurationPanel() {
           <Typography sx={{ fontSize: 16, fontWeight: 700, color: '#023020', mb: 1 }}>
             Shift & Attendance Timings
           </Typography>
-          <Typography sx={{ fontSize: 13, color: '#667085', mb: 3 }}>
+          <Typography sx={{ fontSize: 14, color: '#667085', mb: 3 }}>
             Define standard working shift hours and grace period for late mark calculation.
           </Typography>
 
@@ -659,7 +659,7 @@ export default function HRConfigurationPanel() {
           <Typography sx={{ fontSize: 16, fontWeight: 700, color: '#023020', mb: 1 }}>
             India DLT SMS & DPDP Act 2023 Compliance
           </Typography>
-          <Typography sx={{ fontSize: 13, color: '#667085', mb: 3 }}>
+          <Typography sx={{ fontSize: 14, color: '#667085', mb: 3 }}>
             Configure Telecom DLT credentials for Indian transactional SMS and data retention policies.
           </Typography>
 

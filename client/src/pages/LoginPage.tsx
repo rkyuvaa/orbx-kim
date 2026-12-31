@@ -285,7 +285,7 @@ export default function LoginPage() {
             borderRadius: 1,
           }}
         />
-        <Typography sx={{ fontSize: 11, color: 'rgba(255,255,255,0.35)', letterSpacing: '0.12em', textTransform: 'uppercase' }}>
+        <Typography sx={{ fontSize: 12.5, color: 'rgba(255,255,255,0.35)', letterSpacing: '0.12em', textTransform: 'uppercase' }}>
           KIM-One · Enterprise ERP
         </Typography>
       </Box>
@@ -392,7 +392,7 @@ export default function LoginPage() {
                   sx={{
                     mb: 2,
                     borderRadius: '12px',
-                    fontSize: 13,
+                    fontSize: 14,
                   }}
                 >
                   {errorMessage}
@@ -533,7 +533,7 @@ export default function LoginPage() {
             <Link
               to="/"
               style={{
-                fontSize: 12,
+                fontSize: 13.5,
                 color: '#7A8B80',
                 textDecoration: 'none',
                 fontWeight: 500,

@@ -113,7 +113,7 @@ export default function PersonalTaskBoardView({
                   <Chip
                     label={task.status_name || 'To Do'}
                     size="small"
-                    sx={{ height: 20, fontSize: 10, fontWeight: 600, bgcolor: task.status_color || '#e2e8f0' }}
+                    sx={{ height: 20, fontSize: 11.5, fontWeight: 600, bgcolor: task.status_color || '#e2e8f0' }}
                   />
                 </Box>
                 

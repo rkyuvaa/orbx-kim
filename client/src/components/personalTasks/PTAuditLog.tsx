@@ -132,7 +132,7 @@ export default function PTAuditLog({ activities, isLoading }: PTAuditLogProps) {
                   size="small"
                   sx={{
                     height: 20,
-                    fontSize: '0.68rem',
+                    fontSize: '0.8125rem',
                     fontWeight: 700,
                     backgroundColor: isDark ? 'rgba(255,255,255,0.08)' : '#F1F5F9',
                   }}
@@ -143,7 +143,7 @@ export default function PTAuditLog({ activities, isLoading }: PTAuditLogProps) {
                   size="small"
                   sx={{
                     height: 20,
-                    fontSize: '0.65rem',
+                    fontSize: '0.75rem',
                     fontWeight: 600,
                     color: sourceColor,
                     borderColor: `${sourceColor}40`,
@@ -152,13 +152,13 @@ export default function PTAuditLog({ activities, isLoading }: PTAuditLogProps) {
                 />
               </Box>
 
-              <Typography variant="caption" sx={{ color: '#94A3B8', fontSize: '0.72rem' }}>
+              <Typography variant="caption" sx={{ color: '#94A3B8', fontSize: '0.8125rem' }}>
                 {formatStandardDateTime(act.created_at)}
               </Typography>
             </Box>
 
             {act.field_name && (
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: '0.8rem' }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: '0.875rem' }}>
                 <Typography variant="caption" sx={{ fontWeight: 600, color: '#64748B' }}>
                   {formatField(act.field_name)}:
                 </Typography>
@@ -177,7 +177,7 @@ export default function PTAuditLog({ activities, isLoading }: PTAuditLogProps) {
             )}
 
             {!act.field_name && act.new_value && (
-              <Typography variant="body2" sx={{ fontSize: '0.8rem' }}>
+              <Typography variant="body2" sx={{ fontSize: '0.875rem' }}>
                 {act.new_value}
               </Typography>
             )}

@@ -24,7 +24,7 @@ export default function AccessAuditLogPage() {
         <h1 style={{ fontSize: 24, fontWeight: 800, color: '#023020', margin: 0, letterSpacing: -0.3 }}>
           Access & Security Audit Trail Log
         </h1>
-        <p style={{ fontSize: 13, color: '#7A8B80', margin: '4px 0 0' }}>
+        <p style={{ fontSize: 14, color: '#7A8B80', margin: '4px 0 0' }}>
           Real-time security event tracking for logins, role assignments, user status, and permission updates.
         </p>
       </div>
@@ -55,7 +55,7 @@ export default function AccessAuditLogPage() {
               padding: '8px 12px 8px 36px',
               borderRadius: 8,
               border: '1px solid #D8E2D5',
-              fontSize: 13,
+              fontSize: 14,
               outline: 'none',
             }}
           />
@@ -64,7 +64,7 @@ export default function AccessAuditLogPage() {
         <select
           value={actionFilter}
           onChange={(e) => setActionFilter(e.target.value)}
-          style={{ padding: '8px 12px', borderRadius: 8, border: '1px solid #D8E2D5', fontSize: 13, color: '#44584C' }}
+          style={{ padding: '8px 12px', borderRadius: 8, border: '1px solid #D8E2D5', fontSize: 14, color: '#44584C' }}
         >
           <option value="">All Action Types</option>
           <option value="USER_CREATED">USER_CREATED</option>
@@ -80,7 +80,7 @@ export default function AccessAuditLogPage() {
 
       {/* Audit Log Table */}
       <div className="table-scroll-wrap scroll-touch" style={{ background: '#FFFFFF', borderRadius: 14, border: '1px solid #E4EBE1', overflowX: 'auto' }}>
-        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13, textAlign: 'left' }}>
+        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14, textAlign: 'left' }}>
           <thead>
             <tr style={{ background: '#F8FAF8', borderBottom: '1px solid #E4EBE1', color: '#44584C', fontWeight: 700 }}>
               <th style={{ padding: '12px 16px' }}>Timestamp</th>
@@ -108,7 +108,7 @@ export default function AccessAuditLogPage() {
             ) : (
               auditData.items.map((l) => (
                 <tr key={l.id} style={{ borderBottom: '1px solid #F0F4F0' }}>
-                  <td style={{ padding: '12px 16px', color: '#7A8B80', fontSize: 12 }}>
+                  <td style={{ padding: '12px 16px', color: '#7A8B80', fontSize: 13.5 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                       <Clock size={14} /> {formatDateTime(l.created_at)}
                     </div>
@@ -121,7 +121,7 @@ export default function AccessAuditLogPage() {
                       style={{
                         padding: '3px 10px',
                         borderRadius: 20,
-                        fontSize: 11,
+                        fontSize: 12.5,
                         fontWeight: 700,
                         background: l.action_type.includes('DELETED') || l.action_type.includes('FAILED') ? '#FEE2E2' : '#EAF6E8',
                         color: l.action_type.includes('DELETED') || l.action_type.includes('FAILED') ? '#DC2626' : '#16C47F',
@@ -134,7 +134,7 @@ export default function AccessAuditLogPage() {
                     {l.module} / <strong>{l.resource || '-'}</strong>
                   </td>
                   <td style={{ padding: '12px 16px', fontFamily: 'monospace', color: '#7A8B80' }}>{l.record_id || '-'}</td>
-                  <td style={{ padding: '12px 16px', fontFamily: 'monospace', fontSize: 12, color: '#7A8B80' }}>{l.ip_address || '127.0.0.1'}</td>
+                  <td style={{ padding: '12px 16px', fontFamily: 'monospace', fontSize: 13.5, color: '#7A8B80' }}>{l.ip_address || '127.0.0.1'}</td>
                   <td style={{ padding: '12px 16px', textAlign: 'right' }}>
                     <button
                       onClick={() => setSelectedLog(l)}
@@ -157,20 +157,20 @@ export default function AccessAuditLogPage() {
             <h3 style={{ margin: '0 0 16px', fontSize: 18, fontWeight: 800, color: '#023020' }}>Audit Event Details</h3>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
               <div>
-                <label style={{ fontSize: 12, fontWeight: 700, color: '#7A8B80' }}>Action Event</label>
+                <label style={{ fontSize: 13.5, fontWeight: 700, color: '#7A8B80' }}>Action Event</label>
                 <div style={{ fontSize: 14, fontWeight: 700, color: '#16C47F' }}>{selectedLog.action_type}</div>
               </div>
 
               <div>
-                <label style={{ fontSize: 12, fontWeight: 700, color: '#7A8B80' }}>Previous Value Payload</label>
-                <pre style={{ background: '#F8FAF8', padding: 12, borderRadius: 8, fontSize: 12, overflowX: 'auto', border: '1px solid #E4EBE1' }}>
+                <label style={{ fontSize: 13.5, fontWeight: 700, color: '#7A8B80' }}>Previous Value Payload</label>
+                <pre style={{ background: '#F8FAF8', padding: 12, borderRadius: 8, fontSize: 13.5, overflowX: 'auto', border: '1px solid #E4EBE1' }}>
                   {selectedLog.previous_value || 'None'}
                 </pre>
               </div>
 
               <div>
-                <label style={{ fontSize: 12, fontWeight: 700, color: '#7A8B80' }}>New Value Payload</label>
-                <pre style={{ background: '#F8FAF8', padding: 12, borderRadius: 8, fontSize: 12, overflowX: 'auto', border: '1px solid #E4EBE1' }}>
+                <label style={{ fontSize: 13.5, fontWeight: 700, color: '#7A8B80' }}>New Value Payload</label>
+                <pre style={{ background: '#F8FAF8', padding: 12, borderRadius: 8, fontSize: 13.5, overflowX: 'auto', border: '1px solid #E4EBE1' }}>
                   {selectedLog.new_value || 'None'}
                 </pre>
               </div>

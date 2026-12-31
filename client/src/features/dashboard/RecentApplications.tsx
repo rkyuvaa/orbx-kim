@@ -164,7 +164,7 @@ export default function RecentApplications() {
                 border: 'none',
                 background: 'transparent',
                 padding: '10px 14px',
-                fontSize: 13,
+                fontSize: 14,
                 fontWeight: 600,
                 color: tab === key ? '#16C47F' : '#7A8B80',
                 cursor: 'pointer',
@@ -206,7 +206,7 @@ export default function RecentApplications() {
               size="small"
               value={status}
               onChange={onFilterChange(setStatus)}
-              sx={{ fontSize: 12, minWidth: 130, borderRadius: 2 }}
+              sx={{ fontSize: 13.5, minWidth: 130, borderRadius: 2 }}
               startAdornment={<Filter size={14} color="#7A8B80" style={{ marginRight: 6 }} />}
               displayEmpty
             >
@@ -220,7 +220,7 @@ export default function RecentApplications() {
               size="small"
               value={financeId}
               onChange={onFilterChange(setFinanceId)}
-              sx={{ fontSize: 12, minWidth: 140, borderRadius: 2 }}
+              sx={{ fontSize: 13.5, minWidth: 140, borderRadius: 2 }}
               startAdornment={<Building2 size={14} color="#7A8B80" style={{ marginRight: 6 }} />}
               displayEmpty
             >
@@ -235,7 +235,7 @@ export default function RecentApplications() {
               size="small"
               value={dateRange}
               onChange={onFilterChange(setDateRange)}
-              sx={{ fontSize: 12, minWidth: 120, borderRadius: 2 }}
+              sx={{ fontSize: 13.5, minWidth: 120, borderRadius: 2 }}
               startAdornment={<Calendar size={14} color="#7A8B80" style={{ marginRight: 6 }} />}
               displayEmpty
             >
@@ -276,7 +276,7 @@ export default function RecentApplications() {
                         position: 'sticky',
                         top: 0,
                         background: '#F2FAF0',
-                        fontSize: 10,
+                        fontSize: 11.5,
                         fontWeight: 700,
                         color: '#7A8B80',
                         textTransform: 'uppercase',
@@ -306,17 +306,17 @@ export default function RecentApplications() {
                             height: 30,
                             bgcolor: '#EAF6E8',
                             color: '#04552B',
-                            fontSize: 11.5,
+                            fontSize: 12.5,
                             fontWeight: 700,
                           }}
                         >
                           {initialsOf(app.customer_name)}
                         </Avatar>
                         <div>
-                          <div style={{ fontWeight: 600, color: '#16231B', fontSize: 13 }}>
+                          <div style={{ fontWeight: 600, color: '#16231B', fontSize: 14 }}>
                             {app.customer_name}
                           </div>
-                          <div style={{ fontSize: 11, color: '#7A8B80' }}>{app.customer_phone}</div>
+                          <div style={{ fontSize: 12.5, color: '#7A8B80' }}>{app.customer_phone}</div>
                         </div>
                       </div>
                     </td>
@@ -330,7 +330,7 @@ export default function RecentApplications() {
                       <StatusBadge status={app.status} />
                     </td>
                     <td style={{ padding: '11px 16px', borderBottom: '1px solid #F0F4EE' }}>
-                      <span style={{ fontSize: 11.5, fontWeight: 600, color: agingColor(app.aging_tone) }}>
+                      <span style={{ fontSize: 12.5, fontWeight: 600, color: agingColor(app.aging_tone) }}>
                         {app.aging_label}
                       </span>
                     </td>
@@ -373,7 +373,7 @@ export default function RecentApplications() {
             flexWrap: 'wrap',
           }}
         >
-          <span style={{ fontSize: 12, color: '#7A8B80' }}>
+          <span style={{ fontSize: 13.5, color: '#7A8B80' }}>
             Showing <strong>{total === 0 ? 0 : (page - 1) * PAGE_SIZE + 1}</strong> to{' '}
             <strong>{Math.min(page * PAGE_SIZE, total)}</strong> of <strong>{total}</strong> entries
           </span>
@@ -494,7 +494,7 @@ function pageBtnStyle(disabled: boolean, active = false): React.CSSProperties {
     background: active ? '#16C47F' : '#fff',
     color: active ? '#fff' : '#44584C',
     borderRadius: 8,
-    fontSize: 12.5,
+    fontSize: 13.5,
     fontWeight: 600,
     display: 'inline-flex',
     alignItems: 'center',

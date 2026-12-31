@@ -402,7 +402,7 @@ export default function ExpensesPage() {
               <Chip
                 label={pendingApprovalsCount}
                 size="small"
-                sx={{ height: 18, fontSize: 10, bgcolor: '#FEF3C7', color: '#B45309', fontWeight: 700 }}
+                sx={{ height: 18, fontSize: 11.5, bgcolor: '#FEF3C7', color: '#B45309', fontWeight: 700 }}
               />
             )}
           </Box>
@@ -422,7 +422,7 @@ export default function ExpensesPage() {
             <Chip
               label={pendingConfirmationsCount}
               size="small"
-              sx={{ height: 18, fontSize: 10, bgcolor: '#DBEAFE', color: '#1E40AF', fontWeight: 700 }}
+              sx={{ height: 18, fontSize: 11.5, bgcolor: '#DBEAFE', color: '#1E40AF', fontWeight: 700 }}
             />
           )}
         </Box>
@@ -446,7 +446,7 @@ export default function ExpensesPage() {
           <Typography sx={{ fontSize: 19, fontWeight: 800, letterSpacing: -0.3, color: '#023020' }}>
             Expenses & Claim Management
           </Typography>
-          <Typography sx={{ fontSize: 13, color: '#7A8B80', mt: 0.5 }}>
+          <Typography sx={{ fontSize: 14, color: '#7A8B80', mt: 0.5 }}>
             Upload receipts, track approval chains, generate payout batches & reconcile bank transfers.
           </Typography>
         </div>
@@ -463,7 +463,7 @@ export default function ExpensesPage() {
                 color: '#16A34A',
                 '&:hover': { borderColor: '#15803D', bgcolor: '#F0FDF4' },
                 borderRadius: 2,
-                fontSize: 13,
+                fontSize: 14,
                 fontWeight: 600,
                 textTransform: 'none',
               }}
@@ -481,7 +481,7 @@ export default function ExpensesPage() {
                 bgcolor: '#023020',
                 '&:hover': { bgcolor: '#2A402A' },
                 borderRadius: 2,
-                fontSize: 13,
+                fontSize: 14,
                 fontWeight: 600,
               }}
             >
@@ -499,13 +499,13 @@ export default function ExpensesPage() {
       <Grid container spacing={2} sx={{ mb: 2.5 }}>
         <Grid item xs={12} sm={6} md={3}>
           <Paper variant="outlined" sx={{ p: 2, borderColor: '#E4EBE1', borderRadius: 2 }}>
-            <Typography sx={{ fontSize: 11, fontWeight: 700, color: '#667085', textTransform: 'uppercase' }}>
+            <Typography sx={{ fontSize: 12.5, fontWeight: 700, color: '#667085', textTransform: 'uppercase' }}>
               My Total Bills
             </Typography>
             <Typography sx={{ fontSize: 22, fontWeight: 800, color: '#16231B', mt: 0.5 }}>
               {myBills.length}
             </Typography>
-            <Typography sx={{ fontSize: 12, color: '#7A8B80', mt: 0.25 }}>
+            <Typography sx={{ fontSize: 13.5, color: '#7A8B80', mt: 0.25 }}>
               ₹{totalBillsAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })} total value
             </Typography>
           </Paper>
@@ -514,7 +514,7 @@ export default function ExpensesPage() {
         <Grid item xs={12} sm={6} md={3}>
           <Paper variant="outlined" sx={{ p: 2, borderColor: '#E4EBE1', borderRadius: 2 }}>
             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <Typography sx={{ fontSize: 11, fontWeight: 700, color: '#667085', textTransform: 'uppercase' }}>
+              <Typography sx={{ fontSize: 12.5, fontWeight: 700, color: '#667085', textTransform: 'uppercase' }}>
                 Ready for Cycle Bundle
               </Typography>
               {readyBillsCount > 0 && (
@@ -528,7 +528,7 @@ export default function ExpensesPage() {
                     py: 0.25,
                     px: 1,
                     minHeight: 22,
-                    fontSize: 10,
+                    fontSize: 11.5,
                     fontWeight: 700,
                     textTransform: 'none',
                     borderColor: '#16A34A',
@@ -543,7 +543,7 @@ export default function ExpensesPage() {
             <Typography sx={{ fontSize: 22, fontWeight: 800, color: '#16A34A', mt: 0.5 }}>
               {readyBillsCount}
             </Typography>
-            <Typography sx={{ fontSize: 12, color: '#7A8B80', mt: 0.25 }}>
+            <Typography sx={{ fontSize: 13.5, color: '#7A8B80', mt: 0.25 }}>
               Awaiting next claim cycle
             </Typography>
           </Paper>
@@ -551,13 +551,13 @@ export default function ExpensesPage() {
 
         <Grid item xs={12} sm={6} md={3}>
           <Paper variant="outlined" sx={{ p: 2, borderColor: '#E4EBE1', borderRadius: 2 }}>
-            <Typography sx={{ fontSize: 11, fontWeight: 700, color: '#667085', textTransform: 'uppercase' }}>
+            <Typography sx={{ fontSize: 12.5, fontWeight: 700, color: '#667085', textTransform: 'uppercase' }}>
               Pending Approvals
             </Typography>
             <Typography sx={{ fontSize: 22, fontWeight: 800, color: '#D97706', mt: 0.5 }}>
               {pendingApprovalsCount}
             </Typography>
-            <Typography sx={{ fontSize: 12, color: '#7A8B80', mt: 0.25 }}>
+            <Typography sx={{ fontSize: 13.5, color: '#7A8B80', mt: 0.25 }}>
               Actionable claims
             </Typography>
           </Paper>
@@ -565,13 +565,13 @@ export default function ExpensesPage() {
 
         <Grid item xs={12} sm={6} md={3}>
           <Paper variant="outlined" sx={{ p: 2, borderColor: '#E4EBE1', borderRadius: 2 }}>
-            <Typography sx={{ fontSize: 11, fontWeight: 700, color: '#667085', textTransform: 'uppercase' }}>
+            <Typography sx={{ fontSize: 12.5, fontWeight: 700, color: '#667085', textTransform: 'uppercase' }}>
               Awaiting Confirmations
             </Typography>
             <Typography sx={{ fontSize: 22, fontWeight: 800, color: '#2563EB', mt: 0.5 }}>
               {pendingConfirmationsCount}
             </Typography>
-            <Typography sx={{ fontSize: 12, color: '#7A8B80', mt: 0.25 }}>
+            <Typography sx={{ fontSize: 13.5, color: '#7A8B80', mt: 0.25 }}>
               Transferred to your bank
             </Typography>
           </Paper>
@@ -588,7 +588,7 @@ export default function ExpensesPage() {
           sx={{
             '& .MuiTab-root': {
               textTransform: 'none',
-              fontSize: 13,
+              fontSize: 14,
               fontWeight: 600,
               minHeight: 44,
             },
@@ -606,16 +606,16 @@ export default function ExpensesPage() {
           <Table>
             <TableHead sx={{ bgcolor: '#F8FAF8' }}>
               <TableRow>
-                <TableCell sx={{ fontWeight: 700, fontSize: 12, color: '#526356' }}>RECEIPT #</TableCell>
-                <TableCell sx={{ fontWeight: 700, fontSize: 12, color: '#526356' }}>VENDOR / SUPPLIER</TableCell>
-                <TableCell sx={{ fontWeight: 700, fontSize: 12, color: '#526356' }}>BILL DATE & NO</TableCell>
-                <TableCell sx={{ fontWeight: 700, fontSize: 12, color: '#526356' }}>CREATED DATE</TableCell>
-                <TableCell sx={{ fontWeight: 700, fontSize: 12, color: '#526356' }}>CREATED BY</TableCell>
-                <TableCell sx={{ fontWeight: 700, fontSize: 12, color: '#526356', textAlign: 'right' }}>TAXABLE</TableCell>
-                <TableCell sx={{ fontWeight: 700, fontSize: 12, color: '#526356', textAlign: 'right' }}>TOTAL GST</TableCell>
-                <TableCell sx={{ fontWeight: 700, fontSize: 12, color: '#526356', textAlign: 'right' }}>TOTAL (₹)</TableCell>
-                <TableCell sx={{ fontWeight: 700, fontSize: 12, color: '#526356', textAlign: 'center' }}>STATUS</TableCell>
-                <TableCell sx={{ fontWeight: 700, fontSize: 12, color: '#526356', textAlign: 'right' }}>ACTION</TableCell>
+                <TableCell sx={{ fontWeight: 700, fontSize: 13.5, color: '#526356' }}>RECEIPT #</TableCell>
+                <TableCell sx={{ fontWeight: 700, fontSize: 13.5, color: '#526356' }}>VENDOR / SUPPLIER</TableCell>
+                <TableCell sx={{ fontWeight: 700, fontSize: 13.5, color: '#526356' }}>BILL DATE & NO</TableCell>
+                <TableCell sx={{ fontWeight: 700, fontSize: 13.5, color: '#526356' }}>CREATED DATE</TableCell>
+                <TableCell sx={{ fontWeight: 700, fontSize: 13.5, color: '#526356' }}>CREATED BY</TableCell>
+                <TableCell sx={{ fontWeight: 700, fontSize: 13.5, color: '#526356', textAlign: 'right' }}>TAXABLE</TableCell>
+                <TableCell sx={{ fontWeight: 700, fontSize: 13.5, color: '#526356', textAlign: 'right' }}>TOTAL GST</TableCell>
+                <TableCell sx={{ fontWeight: 700, fontSize: 13.5, color: '#526356', textAlign: 'right' }}>TOTAL (₹)</TableCell>
+                <TableCell sx={{ fontWeight: 700, fontSize: 13.5, color: '#526356', textAlign: 'center' }}>STATUS</TableCell>
+                <TableCell sx={{ fontWeight: 700, fontSize: 13.5, color: '#526356', textAlign: 'right' }}>ACTION</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -624,7 +624,7 @@ export default function ExpensesPage() {
                   <TableCell colSpan={10} sx={{ textAlign: 'center', py: 6, color: '#7A8B80' }}>
                     <Receipt size={36} style={{ margin: '0 auto 8px', opacity: 0.4 }} />
                     <Typography sx={{ fontWeight: 700, fontSize: 14, color: '#16231B' }}>No bills uploaded yet</Typography>
-                    <Typography sx={{ fontSize: 12, color: '#667085', mt: 0.5, mb: 2 }}>
+                    <Typography sx={{ fontSize: 13.5, color: '#667085', mt: 0.5, mb: 2 }}>
                       Upload your expense receipts to have amounts and vendor details read automatically.
                     </Typography>
                     <Button
@@ -654,20 +654,20 @@ export default function ExpensesPage() {
                     <TableCell sx={{ fontWeight: 600, color: '#16231B' }}>
                       {b.supplier_name || <span style={{ color: '#94A3B8', fontStyle: 'italic' }}>Unknown</span>}
                       {b.is_duplicate && (
-                        <Chip label="Duplicate" size="small" sx={{ ml: 1, bgcolor: '#FEE2E2', color: '#991B1B', fontSize: 10, height: 18 }} />
+                        <Chip label="Duplicate" size="small" sx={{ ml: 1, bgcolor: '#FEE2E2', color: '#991B1B', fontSize: 11.5, height: 18 }} />
                       )}
                     </TableCell>
                     <TableCell>
-                      <Typography sx={{ fontSize: 12, color: '#16231B' }}>{b.bill_date ? formatDate(b.bill_date) : 'No Date'}</Typography>
-                      <Typography sx={{ fontSize: 11, color: '#7A8B80', fontFamily: 'monospace' }}>
+                      <Typography sx={{ fontSize: 13.5, color: '#16231B' }}>{b.bill_date ? formatDate(b.bill_date) : 'No Date'}</Typography>
+                      <Typography sx={{ fontSize: 12.5, color: '#7A8B80', fontFamily: 'monospace' }}>
                         {b.bill_number || 'No Bill #'}
                       </Typography>
                     </TableCell>
                     <TableCell>
-                      <Typography sx={{ fontSize: 12, color: '#16231B', fontWeight: 500 }}>
+                      <Typography sx={{ fontSize: 13.5, color: '#16231B', fontWeight: 500 }}>
                         {b.created_at ? formatDate(b.created_at) : '—'}
                       </Typography>
-                      <Typography sx={{ fontSize: 11, color: '#7A8B80' }}>
+                      <Typography sx={{ fontSize: 12.5, color: '#7A8B80' }}>
                         {b.created_at
                           ? new Date(b.created_at).toLocaleTimeString('en-IN', {
                               hour: '2-digit',
@@ -677,34 +677,34 @@ export default function ExpensesPage() {
                       </Typography>
                     </TableCell>
                     <TableCell>
-                      <Typography sx={{ fontSize: 12, fontWeight: 600, color: '#16231B' }}>
+                      <Typography sx={{ fontSize: 13.5, fontWeight: 600, color: '#16231B' }}>
                         {b.uploaded_by_name || 'Recorded User'}
                       </Typography>
                     </TableCell>
-                    <TableCell sx={{ textAlign: 'right', fontFamily: 'monospace', fontSize: 12 }}>
+                    <TableCell sx={{ textAlign: 'right', fontFamily: 'monospace', fontSize: 13.5 }}>
                       ₹{Number(b.taxable_amount || 0).toFixed(2)}
                     </TableCell>
-                    <TableCell sx={{ textAlign: 'right', fontFamily: 'monospace', fontSize: 12, color: '#667085' }}>
+                    <TableCell sx={{ textAlign: 'right', fontFamily: 'monospace', fontSize: 13.5, color: '#667085' }}>
                       ₹{Number(b.gst_total || 0).toFixed(2)}
                     </TableCell>
-                    <TableCell sx={{ textAlign: 'right', fontFamily: 'monospace', fontWeight: 700, fontSize: 13, color: '#023020' }}>
+                    <TableCell sx={{ textAlign: 'right', fontFamily: 'monospace', fontWeight: 700, fontSize: 14, color: '#023020' }}>
                       ₹{Number(b.total_amount || 0).toFixed(2)}
                     </TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>
                       {b.extraction_status === 'READY' && (
-                        <Chip label="Ready" size="small" sx={{ bgcolor: '#DCFCE7', color: '#166534', fontWeight: 700, fontSize: 11 }} />
+                        <Chip label="Ready" size="small" sx={{ bgcolor: '#DCFCE7', color: '#166534', fontWeight: 700, fontSize: 12.5 }} />
                       )}
                       {b.extraction_status === 'EXTRACTED' && (
-                        <Chip label="Extracted" size="small" sx={{ bgcolor: '#DBEAFE', color: '#1E40AF', fontWeight: 700, fontSize: 11 }} />
+                        <Chip label="Extracted" size="small" sx={{ bgcolor: '#DBEAFE', color: '#1E40AF', fontWeight: 700, fontSize: 12.5 }} />
                       )}
                       {b.extraction_status === 'NEEDS_REVIEW' && (
-                        <Chip label="Needs Review" size="small" sx={{ bgcolor: '#FEF3C7', color: '#92400E', fontWeight: 700, fontSize: 11 }} />
+                        <Chip label="Needs Review" size="small" sx={{ bgcolor: '#FEF3C7', color: '#92400E', fontWeight: 700, fontSize: 12.5 }} />
                       )}
                       {b.extraction_status === 'PROCESSING' && (
-                        <Chip label="Processing" size="small" sx={{ bgcolor: '#F3F4F6', color: '#4B5563', fontSize: 11 }} />
+                        <Chip label="Processing" size="small" sx={{ bgcolor: '#F3F4F6', color: '#4B5563', fontSize: 12.5 }} />
                       )}
                       {b.extraction_status === 'FAILED' && (
-                        <Chip label="Failed" size="small" sx={{ bgcolor: '#FEE2E2', color: '#991B1B', fontSize: 11 }} />
+                        <Chip label="Failed" size="small" sx={{ bgcolor: '#FEE2E2', color: '#991B1B', fontSize: 12.5 }} />
                       )}
                     </TableCell>
                     <TableCell sx={{ textAlign: 'right' }}>
@@ -727,7 +727,7 @@ export default function ExpensesPage() {
             <Box sx={{ textAlign: 'center', py: 6, color: '#7A8B80' }}>
               <Layers size={36} style={{ margin: '0 auto 8px', opacity: 0.4 }} />
               <Typography sx={{ fontWeight: 700, fontSize: 14, color: '#16231B' }}>No claims generated yet</Typography>
-              <Typography sx={{ fontSize: 12, color: '#667085', mt: 0.5 }}>
+              <Typography sx={{ fontSize: 13.5, color: '#667085', mt: 0.5 }}>
                 Ready bills are automatically batched into claims when the cycle cutoff passes.
               </Typography>
             </Box>
@@ -755,7 +755,7 @@ export default function ExpensesPage() {
                         label={claim.status.replace(/_/g, ' ')}
                         size="small"
                         sx={{
-                          fontSize: 10,
+                          fontSize: 11.5,
                           fontWeight: 700,
                           bgcolor: claim.status === 'PAID' ? '#DCFCE7' : claim.status === 'REJECTED' ? '#FEE2E2' : '#FEF3C7',
                           color: claim.status === 'PAID' ? '#166534' : claim.status === 'REJECTED' ? '#991B1B' : '#92400E',
@@ -767,12 +767,12 @@ export default function ExpensesPage() {
                       ₹{Number(claim.total_amount).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                     </Typography>
 
-                    <Box sx={{ fontSize: 12, color: '#667085', spaceY: 0.5 }}>
+                    <Box sx={{ fontSize: 13.5, color: '#667085', spaceY: 0.5 }}>
                       <div>Bundled: {claim.bills_count} bill(s)</div>
                       <div>Cycle: {claim.cycle_name || 'Open Cycle'}</div>
                     </Box>
 
-                    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', pt: 1.5, mt: 1.5, borderTop: '1px solid #F0F4F0', color: '#023020', fontSize: 12, fontWeight: 600 }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', pt: 1.5, mt: 1.5, borderTop: '1px solid #F0F4F0', color: '#023020', fontSize: 13.5, fontWeight: 600 }}>
                       <span>View Breakdown & Timeline</span>
                       <ChevronRight size={14} />
                     </Box>
@@ -791,7 +791,7 @@ export default function ExpensesPage() {
             <Box sx={{ textAlign: 'center', py: 6, color: '#7A8B80' }}>
               <CheckCircle2 size={36} style={{ margin: '0 auto 8px', color: '#16A34A' }} />
               <Typography sx={{ fontWeight: 700, fontSize: 14, color: '#16231B' }}>Inbox is clear</Typography>
-              <Typography sx={{ fontSize: 12, color: '#667085', mt: 0.5 }}>
+              <Typography sx={{ fontSize: 13.5, color: '#667085', mt: 0.5 }}>
                 You have no claims pending approval right now.
               </Typography>
             </Box>
@@ -808,17 +808,17 @@ export default function ExpensesPage() {
                       <Typography sx={{ fontWeight: 800, fontSize: 15, color: '#023020' }}>
                         {claim.claim_no}
                       </Typography>
-                      <Chip label={claim.status.replace(/_/g, ' ')} size="small" sx={{ bgcolor: '#FEF3C7', color: '#92400E', fontWeight: 700, fontSize: 10 }} />
+                      <Chip label={claim.status.replace(/_/g, ' ')} size="small" sx={{ bgcolor: '#FEF3C7', color: '#92400E', fontWeight: 700, fontSize: 11.5 }} />
                     </Box>
 
-                    <Typography sx={{ fontSize: 13, color: '#526356', mt: 0.5 }}>
+                    <Typography sx={{ fontSize: 14, color: '#526356', mt: 0.5 }}>
                       Claimant: <strong>{claim.employee_name}</strong> ({claim.employee_email}) • {claim.bills_count} bill(s)
                     </Typography>
                   </div>
 
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 3 }}>
                     <Box sx={{ textAlign: 'right' }}>
-                      <Typography sx={{ fontSize: 11, color: '#7A8B80', textTransform: 'uppercase' }}>Amount</Typography>
+                      <Typography sx={{ fontSize: 12.5, color: '#7A8B80', textTransform: 'uppercase' }}>Amount</Typography>
                       <Typography sx={{ fontSize: 18, fontWeight: 800, fontFamily: 'monospace', color: '#16231B' }}>
                         ₹{Number(claim.total_amount).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                       </Typography>
@@ -874,7 +874,7 @@ export default function ExpensesPage() {
               <Typography sx={{ fontSize: 16, fontWeight: 700, color: '#023020' }}>
                 Reimbursement Payout Batches
               </Typography>
-              <Typography sx={{ fontSize: 13, color: '#667085', mt: 0.25 }}>
+              <Typography sx={{ fontSize: 14, color: '#667085', mt: 0.25 }}>
                 Bundle approved claims, record bank transfer UTRs, and track claimant receipts.
               </Typography>
             </div>
@@ -884,7 +884,7 @@ export default function ExpensesPage() {
                 variant="contained"
                 startIcon={<Plus size={16} />}
                 onClick={openCreateBatchModal}
-                sx={{ bgcolor: '#023020', '&:hover': { bgcolor: '#2A402A' }, borderRadius: 2, fontSize: 13 }}
+                sx={{ bgcolor: '#023020', '&:hover': { bgcolor: '#2A402A' }, borderRadius: 2, fontSize: 14 }}
               >
                 Create Payout Batch
               </Button>
@@ -896,7 +896,7 @@ export default function ExpensesPage() {
               <Box sx={{ textAlign: 'center', py: 6, color: '#7A8B80' }}>
                 <DollarSign size={36} style={{ margin: '0 auto 8px', opacity: 0.4 }} />
                 <Typography sx={{ fontWeight: 700, fontSize: 14, color: '#16231B' }}>No payout batches yet</Typography>
-                <Typography sx={{ fontSize: 12, color: '#667085', mt: 0.5 }}>
+                <Typography sx={{ fontSize: 13.5, color: '#667085', mt: 0.5 }}>
                   Accountants can group CFO-approved claims to execute bank transfers.
                 </Typography>
               </Box>
@@ -913,7 +913,7 @@ export default function ExpensesPage() {
                         size="small"
                         sx={{
                           fontWeight: 700,
-                          fontSize: 10,
+                          fontSize: 11.5,
                           bgcolor: p.status === 'CONFIRMED' ? '#DCFCE7' : p.status === 'TRANSFERRED' ? '#DBEAFE' : '#FEF3C7',
                           color: p.status === 'CONFIRMED' ? '#166534' : p.status === 'TRANSFERRED' ? '#1E40AF' : '#92400E',
                         }}
@@ -933,7 +933,7 @@ export default function ExpensesPage() {
                             setTransferTargetPayout(p);
                             setTransferModalOpen(true);
                           }}
-                          sx={{ bgcolor: '#023020', '&:hover': { bgcolor: '#2A402A' }, textTransform: 'none', fontSize: 12 }}
+                          sx={{ bgcolor: '#023020', '&:hover': { bgcolor: '#2A402A' }, textTransform: 'none', fontSize: 13.5 }}
                         >
                           Record UTR Transfer
                         </Button>
@@ -942,7 +942,7 @@ export default function ExpensesPage() {
                   </Box>
 
                   {p.utr_number && (
-                    <Box sx={{ mt: 1, p: 1.5, bgcolor: '#F8FAF8', borderRadius: 1.5, fontSize: 12, color: '#526356', display: 'flex', gap: 3 }}>
+                    <Box sx={{ mt: 1, p: 1.5, bgcolor: '#F8FAF8', borderRadius: 1.5, fontSize: 13.5, color: '#526356', display: 'flex', gap: 3 }}>
                       <div><strong>Bank UTR:</strong> <span style={{ fontFamily: 'monospace' }}>{p.utr_number}</span></div>
                       <div><strong>Transfer Date:</strong> {p.payment_date || 'N/A'}</div>
                       {p.bank_ref && <div><strong>Bank:</strong> {p.bank_ref}</div>}
@@ -962,7 +962,7 @@ export default function ExpensesPage() {
             <Box sx={{ textAlign: 'center', py: 6, color: '#7A8B80' }}>
               <CheckCircle2 size={36} style={{ margin: '0 auto 8px', color: '#16A34A' }} />
               <Typography sx={{ fontWeight: 700, fontSize: 14, color: '#16231B' }}>No pending confirmations</Typography>
-              <Typography sx={{ fontSize: 12, color: '#667085', mt: 0.5 }}>
+              <Typography sx={{ fontSize: 13.5, color: '#667085', mt: 0.5 }}>
                 When reimbursement transfers are made to your bank account, you will confirm them here.
               </Typography>
             </Box>
@@ -982,7 +982,7 @@ export default function ExpensesPage() {
                       ₹{Number(conf.amount).toFixed(2)}
                     </Typography>
                     {conf.confirmed_at && (
-                      <Typography sx={{ fontSize: 11, color: '#7A8B80', mt: 0.5 }}>
+                      <Typography sx={{ fontSize: 12.5, color: '#7A8B80', mt: 0.5 }}>
                         Confirmed on {formatDate(conf.confirmed_at)}
                       </Typography>
                     )}
@@ -1009,7 +1009,7 @@ export default function ExpensesPage() {
         <DialogTitle sx={{ fontWeight: 800, color: '#023020' }}>Upload Expense Bill</DialogTitle>
         <DialogContent dividers sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
           <Box>
-            <Typography sx={{ fontSize: 12, fontWeight: 600, color: '#526356', mb: 1 }}>
+            <Typography sx={{ fontSize: 13.5, fontWeight: 600, color: '#526356', mb: 1 }}>
               Document Receipt (Photo or PDF) *
             </Typography>
             <input
@@ -1022,7 +1022,7 @@ export default function ExpensesPage() {
                 border: '1px solid #E4EBE1',
                 padding: '10px',
                 borderRadius: '8px',
-                fontSize: '13px',
+                fontSize: '14px',
               }}
             />
           </Box>
@@ -1068,16 +1068,16 @@ export default function ExpensesPage() {
                   Review Bill #{selectedBill.id}
                 </Typography>
                 {selectedBill.extraction_status === 'READY' && (
-                  <Chip label="Ready" size="small" sx={{ bgcolor: '#DCFCE7', color: '#166534', fontWeight: 700, fontSize: 11 }} />
+                  <Chip label="Ready" size="small" sx={{ bgcolor: '#DCFCE7', color: '#166534', fontWeight: 700, fontSize: 12.5 }} />
                 )}
                 {selectedBill.extraction_status === 'EXTRACTED' && (
-                  <Chip label="AI Extracted" size="small" sx={{ bgcolor: '#DBEAFE', color: '#1E40AF', fontWeight: 700, fontSize: 11 }} />
+                  <Chip label="AI Extracted" size="small" sx={{ bgcolor: '#DBEAFE', color: '#1E40AF', fontWeight: 700, fontSize: 12.5 }} />
                 )}
                 {selectedBill.extraction_status === 'NEEDS_REVIEW' && (
-                  <Chip label="Needs Review" size="small" sx={{ bgcolor: '#FEF3C7', color: '#92400E', fontWeight: 700, fontSize: 11 }} />
+                  <Chip label="Needs Review" size="small" sx={{ bgcolor: '#FEF3C7', color: '#92400E', fontWeight: 700, fontSize: 12.5 }} />
                 )}
                 {selectedBill.extraction_status === 'FAILED' && (
-                  <Chip label="Extraction Failed" size="small" sx={{ bgcolor: '#FEE2E2', color: '#991B1B', fontWeight: 700, fontSize: 11 }} />
+                  <Chip label="Extraction Failed" size="small" sx={{ bgcolor: '#FEE2E2', color: '#991B1B', fontWeight: 700, fontSize: 12.5 }} />
                 )}
               </Box>
 
@@ -1090,7 +1090,7 @@ export default function ExpensesPage() {
                   startIcon={<RefreshCw size={13} className={reExtracting ? 'animate-spin' : ''} />}
                   sx={{
                     textTransform: 'none',
-                    fontSize: 12,
+                    fontSize: 13.5,
                     borderColor: '#023020',
                     color: '#023020',
                     '&:hover': { borderColor: '#2A402A', bgcolor: 'rgba(2, 48, 32, 0.04)' },
@@ -1123,10 +1123,10 @@ export default function ExpensesPage() {
                     </Button>
                   }
                 >
-                  <Typography sx={{ fontSize: 13, fontWeight: 700 }}>
+                  <Typography sx={{ fontSize: 14, fontWeight: 700 }}>
                     AI Extraction Incomplete / API Key Required
                   </Typography>
-                  <Typography sx={{ fontSize: 12, mt: 0.25 }}>
+                  <Typography sx={{ fontSize: 13.5, mt: 0.25 }}>
                     {selectedBill.extraction_raw?.error ||
                       'No values could be extracted. Please make sure your Gemini or Vision API Key is entered in Expenses -> Configuration -> AI Vision Providers, then click Retry AI.'}
                   </Typography>
@@ -1136,7 +1136,7 @@ export default function ExpensesPage() {
               {/* Receipt Preview */}
               <Paper variant="outlined" sx={{ p: 2, bgcolor: '#F8FAF8', borderColor: '#E4EBE1' }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1.5 }}>
-                  <Typography sx={{ fontSize: 12, color: '#526356', fontWeight: 700, textTransform: 'uppercase' }}>
+                  <Typography sx={{ fontSize: 13.5, color: '#526356', fontWeight: 700, textTransform: 'uppercase' }}>
                     Receipt Document Preview
                   </Typography>
                   <Button
@@ -1144,7 +1144,7 @@ export default function ExpensesPage() {
                     startIcon={<ExternalLink size={13} />}
                     href={expensesApi.getFileUrl(selectedBill.id)}
                     target="_blank"
-                    sx={{ textTransform: 'none', color: '#023020', fontWeight: 600, fontSize: 12, p: 0 }}
+                    sx={{ textTransform: 'none', color: '#023020', fontWeight: 600, fontSize: 13.5, p: 0 }}
                   >
                     Open in New Tab
                   </Button>
@@ -1166,7 +1166,7 @@ export default function ExpensesPage() {
                 ) : (
                   <Box sx={{ p: 2.5, textAlign: 'center', bgcolor: '#FFFFFF', borderRadius: 1.5, border: '1px solid #E2E8F0' }}>
                     <FileText size={32} color="#023020" style={{ margin: '0 auto 6px' }} />
-                    <Typography sx={{ fontSize: 12, color: '#64748B' }}>
+                    <Typography sx={{ fontSize: 13.5, color: '#64748B' }}>
                       PDF Receipt Document ({selectedBill.source_file_path.split('/').pop()})
                     </Typography>
                   </Box>
@@ -1230,7 +1230,7 @@ export default function ExpensesPage() {
 
               {/* Amounts & Taxes (Direct values) */}
               <Paper variant="outlined" sx={{ p: 2, borderColor: '#E4EBE1', borderRadius: 2 }}>
-                <Typography sx={{ fontSize: 12, fontWeight: 700, color: '#526356', textTransform: 'uppercase', mb: 1.5 }}>
+                <Typography sx={{ fontSize: 13.5, fontWeight: 700, color: '#526356', textTransform: 'uppercase', mb: 1.5 }}>
                   Amounts & Taxes
                 </Typography>
                 <Grid container spacing={1.5}>
@@ -1322,7 +1322,7 @@ export default function ExpensesPage() {
                   size="small"
                   sx={{
                     fontWeight: 700,
-                    fontSize: 11,
+                    fontSize: 12.5,
                     bgcolor: selectedClaim.status === 'PAID' ? '#DCFCE7' : selectedClaim.status === 'REJECTED' ? '#FEE2E2' : '#FEF3C7',
                     color: selectedClaim.status === 'PAID' ? '#166534' : selectedClaim.status === 'REJECTED' ? '#991B1B' : '#92400E',
                   }}
@@ -1338,24 +1338,24 @@ export default function ExpensesPage() {
               <Paper variant="outlined" sx={{ p: 2, bgcolor: '#F8FAF8', borderColor: '#E4EBE1', borderRadius: 2 }}>
                 <Grid container spacing={1.5}>
                   <Grid item xs={6}>
-                    <Typography sx={{ fontSize: 11, color: '#667085', fontWeight: 600, textTransform: 'uppercase' }}>
+                    <Typography sx={{ fontSize: 12.5, color: '#667085', fontWeight: 600, textTransform: 'uppercase' }}>
                       Claimant
                     </Typography>
                     <Typography sx={{ fontSize: 14, fontWeight: 700, color: '#16231B' }}>
                       {selectedClaim.employee_name || 'N/A'}
                     </Typography>
-                    <Typography sx={{ fontSize: 12, color: '#7A8B80' }}>
+                    <Typography sx={{ fontSize: 13.5, color: '#7A8B80' }}>
                       {selectedClaim.employee_email}
                     </Typography>
                   </Grid>
                   <Grid item xs={6} sx={{ textAlign: 'right' }}>
-                    <Typography sx={{ fontSize: 11, color: '#667085', fontWeight: 600, textTransform: 'uppercase' }}>
+                    <Typography sx={{ fontSize: 12.5, color: '#667085', fontWeight: 600, textTransform: 'uppercase' }}>
                       Total Amount
                     </Typography>
                     <Typography sx={{ fontSize: 20, fontWeight: 800, fontFamily: 'monospace', color: '#023020' }}>
                       ₹{Number(selectedClaim.total_amount).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                     </Typography>
-                    <Typography sx={{ fontSize: 12, color: '#7A8B80' }}>
+                    <Typography sx={{ fontSize: 13.5, color: '#7A8B80' }}>
                       {selectedClaim.bills_count} receipt(s)
                     </Typography>
                   </Grid>
@@ -1364,24 +1364,24 @@ export default function ExpensesPage() {
 
               {/* Bundled Bills */}
               <div>
-                <Typography sx={{ fontSize: 13, fontWeight: 700, color: '#023020', mb: 1 }}>
+                <Typography sx={{ fontSize: 14, fontWeight: 700, color: '#023020', mb: 1 }}>
                   Bundled Receipts & Bills
                 </Typography>
                 {(!selectedClaim.bills || selectedClaim.bills.length === 0) ? (
-                  <Typography sx={{ fontSize: 12, color: '#7A8B80' }}>No bills attached.</Typography>
+                  <Typography sx={{ fontSize: 13.5, color: '#7A8B80' }}>No bills attached.</Typography>
                 ) : (
                   <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                     {selectedClaim.bills.map((b) => (
                       <Paper key={b.id} variant="outlined" sx={{ p: 1.5, borderColor: '#E4EBE1', borderRadius: 1.5, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                         <div>
-                          <Typography sx={{ fontSize: 13, fontWeight: 700, color: '#16231B' }}>
+                          <Typography sx={{ fontSize: 14, fontWeight: 700, color: '#16231B' }}>
                             {b.supplier_name || `Bill #${b.id}`}
                           </Typography>
-                          <Typography sx={{ fontSize: 11, color: '#7A8B80' }}>
+                          <Typography sx={{ fontSize: 12.5, color: '#7A8B80' }}>
                             {b.bill_date ? `Date: ${b.bill_date}` : ''} {b.bill_number ? `• No: ${b.bill_number}` : ''} • Created by: {b.uploaded_by_name || 'User'}
                           </Typography>
                         </div>
-                        <Typography sx={{ fontSize: 13, fontWeight: 700, fontFamily: 'monospace', color: '#023020' }}>
+                        <Typography sx={{ fontSize: 14, fontWeight: 700, fontFamily: 'monospace', color: '#023020' }}>
                           ₹{Number(b.total_amount).toFixed(2)}
                         </Typography>
                       </Paper>
@@ -1393,27 +1393,27 @@ export default function ExpensesPage() {
               {/* Status History Timeline */}
               {selectedClaim.status_history && selectedClaim.status_history.length > 0 && (
                 <div>
-                  <Typography sx={{ fontSize: 13, fontWeight: 700, color: '#023020', mb: 1 }}>
+                  <Typography sx={{ fontSize: 14, fontWeight: 700, color: '#023020', mb: 1 }}>
                     Approval History & Audit Trail
                   </Typography>
                   <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                     {selectedClaim.status_history.map((h) => (
                       <Box key={h.id} sx={{ p: 1.5, bgcolor: '#F8FAF8', borderRadius: 1.5, borderLeft: '3px solid #16C47F' }}>
                         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                          <Typography sx={{ fontSize: 12, fontWeight: 700, color: '#16231B' }}>
+                          <Typography sx={{ fontSize: 13.5, fontWeight: 700, color: '#16231B' }}>
                             {h.from_status} → {h.to_status}
                           </Typography>
-                          <Typography sx={{ fontSize: 11, color: '#7A8B80' }}>
+                          <Typography sx={{ fontSize: 12.5, color: '#7A8B80' }}>
                             {formatDateTime(h.created_at)}
                           </Typography>
                         </Box>
                         {h.actor_name && (
-                          <Typography sx={{ fontSize: 11, color: '#526356', mt: 0.25 }}>
+                          <Typography sx={{ fontSize: 12.5, color: '#526356', mt: 0.25 }}>
                             Action by: {h.actor_name}
                           </Typography>
                         )}
                         {h.note && (
-                          <Typography sx={{ fontSize: 12, color: '#D97706', mt: 0.5, fontStyle: 'italic' }}>
+                          <Typography sx={{ fontSize: 13.5, color: '#D97706', mt: 0.5, fontStyle: 'italic' }}>
                             "{h.note}"
                           </Typography>
                         )}
@@ -1431,7 +1431,7 @@ export default function ExpensesPage() {
       <Dialog open={rejectModalOpen} onClose={() => setRejectModalOpen(false)} maxWidth="xs" fullWidth>
         <DialogTitle sx={{ fontWeight: 800, color: '#991B1B' }}>Reject Claim</DialogTitle>
         <DialogContent dividers>
-          <Typography sx={{ fontSize: 13, color: '#667085', mb: 1.5 }}>
+          <Typography sx={{ fontSize: 14, color: '#667085', mb: 1.5 }}>
             State the reason for rejection. All bundled bills will return to the employee for correction.
           </Typography>
           <TextField
@@ -1455,13 +1455,13 @@ export default function ExpensesPage() {
       <Dialog open={payoutBatchModalOpen} onClose={() => setPayoutBatchModalOpen(false)} maxWidth="sm" fullWidth>
         <DialogTitle sx={{ fontWeight: 800, color: '#023020' }}>Create Payout Batch</DialogTitle>
         <DialogContent dividers sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-          <Typography sx={{ fontSize: 13, color: '#667085' }}>
+          <Typography sx={{ fontSize: 14, color: '#667085' }}>
             Select approved claims to bundle into a single bank transfer batch:
           </Typography>
 
           <Box sx={{ maxHeight: 220, overflowY: 'auto', border: '1px solid #E4EBE1', borderRadius: 2, p: 1 }}>
             {approvedClaimsForBatch.length === 0 ? (
-              <Typography sx={{ p: 2, fontSize: 12, color: '#94A3B8' }}>No approved claims ready for payout.</Typography>
+              <Typography sx={{ p: 2, fontSize: 13.5, color: '#94A3B8' }}>No approved claims ready for payout.</Typography>
             ) : (
               approvedClaimsForBatch.map((c) => (
                 <Box
@@ -1484,10 +1484,10 @@ export default function ExpensesPage() {
                       }}
                       size="small"
                     />
-                    <Typography sx={{ fontSize: 13, fontWeight: 600 }}>{c.claim_no}</Typography>
-                    <Typography sx={{ fontSize: 12, color: '#667085' }}>({c.employee_name})</Typography>
+                    <Typography sx={{ fontSize: 14, fontWeight: 600 }}>{c.claim_no}</Typography>
+                    <Typography sx={{ fontSize: 13.5, color: '#667085' }}>({c.employee_name})</Typography>
                   </Box>
-                  <Typography sx={{ fontSize: 13, fontFamily: 'monospace', fontWeight: 700 }}>
+                  <Typography sx={{ fontSize: 14, fontFamily: 'monospace', fontWeight: 700 }}>
                     ₹{Number(c.total_amount).toFixed(2)}
                   </Typography>
                 </Box>

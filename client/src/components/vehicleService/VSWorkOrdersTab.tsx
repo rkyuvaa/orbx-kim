@@ -245,7 +245,7 @@ function CustomFieldRenderer({ field, value, onChange, users, uploadFile, disabl
           maxLength: 5,
         }}
         helperText={field.help_text}
-        sx={{ '& .MuiOutlinedInput-root': { fontSize: 12.5 } }}
+        sx={{ '& .MuiOutlinedInput-root': { fontSize: 13.5 } }}
       />
     );
   }
@@ -263,7 +263,7 @@ function CustomFieldRenderer({ field, value, onChange, users, uploadFile, disabl
         size="small"
         disabled={disabled || field.is_readonly}
         helperText={field.help_text}
-        sx={{ '& .MuiOutlinedInput-root': { fontSize: 12.5 } }}
+        sx={{ '& .MuiOutlinedInput-root': { fontSize: 13.5 } }}
       />
     );
   }
@@ -279,7 +279,7 @@ function CustomFieldRenderer({ field, value, onChange, users, uploadFile, disabl
           fullWidth
           size="small"
           disabled={disabled || field.is_readonly}
-          sx={{ '& .MuiOutlinedInput-root': { fontSize: 12.5 } }}
+          sx={{ '& .MuiOutlinedInput-root': { fontSize: 13.5 } }}
         />
         {field.help_text && (
           <Typography variant="caption" color="text.secondary" sx={{ ml: 1.5 }}>
@@ -410,7 +410,7 @@ function CustomFieldRenderer({ field, value, onChange, users, uploadFile, disabl
       rows={field.field_type === 'textarea' ? 3 : 1}
       disabled={disabled || field.is_readonly}
       helperText={field.help_text}
-      sx={{ '& .MuiOutlinedInput-root': { fontSize: 12.5 } }}
+      sx={{ '& .MuiOutlinedInput-root': { fontSize: 13.5 } }}
     />
   );
 }
@@ -2285,7 +2285,7 @@ export default function VSWorkOrdersTab() {
                       {/* Stage Label */}
                       <Typography
                         sx={{
-                          fontSize: 9,
+                          fontSize: 11,
                           fontWeight: 700,
                           color: stage.color,
                           textAlign: 'center',
@@ -2501,7 +2501,7 @@ export default function VSWorkOrdersTab() {
                         size="small"
                         sx={{
                           height: 22,
-                          fontSize: 11,
+                          fontSize: 12.5,
                           fontWeight: 700,
                           bgcolor:
                             (c.complaints_completion_pct ?? 0) === 100
@@ -2529,7 +2529,7 @@ export default function VSWorkOrdersTab() {
                           bgcolor: `${SEVERITY_COLORS[c.severity]}15`,
                           color: SEVERITY_COLORS[c.severity],
                           fontWeight: 700,
-                          fontSize: 11,
+                          fontSize: 12.5,
                         }}
                       />
                     </TableCell>
@@ -2538,7 +2538,7 @@ export default function VSWorkOrdersTab() {
                         label={c.status}
                         size="small"
                         color={STATUS_COLORS[c.status] || 'default'}
-                        sx={{ fontWeight: 600, fontSize: 11 }}
+                        sx={{ fontWeight: 600, fontSize: 12.5 }}
                       />
                     </TableCell>
                     <TableCell>
@@ -2622,7 +2622,7 @@ export default function VSWorkOrdersTab() {
             }
             handleCloseActionMenu();
           }}
-          sx={{ display: 'flex', alignItems: 'center', gap: 1.2, py: 1, fontSize: 13, fontWeight: 600, color: '#0F172A' }}
+          sx={{ display: 'flex', alignItems: 'center', gap: 1.2, py: 1, fontSize: 14, fontWeight: 600, color: '#0F172A' }}
         >
           <Wrench size={15} color="#023020" />
           Manage Work Order
@@ -2635,7 +2635,7 @@ export default function VSWorkOrdersTab() {
             }
             handleCloseActionMenu();
           }}
-          sx={{ display: 'flex', alignItems: 'center', gap: 1.2, py: 1, fontSize: 13, fontWeight: 600, color: '#0F172A' }}
+          sx={{ display: 'flex', alignItems: 'center', gap: 1.2, py: 1, fontSize: 14, fontWeight: 600, color: '#0F172A' }}
         >
           <Printer size={15} color="#023020" />
           Print Work Order
@@ -2654,7 +2654,7 @@ export default function VSWorkOrdersTab() {
               alignItems: 'center',
               gap: 1.2,
               py: 1,
-              fontSize: 13,
+              fontSize: 14,
               fontWeight: 600,
               color: '#DC2626',
               '&:hover': {
@@ -2681,7 +2681,7 @@ export default function VSWorkOrdersTab() {
             <AlertTriangle size={20} /> Delete Work Order
           </DialogTitle>
           <DialogContent>
-            <Typography variant="body2" sx={{ color: '#334155', fontSize: 13.5, lineHeight: 1.5 }}>
+            <Typography variant="body2" sx={{ color: '#334155', fontSize: 14, lineHeight: 1.5 }}>
               Are you sure you want to permanently delete Work Order <strong>{deleteTargetComplaint.complaint_no}</strong> for vehicle <strong>{deleteTargetComplaint.vehicle_number || 'Vehicle'}</strong>?
               This will remove all associated logs, technician notes, and service cost records.
             </Typography>
@@ -2756,7 +2756,7 @@ export default function VSWorkOrdersTab() {
               sx={{
                 textTransform: 'none',
                 fontWeight: 700,
-                fontSize: 12,
+                fontSize: 13.5,
                 borderRadius: '7px',
                 borderColor: '#C8E6C9',
                 color: showNewChangelog ? '#FFFFFF' : '#023020',
@@ -2908,13 +2908,13 @@ export default function VSWorkOrdersTab() {
                         }}
                       >
                         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 0.4 }}>
-                          <Typography sx={{ fontWeight: 800, color: '#0F172A', fontSize: 13.5 }}>
+                          <Typography sx={{ fontWeight: 800, color: '#0F172A', fontSize: 14 }}>
                             {k.vehicle_number || '[No Vehicle No Assigned]'}
                           </Typography>
                           <Chip
                             label={k.kit_name}
                             size="small"
-                            sx={{ height: 20, fontSize: 11, fontWeight: 700, backgroundColor: '#E2E8F0' }}
+                            sx={{ height: 20, fontSize: 12.5, fontWeight: 700, backgroundColor: '#E2E8F0' }}
                           />
                         </Box>
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
@@ -2936,7 +2936,7 @@ export default function VSWorkOrdersTab() {
                     ))
                   ) : (
                     <Box sx={{ p: 2, textAlign: 'center', color: '#64748B' }}>
-                      <Typography variant="body2" sx={{ fontSize: 12.5 }}>
+                      <Typography variant="body2" sx={{ fontSize: 13.5 }}>
                         No matching records found in KIT Master for <strong>"{searchTrimmed}"</strong>.
                       </Typography>
                     </Box>
@@ -2972,7 +2972,7 @@ export default function VSWorkOrdersTab() {
                   <Chip
                     label={selectedKit.kit_number}
                     size="small"
-                    sx={{ fontFamily: 'monospace', fontWeight: 700, fontSize: 11, backgroundColor: '#DCFCE7', color: '#15803D' }}
+                    sx={{ fontFamily: 'monospace', fontWeight: 700, fontSize: 12.5, backgroundColor: '#DCFCE7', color: '#15803D' }}
                   />
                 </Box>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 2.5, flexWrap: 'wrap' }}>
@@ -3316,7 +3316,7 @@ export default function VSWorkOrdersTab() {
                 <Box sx={{ width: 28, height: 28, borderRadius: '7px', backgroundColor: '#E8F5E9', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#023020' }}>
                   <History size={15} />
                 </Box>
-                <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#023020', fontSize: 13 }}>
+                <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#023020', fontSize: 14 }}>
                   Initial Changelog
                 </Typography>
               </Box>
@@ -3346,7 +3346,7 @@ export default function VSWorkOrdersTab() {
                                     {newCustomFields.length > 0 ? (
                           <Box sx={{ mt: 1 }}>
                             <Divider sx={{ mb: 1.5, borderColor: '#E4EBE1' }} />
-                            <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#023020', fontSize: 13 }}>
+                            <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#023020', fontSize: 14 }}>
                               Custom Fields
                             </Typography>
                             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
@@ -3461,7 +3461,7 @@ export default function VSWorkOrdersTab() {
                       size="small"
                       sx={{
                         height: 22,
-                        fontSize: 11.5,
+                        fontSize: 12.5,
                         fontWeight: 700,
                         bgcolor: pct === 100 ? '#DCFCE7' : pct > 0 ? '#E0F2FE' : '#F1F5F9',
                         color: pct === 100 ? '#15803D' : pct > 0 ? '#0369A1' : '#475569',
@@ -3486,7 +3486,7 @@ export default function VSWorkOrdersTab() {
                   sx={{
                     textTransform: 'none',
                     fontWeight: 700,
-                    fontSize: 12,
+                    fontSize: 13.5,
                     borderRadius: '7px',
                     borderColor: '#C8E6C9',
                     color: showManageChangelog ? '#FFFFFF' : '#023020',
@@ -5074,7 +5074,7 @@ export default function VSWorkOrdersTab() {
                     >
                       <History size={15} />
                     </Box>
-                    <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#023020', fontSize: 13 }}>
+                    <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#023020', fontSize: 14 }}>
                       Changelog
                     </Typography>
                   </Box>
@@ -5084,7 +5084,7 @@ export default function VSWorkOrdersTab() {
                       size="small"
                       sx={{
                         fontWeight: 700,
-                        fontSize: 10.5,
+                        fontSize: 11.5,
                         backgroundColor: '#E8F5E9',
                         color: '#1B5E20',
                         border: '1px solid #C8E6C9',
@@ -5106,7 +5106,7 @@ export default function VSWorkOrdersTab() {
                       sx={{
                         color: '#1D4ED8',
                         fontWeight: 600,
-                        fontSize: 11,
+                        fontSize: 12.5,
                         whiteSpace: 'nowrap',
                         overflow: 'hidden',
                         textOverflow: 'ellipsis',
@@ -5131,7 +5131,7 @@ export default function VSWorkOrdersTab() {
                   disabled={!selectedComplaint.assigned_to_id}
                   sx={{
                     '& .MuiOutlinedInput-root': {
-                      fontSize: 12,
+                      fontSize: 13.5,
                       p: 0.8,
                       backgroundColor: '#F8FAF8',
                     },
@@ -5147,7 +5147,7 @@ export default function VSWorkOrdersTab() {
                     sx={{
                       textTransform: 'none',
                       fontWeight: 600,
-                      fontSize: 11.5,
+                      fontSize: 12.5,
                       backgroundColor: '#023020',
                       '&:hover': { backgroundColor: '#034732' },
                       px: 1.5,
@@ -5196,11 +5196,11 @@ export default function VSWorkOrdersTab() {
                           ) : (
                             <User size={11} color="#023020" />
                           )}
-                          <Typography variant="caption" sx={{ fontWeight: 700, color: '#0F172A', fontSize: 11 }}>
+                          <Typography variant="caption" sx={{ fontWeight: 700, color: '#0F172A', fontSize: 12.5 }}>
                             {n.author_name}
                           </Typography>
                         </Box>
-                        <Typography variant="caption" sx={{ color: '#64748B', fontSize: 10 }}>
+                        <Typography variant="caption" sx={{ color: '#64748B', fontSize: 11.5 }}>
                           {formatDateTime(n.created_at)}
                         </Typography>
                       </Box>
@@ -5211,7 +5211,7 @@ export default function VSWorkOrdersTab() {
                             size="small"
                             sx={{
                               height: 16,
-                              fontSize: 9.5,
+                              fontSize: 11,
                               fontWeight: 700,
                               backgroundColor: '#DBEAFE',
                               color: '#1D4ED8',
@@ -5220,7 +5220,7 @@ export default function VSWorkOrdersTab() {
                           />
                         </Box>
                       )}
-                      <Typography variant="body2" sx={{ color: '#1E293B', fontSize: 11.5, whiteSpace: 'pre-wrap', lineHeight: 1.4 }}>
+                      <Typography variant="body2" sx={{ color: '#1E293B', fontSize: 12.5, whiteSpace: 'pre-wrap', lineHeight: 1.4 }}>
                         {formatNoteLocation(n.note, complaintAddress)}
                       </Typography>
                     </Box>
@@ -5228,10 +5228,10 @@ export default function VSWorkOrdersTab() {
                 ) : (
                   <Box sx={{ textAlign: 'center', py: 4, color: '#667A6D' }}>
                     <MessageSquare size={24} color="#94A3B8" style={{ margin: '0 auto 6px' }} />
-                    <Typography variant="body2" sx={{ fontSize: 12, fontWeight: 600 }}>
+                    <Typography variant="body2" sx={{ fontSize: 13.5, fontWeight: 600 }}>
                       No logs recorded yet
                     </Typography>
-                    <Typography variant="caption" sx={{ color: '#94A3B8', fontSize: 10.5 }}>
+                    <Typography variant="caption" sx={{ color: '#94A3B8', fontSize: 11.5 }}>
                       Status updates and remarks will appear here
                     </Typography>
                   </Box>

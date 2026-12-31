@@ -98,7 +98,7 @@ export default function TabsPanel() {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
         <div>
           <div style={{ fontSize: 16, fontWeight: 700, color: '#16231B' }}>CRM Dynamic Tabs</div>
-          <div style={{ fontSize: 13, color: '#7A8B80' }}>
+          <div style={{ fontSize: 14, color: '#7A8B80' }}>
             Configure dynamic tabs, stage mappings, custom filter rules, and role visibility.
           </div>
         </div>
@@ -171,18 +171,18 @@ export default function TabsPanel() {
                   <TableRow key={tab.id} hover>
                     <TableCell sx={{ fontWeight: 600, color: '#7A8B80' }}>#{tab.display_order}</TableCell>
                     <TableCell sx={{ fontWeight: 700, color: '#16231B' }}>{tab.name}</TableCell>
-                    <TableCell sx={{ fontFamily: 'monospace', fontSize: 12, color: '#023020' }}>
+                    <TableCell sx={{ fontFamily: 'monospace', fontSize: 13.5, color: '#023020' }}>
                       {tab.code}
                     </TableCell>
                     <TableCell>
                       {tab.stage_names && tab.stage_names.length > 0 ? (
                         <Box sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap' }}>
                           {tab.stage_names.map((st) => (
-                            <Chip key={st} label={st} size="small" variant="outlined" sx={{ fontSize: 11 }} />
+                            <Chip key={st} label={st} size="small" variant="outlined" sx={{ fontSize: 12.5 }} />
                           ))}
                         </Box>
                       ) : (
-                        <Chip label="All Stages" size="small" color="primary" sx={{ fontSize: 11 }} />
+                        <Chip label="All Stages" size="small" color="primary" sx={{ fontSize: 12.5 }} />
                       )}
                     </TableCell>
                     <TableCell>
@@ -190,7 +190,7 @@ export default function TabsPanel() {
                         label={tab.visibility_type === 'ROLES' ? tab.allowed_roles : 'Everyone'}
                         size="small"
                         color={tab.visibility_type === 'ROLES' ? 'secondary' : 'default'}
-                        sx={{ fontSize: 11 }}
+                        sx={{ fontSize: 12.5 }}
                       />
                     </TableCell>
                     <TableCell>
@@ -202,7 +202,7 @@ export default function TabsPanel() {
                         variant={tab.is_default ? 'contained' : 'text'}
                         color={tab.is_default ? 'success' : 'inherit'}
                         onClick={() => !tab.is_default && handleSetDefault(tab)}
-                        sx={{ fontSize: 11, textTransform: 'none', borderRadius: 2 }}
+                        sx={{ fontSize: 12.5, textTransform: 'none', borderRadius: 2 }}
                       >
                         {tab.is_default ? '✓ Default' : 'Make Default'}
                       </Button>
@@ -216,7 +216,7 @@ export default function TabsPanel() {
                         variant="outlined"
                         startIcon={<Settings2 size={14} />}
                         onClick={() => setFieldBuilderTab(tab)}
-                        sx={{ mr: 1, fontSize: 11, textTransform: 'none', borderRadius: 1.5 }}
+                        sx={{ mr: 1, fontSize: 12.5, textTransform: 'none', borderRadius: 1.5 }}
                       >
                         Configure Fields
                       </Button>
@@ -389,7 +389,7 @@ function CreateTabWizardDialog({
         {activeStep === 0 && (
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <Box>
-              <FormLabel sx={{ fontSize: 12, fontWeight: 700, color: '#44584C', display: 'block', mb: 0.5 }}>
+              <FormLabel sx={{ fontSize: 13.5, fontWeight: 700, color: '#44584C', display: 'block', mb: 0.5 }}>
                 Module
               </FormLabel>
               <ToggleButtonGroup
@@ -455,7 +455,7 @@ function CreateTabWizardDialog({
             <FormLabel sx={{ fontWeight: 700, color: '#16231B' }}>
               Select Pipeline Stages for this Tab ({selectedModule})
             </FormLabel>
-            <div style={{ fontSize: 13, color: '#7A8B80' }}>
+            <div style={{ fontSize: 14, color: '#7A8B80' }}>
               Records in any of the selected stages will appear under this tab. If no stages are selected, the tab will display <b>all {selectedModule === 'LEAD' ? 'leads' : 'opportunities'}</b>.
             </div>
             <FormGroup>

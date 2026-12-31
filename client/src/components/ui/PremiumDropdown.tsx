@@ -369,7 +369,7 @@ export function PremiumDropdown<T = string>({
             {option.count !== undefined && (
               <span
                 style={{
-                  fontSize: '0.8rem',
+                  fontSize: '0.875rem',
                   fontWeight: 600,
                   padding: '2px 8px',
                   borderRadius: '10px',

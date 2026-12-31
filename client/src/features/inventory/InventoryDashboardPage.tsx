@@ -52,8 +52,8 @@ export default function InventoryDashboardPage() {
             <Box sx={{ p: 1.5, display: 'flex', flexDirection: 'column', gap: 1 }}>
               {data.pending_goods_receipts.map((d) => (
                 <div key={d.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '6px 4px' }}>
-                  <span style={{ fontSize: 13, fontWeight: 600, color: '#16231B' }}>{d.number}</span>
-                  <Chip size="small" label={d.date || ''} sx={{ height: 20, fontSize: 11 }} />
+                  <span style={{ fontSize: 14, fontWeight: 600, color: '#16231B' }}>{d.number}</span>
+                  <Chip size="small" label={d.date || ''} sx={{ height: 20, fontSize: 12.5 }} />
                 </div>
               ))}
             </Box>
@@ -70,10 +70,10 @@ export default function InventoryDashboardPage() {
             <Box sx={{ p: 1.5, display: 'flex', flexDirection: 'column', gap: 1 }}>
               {data.issued_to_open_jobs.map((j) => (
                 <div key={j.issue_id} style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 4px' }}>
-                  <span style={{ fontSize: 13, color: '#16231B' }}>
+                  <span style={{ fontSize: 14, color: '#16231B' }}>
                     {j.complaint_no} · {j.issue_number}
                   </span>
-                  <span style={{ fontSize: 12, color: '#7A8B80' }}>{money(j.total_cost)}</span>
+                  <span style={{ fontSize: 13.5, color: '#7A8B80' }}>{money(j.total_cost)}</span>
                 </div>
               ))}
             </Box>
@@ -88,8 +88,8 @@ export default function InventoryDashboardPage() {
             <Box sx={{ p: 1.5, display: 'flex', flexDirection: 'column', gap: 1 }}>
               {data.recent_movements.map((m) => (
                 <div key={m.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '6px 4px' }}>
-                  <span style={{ fontSize: 13, color: '#16231B' }}>{m.item_name}</span>
-                  <span style={{ fontSize: 12, color: m.qty >= 0 ? '#16C47F' : '#F04438', fontWeight: 600 }}>
+                  <span style={{ fontSize: 14, color: '#16231B' }}>{m.item_name}</span>
+                  <span style={{ fontSize: 13.5, color: m.qty >= 0 ? '#16C47F' : '#F04438', fontWeight: 600 }}>
                     {m.qty >= 0 ? '+' : ''}{m.qty}
                   </span>
                 </div>
@@ -105,10 +105,10 @@ export default function InventoryDashboardPage() {
 function Row({ sku, name, qty, tone }: { sku: string; name: string; qty: number; tone: 'error' | 'warning' }) {
   return (
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '6px 4px' }}>
-      <span style={{ fontSize: 13, color: '#16231B' }}>
-        {name} <span style={{ color: '#9BA99F', fontSize: 11 }}>({sku})</span>
+      <span style={{ fontSize: 14, color: '#16231B' }}>
+        {name} <span style={{ color: '#9BA99F', fontSize: 12.5 }}>({sku})</span>
       </span>
-      <Chip size="small" color={tone} label={`${qty} left`} sx={{ height: 20, fontSize: 11 }} />
+      <Chip size="small" color={tone} label={`${qty} left`} sx={{ height: 20, fontSize: 12.5 }} />
     </div>
   );
 }

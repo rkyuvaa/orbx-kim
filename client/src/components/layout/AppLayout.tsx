@@ -76,7 +76,7 @@ export default function AppLayout() {
             color: '#FFFFFF',
             textTransform: 'none',
             fontWeight: 600,
-            fontSize: '0.78rem',
+            fontSize: '0.875rem',
             py: 0.35,
             px: 1.5,
             borderRadius: '6px',

@@ -298,7 +298,7 @@ export default function CustomersPage() {
               }}
             >
               <span style={{ fontSize: 18, fontWeight: 800, lineHeight: 1.2 }}>{count}</span>
-              <span style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.6, marginTop: 2 }}>
+              <span style={{ fontSize: 12.5, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.6, marginTop: 2 }}>
                 {pill.label}
               </span>
             </button>
@@ -337,7 +337,7 @@ export default function CustomersPage() {
               flex: isSmallMobile ? '1 1 100%' : '1 1 240px',
               maxWidth: isSmallMobile ? '100%' : 360,
               minWidth: isSmallMobile ? '100%' : 200,
-              '& .MuiOutlinedInput-root': { borderRadius: '8px', fontSize: '13px', height: 38 },
+              '& .MuiOutlinedInput-root': { borderRadius: '8px', fontSize: '14px', height: 38 },
             }}
           />
 
@@ -354,7 +354,7 @@ export default function CustomersPage() {
               setDraftCustomerStatuses(selectedCustomerStatuses);
               setFilterAnchorEl(e.currentTarget);
             }}
-            sx={{ textTransform: 'none', fontWeight: 600, fontSize: 12, height: 38, px: 1.75, flexShrink: 0, whiteSpace: 'nowrap', borderRadius: '8px' }}
+            sx={{ textTransform: 'none', fontWeight: 600, fontSize: 13.5, height: 38, px: 1.75, flexShrink: 0, whiteSpace: 'nowrap', borderRadius: '8px' }}
           >
             Custom Filter
           </Button>
@@ -366,7 +366,7 @@ export default function CustomersPage() {
               onDelete={() => { setSelectedBucket(undefined); setPage(0); }}
               color="primary"
               variant="outlined"
-              sx={{ fontSize: 11, fontWeight: 600, borderRadius: '6px' }}
+              sx={{ fontSize: 12.5, fontWeight: 600, borderRadius: '6px' }}
             />
           )}
           {hasDateFilter && (
@@ -376,7 +376,7 @@ export default function CustomersPage() {
               onDelete={() => { setDateFrom(''); setDateTo(''); setPage(0); setSelectedIds(new Set()); }}
               color="primary"
               variant="outlined"
-              sx={{ fontSize: 11, fontWeight: 600, borderRadius: '6px' }}
+              sx={{ fontSize: 12.5, fontWeight: 600, borderRadius: '6px' }}
             />
           )}
           {selectedAssignees.length > 0 && (
@@ -386,7 +386,7 @@ export default function CustomersPage() {
               onDelete={() => { setSelectedAssignees([]); setPage(0); setSelectedIds(new Set()); }}
               color="primary"
               variant="outlined"
-              sx={{ fontSize: 11, fontWeight: 600, borderRadius: '6px' }}
+              sx={{ fontSize: 12.5, fontWeight: 600, borderRadius: '6px' }}
             />
           )}
           {selectedSources.length > 0 && (
@@ -396,7 +396,7 @@ export default function CustomersPage() {
               onDelete={() => { setSelectedSources([]); setPage(0); setSelectedIds(new Set()); }}
               color="primary"
               variant="outlined"
-              sx={{ fontSize: 11, fontWeight: 600, borderRadius: '6px' }}
+              sx={{ fontSize: 12.5, fontWeight: 600, borderRadius: '6px' }}
             />
           )}
           {selectedCustomerStatuses.length > 0 && (
@@ -406,7 +406,7 @@ export default function CustomersPage() {
               onDelete={() => { setSelectedCustomerStatuses([]); setPage(0); setSelectedIds(new Set()); }}
               color="primary"
               variant="outlined"
-              sx={{ fontSize: 11, fontWeight: 600, borderRadius: '6px' }}
+              sx={{ fontSize: 12.5, fontWeight: 600, borderRadius: '6px' }}
             />
           )}
 
@@ -418,7 +418,7 @@ export default function CustomersPage() {
                 size="small"
                 onDelete={() => setSelectedIds(new Set())}
                 color="primary"
-                sx={{ fontSize: 11, fontWeight: 600, borderRadius: '6px' }}
+                sx={{ fontSize: 12.5, fontWeight: 600, borderRadius: '6px' }}
               />
               {totalMatchingCount > selectedIds.size && (
                 <Button
@@ -426,7 +426,7 @@ export default function CustomersPage() {
                   variant="outlined"
                   disabled={selectingAllMatching}
                   onClick={handleSelectAllMatching}
-                  sx={{ textTransform: 'none', fontWeight: 600, fontSize: 11, py: 0.35, px: 1.25, flexShrink: 0, whiteSpace: 'nowrap' }}
+                  sx={{ textTransform: 'none', fontWeight: 600, fontSize: 12.5, py: 0.35, px: 1.25, flexShrink: 0, whiteSpace: 'nowrap' }}
                 >
                   {selectingAllMatching ? 'Selecting...' : `Select all ${totalMatchingCount}`}
                 </Button>
@@ -474,7 +474,7 @@ export default function CustomersPage() {
         PaperProps={{ sx: { p: 2, width: 340, borderRadius: '12px', mt: 0.5 } }}
       >
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <div style={{ fontSize: 13, fontWeight: 700, color: '#023020' }}>Custom Filter</div>
+          <div style={{ fontSize: 14, fontWeight: 700, color: '#023020' }}>Custom Filter</div>
           <TextField
             select
             fullWidth
@@ -634,7 +634,7 @@ export default function CustomersPage() {
             <IconButton size="small" onClick={() => setPage(Math.max(0, page - 1))} disabled={page === 0}>
               <ChevronLeft size={18} />
             </IconButton>
-            <span style={{ fontSize: 12, color: 'var(--text-muted)', minWidth: 60, textAlign: 'center' }}>
+            <span style={{ fontSize: 13.5, color: 'var(--text-muted)', minWidth: 60, textAlign: 'center' }}>
               Page {page + 1} of {totalPages}
             </span>
             <IconButton
@@ -728,19 +728,19 @@ export default function CustomersPage() {
                         <td style={{ padding: '11px 16px', borderBottom: '1px solid var(--border)' }}>
                           <span className="app-id">{app.app_no}</span>
                         </td>
-                        <td style={{ padding: '11px 16px', borderBottom: '1px solid var(--border)', fontWeight: 600, fontSize: 13 }}>
+                        <td style={{ padding: '11px 16px', borderBottom: '1px solid var(--border)', fontWeight: 600, fontSize: 14 }}>
                           {app.customer_name}
                         </td>
-                        <td style={{ padding: '11px 16px', borderBottom: '1px solid var(--border)', color: 'var(--text-soft)', fontSize: 13 }}>
+                        <td style={{ padding: '11px 16px', borderBottom: '1px solid var(--border)', color: 'var(--text-soft)', fontSize: 14 }}>
                           {app.customer_phone || '—'}
                         </td>
-                        <td style={{ padding: '11px 16px', borderBottom: '1px solid var(--border)', color: 'var(--text-soft)', fontSize: 12.5 }}>
+                        <td style={{ padding: '11px 16px', borderBottom: '1px solid var(--border)', color: 'var(--text-soft)', fontSize: 13.5 }}>
                           {resolveDropdownLabel(app.customer_status, customerStatuses) || '—'}
                         </td>
-                        <td style={{ padding: '11px 16px', borderBottom: '1px solid var(--border)', color: 'var(--text-soft)', fontSize: 12.5 }}>
+                        <td style={{ padding: '11px 16px', borderBottom: '1px solid var(--border)', color: 'var(--text-soft)', fontSize: 13.5 }}>
                           {resolveDropdownLabel(app.lead_source, leadSources) || '—'}
                         </td>
-                        <td style={{ padding: '11px 16px', borderBottom: '1px solid var(--border)', color: 'var(--text-soft)', fontSize: 12.5 }}>
+                        <td style={{ padding: '11px 16px', borderBottom: '1px solid var(--border)', color: 'var(--text-soft)', fontSize: 13.5 }}>
                           {app.assigned_to_name || 'Unassigned'}
                         </td>
                         <td style={{ padding: '11px 16px', borderBottom: '1px solid var(--border)' }}>
@@ -751,7 +751,7 @@ export default function CustomersPage() {
                               gap: 4,
                               padding: '3px 10px',
                               borderRadius: 999,
-                              fontSize: 11,
+                              fontSize: 12.5,
                               fontWeight: 700,
                               background: pillMeta.bg,
                               color: pillMeta.color,
@@ -765,13 +765,13 @@ export default function CustomersPage() {
                             {pillMeta.label}
                           </span>
                         </td>
-                        <td style={{ padding: '11px 16px', borderBottom: '1px solid var(--border)', color: 'var(--text-muted)', fontSize: 12, whiteSpace: 'nowrap' }}>
+                        <td style={{ padding: '11px 16px', borderBottom: '1px solid var(--border)', color: 'var(--text-muted)', fontSize: 13.5, whiteSpace: 'nowrap' }}>
                           {formatDate(app.created_at)}
                         </td>
-                        <td style={{ padding: '11px 16px', borderBottom: '1px solid var(--border)', color: 'var(--text-muted)', fontSize: 12, whiteSpace: 'nowrap' }}>
+                        <td style={{ padding: '11px 16px', borderBottom: '1px solid var(--border)', color: 'var(--text-muted)', fontSize: 13.5, whiteSpace: 'nowrap' }}>
                           {formatDate(app.updated_at)}
                         </td>
-                        <td style={{ padding: '11px 16px', borderBottom: '1px solid var(--border)', color: 'var(--text-soft)', fontSize: 12, whiteSpace: 'nowrap' }}>
+                        <td style={{ padding: '11px 16px', borderBottom: '1px solid var(--border)', color: 'var(--text-soft)', fontSize: 13.5, whiteSpace: 'nowrap' }}>
                           {formatAgingDays(app.created_at)}
                         </td>
                         <td style={{ padding: '11px 16px', borderBottom: '1px solid var(--border)', textAlign: 'right' }}>
@@ -865,7 +865,7 @@ export default function CustomersPage() {
           Change Customer Status
         </DialogTitle>
         <DialogContent sx={{ pt: 2 }}>
-          <div style={{ fontSize: 13, color: '#44584C', marginBottom: 12, fontWeight: 600 }}>
+          <div style={{ fontSize: 14, color: '#44584C', marginBottom: 12, fontWeight: 600 }}>
             Change customer status for {selectedIds.size} customer{selectedIds.size !== 1 ? 's' : ''} to:
           </div>
           <Select

@@ -171,7 +171,7 @@ export default function DropdownOptionsPanel({
         >
           <div>
             <div style={{ fontSize: 14, fontWeight: 700, color: '#16231B' }}>{title}</div>
-            <div style={{ fontSize: 12, color: '#7A8B80', marginTop: 2 }}>{description}</div>
+            <div style={{ fontSize: 13.5, color: '#7A8B80', marginTop: 2 }}>{description}</div>
           </div>
           {isAdmin && (
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -216,7 +216,7 @@ export default function DropdownOptionsPanel({
                       key={h}
                       style={{
                         background: '#F2FAF0',
-                        fontSize: 10,
+                        fontSize: 11.5,
                         fontWeight: 700,
                         color: '#7A8B80',
                         textTransform: 'uppercase',
@@ -238,7 +238,7 @@ export default function DropdownOptionsPanel({
                     <td style={{ padding: '11px 16px', borderBottom: '1px solid #F0F4EE', fontWeight: 600, color: '#16231B' }}>
                       {opt.label}
                     </td>
-                    <td style={{ padding: '11px 16px', borderBottom: '1px solid #F0F4EE', color: '#44584C', fontFamily: 'monospace', fontSize: 12 }}>
+                    <td style={{ padding: '11px 16px', borderBottom: '1px solid #F0F4EE', color: '#44584C', fontFamily: 'monospace', fontSize: 13.5 }}>
                       {opt.value}
                     </td>
                     <td style={{ padding: '11px 16px', borderBottom: '1px solid #F0F4EE', color: '#44584C' }}>
@@ -250,7 +250,7 @@ export default function DropdownOptionsPanel({
                         label={opt.is_active ? 'Active' : 'Inactive'}
                         sx={{
                           height: 20,
-                          fontSize: 11,
+                          fontSize: 12.5,
                           fontWeight: 600,
                           bgcolor: opt.is_active ? '#EAF8ED' : '#F4F4F4',
                           color: opt.is_active ? '#15803D' : '#64748B',

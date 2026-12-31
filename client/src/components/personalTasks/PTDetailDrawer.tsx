@@ -343,7 +343,7 @@ export default function PTDetailDrawer({
               size="small"
               sx={{
                 fontWeight: 600,
-                fontSize: '0.74rem',
+                fontSize: '0.8125rem',
                 backgroundColor: isDark ? 'rgba(22, 196, 127, 0.15)' : 'rgba(22, 196, 127, 0.1)',
                 color: '#16C47F',
                 border: '1px solid',
@@ -418,7 +418,7 @@ export default function PTDetailDrawer({
                 minHeight: 44,
                 textTransform: 'none',
                 fontWeight: 600,
-                fontSize: '0.82rem',
+                fontSize: '0.875rem',
               },
             }}
           >
@@ -463,7 +463,7 @@ export default function PTDetailDrawer({
                           task.created_by_name ||
                           (task.created_by === currentUser?.id ? 'You' : `User #${task.created_by}`)
                         }
-                        sx={{ height: 22, fontSize: '0.72rem', fontWeight: 600 }}
+                        sx={{ height: 22, fontSize: '0.8125rem', fontWeight: 600 }}
                       />
                     </Box>
 
@@ -477,7 +477,7 @@ export default function PTDetailDrawer({
                           color="primary"
                           variant="outlined"
                           label={task.assignee_name || task.assignees?.[0]?.full_name}
-                          sx={{ height: 22, fontSize: '0.72rem', fontWeight: 600 }}
+                          sx={{ height: 22, fontSize: '0.8125rem', fontWeight: 600 }}
                         />
                       </Box>
                     )}
@@ -646,14 +646,14 @@ export default function PTDetailDrawer({
                             sx={{
                               width: 26,
                               height: 26,
-                              fontSize: '0.75rem',
+                              fontSize: '0.8125rem',
                               bgcolor: isDark ? '#16C47F' : '#203020',
                               color: '#FFFFFF',
                             }}
                           >
                             {option.full_name.charAt(0).toUpperCase()}
                           </Avatar>
-                          <Typography variant="body2" sx={{ fontWeight: 600, fontSize: '0.82rem' }}>
+                          <Typography variant="body2" sx={{ fontWeight: 600, fontSize: '0.875rem' }}>
                             {option.full_name}
                           </Typography>
                         </Box>
@@ -823,7 +823,7 @@ export default function PTDetailDrawer({
                 size="small"
                 sx={{
                   height: 20,
-                  fontSize: '0.72rem',
+                  fontSize: '0.8125rem',
                   fontWeight: 700,
                   backgroundColor: isDark ? 'rgba(22, 196, 127, 0.15)' : 'rgba(22, 196, 127, 0.12)',
                   color: '#16C47F',
@@ -938,7 +938,7 @@ export default function PTDetailDrawer({
                         sx={{
                           width: 32,
                           height: 32,
-                          fontSize: '0.75rem',
+                          fontSize: '0.8125rem',
                           fontWeight: 700,
                           backgroundColor: isDark ? '#233038' : '#E2E8F0',
                           color: isDark ? '#16C47F' : '#1E293B',
@@ -971,14 +971,14 @@ export default function PTDetailDrawer({
                           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                             <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, color: '#64748B' }}>
                               <Calendar size={12} />
-                              <Typography variant="caption" sx={{ fontWeight: 600, fontSize: '0.74rem' }}>
+                              <Typography variant="caption" sx={{ fontWeight: 600, fontSize: '0.8125rem' }}>
                                 {formatDisplayDate(note.created_at, note.formatted_date)}
                               </Typography>
                             </Box>
 
                             <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, color: '#64748B' }}>
                               <Clock size={12} />
-                              <Typography variant="caption" sx={{ fontWeight: 600, fontSize: '0.74rem' }}>
+                              <Typography variant="caption" sx={{ fontWeight: 600, fontSize: '0.8125rem' }}>
                                 {formatDisplayTime(note.created_at, note.formatted_time)}
                               </Typography>
                             </Box>

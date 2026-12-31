@@ -37,7 +37,7 @@ export default function NotificationsPage() {
       >
         <div>
           <div style={{ fontSize: 19, fontWeight: 800, letterSpacing: -0.3, color: '#023020' }}>Notifications</div>
-          <div style={{ fontSize: 13, color: '#7A8B80', marginTop: 3 }}>
+          <div style={{ fontSize: 14, color: '#7A8B80', marginTop: 3 }}>
             {unreadCount > 0
               ? `${unreadCount} unread notification${unreadCount > 1 ? 's' : ''}`
               : 'You are all caught up'}
@@ -126,11 +126,11 @@ export default function NotificationsPage() {
                   />
                 </span>
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 13, fontWeight: n.is_read ? 400 : 600, color: '#16231B' }}>{n.message}</div>
+                  <div style={{ fontSize: 14, fontWeight: n.is_read ? 400 : 600, color: '#16231B' }}>{n.message}</div>
                   {isPlannedActivity && dueDate && (
-                    <div style={{ fontSize: 11, color: '#7A8B80', marginTop: 1 }}>{formatDateTime(dueDate)}</div>
+                    <div style={{ fontSize: 12.5, color: '#7A8B80', marginTop: 1 }}>{formatDateTime(dueDate)}</div>
                   )}
-                  <div style={{ fontSize: 11, color: '#7A8B80', marginTop: 1 }}>{formatDateTime(n.created_at)}</div>
+                  <div style={{ fontSize: 12.5, color: '#7A8B80', marginTop: 1 }}>{formatDateTime(n.created_at)}</div>
                 </div>
                 {!n.is_read && (
                   <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#C2410C', flexShrink: 0 }} />

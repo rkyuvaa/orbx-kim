@@ -277,7 +277,7 @@ export default function VehicleModelsPanel() {
                       key={h}
                       style={{
                         background: '#F2FAF0',
-                        fontSize: 10,
+                        fontSize: 11.5,
                         fontWeight: 700,
                         color: '#7A8B80',
                         textTransform: 'uppercase',

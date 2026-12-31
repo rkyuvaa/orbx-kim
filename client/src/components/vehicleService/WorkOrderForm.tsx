@@ -8,7 +8,7 @@ export type WorkOrderTab = { label: string; disabled?: boolean };
 
 export const odooStandardInputSx = {
   '& .MuiInput-root': {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: 500,
     color: '#0F172A',
     '&:before': {
@@ -34,7 +34,7 @@ export function OdooSectionHeader({ title }: { title: string }) {
       variant="caption"
       sx={{
         display: 'block',
-        fontSize: 11,
+        fontSize: 12.5,
         fontWeight: 800,
         letterSpacing: '0.06em',
         color: '#023020',
@@ -77,7 +77,7 @@ export function OdooFieldRow({
         sx={{
           width: { xs: '100%', sm: labelWidth },
           flexShrink: 0,
-          fontSize: 12.5,
+          fontSize: 13.5,
           fontWeight: 700,
           color: '#334155',
           lineHeight: 1.4,
@@ -290,7 +290,7 @@ export default function WorkOrderForm(props: WorkOrderFormProps) {
               minHeight: 38,
               py: 0.75,
               px: 1.75,
-              fontSize: 12.5,
+              fontSize: 13.5,
               textTransform: 'none',
               fontWeight: 700,
               color: '#475569',

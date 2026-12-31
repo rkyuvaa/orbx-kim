@@ -118,7 +118,7 @@ export const ErpSortHeaderCell: React.FC<ErpSortHeaderCellProps> = ({
       className={className}
       style={{
         background: isActive ? 'var(--primary-light, rgba(8, 122, 61, 0.08))' : 'var(--primary-lighter, #F8FAF8)',
-        fontSize: 10,
+        fontSize: 11.5,
         fontWeight: 700,
         color: isActive ? '#16C47F' : 'var(--text-muted, #64748B)',
         textTransform: 'uppercase',

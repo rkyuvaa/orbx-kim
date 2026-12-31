@@ -137,7 +137,7 @@ export default function SettingsPage() {
               minHeight: 44,
               textTransform: 'none',
               fontWeight: 700,
-              fontSize: 13.5,
+              fontSize: 14,
               color: '#667A6D',
               mr: 1,
               px: 2,
@@ -175,7 +175,7 @@ export default function SettingsPage() {
                     borderBottom: 1,
                     borderColor: '#E4EBE1',
                     mb: 2,
-                    '& .MuiTab-root': { textTransform: 'none', fontWeight: 700, fontSize: 13 },
+                    '& .MuiTab-root': { textTransform: 'none', fontWeight: 700, fontSize: 14 },
                   }}
                 >
                   {subtabs.map((st) => (

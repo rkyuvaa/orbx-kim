@@ -127,7 +127,7 @@ export default function InventoryMasterPanel({
           borderBottom: '1px solid #E4EBE1',
         }}
       >
-        <span style={{ fontSize: 12, fontWeight: 700, color: '#7A8B80', textTransform: 'uppercase', letterSpacing: 0.6 }}>
+        <span style={{ fontSize: 13.5, fontWeight: 700, color: '#7A8B80', textTransform: 'uppercase', letterSpacing: 0.6 }}>
           {title}
         </span>
         <Button size="small" variant="contained" onClick={openAdd}>
@@ -146,14 +146,14 @@ export default function InventoryMasterPanel({
             <thead>
               <tr style={{ background: '#F7FAF6' }}>
                 {columns.map((c) => (
-                  <th key={c} style={{ textAlign: 'left', padding: '10px 16px', fontSize: 11, color: '#7A8B80', textTransform: 'uppercase' }}>
+                  <th key={c} style={{ textAlign: 'left', padding: '10px 16px', fontSize: 12.5, color: '#7A8B80', textTransform: 'uppercase' }}>
                     {c}
                   </th>
                 ))}
-                <th style={{ textAlign: 'left', padding: '10px 16px', fontSize: 11, color: '#7A8B80', textTransform: 'uppercase' }}>
+                <th style={{ textAlign: 'left', padding: '10px 16px', fontSize: 12.5, color: '#7A8B80', textTransform: 'uppercase' }}>
                   Status
                 </th>
-                <th style={{ textAlign: 'right', padding: '10px 16px', fontSize: 11, color: '#7A8B80', textTransform: 'uppercase' }}>
+                <th style={{ textAlign: 'right', padding: '10px 16px', fontSize: 12.5, color: '#7A8B80', textTransform: 'uppercase' }}>
                   Actions
                 </th>
               </tr>
@@ -162,11 +162,11 @@ export default function InventoryMasterPanel({
               {data.map((d) => (
                 <tr key={d.id} style={{ borderTop: '1px solid #F0F4EE', opacity: d.is_active === false ? 0.55 : 1 }}>
                   {row(d).map((c, i) => (
-                    <td key={i} style={{ padding: '10px 16px', fontSize: 13 }}>
+                    <td key={i} style={{ padding: '10px 16px', fontSize: 14 }}>
                       {c}
                     </td>
                   ))}
-                  <td style={{ padding: '10px 16px', fontSize: 12 }}>
+                  <td style={{ padding: '10px 16px', fontSize: 13.5 }}>
                     <span
                       style={{
                         padding: '2px 8px',

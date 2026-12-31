@@ -263,7 +263,7 @@ export default function ComponentReplacementHistoryPanel() {
                         label={`${wo.components_changed_count} ${wo.components_changed_count === 1 ? 'Component' : 'Components'} Changed`}
                         sx={{
                           fontWeight: 700,
-                          fontSize: 12,
+                          fontSize: 13.5,
                           bgcolor: '#E8F5E9',
                           color: '#023020',
                           '&:hover': { bgcolor: '#D1E7DD' },
@@ -276,7 +276,7 @@ export default function ComponentReplacementHistoryPanel() {
                         variant="outlined"
                         startIcon={<Eye size={14} />}
                         onClick={() => setDetailGroup(wo)}
-                        sx={{ textTransform: 'none', fontWeight: 700, fontSize: 12, borderColor: '#023020', color: '#023020' }}
+                        sx={{ textTransform: 'none', fontWeight: 700, fontSize: 13.5, borderColor: '#023020', color: '#023020' }}
                       >
                         View Details
                       </Button>
@@ -332,7 +332,7 @@ export default function ComponentReplacementHistoryPanel() {
                         </TableCell>
                         <TableCell align="right">{comp.total_quantity}</TableCell>
                         <TableCell align="right">{comp.affected_vehicles_count}</TableCell>
-                        <TableCell sx={{ fontSize: 12, color: 'text.secondary' }}>
+                        <TableCell sx={{ fontSize: 13.5, color: 'text.secondary' }}>
                           {comp.work_orders.join(', ') || '—'}
                         </TableCell>
                       </TableRow>
@@ -380,7 +380,7 @@ export default function ComponentReplacementHistoryPanel() {
                           <Chip size="small" label={v.replacement_count} color={v.replacement_count > 1 ? 'error' : 'default'} sx={{ height: 20, fontWeight: 700 }} />
                         </TableCell>
                         <TableCell align="right">{v.work_order_count}</TableCell>
-                        <TableCell sx={{ fontSize: 12.5 }}>{v.top_component}</TableCell>
+                        <TableCell sx={{ fontSize: 13.5 }}>{v.top_component}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>

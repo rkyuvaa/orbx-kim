@@ -174,7 +174,7 @@ export default function TaskBoardView({
                       size="small"
                       sx={{
                         height: 16,
-                        fontSize: '0.6rem',
+                        fontSize: '0.75rem',
                         ...getTaskIdBadgeStyle(depth),
                       }}
                     />
@@ -182,7 +182,7 @@ export default function TaskBoardView({
                       variant="body2"
                       sx={{
                         fontWeight: 600,
-                        fontSize: '0.82rem',
+                        fontSize: '0.875rem',
                         color: isSubCompleted ? 'text.secondary' : 'text.primary',
                         textDecoration: isSubCompleted ? 'line-through' : 'none',
                         whiteSpace: 'nowrap',
@@ -201,7 +201,7 @@ export default function TaskBoardView({
                         size="small"
                         sx={{
                           height: 16,
-                          fontSize: '0.58rem',
+                          fontSize: '0.75rem',
                           fontWeight: 700,
                           bgcolor:
                             sub.priority === 'URGENT'
@@ -251,7 +251,7 @@ export default function TaskBoardView({
                         <Typography
                           variant="caption"
                           sx={{
-                            fontSize: 10,
+                            fontSize: 11.5,
                             color: isSubOverdue ? '#DC2626' : 'text.secondary',
                             fontWeight: isSubOverdue ? 700 : 500,
                           }}
@@ -264,7 +264,7 @@ export default function TaskBoardView({
                     )}
 
                     {sub.assignees && sub.assignees.length > 0 && (
-                      <AvatarGroup max={2} sx={{ '& .MuiAvatar-root': { width: 18, height: 18, fontSize: 9, bgcolor: brandSurface, color: '#FFFFFF' } }}>
+                      <AvatarGroup max={2} sx={{ '& .MuiAvatar-root': { width: 18, height: 18, fontSize: 11, bgcolor: brandSurface, color: '#FFFFFF' } }}>
                         {sub.assignees.map((a) => (
                           <Avatar key={a.id} title={a.full_name}>
                             {a.full_name ? a.full_name.charAt(0).toUpperCase() : 'U'}
@@ -287,7 +287,7 @@ export default function TaskBoardView({
                       pt: 0.5,
                       cursor: 'pointer',
                       color: brandAccent,
-                      fontSize: '0.72rem',
+                      fontSize: '0.8125rem',
                       fontWeight: 700,
                     }}
                   >
@@ -345,7 +345,7 @@ export default function TaskBoardView({
                   </Box>
 
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                    <Chip label={colTasks.length} size="small" sx={{ height: 20, fontSize: '0.75rem', fontWeight: 700 }} />
+                    <Chip label={colTasks.length} size="small" sx={{ height: 20, fontSize: '0.8125rem', fontWeight: 700 }} />
                     <IconButton size="small" onClick={() => onQuickCreateTask(col.id)} title="Add Task">
                       <Plus size={16} />
                     </IconButton>
@@ -398,7 +398,7 @@ export default function TaskBoardView({
                                       size="small"
                                       sx={{
                                         height: 18,
-                                        fontSize: '0.65rem',
+                                        fontSize: '0.75rem',
                                         ...getTaskIdBadgeStyle(task),
                                       }}
                                     />
@@ -407,7 +407,7 @@ export default function TaskBoardView({
                                       size="small"
                                       sx={{
                                         height: 18,
-                                        fontSize: '0.65rem',
+                                        fontSize: '0.75rem',
                                         fontWeight: 700,
                                         bgcolor:
                                           task.priority === 'URGENT'
@@ -478,7 +478,7 @@ export default function TaskBoardView({
                                       <Chip
                                         label={task.cost_center_code}
                                         size="small"
-                                        sx={{ height: 16, fontSize: '0.6rem', bgcolor: '#E0F2FE', color: '#0369A1', fontWeight: 700 }}
+                                        sx={{ height: 16, fontSize: '0.75rem', bgcolor: '#E0F2FE', color: '#0369A1', fontWeight: 700 }}
                                       />
                                     )}
                                   </Box>
@@ -504,20 +504,20 @@ export default function TaskBoardView({
                                         sx={{
                                           fontWeight: isOverdue ? 700 : 500,
                                           color: isOverdue ? '#DC2626' : 'text.secondary',
-                                          fontSize: 11,
+                                          fontSize: 12.5,
                                         }}
                                       >
                                         {formatDate(task.due_date)}
                                       </Typography>
                                     </Box>
                                   ) : (
-                                    <Typography variant="caption" color="textSecondary" sx={{ fontSize: 11 }}>
+                                    <Typography variant="caption" color="textSecondary" sx={{ fontSize: 12.5 }}>
                                       No due date
                                     </Typography>
                                   )}
 
                                   {task.assignees && task.assignees.length > 0 ? (
-                                    <AvatarGroup max={3} sx={{ '& .MuiAvatar-root': { width: 22, height: 22, fontSize: 10, bgcolor: brandSurface, color: '#FFFFFF' } }}>
+                                    <AvatarGroup max={3} sx={{ '& .MuiAvatar-root': { width: 22, height: 22, fontSize: 11.5, bgcolor: brandSurface, color: '#FFFFFF' } }}>
                                       {task.assignees.map((a) => (
                                         <Avatar key={a.id} title={a.user?.full_name || `User #${a.user_id}`}>
                                           {(a.user?.full_name || '?').charAt(0).toUpperCase()}
@@ -525,7 +525,7 @@ export default function TaskBoardView({
                                       ))}
                                     </AvatarGroup>
                                   ) : (
-                                    <Avatar sx={{ width: 22, height: 22, fontSize: 10, bgcolor: '#94A3B8' }}>
+                                    <Avatar sx={{ width: 22, height: 22, fontSize: 11.5, bgcolor: '#94A3B8' }}>
                                       {(task.assignee_name || '?').charAt(0).toUpperCase()}
                                     </Avatar>
                                   )}
@@ -563,7 +563,7 @@ export default function TaskBoardView({
                                         sx={{
                                           fontWeight: 700,
                                           color: brandAccent,
-                                          fontSize: '0.75rem',
+                                          fontSize: '0.8125rem',
                                           display: 'flex',
                                           alignItems: 'center',
                                           gap: 0.5,
@@ -578,7 +578,7 @@ export default function TaskBoardView({
                                       </Typography>
                                     </Box>
 
-                                    <Typography variant="caption" sx={{ fontSize: '0.68rem', fontWeight: 600, color: 'text.secondary' }}>
+                                    <Typography variant="caption" sx={{ fontSize: '0.8125rem', fontWeight: 600, color: 'text.secondary' }}>
                                       {isExpanded ? 'Collapse' : 'Expand'}
                                     </Typography>
                                   </Box>
@@ -607,7 +607,7 @@ export default function TaskBoardView({
                                         sx={{
                                           '& .MuiOutlinedInput-root': {
                                             height: 30,
-                                            fontSize: '0.75rem',
+                                            fontSize: '0.8125rem',
                                             bgcolor: 'background.paper',
                                             borderRadius: '6px',
                                           },
@@ -620,7 +620,7 @@ export default function TaskBoardView({
                                           onClick={() => handleCreateSubtask(task.id)}
                                           sx={{
                                             height: 30,
-                                            fontSize: '0.7rem',
+                                            fontSize: '0.8125rem',
                                             minWidth: 50,
                                             px: 1.5,
                                             bgcolor: brandAccent,

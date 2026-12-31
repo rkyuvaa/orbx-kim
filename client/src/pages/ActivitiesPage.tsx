@@ -216,7 +216,7 @@ export default function ActivitiesPage() {
             </div>
             <div
               style={{
-                fontSize: 10.5,
+                fontSize: 11.5,
                 fontWeight: 700,
                 color: pill.color,
                 textTransform: 'uppercase',
@@ -265,7 +265,7 @@ export default function ActivitiesPage() {
             borderRadius: '8px',
             flex: '1 1 260px',
             maxWidth: 380,
-            '& .MuiOutlinedInput-root': { borderRadius: '8px', fontSize: 13, height: 38 },
+            '& .MuiOutlinedInput-root': { borderRadius: '8px', fontSize: 14, height: 38 },
           }}
         />
 
@@ -369,14 +369,14 @@ export default function ActivitiesPage() {
         ) : (
           <>
             <div className="table-scroll-wrap scroll-touch" style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: 13 }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: 14 }}>
                 <thead>
                   <tr
                     style={{
                       background: 'var(--primary-lighter, #F4FAF4)',
                       borderBottom: '1px solid #E4EBE1',
                       color: '#64748B',
-                      fontSize: 10.5,
+                      fontSize: 11.5,
                       fontWeight: 700,
                       textTransform: 'uppercase',
                       letterSpacing: 0.6,
@@ -416,7 +416,7 @@ export default function ActivitiesPage() {
                             label={item.activity_type_name}
                             sx={{
                               fontWeight: 700,
-                              fontSize: 11,
+                              fontSize: 12.5,
                               background: '#EAF6E8',
                               color: '#04552B',
                               height: 22,
@@ -424,13 +424,13 @@ export default function ActivitiesPage() {
                           />
                         </td>
                         <td style={{ padding: '12px 16px', maxWidth: 280 }}>
-                          <div style={{ fontWeight: 700, color: '#16231B', fontSize: 13 }}>
+                          <div style={{ fontWeight: 700, color: '#16231B', fontSize: 14 }}>
                             {item.subject}
                           </div>
                           {item.notes && (
                             <div
                               style={{
-                                fontSize: 11.5,
+                                fontSize: 12.5,
                                 color: '#64748B',
                                 whiteSpace: 'nowrap',
                                 overflow: 'hidden',
@@ -448,7 +448,7 @@ export default function ActivitiesPage() {
                             label={item.module === 'OPPORTUNITY' ? 'Opportunity' : 'Lead'}
                             sx={{
                               fontWeight: 700,
-                              fontSize: 10.5,
+                              fontSize: 11.5,
                               height: 20,
                               background: item.module === 'OPPORTUNITY' ? '#EFF6FF' : '#FEF3C7',
                               color: item.module === 'OPPORTUNITY' ? '#1D4ED8' : '#B45309',
@@ -457,7 +457,7 @@ export default function ActivitiesPage() {
                         </td>
                         <td style={{ padding: '12px 16px' }}>
                           <div style={{ fontWeight: 700, color: '#16231B' }}>{item.customer_name}</div>
-                          <div style={{ fontSize: 11.5, color: '#64748B' }}>
+                          <div style={{ fontSize: 12.5, color: '#64748B' }}>
                             {item.app_no} • {item.customer_phone}
                           </div>
                         </td>
@@ -467,7 +467,7 @@ export default function ActivitiesPage() {
                               display: 'inline-block',
                               padding: '3px 10px',
                               borderRadius: 999,
-                              fontSize: 11,
+                              fontSize: 12.5,
                               fontWeight: 700,
                               background: '#F0F4EE',
                               color: '#04552B',
@@ -484,28 +484,28 @@ export default function ActivitiesPage() {
                               <span
                                 style={{
                                   fontWeight: 700,
-                                  fontSize: 12,
+                                  fontSize: 13.5,
                                   color: overdue ? '#DC2626' : dueToday ? '#B45309' : '#16231B',
                                 }}
                               >
                                 {formatDateTime(item.due_date)}
                               </span>
                               {overdue && (
-                                <span style={{ fontSize: 10, fontWeight: 800, color: '#DC2626' }}>
+                                <span style={{ fontSize: 11.5, fontWeight: 800, color: '#DC2626' }}>
                                   OVERDUE
                                 </span>
                               )}
                               {dueToday && (
-                                <span style={{ fontSize: 10, fontWeight: 800, color: '#B45309' }}>
+                                <span style={{ fontSize: 11.5, fontWeight: 800, color: '#B45309' }}>
                                   DUE TODAY
                                 </span>
                               )}
                             </div>
                           ) : (
-                            <span style={{ color: '#94A3B8', fontSize: 12 }}>No due date</span>
+                            <span style={{ color: '#94A3B8', fontSize: 13.5 }}>No due date</span>
                           )}
                         </td>
-                        <td style={{ padding: '12px 16px', color: '#44584C', fontSize: 12.5 }}>
+                        <td style={{ padding: '12px 16px', color: '#44584C', fontSize: 13.5 }}>
                           {item.assignee_name || 'Unassigned'}
                         </td>
                         <td style={{ padding: '12px 16px', whiteSpace: 'nowrap' }}>
@@ -513,7 +513,7 @@ export default function ActivitiesPage() {
                             size="small"
                             label={item.status === 'COMPLETED' ? 'Completed' : 'Planned'}
                             color={item.status === 'COMPLETED' ? 'success' : 'warning'}
-                            sx={{ fontWeight: 700, fontSize: 10.5, height: 20 }}
+                            sx={{ fontWeight: 700, fontSize: 11.5, height: 20 }}
                           />
                         </td>
                         <td
@@ -532,7 +532,7 @@ export default function ActivitiesPage() {
                                   onClick={(e) => handleMarkDone(e, item)}
                                   sx={{
                                     textTransform: 'none',
-                                    fontSize: 11.5,
+                                    fontSize: 12.5,
                                     fontWeight: 700,
                                     borderRadius: '8px',
                                     py: 0.3,

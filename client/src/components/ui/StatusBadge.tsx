@@ -11,7 +11,7 @@ export default function StatusBadge({ status }: { status: ApplicationStatus }) {
         gap: 7,
         padding: '4.5px 11px',
         borderRadius: 999,
-        fontSize: 10.5,
+        fontSize: 11.5,
         fontWeight: 800,
         letterSpacing: 0.5,
         textTransform: 'uppercase',

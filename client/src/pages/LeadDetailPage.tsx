@@ -545,7 +545,7 @@ export default function LeadDetailPage() {
               <div style={{ fontSize: 19, fontWeight: 800, letterSpacing: -0.3, color: '#023020' }}>
                 {lead.app_no}
               </div>
-              <div style={{ fontSize: 13, color: '#7A8B80', marginTop: 3 }}>
+              <div style={{ fontSize: 14, color: '#7A8B80', marginTop: 3 }}>
                 {detailTitle}
               </div>
             </div>
@@ -556,7 +556,7 @@ export default function LeadDetailPage() {
                 gap: 7,
                 padding: '4.5px 12px',
                 borderRadius: 999,
-                fontSize: 11.5,
+                fontSize: 12.5,
                 fontWeight: 700,
                 background: '#F0F4EE',
                 color: '#16C47F',
@@ -602,7 +602,7 @@ export default function LeadDetailPage() {
                   borderRadius: '8px',
                   textTransform: 'none',
                   fontWeight: 700,
-                  fontSize: 13,
+                  fontSize: 14,
                   px: 2,
                   py: 0.8,
                   boxShadow: activeLeadTabCode === 'general' ? '0 2px 6px rgba(8,122,61,0.2)' : 'none',
@@ -621,7 +621,7 @@ export default function LeadDetailPage() {
                     borderRadius: '8px',
                     textTransform: 'none',
                     fontWeight: 700,
-                    fontSize: 13,
+                    fontSize: 14,
                     px: 2,
                     py: 0.8,
                     boxShadow: activeLeadTabCode === t.code ? '0 2px 6px rgba(8,122,61,0.2)' : 'none',
@@ -1023,14 +1023,14 @@ export default function LeadDetailPage() {
                       gap: 4,
                     }}
                   >
-                    <div style={{ fontSize: 12, fontWeight: 700, color: '#B91C1C' }}>
+                    <div style={{ fontSize: 13.5, fontWeight: 700, color: '#B91C1C' }}>
                       Lost Reason:{' '}
                       <span style={{ fontWeight: 600 }}>
                         {lostReasons.find((r) => r.value === lead.lost_reason)?.label || lead.lost_reason || '—'}
                       </span>
                     </div>
                     {lead.lost_remarks && (
-                      <div style={{ fontSize: 12, color: '#7F1D1D' }}>
+                      <div style={{ fontSize: 13.5, color: '#7F1D1D' }}>
                         Lost Remarks: {lead.lost_remarks}
                       </div>
                     )}
@@ -1173,7 +1173,7 @@ export default function LeadDetailPage() {
               textColor="primary"
               indicatorColor="primary"
               sx={{
-                '& .MuiTab-root': { textTransform: 'none', fontSize: 13, fontWeight: 600, minWidth: 100 },
+                '& .MuiTab-root': { textTransform: 'none', fontSize: 14, fontWeight: 600, minWidth: 100 },
               }}
             >
               <Tab label={`Activities (${plannedActivities.length})`} />
@@ -1184,7 +1184,7 @@ export default function LeadDetailPage() {
           {sideTab === 0 && (
             <div>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
-                <span style={{ fontSize: 13, fontWeight: 700, color: '#16231B' }}>Planned {entityLabel} Activities</span>
+                <span style={{ fontSize: 14, fontWeight: 700, color: '#16231B' }}>Planned {entityLabel} Activities</span>
                 <Button
                   size="small"
                   variant="outlined"
@@ -1196,7 +1196,7 @@ export default function LeadDetailPage() {
               </div>
 
               {plannedActivities.length === 0 ? (
-                <div style={{ padding: '20px 0', textAlign: 'center', color: '#7A8B80', fontSize: 13 }}>
+                <div style={{ padding: '20px 0', textAlign: 'center', color: '#7A8B80', fontSize: 14 }}>
                   No planned activities yet. Click "Plan Activity" to schedule calls, follow-ups or meetings.
                 </div>
               ) : (
@@ -1217,25 +1217,25 @@ export default function LeadDetailPage() {
                             <Chip
                               label={act.activity_type_name}
                               size="small"
-                              sx={{ height: 20, fontSize: 10, fontWeight: 700, background: '#EAF6E8', color: '#04552B' }}
+                              sx={{ height: 20, fontSize: 11.5, fontWeight: 700, background: '#EAF6E8', color: '#04552B' }}
                             />
-                            <span style={{ fontSize: 13, fontWeight: 700, color: '#16231B' }}>{act.subject}</span>
+                            <span style={{ fontSize: 14, fontWeight: 700, color: '#16231B' }}>{act.subject}</span>
                           </div>
                           {act.due_date && (
-                            <div style={{ fontSize: 11, color: '#7A8B80', display: 'flex', alignItems: 'center', gap: 4, marginTop: 4 }}>
+                            <div style={{ fontSize: 12.5, color: '#7A8B80', display: 'flex', alignItems: 'center', gap: 4, marginTop: 4 }}>
                               <Clock size={12} /> Due: {formatDate(act.due_date)}
                             </div>
                           )}
                         </div>
                         {act.status === 'COMPLETED' ? (
-                          <Chip label="Done" color="success" size="small" sx={{ height: 20, fontSize: 10 }} />
+                          <Chip label="Done" color="success" size="small" sx={{ height: 20, fontSize: 11.5 }} />
                         ) : (
                           <Button
                             size="small"
                             variant="text"
                             startIcon={<CheckCircle2 size={14} color="#16C47F" />}
                             onClick={() => markCompleted(act.id)}
-                            sx={{ textTransform: 'none', fontSize: 11, color: '#16C47F', p: 0 }}
+                            sx={{ textTransform: 'none', fontSize: 12.5, color: '#16C47F', p: 0 }}
                           >
                             Complete
                           </Button>
@@ -1243,13 +1243,13 @@ export default function LeadDetailPage() {
                       </div>
 
                       {act.notes && (
-                        <div style={{ fontSize: 12, color: '#44584C', marginTop: 4, background: '#F8FAF8', padding: '6px 8px', borderRadius: 4 }}>
+                        <div style={{ fontSize: 13.5, color: '#44584C', marginTop: 4, background: '#F8FAF8', padding: '6px 8px', borderRadius: 4 }}>
                           {act.notes}
                         </div>
                       )}
 
                       {act.creator_name && (
-                        <div style={{ fontSize: 10, color: '#9BA99F', marginTop: 6 }}>
+                        <div style={{ fontSize: 11.5, color: '#9BA99F', marginTop: 6 }}>
                           Planned by {act.creator_name} on {formatDate(act.created_at)}
                         </div>
                       )}
@@ -1288,7 +1288,7 @@ export default function LeadDetailPage() {
               </div>
 
               {activityLogs.length === 0 ? (
-                <div style={{ padding: '16px 0', textAlign: 'center', color: '#7A8B80', fontSize: 13 }}>
+                <div style={{ padding: '16px 0', textAlign: 'center', color: '#7A8B80', fontSize: 14 }}>
                   No changes recorded yet.
                 </div>
               ) : (
@@ -1304,14 +1304,14 @@ export default function LeadDetailPage() {
                       }}
                     >
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
-                        <div style={{ fontSize: 12, fontWeight: 600, color: '#16231B' }}>
+                        <div style={{ fontSize: 13.5, fontWeight: 600, color: '#16231B' }}>
                           {log.field_name}
                         </div>
-                        <div style={{ fontSize: 10, color: '#9BA99F' }}>
+                        <div style={{ fontSize: 11.5, color: '#9BA99F' }}>
                           {formatDateTime(log.created_at)}
                         </div>
                       </div>
-                      <div style={{ fontSize: 12, color: '#44584C' }}>
+                      <div style={{ fontSize: 13.5, color: '#44584C' }}>
                         {log.old_value && (
                           <span style={{ textDecoration: 'line-through', color: '#DC2626' }}>
                             {log.old_value}
@@ -1331,7 +1331,7 @@ export default function LeadDetailPage() {
                         )}
                       </div>
                       {log.actor_name && (
-                        <div style={{ fontSize: 10, color: '#9BA99F', marginTop: 4 }}>
+                        <div style={{ fontSize: 11.5, color: '#9BA99F', marginTop: 4 }}>
                           by {log.actor_name}
                         </div>
                       )}
@@ -1369,7 +1369,7 @@ export default function LeadDetailPage() {
               ))}
             </Select>
             {planErrors.activity_type_name && (
-              <div style={{ fontSize: 11.5, color: '#d32f2f', margin: '-8px 14px 8px' }}>
+              <div style={{ fontSize: 12.5, color: '#d32f2f', margin: '-8px 14px 8px' }}>
                 {planErrors.activity_type_name.message}
               </div>
             )}

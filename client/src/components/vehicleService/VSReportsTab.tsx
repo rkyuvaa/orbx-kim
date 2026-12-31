@@ -124,7 +124,7 @@ export default function VSReportsTab() {
               <ResponsiveContainer width="100%" height={280}>
                 <BarChart data={byCategory} margin={{ top: 10, right: 20, left: 0, bottom: 20 }}>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                  <XAxis dataKey="category" tick={{ fontSize: 11 }} />
+                  <XAxis dataKey="category" tick={{ fontSize: 12.5 }} />
                   <YAxis allowDecimals={false} />
                   <RechartsTooltip />
                   <Bar dataKey="count" name="Complaints" radius={[4, 4, 0, 0]}>
@@ -152,7 +152,7 @@ export default function VSReportsTab() {
                 <BarChart data={componentFailureData} layout="vertical" margin={{ top: 10, right: 20, left: 40, bottom: 10 }}>
                   <CartesianGrid strokeDasharray="3 3" horizontal={false} />
                   <XAxis type="number" allowDecimals={false} />
-                  <YAxis dataKey="name" type="category" tick={{ fontSize: 11 }} width={120} />
+                  <YAxis dataKey="name" type="category" tick={{ fontSize: 12.5 }} width={120} />
                   <RechartsTooltip />
                   <Bar dataKey="count" name="Failure Count" fill="#8b5cf6" radius={[0, 4, 4, 0]} />
                 </BarChart>

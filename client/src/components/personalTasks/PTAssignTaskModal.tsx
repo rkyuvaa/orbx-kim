@@ -227,7 +227,7 @@ export default function PTAssignTaskModal({ open, onClose, onSuccess }: PTAssign
                   sx={{
                     width: 30,
                     height: 30,
-                    fontSize: '0.8rem',
+                    fontSize: '0.875rem',
                     bgcolor: isDark ? '#16C47F' : '#203020',
                     color: '#FFFFFF',
                   }}

@@ -361,34 +361,34 @@ export default function BranchManagementPage() {
               filteredBranches.map((b) => (
                 <TableRow key={b.id} hover>
                   <TableCell>
-                    <Typography sx={{ fontWeight: 700, fontSize: 13.5, color: '#16231B' }}>{b.name}</Typography>
-                    <Chip label={b.code} size="small" sx={{ fontSize: 10.5, fontWeight: 700, fontFamily: 'monospace', bgcolor: '#EAF6E8', color: '#04552B', mt: 0.3 }} />
+                    <Typography sx={{ fontWeight: 700, fontSize: 14, color: '#16231B' }}>{b.name}</Typography>
+                    <Chip label={b.code} size="small" sx={{ fontSize: 11.5, fontWeight: 700, fontFamily: 'monospace', bgcolor: '#EAF6E8', color: '#04552B', mt: 0.3 }} />
                   </TableCell>
                   <TableCell>
-                    <Chip label={b.type} size="small" sx={{ fontSize: 11, fontWeight: 600, bgcolor: '#F1F5F9' }} />
+                    <Chip label={b.type} size="small" sx={{ fontSize: 12.5, fontWeight: 600, bgcolor: '#F1F5F9' }} />
                   </TableCell>
                   <TableCell>
-                    <Typography sx={{ fontSize: 12.5, color: '#334155', fontWeight: 500 }}>{b.address}</Typography>
-                    <Typography sx={{ fontSize: 11.5, color: '#7A8B80', mt: 0.2 }}>
+                    <Typography sx={{ fontSize: 13.5, color: '#334155', fontWeight: 500 }}>{b.address}</Typography>
+                    <Typography sx={{ fontSize: 12.5, color: '#7A8B80', mt: 0.2 }}>
                       {b.city}, {b.state} - {b.pincode}
                     </Typography>
                   </TableCell>
                   <TableCell>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.8, mb: 0.3 }}>
                       <Clock size={14} color="#04552B" />
-                      <Typography sx={{ fontSize: 12.5, fontWeight: 700, color: '#023020' }}>
+                      <Typography sx={{ fontSize: 13.5, fontWeight: 700, color: '#023020' }}>
                         {b.shift_name} ({b.shift_start_time} - {b.shift_end_time})
                       </Typography>
                     </Box>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.8 }}>
                       <Calendar size={13} color="#7A8B80" />
-                      <Typography sx={{ fontSize: 11.5, color: '#64748B' }}>{b.working_days}</Typography>
+                      <Typography sx={{ fontSize: 12.5, color: '#64748B' }}>{b.working_days}</Typography>
                     </Box>
                   </TableCell>
                   <TableCell>
-                    <Typography sx={{ fontSize: 12.5, fontWeight: 700, color: '#16231B' }}>{b.manager_name || 'N/A'}</Typography>
-                    <Typography sx={{ fontSize: 11, color: '#44584C' }}>{b.phone}</Typography>
-                    <Typography sx={{ fontSize: 11, color: '#7A8B80' }}>{b.email}</Typography>
+                    <Typography sx={{ fontSize: 13.5, fontWeight: 700, color: '#16231B' }}>{b.manager_name || 'N/A'}</Typography>
+                    <Typography sx={{ fontSize: 12.5, color: '#44584C' }}>{b.phone}</Typography>
+                    <Typography sx={{ fontSize: 12.5, color: '#7A8B80' }}>{b.email}</Typography>
                   </TableCell>
                   <TableCell>
                     <Switch
@@ -420,7 +420,7 @@ export default function BranchManagementPage() {
         </DialogTitle>
         <DialogContent sx={{ pt: 2.5, pb: 2, display: 'flex', flexDirection: 'column', gap: 2.5 }}>
           {/* Section 1: Basic Info */}
-          <Typography variant="subtitle2" sx={{ fontWeight: 700, color: '#04552B', textTransform: 'uppercase', letterSpacing: 0.5, fontSize: 12 }}>
+          <Typography variant="subtitle2" sx={{ fontWeight: 700, color: '#04552B', textTransform: 'uppercase', letterSpacing: 0.5, fontSize: 13.5 }}>
             1. Branch & Type Details
           </Typography>
 
@@ -463,7 +463,7 @@ export default function BranchManagementPage() {
           <Divider />
 
           {/* Section 2: Full Address */}
-          <Typography variant="subtitle2" sx={{ fontWeight: 700, color: '#04552B', textTransform: 'uppercase', letterSpacing: 0.5, fontSize: 12 }}>
+          <Typography variant="subtitle2" sx={{ fontWeight: 700, color: '#04552B', textTransform: 'uppercase', letterSpacing: 0.5, fontSize: 13.5 }}>
             2. Address & Location Details
           </Typography>
 
@@ -516,7 +516,7 @@ export default function BranchManagementPage() {
           <Divider />
 
           {/* Section 3: Shift Timing & Working Schedule */}
-          <Typography variant="subtitle2" sx={{ fontWeight: 700, color: '#04552B', textTransform: 'uppercase', letterSpacing: 0.5, fontSize: 12 }}>
+          <Typography variant="subtitle2" sx={{ fontWeight: 700, color: '#04552B', textTransform: 'uppercase', letterSpacing: 0.5, fontSize: 13.5 }}>
             3. Shift Timing & Working Schedule
           </Typography>
 
@@ -566,7 +566,7 @@ export default function BranchManagementPage() {
           <Divider />
 
           {/* Section 4: Contact Officer */}
-          <Typography variant="subtitle2" sx={{ fontWeight: 700, color: '#04552B', textTransform: 'uppercase', letterSpacing: 0.5, fontSize: 12 }}>
+          <Typography variant="subtitle2" sx={{ fontWeight: 700, color: '#04552B', textTransform: 'uppercase', letterSpacing: 0.5, fontSize: 13.5 }}>
             4. Branch Contact Officer & Status
           </Typography>
 

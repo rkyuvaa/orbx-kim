@@ -796,14 +796,14 @@ export default function HierarchicalGanttView({
             onChange={(e) => setSearchQuery(e.target.value)}
             InputProps={{
               startAdornment: <InputAdornment position="start"><Search size={16} color="#64748B" /></InputAdornment>,
-              sx: { height: 34, fontSize: 13, width: 200, bgcolor: 'background.default' },
+              sx: { height: 34, fontSize: 14, width: 200, bgcolor: 'background.default' },
             }}
           />
           <Select
             size="small"
             value={priorityFilter}
             onChange={(e) => setPriorityFilter(e.target.value)}
-            sx={{ height: 34, fontSize: 12, minWidth: 120, bgcolor: 'background.default' }}
+            sx={{ height: 34, fontSize: 13.5, minWidth: 120, bgcolor: 'background.default' }}
           >
             <MenuItem value="ALL">All Priorities</MenuItem>
             <MenuItem value="URGENT">🔴 Urgent</MenuItem>
@@ -816,7 +816,7 @@ export default function HierarchicalGanttView({
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
           <FormControlLabel
             control={<Switch size="small" checked={autoRescheduleDependencies} onChange={(e) => setAutoRescheduleDependencies(e.target.checked)} color="success" />}
-            label={<Typography variant="caption" sx={{ fontSize: 11, fontWeight: 600, color: 'text.secondary', display: 'flex', alignItems: 'center', gap: 0.5 }}><RefreshCw size={11} /> Auto-Cascade</Typography>}
+            label={<Typography variant="caption" sx={{ fontSize: 12.5, fontWeight: 600, color: 'text.secondary', display: 'flex', alignItems: 'center', gap: 0.5 }}><RefreshCw size={11} /> Auto-Cascade</Typography>}
             sx={{ mr: 0 }}
           />
 
@@ -826,14 +826,14 @@ export default function HierarchicalGanttView({
               variant={showCriticalPath ? 'contained' : 'outlined'}
               onClick={() => setShowCriticalPath((v) => !v)}
               startIcon={<GitBranch size={13} />}
-              sx={{ height: 32, fontSize: 11, textTransform: 'none', px: 1.5, ...(showCriticalPath ? { bgcolor: '#EF4444', '&:hover': { bgcolor: '#DC2626' }, color: '#fff' } : {}) }}
+              sx={{ height: 32, fontSize: 12.5, textTransform: 'none', px: 1.5, ...(showCriticalPath ? { bgcolor: '#EF4444', '&:hover': { bgcolor: '#DC2626' }, color: '#fff' } : {}) }}
             >
               Critical Path
             </Button>
           </Tooltip>
 
-          <Button size="small" variant="outlined" onClick={() => setBaseDate(new Date())} sx={{ height: 32, fontSize: 12, textTransform: 'none', px: 1.5 }}>Today</Button>
-          <Button size="small" variant="outlined" onClick={handleAutoFit} startIcon={<Maximize2 size={13} />} sx={{ height: 32, fontSize: 12, textTransform: 'none', px: 1.5 }}>Auto Fit</Button>
+          <Button size="small" variant="outlined" onClick={() => setBaseDate(new Date())} sx={{ height: 32, fontSize: 13.5, textTransform: 'none', px: 1.5 }}>Today</Button>
+          <Button size="small" variant="outlined" onClick={handleAutoFit} startIcon={<Maximize2 size={13} />} sx={{ height: 32, fontSize: 13.5, textTransform: 'none', px: 1.5 }}>Auto Fit</Button>
 
           <Box sx={{ display: 'flex', border: '1px solid', borderColor: 'divider', borderRadius: '6px', overflow: 'hidden' }}>
             {(['DAY', 'WEEK', 'MONTH'] as TimeScale[]).map((mode) => (
@@ -843,7 +843,7 @@ export default function HierarchicalGanttView({
                 onClick={() => setScale(mode)}
                 sx={{
                   height: 30,
-                  fontSize: 11,
+                  fontSize: 12.5,
                   px: 1.5,
                   borderRadius: 0,
                   bgcolor: scale === mode ? (isDark ? '#16C47F' : '#203020') : 'transparent',
@@ -861,14 +861,14 @@ export default function HierarchicalGanttView({
 
       {/* ── DEP TYPE LEGEND ──────────────────────────────────────────────── */}
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, px: 2.5, py: 0.75, borderBottom: '1px solid', borderColor: 'divider', bgcolor: 'background.default', flexWrap: 'wrap' }}>
-        <Typography variant="caption" sx={{ fontSize: 10, color: 'text.secondary', fontWeight: 600, mr: 0.5 }}>DEPENDENCIES:</Typography>
+        <Typography variant="caption" sx={{ fontSize: 11.5, color: 'text.secondary', fontWeight: 600, mr: 0.5 }}>DEPENDENCIES:</Typography>
         {(Object.keys(DEP_COLORS) as DepType[]).map((dt) => (
           <Box key={dt} sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
             <Box sx={{ width: 20, height: 2, bgcolor: DEP_COLORS[dt], borderRadius: 1 }} />
-            <Typography variant="caption" sx={{ fontSize: 10, color: 'text.secondary' }}>{dt}</Typography>
+            <Typography variant="caption" sx={{ fontSize: 11.5, color: 'text.secondary' }}>{dt}</Typography>
           </Box>
         ))}
-        <Typography variant="caption" sx={{ fontSize: 10, color: 'text.disabled', ml: 'auto' }}>
+        <Typography variant="caption" sx={{ fontSize: 11.5, color: 'text.disabled', ml: 'auto' }}>
           Drag bar-edge connectors to create dependencies · Click arrow to edit
         </Typography>
       </Box>
@@ -883,7 +883,7 @@ export default function HierarchicalGanttView({
           sx={{ width: leftPanelWidth, minWidth: 260, maxWidth: 600, overflowY: 'auto', overflowX: 'hidden', borderRight: '1px solid', borderColor: 'divider', bgcolor: 'background.paper', zIndex: 10 }}
         >
           {/* Header */}
-          <Box sx={{ height: 48, display: 'flex', alignItems: 'center', px: 2, fontWeight: 700, fontSize: '0.8rem', color: 'text.secondary', textTransform: 'uppercase', letterSpacing: '0.05em', borderBottom: '1px solid', borderColor: 'divider', position: 'sticky', top: 0, bgcolor: 'background.paper', zIndex: 12 }}>
+          <Box sx={{ height: 48, display: 'flex', alignItems: 'center', px: 2, fontWeight: 700, fontSize: '0.875rem', color: 'text.secondary', textTransform: 'uppercase', letterSpacing: '0.05em', borderBottom: '1px solid', borderColor: 'divider', position: 'sticky', top: 0, bgcolor: 'background.paper', zIndex: 12 }}>
             Task / Deliverable Structure
           </Box>
 
@@ -926,12 +926,12 @@ export default function HierarchicalGanttView({
                     <Chip
                       label={node.task_number ? node.task_number.replace(/0+([1-9]\d*)$/, '$1') : `TASK-${node.id}`}
                       size="small"
-                      sx={{ height: 18, fontSize: '0.65rem', mr: 0.75, ...getTaskIdBadgeStyle(node.depth || 0) }}
+                      sx={{ height: 18, fontSize: '0.75rem', mr: 0.75, ...getTaskIdBadgeStyle(node.depth || 0) }}
                     />
 
                     <Typography
                       variant="body2"
-                      sx={{ fontWeight: node.depth === 0 ? 700 : 500, color: node.is_completed ? 'text.secondary' : 'text.primary', textDecoration: node.is_completed ? 'line-through' : 'none', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', flex: 1, mr: 1, fontSize: '0.8rem' }}
+                      sx={{ fontWeight: node.depth === 0 ? 700 : 500, color: node.is_completed ? 'text.secondary' : 'text.primary', textDecoration: node.is_completed ? 'line-through' : 'none', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', flex: 1, mr: 1, fontSize: '0.875rem' }}
                     >
                       {node.title}
                     </Typography>
@@ -952,10 +952,10 @@ export default function HierarchicalGanttView({
                         value={inlineSubtaskTitle}
                         onChange={(e) => setInlineSubtaskTitle(e.target.value)}
                         onKeyDown={(e) => e.key === 'Enter' && handleCreateSubtaskInline(node.id)}
-                        sx={{ '& .MuiOutlinedInput-root': { height: 32, fontSize: 12, bgcolor: 'background.paper' } }}
+                        sx={{ '& .MuiOutlinedInput-root': { height: 32, fontSize: 13.5, bgcolor: 'background.paper' } }}
                         autoFocus
                       />
-                      <Button size="small" variant="contained" onClick={() => handleCreateSubtaskInline(node.id)} sx={{ bgcolor: '#203020', '&:hover': { bgcolor: '#2A402A' }, height: 32, textTransform: 'none', px: 1.5, fontSize: 11 }}>Save</Button>
+                      <Button size="small" variant="contained" onClick={() => handleCreateSubtaskInline(node.id)} sx={{ bgcolor: '#203020', '&:hover': { bgcolor: '#2A402A' }, height: 32, textTransform: 'none', px: 1.5, fontSize: 12.5 }}>Save</Button>
                     </Box>
                   )}
                 </Box>
@@ -988,8 +988,8 @@ export default function HierarchicalGanttView({
                   bgcolor: hdr.isWeekend ? 'rgba(148,163,184,0.08)' : 'background.paper',
                 }}
               >
-                <Typography variant="caption" sx={{ fontWeight: 700, fontSize: '0.72rem', color: hdr.isWeekend ? 'text.disabled' : 'text.primary', lineHeight: 1.1 }}>{hdr.label}</Typography>
-                <Typography variant="caption" sx={{ fontSize: '0.65rem', color: 'text.secondary' }}>{hdr.subLabel}</Typography>
+                <Typography variant="caption" sx={{ fontWeight: 700, fontSize: '0.8125rem', color: hdr.isWeekend ? 'text.disabled' : 'text.primary', lineHeight: 1.1 }}>{hdr.label}</Typography>
+                <Typography variant="caption" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>{hdr.subLabel}</Typography>
               </Box>
             ))}
           </Box>
@@ -1016,7 +1016,7 @@ export default function HierarchicalGanttView({
                 sx={{
                   position: 'absolute', top: 0, bottom: 0, left: `${todayPx}px`, width: 2,
                   bgcolor: '#EF4444', opacity: 0.8, zIndex: 8, pointerEvents: 'none',
-                  '&::before': { content: '"TODAY"', position: 'absolute', top: 4, left: 4, fontSize: 9, fontWeight: 700, color: '#EF4444', whiteSpace: 'nowrap', letterSpacing: '0.05em' },
+                  '&::before': { content: '"TODAY"', position: 'absolute', top: 4, left: 4, fontSize: 11, fontWeight: 700, color: '#EF4444', whiteSpace: 'nowrap', letterSpacing: '0.05em' },
                 }}
               />
             )}
@@ -1176,11 +1176,11 @@ export default function HierarchicalGanttView({
                             {/* Bar Label */}
                             <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, zIndex: 2, ml: 1, overflow: 'hidden', flex: 1 }}>
                               {node.assignees?.length > 0 && (
-                                <Avatar sx={{ width: 18, height: 18, fontSize: 9, bgcolor: 'rgba(255,255,255,0.3)' }}>
+                                <Avatar sx={{ width: 18, height: 18, fontSize: 11, bgcolor: 'rgba(255,255,255,0.3)' }}>
                                   {(node.assignees[0] as any).full_name?.[0] || '?'}
                                 </Avatar>
                               )}
-                              <Typography variant="caption" sx={{ fontWeight: 700, fontSize: '0.68rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', color: '#FFFFFF' }}>
+                              <Typography variant="caption" sx={{ fontWeight: 700, fontSize: '0.8125rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', color: '#FFFFFF' }}>
                                 {node.title}
                               </Typography>
                             </Box>
@@ -1211,7 +1211,7 @@ export default function HierarchicalGanttView({
                       )}
                     </>
                   ) : (
-                    <Typography variant="caption" sx={{ pl: 2, color: 'text.secondary', fontStyle: 'italic', fontSize: '0.7rem' }}>No dates scheduled</Typography>
+                    <Typography variant="caption" sx={{ pl: 2, color: 'text.secondary', fontStyle: 'italic', fontSize: '0.8125rem' }}>No dates scheduled</Typography>
                   )}
                 </Box>
               );
@@ -1240,28 +1240,28 @@ export default function HierarchicalGanttView({
 
             {depPopover.existingDep ? (
               <Box sx={{ mb: 2, p: 1.5, borderRadius: 1.5, bgcolor: 'action.hover', border: '1px solid', borderColor: 'divider' }}>
-                <Typography variant="caption" sx={{ fontSize: 10, fontWeight: 700, color: 'text.secondary', display: 'block', mb: 0.5, letterSpacing: 0.5 }}>
+                <Typography variant="caption" sx={{ fontSize: 11.5, fontWeight: 700, color: 'text.secondary', display: 'block', mb: 0.5, letterSpacing: 0.5 }}>
                   LINKED TASKS (READ-ONLY)
                 </Typography>
-                <Typography variant="caption" sx={{ fontSize: 11, color: 'text.primary', fontWeight: 600, display: 'block' }}>
+                <Typography variant="caption" sx={{ fontSize: 12.5, color: 'text.primary', fontWeight: 600, display: 'block' }}>
                   From: {depPopover.existingDep.predecessor_task_title ? `${depPopover.existingDep.predecessor_task_number || `Task #${depPopover.existingDep.fromTaskId}`} - ${depPopover.existingDep.predecessor_task_title}` : `Task #${depPopover.existingDep.fromTaskId}`}
                 </Typography>
-                <Typography variant="caption" sx={{ fontSize: 11, color: 'text.primary', fontWeight: 600, display: 'block' }}>
+                <Typography variant="caption" sx={{ fontSize: 12.5, color: 'text.primary', fontWeight: 600, display: 'block' }}>
                   To: {depPopover.existingDep.depends_on_task_title ? `${depPopover.existingDep.depends_on_task_number || `Task #${depPopover.existingDep.toTaskId}`} - ${depPopover.existingDep.depends_on_task_title}` : `Task #${depPopover.existingDep.toTaskId}`}
                 </Typography>
-                <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.5, fontStyle: 'italic', fontSize: 10 }}>
+                <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.5, fontStyle: 'italic', fontSize: 11.5 }}>
                   Task details cannot be changed here. Only dependency type and lag days are editable.
                 </Typography>
               </Box>
             ) : (
               <Box sx={{ mb: 2, p: 1.5, borderRadius: 1.5, bgcolor: 'action.hover' }}>
-                <Typography variant="caption" sx={{ fontSize: 11, color: 'text.secondary' }}>
+                <Typography variant="caption" sx={{ fontSize: 12.5, color: 'text.secondary' }}>
                   From: Task #{depPopover.fromTaskId} → To: Task #{depPopover.toTaskId}
                 </Typography>
               </Box>
             )}
 
-            <Typography variant="caption" sx={{ fontWeight: 600, color: 'text.secondary', mb: 0.5, display: 'block', fontSize: 11 }}>DEPENDENCY TYPE</Typography>
+            <Typography variant="caption" sx={{ fontWeight: 600, color: 'text.secondary', mb: 0.5, display: 'block', fontSize: 12.5 }}>DEPENDENCY TYPE</Typography>
             <Select
               fullWidth
               size="small"
@@ -1274,7 +1274,7 @@ export default function HierarchicalGanttView({
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                     <Box sx={{ width: 12, height: 12, borderRadius: '50%', bgcolor: DEP_COLORS[dt] }} />
                     <strong>{dt}</strong>
-                    <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 11 }}> — {DEP_LABELS[dt]}</Typography>
+                    <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 12.5 }}> — {DEP_LABELS[dt]}</Typography>
                   </Box>
                 </MenuItem>
               ))}
@@ -1282,7 +1282,7 @@ export default function HierarchicalGanttView({
 
             <Grid container spacing={1.5} sx={{ mb: 2 }}>
               <Grid item xs={6}>
-                <Typography variant="caption" sx={{ fontWeight: 600, color: 'text.secondary', mb: 0.5, display: 'block', fontSize: 11 }}>LAG DAYS</Typography>
+                <Typography variant="caption" sx={{ fontWeight: 600, color: 'text.secondary', mb: 0.5, display: 'block', fontSize: 12.5 }}>LAG DAYS</Typography>
                 <TextField
                   fullWidth
                   size="small"
@@ -1293,7 +1293,7 @@ export default function HierarchicalGanttView({
                 />
               </Grid>
               <Grid item xs={6}>
-                <Typography variant="caption" sx={{ fontWeight: 600, color: 'text.secondary', mb: 0.5, display: 'block', fontSize: 11 }}>LAG HOURS</Typography>
+                <Typography variant="caption" sx={{ fontWeight: 600, color: 'text.secondary', mb: 0.5, display: 'block', fontSize: 12.5 }}>LAG HOURS</Typography>
                 <TextField
                   fullWidth
                   size="small"
@@ -1306,7 +1306,7 @@ export default function HierarchicalGanttView({
             </Grid>
 
             {depPopoverError && (
-              <Alert severity="error" icon={<AlertTriangle size={14} />} sx={{ mb: 2, py: 0.5, fontSize: 12 }}>{depPopoverError}</Alert>
+              <Alert severity="error" icon={<AlertTriangle size={14} />} sx={{ mb: 2, py: 0.5, fontSize: 13.5 }}>{depPopoverError}</Alert>
             )}
 
             <Divider sx={{ mb: 2 }} />
@@ -1320,20 +1320,20 @@ export default function HierarchicalGanttView({
                   startIcon={<Trash2 size={13} />}
                   onClick={handleDeleteDep}
                   disabled={depPopoverLoading}
-                  sx={{ textTransform: 'none', fontSize: 12 }}
+                  sx={{ textTransform: 'none', fontSize: 13.5 }}
                 >
                   Remove
                 </Button>
               )}
               <Box sx={{ display: 'flex', gap: 1, ml: 'auto' }}>
-                <Button size="small" variant="outlined" onClick={() => setDepPopover(null)} sx={{ textTransform: 'none', fontSize: 12 }}>Cancel</Button>
+                <Button size="small" variant="outlined" onClick={() => setDepPopover(null)} sx={{ textTransform: 'none', fontSize: 13.5 }}>Cancel</Button>
                 <Button
                   size="small"
                   variant="contained"
                   onClick={depPopover.existingDep ? handleUpdateDep : handleCreateDep}
                   disabled={depPopoverLoading}
                   startIcon={depPopoverLoading ? <CircularProgress size={12} color="inherit" /> : <Check size={13} />}
-                  sx={{ bgcolor: '#203020', '&:hover': { bgcolor: '#2A402A' }, textTransform: 'none', fontSize: 12 }}
+                  sx={{ bgcolor: '#203020', '&:hover': { bgcolor: '#2A402A' }, textTransform: 'none', fontSize: 13.5 }}
                 >
                   {depPopover.existingDep ? 'Update' : 'Link Tasks'}
                 </Button>

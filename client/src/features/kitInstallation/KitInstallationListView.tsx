@@ -636,7 +636,7 @@ export function KitInstallationListView() {
                 bgcolor: `${activeStatusMeta.color}1F`,
                 color: activeStatusMeta.color,
                 fontWeight: 800,
-                fontSize: 11,
+                fontSize: 12.5,
                 borderRadius: 1.5,
               }}
             />
@@ -980,7 +980,7 @@ export function KitInstallationListView() {
                 '& .MuiTab-root': {
                   textTransform: 'none',
                   fontWeight: 600,
-                  fontSize: 13,
+                  fontSize: 14,
                   minHeight: 40,
                 },
               }}
@@ -1330,7 +1330,7 @@ export function KitInstallationListView() {
               minWidth: isSmallMobile ? '100%' : 200,
               '& .MuiOutlinedInput-root': {
                 borderRadius: '8px',
-                fontSize: '13px',
+                fontSize: '14px',
                 height: 38,
               },
             }}
@@ -1346,7 +1346,7 @@ export function KitInstallationListView() {
               }}
               color="primary"
               variant="outlined"
-              sx={{ fontSize: 11, fontWeight: 600, borderRadius: '6px' }}
+              sx={{ fontSize: 12.5, fontWeight: 600, borderRadius: '6px' }}
             />
           )}
         </div>
@@ -1374,7 +1374,7 @@ export function KitInstallationListView() {
               '& .MuiToggleButton-root': {
                 textTransform: 'none',
                 fontWeight: 600,
-                fontSize: 12,
+                fontSize: 13.5,
                 px: 1.5,
                 gap: 0.75,
                 borderColor: '#cbd5e1',
@@ -1426,7 +1426,7 @@ export function KitInstallationListView() {
               >
                 <ChevronLeft size={16} />
               </IconButton>
-              <span style={{ fontSize: 12, color: 'var(--text-secondary)', fontWeight: 600 }}>
+              <span style={{ fontSize: 13.5, color: 'var(--text-secondary)', fontWeight: 600 }}>
                 Page {page + 1} of {totalPages}
               </span>
               <IconButton
@@ -1518,10 +1518,10 @@ export function KitInstallationListView() {
                       sortState={sortState}
                       onSort={handleSort}
                     />
-                    <TableCell sx={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', color: '#64748B' }}>
+                    <TableCell sx={{ fontSize: 12.5, fontWeight: 700, textTransform: 'uppercase', color: '#64748B' }}>
                       Documents
                     </TableCell>
-                    <TableCell align="right" sx={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', color: '#64748B' }}>
+                    <TableCell align="right" sx={{ fontSize: 12.5, fontWeight: 700, textTransform: 'uppercase', color: '#64748B' }}>
                       Actions
                     </TableCell>
                   </TableRow>
@@ -1660,7 +1660,7 @@ export function KitInstallationListView() {
                     borderBottom: '1px solid #E2E8F0',
                   }}
                 >
-                  <span style={{ fontWeight: 700, fontSize: 13, color: '#0F172A' }}>
+                  <span style={{ fontWeight: 700, fontSize: 14, color: '#0F172A' }}>
                     {col.label}
                   </span>
                   <Chip size="small" label={colItems.length} />

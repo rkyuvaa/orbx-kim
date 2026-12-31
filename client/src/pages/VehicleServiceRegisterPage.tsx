@@ -309,7 +309,7 @@ export default function VehicleServiceRegisterPage() {
                 size="small"
                 onClick={captureGps}
                 disabled={gpsLoading}
-                sx={{ textTransform: 'none', fontSize: 11, color: '#203020', fontWeight: 600 }}
+                sx={{ textTransform: 'none', fontSize: 12.5, color: '#203020', fontWeight: 600 }}
               >
                 {gpsLoading ? 'Locating...' : 'Refresh GPS'}
               </Button>

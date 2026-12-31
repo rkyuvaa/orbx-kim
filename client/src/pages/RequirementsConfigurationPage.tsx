@@ -50,7 +50,7 @@ function StoreInchargePanel() {
       <Typography sx={{ fontSize: 17, fontWeight: 700, color: '#023020' }}>
         Store Incharge Manager
       </Typography>
-      <Typography sx={{ fontSize: 13, color: '#667085', mt: 0.75, mb: 2.5 }}>
+      <Typography sx={{ fontSize: 14, color: '#667085', mt: 0.75, mb: 2.5 }}>
         Select the store incharge persons who should receive an email when a material requirement is approved and waiting for processing.
       </Typography>
 
@@ -96,7 +96,7 @@ export default function RequirementsConfigurationPage() {
         <div style={{ fontSize: 19, fontWeight: 800, letterSpacing: -0.3, color: '#023020' }}>
           Requirements Configuration
         </div>
-        <div style={{ fontSize: 13, color: '#7A8B80', marginTop: 3 }}>
+        <div style={{ fontSize: 14, color: '#7A8B80', marginTop: 3 }}>
           Master data and defaults used for Material/IT Requirements.
         </div>
       </div>
@@ -110,7 +110,7 @@ export default function RequirementsConfigurationPage() {
           variant="scrollable"
           scrollButtons="auto"
           sx={{
-            '& .MuiTab-root': { textTransform: 'none', fontSize: 13, fontWeight: 600 },
+            '& .MuiTab-root': { textTransform: 'none', fontSize: 14, fontWeight: 600 },
           }}
         >
           <Tab label="Cost Centre" />

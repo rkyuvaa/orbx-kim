@@ -478,7 +478,7 @@ export default function ProjectConfigurationPage() {
                 minHeight: 44,
                 textTransform: 'none',
                 fontWeight: 600,
-                fontSize: '13px',
+                fontSize: '14px',
                 color: 'text.secondary',
                 py: 1,
                 px: 2.5,
@@ -507,7 +507,7 @@ export default function ProjectConfigurationPage() {
                 <Typography variant="h6" sx={{ fontWeight: 700, color: 'text.primary', fontSize: '16px' }}>
                   Workflow Statuses
                 </Typography>
-                <Typography variant="body2" color="textSecondary" sx={{ fontSize: '13px' }}>
+                <Typography variant="body2" color="textSecondary" sx={{ fontSize: '14px' }}>
                   Configure task and project workflow statuses.
                 </Typography>
               </Box>
@@ -525,14 +525,14 @@ export default function ProjectConfigurationPage() {
                       </InputAdornment>
                     ),
                   }}
-                  sx={{ width: 220, '& .MuiOutlinedInput-root': { height: 32, fontSize: 13 } }}
+                  sx={{ width: 220, '& .MuiOutlinedInput-root': { height: 32, fontSize: 14 } }}
                 />
                 <Button
                   variant="contained"
                   size="small"
                   startIcon={<Plus size={15} />}
                   onClick={() => handleOpenStatusModal()}
-                  sx={{ bgcolor: '#203020', '&:hover': { bgcolor: '#2A402A' }, height: 32, textTransform: 'none', fontSize: 13, fontWeight: 600 }}
+                  sx={{ bgcolor: '#203020', '&:hover': { bgcolor: '#2A402A' }, height: 32, textTransform: 'none', fontSize: 14, fontWeight: 600 }}
                 >
                   Add Status
                 </Button>
@@ -546,38 +546,38 @@ export default function ProjectConfigurationPage() {
                 <Table size="small">
                   <TableHead sx={{ bgcolor: 'background.default' }}>
                     <TableRow>
-                      <ErpSortHeaderCell variant="mui" field="id" label="ID" sortState={statusSortState} onSort={handleStatusSort} sx={{ fontSize: 12, width: 60 }} />
-                      <ErpSortHeaderCell variant="mui" field="name" label="Status Name" sortState={statusSortState} onSort={handleStatusSort} sx={{ fontSize: 12 }} />
-                      <ErpSortHeaderCell variant="mui" field="color" label="Color" sortState={statusSortState} onSort={handleStatusSort} sx={{ fontSize: 12 }} />
-                      <ErpSortHeaderCell variant="mui" field="is_terminal" label="Terminal" sortState={statusSortState} onSort={handleStatusSort} sx={{ fontSize: 12 }} />
-                      <ErpSortHeaderCell variant="mui" field="display_order" label="Sort Order" sortState={statusSortState} onSort={handleStatusSort} sx={{ fontSize: 12 }} />
-                      <ErpSortHeaderCell variant="mui" label="Actions" align="right" sortable={false} sx={{ fontSize: 12, width: 100 }} />
+                      <ErpSortHeaderCell variant="mui" field="id" label="ID" sortState={statusSortState} onSort={handleStatusSort} sx={{ fontSize: 13.5, width: 60 }} />
+                      <ErpSortHeaderCell variant="mui" field="name" label="Status Name" sortState={statusSortState} onSort={handleStatusSort} sx={{ fontSize: 13.5 }} />
+                      <ErpSortHeaderCell variant="mui" field="color" label="Color" sortState={statusSortState} onSort={handleStatusSort} sx={{ fontSize: 13.5 }} />
+                      <ErpSortHeaderCell variant="mui" field="is_terminal" label="Terminal" sortState={statusSortState} onSort={handleStatusSort} sx={{ fontSize: 13.5 }} />
+                      <ErpSortHeaderCell variant="mui" field="display_order" label="Sort Order" sortState={statusSortState} onSort={handleStatusSort} sx={{ fontSize: 13.5 }} />
+                      <ErpSortHeaderCell variant="mui" label="Actions" align="right" sortable={false} sx={{ fontSize: 13.5, width: 100 }} />
                     </TableRow>
                   </TableHead>
                   <TableBody>
                     {sortedStatuses.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={6} align="center" sx={{ py: 4, color: 'text.secondary', fontSize: 13 }}>
+                        <TableCell colSpan={6} align="center" sx={{ py: 4, color: 'text.secondary', fontSize: 14 }}>
                           No workflow statuses found.
                         </TableCell>
                       </TableRow>
                     ) : (
                       sortedStatuses.map((s) => (
                         <TableRow key={s.id} hover sx={{ '&:last-child td, &:last-child th': { border: 0 } }}>
-                          <TableCell sx={{ fontSize: 13, color: 'text.secondary' }}>{s.id}</TableCell>
-                          <TableCell sx={{ fontSize: 13, fontWeight: 600, color: 'text.primary' }}>{s.name}</TableCell>
-                          <TableCell sx={{ fontSize: 13 }}>
+                          <TableCell sx={{ fontSize: 14, color: 'text.secondary' }}>{s.id}</TableCell>
+                          <TableCell sx={{ fontSize: 14, fontWeight: 600, color: 'text.primary' }}>{s.name}</TableCell>
+                          <TableCell sx={{ fontSize: 14 }}>
                             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                               <Box sx={{ width: 10, height: 10, borderRadius: '50%', bgcolor: s.color, flexShrink: 0 }} />
-                              <Typography variant="body2" sx={{ fontFamily: 'monospace', fontSize: 12, color: 'text.secondary' }}>
+                              <Typography variant="body2" sx={{ fontFamily: 'monospace', fontSize: 13.5, color: 'text.secondary' }}>
                                 {s.color}
                               </Typography>
                             </Box>
                           </TableCell>
-                          <TableCell sx={{ fontSize: 13 }}>
-                            {s.is_terminal ? <Chip label="Yes" size="small" color="primary" sx={{ height: 20, fontSize: 11 }} /> : 'No'}
+                          <TableCell sx={{ fontSize: 14 }}>
+                            {s.is_terminal ? <Chip label="Yes" size="small" color="primary" sx={{ height: 20, fontSize: 12.5 }} /> : 'No'}
                           </TableCell>
-                          <TableCell sx={{ fontSize: 13 }}>{s.display_order}</TableCell>
+                          <TableCell sx={{ fontSize: 14 }}>{s.display_order}</TableCell>
                           <TableCell align="right">
                             <Tooltip title="Edit">
                               <IconButton size="small" onClick={() => handleOpenStatusModal(s)}><Pencil size={15} /></IconButton>
@@ -604,7 +604,7 @@ export default function ProjectConfigurationPage() {
                 <Typography variant="h6" sx={{ fontWeight: 700, color: 'text.primary', fontSize: '16px' }}>
                   Custom Fields
                 </Typography>
-                <Typography variant="body2" color="textSecondary" sx={{ fontSize: '13px' }}>
+                <Typography variant="body2" color="textSecondary" sx={{ fontSize: '14px' }}>
                   Manage dynamic custom attributes for projects and tasks.
                 </Typography>
               </Box>
@@ -622,14 +622,14 @@ export default function ProjectConfigurationPage() {
                       </InputAdornment>
                     ),
                   }}
-                  sx={{ width: 220, '& .MuiOutlinedInput-root': { height: 32, fontSize: 13 } }}
+                  sx={{ width: 220, '& .MuiOutlinedInput-root': { height: 32, fontSize: 14 } }}
                 />
                 <Button
                   variant="contained"
                   size="small"
                   startIcon={<Plus size={15} />}
                   onClick={() => handleOpenFieldModal()}
-                  sx={{ bgcolor: '#203020', '&:hover': { bgcolor: '#2A402A' }, height: 32, textTransform: 'none', fontSize: 13, fontWeight: 600 }}
+                  sx={{ bgcolor: '#203020', '&:hover': { bgcolor: '#2A402A' }, height: 32, textTransform: 'none', fontSize: 14, fontWeight: 600 }}
                 >
                   Add Custom Field
                 </Button>
@@ -643,40 +643,40 @@ export default function ProjectConfigurationPage() {
                 <Table size="small">
                   <TableHead sx={{ bgcolor: 'background.default' }}>
                     <TableRow>
-                      <ErpSortHeaderCell variant="mui" field="name" label="Field Name / Key" sortState={fieldSortState} onSort={handleFieldSort} sx={{ fontSize: 12 }} />
-                      <ErpSortHeaderCell variant="mui" field="label" label="Display Label" sortState={fieldSortState} onSort={handleFieldSort} sx={{ fontSize: 12 }} />
-                      <ErpSortHeaderCell variant="mui" field="entity_type" label="Applies To" sortState={fieldSortState} onSort={handleFieldSort} sx={{ fontSize: 12 }} />
-                      <ErpSortHeaderCell variant="mui" field="field_type" label="Field Type" sortState={fieldSortState} onSort={handleFieldSort} sx={{ fontSize: 12 }} />
-                      <ErpSortHeaderCell variant="mui" field="is_required" label="Required" sortState={fieldSortState} onSort={handleFieldSort} sx={{ fontSize: 12 }} />
-                      <ErpSortHeaderCell variant="mui" field="is_active" label="Status" sortState={fieldSortState} onSort={handleFieldSort} sx={{ fontSize: 12 }} />
-                      <ErpSortHeaderCell variant="mui" label="Actions" align="right" sortable={false} sx={{ fontSize: 12, width: 100 }} />
+                      <ErpSortHeaderCell variant="mui" field="name" label="Field Name / Key" sortState={fieldSortState} onSort={handleFieldSort} sx={{ fontSize: 13.5 }} />
+                      <ErpSortHeaderCell variant="mui" field="label" label="Display Label" sortState={fieldSortState} onSort={handleFieldSort} sx={{ fontSize: 13.5 }} />
+                      <ErpSortHeaderCell variant="mui" field="entity_type" label="Applies To" sortState={fieldSortState} onSort={handleFieldSort} sx={{ fontSize: 13.5 }} />
+                      <ErpSortHeaderCell variant="mui" field="field_type" label="Field Type" sortState={fieldSortState} onSort={handleFieldSort} sx={{ fontSize: 13.5 }} />
+                      <ErpSortHeaderCell variant="mui" field="is_required" label="Required" sortState={fieldSortState} onSort={handleFieldSort} sx={{ fontSize: 13.5 }} />
+                      <ErpSortHeaderCell variant="mui" field="is_active" label="Status" sortState={fieldSortState} onSort={handleFieldSort} sx={{ fontSize: 13.5 }} />
+                      <ErpSortHeaderCell variant="mui" label="Actions" align="right" sortable={false} sx={{ fontSize: 13.5, width: 100 }} />
                     </TableRow>
                   </TableHead>
                   <TableBody>
                     {sortedCustomFields.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={7} align="center" sx={{ py: 4, color: 'text.secondary', fontSize: 13 }}>
+                        <TableCell colSpan={7} align="center" sx={{ py: 4, color: 'text.secondary', fontSize: 14 }}>
                           No custom field definitions found.
                         </TableCell>
                       </TableRow>
                     ) : (
                       filteredCustomFields.map((f) => (
                         <TableRow key={f.id} hover sx={{ '&:last-child td, &:last-child th': { border: 0 } }}>
-                          <TableCell sx={{ fontFamily: 'monospace', fontSize: 12, color: 'text.primary', fontWeight: 600 }}>
+                          <TableCell sx={{ fontFamily: 'monospace', fontSize: 13.5, color: 'text.primary', fontWeight: 600 }}>
                             {f.name}
                           </TableCell>
-                          <TableCell sx={{ fontSize: 13, color: 'text.primary', fontWeight: 600 }}>{f.label}</TableCell>
-                          <TableCell sx={{ fontSize: 13 }}>
-                            <Chip size="small" label="Task" sx={{ height: 20, fontSize: 11, bgcolor: 'action.hover', color: 'text.primary' }} />
+                          <TableCell sx={{ fontSize: 14, color: 'text.primary', fontWeight: 600 }}>{f.label}</TableCell>
+                          <TableCell sx={{ fontSize: 14 }}>
+                            <Chip size="small" label="Task" sx={{ height: 20, fontSize: 12.5, bgcolor: 'action.hover', color: 'text.primary' }} />
                           </TableCell>
-                          <TableCell sx={{ fontSize: 13 }}>
-                            <Chip size="small" label={f.field_type} sx={{ height: 20, fontSize: 11, textTransform: 'capitalize', bgcolor: 'action.hover', border: '1px solid', borderColor: 'divider' }} />
+                          <TableCell sx={{ fontSize: 14 }}>
+                            <Chip size="small" label={f.field_type} sx={{ height: 20, fontSize: 12.5, textTransform: 'capitalize', bgcolor: 'action.hover', border: '1px solid', borderColor: 'divider' }} />
                           </TableCell>
-                          <TableCell sx={{ fontSize: 13, color: f.is_required ? '#DC2626' : 'text.secondary', fontWeight: f.is_required ? 600 : 400 }}>
+                          <TableCell sx={{ fontSize: 14, color: f.is_required ? '#DC2626' : 'text.secondary', fontWeight: f.is_required ? 600 : 400 }}>
                             {f.is_required ? 'Yes' : 'No'}
                           </TableCell>
-                          <TableCell sx={{ fontSize: 13 }}>
-                            <Chip size="small" label="Active" sx={{ height: 20, fontSize: 11, bgcolor: 'action.selected', color: '#16A34A', fontWeight: 600 }} />
+                          <TableCell sx={{ fontSize: 14 }}>
+                            <Chip size="small" label="Active" sx={{ height: 20, fontSize: 12.5, bgcolor: 'action.selected', color: '#16A34A', fontWeight: 600 }} />
                           </TableCell>
                           <TableCell align="right">
                             <Tooltip title="Edit">
@@ -707,7 +707,7 @@ export default function ProjectConfigurationPage() {
               <Typography variant="h6" sx={{ fontWeight: 700, color: 'text.primary', fontSize: '16px' }}>
                 Task Settings
               </Typography>
-              <Typography variant="body2" color="textSecondary" sx={{ fontSize: '13px' }}>
+              <Typography variant="body2" color="textSecondary" sx={{ fontSize: '14px' }}>
                 Global system configuration and rules for task management.
               </Typography>
             </Box>
@@ -716,15 +716,15 @@ export default function ProjectConfigurationPage() {
               <Grid container spacing={3}>
                 <Grid item xs={12} sm={6}>
                   <FormControl fullWidth size="small">
-                    <InputLabel sx={{ fontSize: 13 }}>Default Task Status</InputLabel>
+                    <InputLabel sx={{ fontSize: 14 }}>Default Task Status</InputLabel>
                     <Select
                       value={taskSettings.defaultStatusId}
                       label="Default Task Status"
                       onChange={(e) => setTaskSettings({ ...taskSettings, defaultStatusId: Number(e.target.value) })}
-                      sx={{ fontSize: 13 }}
+                      sx={{ fontSize: 14 }}
                     >
                       {displayStatuses.map((s) => (
-                        <MenuItem key={s.id} value={s.id} sx={{ fontSize: 13 }}>
+                        <MenuItem key={s.id} value={s.id} sx={{ fontSize: 14 }}>
                           {s.name}
                         </MenuItem>
                       ))}
@@ -734,34 +734,34 @@ export default function ProjectConfigurationPage() {
 
                 <Grid item xs={12} sm={6}>
                   <FormControl fullWidth size="small">
-                    <InputLabel sx={{ fontSize: 13 }}>Default Task Priority</InputLabel>
+                    <InputLabel sx={{ fontSize: 14 }}>Default Task Priority</InputLabel>
                     <Select
                       value={taskSettings.defaultPriority}
                       label="Default Task Priority"
                       onChange={(e) => setTaskSettings({ ...taskSettings, defaultPriority: e.target.value })}
-                      sx={{ fontSize: 13 }}
+                      sx={{ fontSize: 14 }}
                     >
-                      <MenuItem value="LOW" sx={{ fontSize: 13 }}>Low</MenuItem>
-                      <MenuItem value="NORMAL" sx={{ fontSize: 13 }}>Normal</MenuItem>
-                      <MenuItem value="HIGH" sx={{ fontSize: 13 }}>High</MenuItem>
-                      <MenuItem value="URGENT" sx={{ fontSize: 13 }}>Urgent</MenuItem>
+                      <MenuItem value="LOW" sx={{ fontSize: 14 }}>Low</MenuItem>
+                      <MenuItem value="NORMAL" sx={{ fontSize: 14 }}>Normal</MenuItem>
+                      <MenuItem value="HIGH" sx={{ fontSize: 14 }}>High</MenuItem>
+                      <MenuItem value="URGENT" sx={{ fontSize: 14 }}>Urgent</MenuItem>
                     </Select>
                   </FormControl>
                 </Grid>
 
                 <Grid item xs={12} sm={6}>
                   <FormControl fullWidth size="small">
-                    <InputLabel sx={{ fontSize: 13 }}>Default Task View</InputLabel>
+                    <InputLabel sx={{ fontSize: 14 }}>Default Task View</InputLabel>
                     <Select
                       value={taskSettings.defaultTaskView}
                       label="Default Task View"
                       onChange={(e) => setTaskSettings({ ...taskSettings, defaultTaskView: e.target.value })}
-                      sx={{ fontSize: 13 }}
+                      sx={{ fontSize: 14 }}
                     >
-                      <MenuItem value="List" sx={{ fontSize: 13 }}>List View</MenuItem>
-                      <MenuItem value="Board" sx={{ fontSize: 13 }}>Kanban Board</MenuItem>
-                      <MenuItem value="Calendar" sx={{ fontSize: 13 }}>Calendar View</MenuItem>
-                      <MenuItem value="Gantt" sx={{ fontSize: 13 }}>Gantt Timeline</MenuItem>
+                      <MenuItem value="List" sx={{ fontSize: 14 }}>List View</MenuItem>
+                      <MenuItem value="Board" sx={{ fontSize: 14 }}>Kanban Board</MenuItem>
+                      <MenuItem value="Calendar" sx={{ fontSize: 14 }}>Calendar View</MenuItem>
+                      <MenuItem value="Gantt" sx={{ fontSize: 14 }}>Gantt Timeline</MenuItem>
                     </Select>
                   </FormControl>
                 </Grid>
@@ -776,7 +776,7 @@ export default function ProjectConfigurationPage() {
                         color="success"
                       />
                     }
-                    label={<Typography sx={{ fontSize: 13, fontWeight: 500, color: 'text.primary' }}>Require Due Date on Task Creation</Typography>}
+                    label={<Typography sx={{ fontSize: 14, fontWeight: 500, color: 'text.primary' }}>Require Due Date on Task Creation</Typography>}
                   />
                 </Grid>
 
@@ -790,7 +790,7 @@ export default function ProjectConfigurationPage() {
                         color="success"
                       />
                     }
-                    label={<Typography sx={{ fontSize: 13, fontWeight: 500, color: 'text.primary' }}>Allow User Task Assignment</Typography>}
+                    label={<Typography sx={{ fontSize: 14, fontWeight: 500, color: 'text.primary' }}>Allow User Task Assignment</Typography>}
                   />
                 </Grid>
 
@@ -804,7 +804,7 @@ export default function ProjectConfigurationPage() {
                         color="success"
                       />
                     }
-                    label={<Typography sx={{ fontSize: 13, fontWeight: 500, color: 'text.primary' }}>Allow Task Reassignment</Typography>}
+                    label={<Typography sx={{ fontSize: 14, fontWeight: 500, color: 'text.primary' }}>Allow Task Reassignment</Typography>}
                   />
                 </Grid>
 
@@ -818,7 +818,7 @@ export default function ProjectConfigurationPage() {
                         color="success"
                       />
                     }
-                    label={<Typography sx={{ fontSize: 13, fontWeight: 500, color: 'text.primary' }}>Enable Task Activity Comments</Typography>}
+                    label={<Typography sx={{ fontSize: 14, fontWeight: 500, color: 'text.primary' }}>Enable Task Activity Comments</Typography>}
                   />
                 </Grid>
 
@@ -832,7 +832,7 @@ export default function ProjectConfigurationPage() {
                         color="success"
                       />
                     }
-                    label={<Typography sx={{ fontSize: 13, fontWeight: 500, color: 'text.primary' }}>Enable Task Dependencies</Typography>}
+                    label={<Typography sx={{ fontSize: 14, fontWeight: 500, color: 'text.primary' }}>Enable Task Dependencies</Typography>}
                   />
                 </Grid>
               </Grid>
@@ -841,7 +841,7 @@ export default function ProjectConfigurationPage() {
                 <Button
                   variant="contained"
                   onClick={handleSaveTaskSettings}
-                  sx={{ bgcolor: '#203020', '&:hover': { bgcolor: '#2A402A' }, textTransform: 'none', fontSize: 13, fontWeight: 600 }}
+                  sx={{ bgcolor: '#203020', '&:hover': { bgcolor: '#2A402A' }, textTransform: 'none', fontSize: 14, fontWeight: 600 }}
                 >
                   Save Task Settings
                 </Button>
@@ -857,7 +857,7 @@ export default function ProjectConfigurationPage() {
               <Typography variant="h6" sx={{ fontWeight: 700, color: 'text.primary', fontSize: '16px' }}>
                 Project Settings
               </Typography>
-              <Typography variant="body2" color="textSecondary" sx={{ fontSize: '13px' }}>
+              <Typography variant="body2" color="textSecondary" sx={{ fontSize: '14px' }}>
                 Global system rules and default parameters for projects.
               </Typography>
             </Box>
@@ -871,21 +871,21 @@ export default function ProjectConfigurationPage() {
                     size="small"
                     value={projectSettings.projectCodePrefix}
                     onChange={(e) => setProjectSettings({ ...projectSettings, projectCodePrefix: e.target.value })}
-                    sx={{ '& .MuiOutlinedInput-root': { fontSize: 13 } }}
+                    sx={{ '& .MuiOutlinedInput-root': { fontSize: 14 } }}
                   />
                 </Grid>
 
                 <Grid item xs={12} sm={6}>
                   <FormControl fullWidth size="small">
-                    <InputLabel sx={{ fontSize: 13 }}>Project Numbering Mode</InputLabel>
+                    <InputLabel sx={{ fontSize: 14 }}>Project Numbering Mode</InputLabel>
                     <Select
                       value={projectSettings.projectNumbering}
                       label="Project Numbering Mode"
                       onChange={(e) => setProjectSettings({ ...projectSettings, projectNumbering: e.target.value })}
-                      sx={{ fontSize: 13 }}
+                      sx={{ fontSize: 14 }}
                     >
-                      <MenuItem value="Auto" sx={{ fontSize: 13 }}>Auto Sequence (PRJ-0001)</MenuItem>
-                      <MenuItem value="Manual" sx={{ fontSize: 13 }}>Manual Entry</MenuItem>
+                      <MenuItem value="Auto" sx={{ fontSize: 14 }}>Auto Sequence (PRJ-0001)</MenuItem>
+                      <MenuItem value="Manual" sx={{ fontSize: 14 }}>Manual Entry</MenuItem>
                     </Select>
                   </FormControl>
                 </Grid>
@@ -900,7 +900,7 @@ export default function ProjectConfigurationPage() {
                         color="success"
                       />
                     }
-                    label={<Typography sx={{ fontSize: 13, fontWeight: 500, color: 'text.primary' }}>Require Project Manager / Owner</Typography>}
+                    label={<Typography sx={{ fontSize: 14, fontWeight: 500, color: 'text.primary' }}>Require Project Manager / Owner</Typography>}
                   />
                 </Grid>
 
@@ -914,7 +914,7 @@ export default function ProjectConfigurationPage() {
                         color="success"
                       />
                     }
-                    label={<Typography sx={{ fontSize: 13, fontWeight: 500, color: 'text.primary' }}>Require Target Start Date</Typography>}
+                    label={<Typography sx={{ fontSize: 14, fontWeight: 500, color: 'text.primary' }}>Require Target Start Date</Typography>}
                   />
                 </Grid>
 
@@ -928,7 +928,7 @@ export default function ProjectConfigurationPage() {
                         color="success"
                       />
                     }
-                    label={<Typography sx={{ fontSize: 13, fontWeight: 500, color: 'text.primary' }}>Enable Financial Budget Tracking</Typography>}
+                    label={<Typography sx={{ fontSize: 14, fontWeight: 500, color: 'text.primary' }}>Enable Financial Budget Tracking</Typography>}
                   />
                 </Grid>
 
@@ -961,7 +961,7 @@ export default function ProjectConfigurationPage() {
                             toast.showSuccess(`Added category "${newCategoryInput.trim()}"`);
                           }
                         }}
-                        sx={{ width: 280, '& .MuiOutlinedInput-root': { height: 36, fontSize: 13 } }}
+                        sx={{ width: 280, '& .MuiOutlinedInput-root': { height: 36, fontSize: 14 } }}
                       />
                       <Button
                         variant="contained"
@@ -978,7 +978,7 @@ export default function ProjectConfigurationPage() {
                           setNewCategoryInput('');
                           toast.showSuccess(`Added category "${newCategoryInput.trim()}"`);
                         }}
-                        sx={{ bgcolor: '#203020', '&:hover': { bgcolor: '#2A402A' }, textTransform: 'none', fontSize: 13, height: 36 }}
+                        sx={{ bgcolor: '#203020', '&:hover': { bgcolor: '#2A402A' }, textTransform: 'none', fontSize: 14, height: 36 }}
                       >
                         Add Category
                       </Button>
@@ -996,7 +996,7 @@ export default function ProjectConfigurationPage() {
                           }}
                           variant="outlined"
                           size="small"
-                          sx={{ fontWeight: 600, fontSize: 12, bgcolor: 'background.paper', borderColor: isDark ? '#16C47F' : '#203020', color: isDark ? '#16C47F' : '#203020' }}
+                          sx={{ fontWeight: 600, fontSize: 13.5, bgcolor: 'background.paper', borderColor: isDark ? '#16C47F' : '#203020', color: isDark ? '#16C47F' : '#203020' }}
                         />
                       ))}
                     </Box>
@@ -1013,7 +1013,7 @@ export default function ProjectConfigurationPage() {
                         color="success"
                       />
                     }
-                    label={<Typography sx={{ fontSize: 13, fontWeight: 500, color: 'text.primary' }}>Enable Project Document Storage</Typography>}
+                    label={<Typography sx={{ fontSize: 14, fontWeight: 500, color: 'text.primary' }}>Enable Project Document Storage</Typography>}
                   />
                 </Grid>
               </Grid>
@@ -1022,7 +1022,7 @@ export default function ProjectConfigurationPage() {
                 <Button
                   variant="contained"
                   onClick={handleSaveProjectSettings}
-                  sx={{ bgcolor: '#203020', '&:hover': { bgcolor: '#2A402A' }, textTransform: 'none', fontSize: 13, fontWeight: 600 }}
+                  sx={{ bgcolor: '#203020', '&:hover': { bgcolor: '#2A402A' }, textTransform: 'none', fontSize: 14, fontWeight: 600 }}
                 >
                   Save Project Settings
                 </Button>
@@ -1038,7 +1038,7 @@ export default function ProjectConfigurationPage() {
               <Typography variant="h6" sx={{ fontWeight: 700, color: 'text.primary', fontSize: '16px' }}>
                 ClickUp Automations Engine
               </Typography>
-              <Typography variant="body2" color="textSecondary" sx={{ fontSize: '13px' }}>
+              <Typography variant="body2" color="textSecondary" sx={{ fontSize: '14px' }}>
                 Set automatic triggers and actions when task statuses, priorities, or checklists change.
               </Typography>
             </Box>
@@ -1090,7 +1090,7 @@ export default function ProjectConfigurationPage() {
                         <Typography variant="subtitle2" sx={{ fontWeight: 700, color: 'text.primary' }}>
                           {rule.trigger}
                         </Typography>
-                        <Typography variant="body2" color="textSecondary" sx={{ fontSize: 13 }}>
+                        <Typography variant="body2" color="textSecondary" sx={{ fontSize: 14 }}>
                           ⚡ Action: {rule.action}
                         </Typography>
                       </Box>
@@ -1117,7 +1117,7 @@ export default function ProjectConfigurationPage() {
               <Typography variant="h6" sx={{ fontWeight: 700, color: 'text.primary', fontSize: '16px' }}>
                 Working Calendar
               </Typography>
-              <Typography variant="body2" color="textSecondary" sx={{ fontSize: '13px' }}>
+              <Typography variant="body2" color="textSecondary" sx={{ fontSize: '14px' }}>
                 Configure daily working hours, weekly off days, and company holidays.
               </Typography>
             </Box>
@@ -1170,7 +1170,7 @@ export default function ProjectConfigurationPage() {
                       toast.showError(err?.data?.detail || 'Failed to update daily working hours');
                     }
                   }}
-                  sx={{ bgcolor: '#203020', '&:hover': { bgcolor: '#2A402A' }, textTransform: 'none', fontWeight: 600, fontSize: 13 }}
+                  sx={{ bgcolor: '#203020', '&:hover': { bgcolor: '#2A402A' }, textTransform: 'none', fontWeight: 600, fontSize: 14 }}
                 >
                   {isSavingHours ? 'Saving...' : 'Save Hours'}
                 </Button>
@@ -1264,7 +1264,7 @@ export default function ProjectConfigurationPage() {
                 <Typography variant="h6" sx={{ fontWeight: 700, color: 'text.primary', fontSize: '16px' }}>
                   Project Management & Dependency Scheduling Settings
                 </Typography>
-                <Typography variant="body2" color="textSecondary" sx={{ fontSize: '13px' }}>
+                <Typography variant="body2" color="textSecondary" sx={{ fontSize: '14px' }}>
                   Configure automatic dependency shift logic, default dependency relation types, and prompt behavior.
                 </Typography>
               </Box>
@@ -1272,7 +1272,7 @@ export default function ProjectConfigurationPage() {
                 variant="contained"
                 onClick={handleSavePmSettings}
                 disabled={savingPmSettings}
-                sx={{ textTransform: 'none', fontWeight: 600, fontSize: 13, bgcolor: '#203020', '&:hover': { bgcolor: '#2A402A' } }}
+                sx={{ textTransform: 'none', fontWeight: 600, fontSize: 14, bgcolor: '#203020', '&:hover': { bgcolor: '#2A402A' } }}
               >
                 {savingPmSettings ? 'Saving...' : 'Save PM Settings'}
               </Button>
@@ -1282,17 +1282,17 @@ export default function ProjectConfigurationPage() {
               <Grid container spacing={3}>
                 <Grid item xs={12} md={6}>
                   <FormControl fullWidth size="small">
-                    <InputLabel sx={{ fontSize: 13 }}>Default Dependency Type</InputLabel>
+                    <InputLabel sx={{ fontSize: 14 }}>Default Dependency Type</InputLabel>
                     <Select
                       value={pmDepType}
                       label="Default Dependency Type"
                       onChange={(e) => setPmDepType(e.target.value as any)}
-                      sx={{ fontSize: 13 }}
+                      sx={{ fontSize: 14 }}
                     >
-                      <MenuItem value="FS" sx={{ fontSize: 13 }}>Finish-to-Start (FS) — Default</MenuItem>
-                      <MenuItem value="SS" sx={{ fontSize: 13 }}>Start-to-Start (SS)</MenuItem>
-                      <MenuItem value="FF" sx={{ fontSize: 13 }}>Finish-to-Finish (FF)</MenuItem>
-                      <MenuItem value="SF" sx={{ fontSize: 13 }}>Start-to-Finish (SF)</MenuItem>
+                      <MenuItem value="FS" sx={{ fontSize: 14 }}>Finish-to-Start (FS) — Default</MenuItem>
+                      <MenuItem value="SS" sx={{ fontSize: 14 }}>Start-to-Start (SS)</MenuItem>
+                      <MenuItem value="FF" sx={{ fontSize: 14 }}>Finish-to-Finish (FF)</MenuItem>
+                      <MenuItem value="SF" sx={{ fontSize: 14 }}>Start-to-Finish (SF)</MenuItem>
                     </Select>
                   </FormControl>
                   <Typography variant="caption" sx={{ color: 'text.secondary', mt: 0.5, display: 'block' }}>
@@ -1362,7 +1362,7 @@ export default function ProjectConfigurationPage() {
             value={statusName}
             onChange={(e) => setStatusName(e.target.value)}
             placeholder="e.g. In Review"
-            sx={{ '& .MuiOutlinedInput-root': { fontSize: 13 } }}
+            sx={{ '& .MuiOutlinedInput-root': { fontSize: 14 } }}
           />
 
           <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'center' }}>
@@ -1373,7 +1373,7 @@ export default function ProjectConfigurationPage() {
               value={statusColor}
               onChange={(e) => setStatusColor(e.target.value)}
               placeholder="#2563EB"
-              sx={{ '& .MuiOutlinedInput-root': { fontSize: 13 } }}
+              sx={{ '& .MuiOutlinedInput-root': { fontSize: 14 } }}
             />
             <input
               type="color"
@@ -1389,7 +1389,7 @@ export default function ProjectConfigurationPage() {
             <Chip
               size="small"
               label={statusName || 'Status Preview'}
-              sx={{ bgcolor: statusColor, color: '#FFFFFF', fontWeight: 600, fontSize: 11 }}
+              sx={{ bgcolor: statusColor, color: '#FFFFFF', fontWeight: 600, fontSize: 12.5 }}
             />
           </Box>
 
@@ -1400,7 +1400,7 @@ export default function ProjectConfigurationPage() {
             size="small"
             value={statusDisplayOrder}
             onChange={(e) => setStatusDisplayOrder(Number(e.target.value))}
-            sx={{ '& .MuiOutlinedInput-root': { fontSize: 13 } }}
+            sx={{ '& .MuiOutlinedInput-root': { fontSize: 14 } }}
           />
 
           <FormControlLabel
@@ -1412,30 +1412,30 @@ export default function ProjectConfigurationPage() {
                 color="success"
               />
             }
-            label={<Typography sx={{ fontSize: 13, fontWeight: 500, color: 'text.primary' }}>Terminal / Completed State?</Typography>}
+            label={<Typography sx={{ fontSize: 14, fontWeight: 500, color: 'text.primary' }}>Terminal / Completed State?</Typography>}
           />
           <FormControlLabel
             control={<Switch checked={statusIsCompletedType} onChange={(e) => setStatusIsCompletedType(e.target.checked)} size="small" color="success" />}
-            label={<Typography sx={{ fontSize: 13, fontWeight: 500, color: 'text.primary' }}>Is Completed Type?</Typography>}
+            label={<Typography sx={{ fontSize: 14, fontWeight: 500, color: 'text.primary' }}>Is Completed Type?</Typography>}
           />
           <FormControlLabel
             control={<Switch checked={statusExcludeFromTotals} onChange={(e) => setStatusExcludeFromTotals(e.target.checked)} size="small" color="success" />}
-            label={<Typography sx={{ fontSize: 13, fontWeight: 500, color: 'text.primary' }}>Exclude from Active Totals?</Typography>}
+            label={<Typography sx={{ fontSize: 14, fontWeight: 500, color: 'text.primary' }}>Exclude from Active Totals?</Typography>}
           />
           <FormControlLabel
             control={<Switch checked={statusIsDefaultOnCreate} onChange={(e) => setStatusIsDefaultOnCreate(e.target.checked)} size="small" color="success" />}
-            label={<Typography sx={{ fontSize: 13, fontWeight: 500, color: 'text.primary' }}>Default on Create?</Typography>}
+            label={<Typography sx={{ fontSize: 14, fontWeight: 500, color: 'text.primary' }}>Default on Create?</Typography>}
           />
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2 }}>
-          <Button onClick={() => setStatusModalOpen(false)} disabled={submittingStatus} sx={{ textTransform: 'none', fontSize: 13 }}>
+          <Button onClick={() => setStatusModalOpen(false)} disabled={submittingStatus} sx={{ textTransform: 'none', fontSize: 14 }}>
             Cancel
           </Button>
           <Button
             onClick={handleSaveStatus}
             variant="contained"
             disabled={submittingStatus}
-            sx={{ bgcolor: '#203020', '&:hover': { bgcolor: '#2A402A' }, textTransform: 'none', fontSize: 13, fontWeight: 600 }}
+            sx={{ bgcolor: '#203020', '&:hover': { bgcolor: '#2A402A' }, textTransform: 'none', fontSize: 14, fontWeight: 600 }}
           >
             {submittingStatus ? 'Saving...' : 'Save Status'}
           </Button>
@@ -1448,7 +1448,7 @@ export default function ProjectConfigurationPage() {
           Confirm Delete Status
         </DialogTitle>
         <DialogContent sx={{ pt: 1 }}>
-          <Typography variant="body2" sx={{ color: '#334155', fontSize: 13 }}>
+          <Typography variant="body2" sx={{ color: '#334155', fontSize: 14 }}>
             Are you sure you want to delete the status <strong>"{statusToDelete?.name}"</strong>?
           </Typography>
           <Typography variant="caption" color="textSecondary" sx={{ mt: 1, display: 'block' }}>
@@ -1456,7 +1456,7 @@ export default function ProjectConfigurationPage() {
           </Typography>
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2 }}>
-          <Button onClick={() => setDeleteStatusModalOpen(false)} disabled={deletingStatus} sx={{ textTransform: 'none', fontSize: 13 }}>
+          <Button onClick={() => setDeleteStatusModalOpen(false)} disabled={deletingStatus} sx={{ textTransform: 'none', fontSize: 14 }}>
             Cancel
           </Button>
           <Button
@@ -1464,7 +1464,7 @@ export default function ProjectConfigurationPage() {
             variant="contained"
             color="error"
             disabled={deletingStatus}
-            sx={{ textTransform: 'none', fontSize: 13, fontWeight: 600 }}
+            sx={{ textTransform: 'none', fontSize: 14, fontWeight: 600 }}
           >
             {deletingStatus ? 'Deleting...' : 'Delete Status'}
           </Button>
@@ -1489,7 +1489,7 @@ export default function ProjectConfigurationPage() {
               }
             }}
             placeholder="e.g. Cost Center"
-            sx={{ '& .MuiOutlinedInput-root': { fontSize: 13 } }}
+            sx={{ '& .MuiOutlinedInput-root': { fontSize: 14 } }}
           />
 
           <TextField
@@ -1499,38 +1499,38 @@ export default function ProjectConfigurationPage() {
             value={fieldKeyName}
             onChange={(e) => setFieldKeyName(e.target.value)}
             placeholder="e.g. cost_center"
-            sx={{ '& .MuiOutlinedInput-root': { fontSize: 13 } }}
+            sx={{ '& .MuiOutlinedInput-root': { fontSize: 14 } }}
           />
 
           <FormControl fullWidth size="small">
-            <InputLabel sx={{ fontSize: 13 }}>Applies To</InputLabel>
+            <InputLabel sx={{ fontSize: 14 }}>Applies To</InputLabel>
             <Select
               value={fieldAppliesTo}
               label="Applies To"
               onChange={(e) => setFieldAppliesTo(e.target.value as any)}
-              sx={{ fontSize: 13 }}
+              sx={{ fontSize: 14 }}
             >
-              <MenuItem value="Task" sx={{ fontSize: 13 }}>Task</MenuItem>
-              <MenuItem value="Project" sx={{ fontSize: 13 }}>Project</MenuItem>
-              <MenuItem value="Both" sx={{ fontSize: 13 }}>Both (Task & Project)</MenuItem>
+              <MenuItem value="Task" sx={{ fontSize: 14 }}>Task</MenuItem>
+              <MenuItem value="Project" sx={{ fontSize: 14 }}>Project</MenuItem>
+              <MenuItem value="Both" sx={{ fontSize: 14 }}>Both (Task & Project)</MenuItem>
             </Select>
           </FormControl>
 
           <FormControl fullWidth size="small">
-            <InputLabel sx={{ fontSize: 13 }}>Field Type</InputLabel>
+            <InputLabel sx={{ fontSize: 14 }}>Field Type</InputLabel>
             <Select
               value={fieldType}
               label="Field Type"
               onChange={(e) => setFieldType(e.target.value)}
-              sx={{ fontSize: 13 }}
+              sx={{ fontSize: 14 }}
             >
-              <MenuItem value="Text" sx={{ fontSize: 13 }}>Text</MenuItem>
-              <MenuItem value="Number" sx={{ fontSize: 13 }}>Number</MenuItem>
-              <MenuItem value="Date" sx={{ fontSize: 13 }}>Date</MenuItem>
-              <MenuItem value="Select" sx={{ fontSize: 13 }}>Select Dropdown</MenuItem>
-              <MenuItem value="Multi Select" sx={{ fontSize: 13 }}>Multi Select</MenuItem>
-              <MenuItem value="Checkbox" sx={{ fontSize: 13 }}>Checkbox</MenuItem>
-              <MenuItem value="Currency" sx={{ fontSize: 13 }}>Currency</MenuItem>
+              <MenuItem value="Text" sx={{ fontSize: 14 }}>Text</MenuItem>
+              <MenuItem value="Number" sx={{ fontSize: 14 }}>Number</MenuItem>
+              <MenuItem value="Date" sx={{ fontSize: 14 }}>Date</MenuItem>
+              <MenuItem value="Select" sx={{ fontSize: 14 }}>Select Dropdown</MenuItem>
+              <MenuItem value="Multi Select" sx={{ fontSize: 14 }}>Multi Select</MenuItem>
+              <MenuItem value="Checkbox" sx={{ fontSize: 14 }}>Checkbox</MenuItem>
+              <MenuItem value="Currency" sx={{ fontSize: 14 }}>Currency</MenuItem>
             </Select>
           </FormControl>
 
@@ -1542,7 +1542,7 @@ export default function ProjectConfigurationPage() {
               value={fieldOptions}
               onChange={(e) => setFieldOptions(e.target.value)}
               placeholder="Low, Medium, High, Critical"
-              sx={{ '& .MuiOutlinedInput-root': { fontSize: 13 } }}
+              sx={{ '& .MuiOutlinedInput-root': { fontSize: 14 } }}
             />
           )}
 
@@ -1553,7 +1553,7 @@ export default function ProjectConfigurationPage() {
             size="small"
             value={fieldDisplayOrder}
             onChange={(e) => setFieldDisplayOrder(Number(e.target.value))}
-            sx={{ '& .MuiOutlinedInput-root': { fontSize: 13 } }}
+            sx={{ '& .MuiOutlinedInput-root': { fontSize: 14 } }}
           />
 
           <FormControlLabel
@@ -1565,18 +1565,18 @@ export default function ProjectConfigurationPage() {
                 color="success"
               />
             }
-            label={<Typography sx={{ fontSize: 13, fontWeight: 500, color: 'text.primary' }}>Required Field?</Typography>}
+            label={<Typography sx={{ fontSize: 14, fontWeight: 500, color: 'text.primary' }}>Required Field?</Typography>}
           />
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2 }}>
-          <Button onClick={() => setFieldModalOpen(false)} disabled={submittingField} sx={{ textTransform: 'none', fontSize: 13 }}>
+          <Button onClick={() => setFieldModalOpen(false)} disabled={submittingField} sx={{ textTransform: 'none', fontSize: 14 }}>
             Cancel
           </Button>
           <Button
             onClick={handleSaveCustomField}
             variant="contained"
             disabled={submittingField}
-            sx={{ bgcolor: '#203020', '&:hover': { bgcolor: '#2A402A' }, textTransform: 'none', fontSize: 13, fontWeight: 600 }}
+            sx={{ bgcolor: '#203020', '&:hover': { bgcolor: '#2A402A' }, textTransform: 'none', fontSize: 14, fontWeight: 600 }}
           >
             {submittingField ? 'Saving...' : 'Save Field'}
           </Button>
@@ -1589,12 +1589,12 @@ export default function ProjectConfigurationPage() {
           Confirm Delete Custom Field
         </DialogTitle>
         <DialogContent sx={{ pt: 1 }}>
-          <Typography variant="body2" sx={{ color: '#334155', fontSize: 13 }}>
+          <Typography variant="body2" sx={{ color: '#334155', fontSize: 14 }}>
             Are you sure you want to delete the custom field <strong>"{fieldToDelete?.label}"</strong>?
           </Typography>
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2 }}>
-          <Button onClick={() => setDeleteFieldModalOpen(false)} disabled={deletingField} sx={{ textTransform: 'none', fontSize: 13 }}>
+          <Button onClick={() => setDeleteFieldModalOpen(false)} disabled={deletingField} sx={{ textTransform: 'none', fontSize: 14 }}>
             Cancel
           </Button>
           <Button
@@ -1602,7 +1602,7 @@ export default function ProjectConfigurationPage() {
             variant="contained"
             color="error"
             disabled={deletingField}
-            sx={{ textTransform: 'none', fontSize: 13, fontWeight: 600 }}
+            sx={{ textTransform: 'none', fontSize: 14, fontWeight: 600 }}
           >
             {deletingField ? 'Deleting...' : 'Delete Field'}
           </Button>

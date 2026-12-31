@@ -279,11 +279,11 @@ export default function ProjectMilestonesList({ projectId }: ProjectMilestonesLi
                         <Chip
                           label={`${completedTaskCount}/${milestoneTasks.length} Tasks`}
                           size="small"
-                          sx={{ height: 20, fontSize: '0.7rem', fontWeight: 700, bgcolor: isDark ? '#1F262E' : '#E2E8F0', color: 'text.secondary' }}
+                          sx={{ height: 20, fontSize: '0.8125rem', fontWeight: 700, bgcolor: isDark ? '#1F262E' : '#E2E8F0', color: 'text.secondary' }}
                         />
                       </Box>
                       {m.description && (
-                        <Typography variant="body2" color="textSecondary" sx={{ fontSize: 13 }}>
+                        <Typography variant="body2" color="textSecondary" sx={{ fontSize: 14 }}>
                           {m.description}
                         </Typography>
                       )}
@@ -294,10 +294,10 @@ export default function ProjectMilestonesList({ projectId }: ProjectMilestonesLi
                     {/* Progress Bar (0 to 100%) */}
                     <Box sx={{ minWidth: 160, display: 'flex', flexDirection: 'column', gap: 0.5 }}>
                       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <Typography variant="caption" sx={{ fontWeight: 700, color: 'text.secondary', fontSize: '0.75rem' }}>
+                        <Typography variant="caption" sx={{ fontWeight: 700, color: 'text.secondary', fontSize: '0.8125rem' }}>
                           Progress
                         </Typography>
-                        <Typography variant="caption" sx={{ fontWeight: 700, color: isDark ? '#16C47F' : '#203020', fontSize: '0.75rem' }}>
+                        <Typography variant="caption" sx={{ fontWeight: 700, color: isDark ? '#16C47F' : '#203020', fontSize: '0.8125rem' }}>
                           {progressPct}%
                         </Typography>
                       </Box>
@@ -361,7 +361,7 @@ export default function ProjectMilestonesList({ projectId }: ProjectMilestonesLi
                               <Chip
                                 label={t.task_number ? t.task_number.replace(/0+([1-9]\d*)$/, '$1') : `TASK-${t.id}`}
                                 size="small"
-                                sx={{ height: 20, fontSize: '0.7rem', ...getTaskIdBadgeStyle(t) }}
+                                sx={{ height: 20, fontSize: '0.8125rem', ...getTaskIdBadgeStyle(t) }}
                               />
                               <Typography variant="body2" sx={{ fontWeight: 600, color: t.is_completed ? 'text.secondary' : 'text.primary', textDecoration: t.is_completed ? 'line-through' : 'none' }}>
                                 {t.title}
@@ -370,7 +370,7 @@ export default function ProjectMilestonesList({ projectId }: ProjectMilestonesLi
 
                             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
                               {t.status_name && (
-                                <Chip label={t.status_name} size="small" sx={{ height: 20, fontSize: '0.68rem', bgcolor: t.status_color || '#64748B', color: '#FFF' }} />
+                                <Chip label={t.status_name} size="small" sx={{ height: 20, fontSize: '0.8125rem', bgcolor: t.status_color || '#64748B', color: '#FFF' }} />
                               )}
                               <Typography variant="caption" sx={{ fontFamily: 'monospace', color: 'text.secondary' }}>
                                 {(t.start_date ? formatDate(t.start_date) : '—')} → {(t.due_date ? formatDate(t.due_date) : '—')}
@@ -379,7 +379,7 @@ export default function ProjectMilestonesList({ projectId }: ProjectMilestonesLi
                                 size="small"
                                 color="error"
                                 onClick={() => handleAssignTaskToMilestone(t.id, null)}
-                                sx={{ textTransform: 'none', fontSize: 11 }}
+                                sx={{ textTransform: 'none', fontSize: 12.5 }}
                               >
                                 Unassign
                               </Button>
@@ -404,7 +404,7 @@ export default function ProjectMilestonesList({ projectId }: ProjectMilestonesLi
                                 handleAssignTaskToMilestone(Number(e.target.value), m.id);
                               }
                             }}
-                            sx={{ height: 32, fontSize: 12 }}
+                            sx={{ height: 32, fontSize: 13.5 }}
                           >
                             <MenuItem value=""><em>Select Unassigned Task</em></MenuItem>
                             {unassignedTasks.map((ut) => (
@@ -425,7 +425,7 @@ export default function ProjectMilestonesList({ projectId }: ProjectMilestonesLi
                         onKeyDown={(e) => {
                           if (e.key === 'Enter') handleQuickCreateMilestoneTask(m.id);
                         }}
-                        sx={{ flex: 1, minWidth: 220, '& .MuiOutlinedInput-root': { height: 32, fontSize: 12 } }}
+                        sx={{ flex: 1, minWidth: 220, '& .MuiOutlinedInput-root': { height: 32, fontSize: 13.5 } }}
                       />
                     </Box>
                   </Box>

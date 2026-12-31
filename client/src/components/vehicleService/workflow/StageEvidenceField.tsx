@@ -48,7 +48,7 @@ export default function StageEvidenceField({
           variant="outlined"
           disabled={disabled || isLoading}
           startIcon={isLoading ? <CircularProgress size={13} /> : <Upload size={13} />}
-          sx={{ textTransform: 'none', fontSize: 11.5, py: 0.25 }}
+          sx={{ textTransform: 'none', fontSize: 12.5, py: 0.25 }}
         >
           Upload File
           <input key={inputKey} type="file" hidden onChange={handleFile} />

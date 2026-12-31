@@ -309,7 +309,7 @@ export default function PlmPage() {
                   <CardContent sx={{ p: 2.5 }}>
                     <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 1.5 }}>
                       <div>
-                        <Chip label={mod.code} size="small" sx={{ fontWeight: 800, fontSize: 11, background: '#EAF6E8', color: '#16C47F', mb: 0.5 }} />
+                        <Chip label={mod.code} size="small" sx={{ fontWeight: 800, fontSize: 12.5, background: '#EAF6E8', color: '#16C47F', mb: 0.5 }} />
                         <Typography variant="h6" sx={{ fontWeight: 800, color: '#023020', fontSize: 16 }}>
                           {mod.name}
                         </Typography>
@@ -377,7 +377,7 @@ export default function PlmPage() {
                   <TableRow key={b.id} hover>
                     <TableCell sx={{ fontWeight: 700, fontFamily: 'monospace', color: '#16C47F' }}>{b.partNo}</TableCell>
                     <TableCell sx={{ fontWeight: 700, color: '#16231B' }}>{b.name}</TableCell>
-                    <TableCell><Chip label={b.category} size="small" variant="outlined" sx={{ fontWeight: 600, fontSize: 11 }} /></TableCell>
+                    <TableCell><Chip label={b.category} size="small" variant="outlined" sx={{ fontWeight: 600, fontSize: 12.5 }} /></TableCell>
                     <TableCell sx={{ color: '#44584C' }}>{b.supplier}</TableCell>
                     <TableCell sx={{ fontWeight: 700, color: '#023020' }}>{b.unitCost}</TableCell>
                     <TableCell sx={{ fontWeight: 700 }}>{b.stockQty} units</TableCell>

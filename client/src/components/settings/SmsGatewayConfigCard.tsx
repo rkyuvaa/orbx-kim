@@ -180,7 +180,7 @@ export default function SmsGatewayConfigCard() {
             />
           }
           label={
-            <span style={{ fontWeight: 700, fontSize: 13, color: isEnabled ? '#16C47F' : '#7A8B80' }}>
+            <span style={{ fontWeight: 700, fontSize: 14, color: isEnabled ? '#16C47F' : '#7A8B80' }}>
               {isEnabled ? 'SMS Service Enabled' : 'Service Disabled'}
             </span>
           }
@@ -191,7 +191,7 @@ export default function SmsGatewayConfigCard() {
       <Box sx={{ mb: 2.5, p: 2, backgroundColor: '#F8FAF7', borderRadius: '10px', border: '1px solid #E4EBE1' }}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
           <Zap size={14} color="#16C47F" />
-          <Typography sx={{ fontSize: 12, fontWeight: 700, color: '#023020', textTransform: 'uppercase' }}>
+          <Typography sx={{ fontSize: 13.5, fontWeight: 700, color: '#023020', textTransform: 'uppercase' }}>
             Gateway Provider
           </Typography>
         </Box>
@@ -205,7 +205,7 @@ export default function SmsGatewayConfigCard() {
             }}
             sx={{
               fontWeight: 700,
-              fontSize: 11.5,
+              fontSize: 12.5,
               cursor: 'pointer',
               backgroundColor: providerVal === 'textguru' ? '#E8F5E9' : '#FFFFFF',
               borderColor: providerVal === 'textguru' ? '#16C47F' : '#D6E4D9',
@@ -220,7 +220,7 @@ export default function SmsGatewayConfigCard() {
             }}
             sx={{
               fontWeight: 700,
-              fontSize: 11.5,
+              fontSize: 12.5,
               cursor: 'pointer',
               backgroundColor: providerVal === 'generic_http' ? '#E8F5E9' : '#FFFFFF',
               borderColor: providerVal === 'generic_http' ? '#16C47F' : '#D6E4D9',
@@ -231,7 +231,7 @@ export default function SmsGatewayConfigCard() {
         </Box>
       </Box>
 
-      <Alert severity="info" sx={{ mb: 2.5, borderRadius: '10px', '& .MuiAlert-message': { fontSize: 13, lineHeight: 1.5 } }}>
+      <Alert severity="info" sx={{ mb: 2.5, borderRadius: '10px', '& .MuiAlert-message': { fontSize: 14, lineHeight: 1.5 } }}>
         <strong>DLT Compliance (Telecom India):</strong> Ensure your SMS Sender ID, Entity ID (PEID), and Template IDs match the approved records in your telecom DLT portal (Jio, Airtel, Vodafone, PingConnect). TextGuru automatically validates DLT parameters upon dispatch.
       </Alert>
 
@@ -438,7 +438,7 @@ export default function SmsGatewayConfigCard() {
           {testResult && (
             <Alert
               severity={testResult.success ? 'success' : 'error'}
-              sx={{ mt: 2, borderRadius: '8px', '& .MuiAlert-message': { fontSize: 13 } }}
+              sx={{ mt: 2, borderRadius: '8px', '& .MuiAlert-message': { fontSize: 14 } }}
             >
               {testResult.message}
             </Alert>

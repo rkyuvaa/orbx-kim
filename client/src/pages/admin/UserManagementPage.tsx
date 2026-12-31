@@ -238,7 +238,7 @@ export default function UserManagementPage() {
           <h1 style={{ fontSize: 24, fontWeight: 800, color: '#023020', margin: 0, letterSpacing: -0.3 }}>
             User Management
           </h1>
-          <p style={{ fontSize: 13, color: '#7A8B80', margin: '4px 0 0' }}>
+          <p style={{ fontSize: 14, color: '#7A8B80', margin: '4px 0 0' }}>
             Manage organization users, credentials, role assignments, and department mappings.
           </p>
         </div>
@@ -254,7 +254,7 @@ export default function UserManagementPage() {
               color: '#FFFFFF',
               borderRadius: 10,
               fontWeight: 700,
-              fontSize: 13.5,
+              fontSize: 14,
               border: 'none',
               cursor: 'pointer',
               boxShadow: '0 4px 12px rgba(8, 122, 61, 0.25)',
@@ -291,7 +291,7 @@ export default function UserManagementPage() {
               padding: '8px 12px 8px 36px',
               borderRadius: 8,
               border: '1px solid #D8E2D5',
-              fontSize: 13,
+              fontSize: 14,
               outline: 'none',
             }}
           />
@@ -300,7 +300,7 @@ export default function UserManagementPage() {
         <select
           value={deptFilter || ''}
           onChange={(e) => { setDeptFilter(e.target.value ? Number(e.target.value) : undefined); setPage(1); }}
-          style={{ padding: '8px 12px', borderRadius: 8, border: '1px solid #D8E2D5', fontSize: 13, color: '#44584C' }}
+          style={{ padding: '8px 12px', borderRadius: 8, border: '1px solid #D8E2D5', fontSize: 14, color: '#44584C' }}
         >
           <option value="">All Departments</option>
           {deptsList?.map((d) => (
@@ -313,7 +313,7 @@ export default function UserManagementPage() {
         <select
           value={statusFilter}
           onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}
-          style={{ padding: '8px 12px', borderRadius: 8, border: '1px solid #D8E2D5', fontSize: 13, color: '#44584C' }}
+          style={{ padding: '8px 12px', borderRadius: 8, border: '1px solid #D8E2D5', fontSize: 14, color: '#44584C' }}
         >
           <option value="">All Statuses</option>
           <option value="ACTIVE">Active</option>
@@ -324,7 +324,7 @@ export default function UserManagementPage() {
 
       {/* Users Data Table */}
       <div className="table-scroll-wrap scroll-touch" style={{ background: '#FFFFFF', borderRadius: 14, border: '1px solid #E4EBE1', overflowX: 'auto' }}>
-        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13, textAlign: 'left' }}>
+        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14, textAlign: 'left' }}>
           <thead>
             <tr style={{ background: '#F8FAF8', borderBottom: '1px solid #E4EBE1', color: '#44584C', fontWeight: 700 }}>
               <th style={{ padding: '12px 16px' }}>User</th>
@@ -364,7 +364,7 @@ export default function UserManagementPage() {
                           background: '#16C47F',
                           color: '#FFF',
                           fontWeight: 700,
-                          fontSize: 12,
+                          fontSize: 13.5,
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'center',
@@ -374,7 +374,7 @@ export default function UserManagementPage() {
                       </div>
                       <div>
                         <div style={{ fontWeight: 700, color: '#023020' }}>{u.full_name}</div>
-                        <div style={{ fontSize: 11, color: '#7A8B80' }}>{u.email}</div>
+                        <div style={{ fontSize: 12.5, color: '#7A8B80' }}>{u.email}</div>
                       </div>
                     </div>
                   </td>
@@ -387,7 +387,7 @@ export default function UserManagementPage() {
                         style={{
                           padding: '3px 9px',
                           borderRadius: 14,
-                          fontSize: 11,
+                          fontSize: 12.5,
                           fontWeight: 700,
                           background: '#EFF6FF',
                           color: '#1D4ED8',
@@ -413,16 +413,16 @@ export default function UserManagementPage() {
                               color: idx === 0 ? '#04552B' : '#334155',
                               border: idx === 0 ? '1px solid #A3E635' : '1px solid #CBD5E1',
                               borderRadius: 14,
-                              fontSize: 11,
+                              fontSize: 12.5,
                               fontWeight: idx === 0 ? 700 : 500,
                             }}
                           >
                             {r.name}
-                            {idx === 0 && <span style={{ marginLeft: 4, fontSize: 10, opacity: 0.8 }}>★</span>}
+                            {idx === 0 && <span style={{ marginLeft: 4, fontSize: 11.5, opacity: 0.8 }}>★</span>}
                           </span>
                         ))
                       ) : (
-                        <span style={{ padding: '3px 9px', background: '#EAF6E8', color: '#04552B', borderRadius: 14, fontSize: 11, fontWeight: 700 }}>
+                        <span style={{ padding: '3px 9px', background: '#EAF6E8', color: '#04552B', borderRadius: 14, fontSize: 12.5, fontWeight: 700 }}>
                           {u.role}
                         </span>
                       )}
@@ -433,7 +433,7 @@ export default function UserManagementPage() {
                       style={{
                         padding: '3px 9px',
                         borderRadius: 20,
-                        fontSize: 11,
+                        fontSize: 12.5,
                         fontWeight: 700,
                         background: u.status === 'ACTIVE' ? '#DCFCE7' : u.status === 'LOCKED' ? '#FEF3C7' : '#F3F4F6',
                         color: u.status === 'ACTIVE' ? '#15803D' : u.status === 'LOCKED' ? '#B45309' : '#4B5563',
@@ -442,7 +442,7 @@ export default function UserManagementPage() {
                       {u.status}
                     </span>
                   </td>
-                  <td style={{ padding: '12px 16px', fontSize: 12, color: '#7A8B80' }}>
+                  <td style={{ padding: '12px 16px', fontSize: 13.5, color: '#7A8B80' }}>
                     {u.last_login_at ? formatDateTime(u.last_login_at) : 'Never'}
                   </td>
                   <td style={{ padding: '12px 16px', textAlign: 'right' }}>
@@ -490,7 +490,7 @@ export default function UserManagementPage() {
             background: '#FFFFFF',
             borderRadius: 10,
             border: '1px solid #E4EBE1',
-            fontSize: 13,
+            fontSize: 14,
             color: '#44584C',
           }}
         >
@@ -502,7 +502,7 @@ export default function UserManagementPage() {
             </span>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              <span style={{ fontSize: 12, color: '#7A8B80' }}>Rows per page:</span>
+              <span style={{ fontSize: 13.5, color: '#7A8B80' }}>Rows per page:</span>
               <select
                 value={pageSize}
                 onChange={(e) => {
@@ -513,7 +513,7 @@ export default function UserManagementPage() {
                   padding: '4px 8px',
                   borderRadius: 6,
                   border: '1px solid #D8E2D5',
-                  fontSize: 12,
+                  fontSize: 13.5,
                   color: '#44584C',
                   background: '#FFF',
                   cursor: 'pointer',
@@ -542,7 +542,7 @@ export default function UserManagementPage() {
                 background: page <= 1 ? '#F9FAFB' : '#FFF',
                 color: page <= 1 ? '#9CA3AF' : '#1F2937',
                 cursor: page <= 1 ? 'not-allowed' : 'pointer',
-                fontSize: 12,
+                fontSize: 13.5,
                 fontWeight: 600,
               }}
             >
@@ -570,7 +570,7 @@ export default function UserManagementPage() {
                           background: p === page ? '#16C47F' : '#FFF',
                           color: p === page ? '#FFF' : '#44584C',
                           fontWeight: p === page ? 700 : 500,
-                          fontSize: 12,
+                          fontSize: 13.5,
                           cursor: 'pointer',
                         }}
                       >
@@ -595,7 +595,7 @@ export default function UserManagementPage() {
                 background: page >= (usersData.pages || 1) ? '#F9FAFB' : '#FFF',
                 color: page >= (usersData.pages || 1) ? '#9CA3AF' : '#1F2937',
                 cursor: page >= (usersData.pages || 1) ? 'not-allowed' : 'pointer',
-                fontSize: 12,
+                fontSize: 13.5,
                 fontWeight: 600,
               }}
             >
@@ -629,7 +629,7 @@ export default function UserManagementPage() {
               if (menuAnchor) handleOpenEdit(menuAnchor.user);
               handleCloseMenu();
             }}
-            sx={{ fontSize: 13, gap: 1.5, py: 1 }}
+            sx={{ fontSize: 14, gap: 1.5, py: 1 }}
           >
             <Edit2 size={15} color="#0369A1" />
             <span>Edit</span>
@@ -641,7 +641,7 @@ export default function UserManagementPage() {
             if (menuAnchor) setInspectUserId(menuAnchor.user.id);
             handleCloseMenu();
           }}
-          sx={{ fontSize: 13, gap: 1.5, py: 1 }}
+          sx={{ fontSize: 14, gap: 1.5, py: 1 }}
         >
           <Shield size={15} color="#16C47F" />
           <span>Effective Access Inspection</span>
@@ -653,7 +653,7 @@ export default function UserManagementPage() {
               if (menuAnchor) handleToggleStatus(menuAnchor.user);
               handleCloseMenu();
             }}
-            sx={{ fontSize: 13, gap: 1.5, py: 1 }}
+            sx={{ fontSize: 14, gap: 1.5, py: 1 }}
           >
             {menuAnchor?.user.status === 'ACTIVE' ? (
               <>
@@ -677,7 +677,7 @@ export default function UserManagementPage() {
                 if (menuAnchor) handleDelete(menuAnchor.user.id, menuAnchor.user.full_name);
                 handleCloseMenu();
               }}
-              sx={{ fontSize: 13, gap: 1.5, py: 1, color: '#DC2626' }}
+              sx={{ fontSize: 14, gap: 1.5, py: 1, color: '#DC2626' }}
             >
               <Trash2 size={15} color="#DC2626" />
               <span>Delete</span>
@@ -702,40 +702,40 @@ export default function UserManagementPage() {
             <h2 style={{ margin: '0 0 16px', fontSize: 20, fontWeight: 800, color: '#023020' }}>Create New User</h2>
             <form onSubmit={handleCreateSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
               <div>
-                <label style={{ fontSize: 12, fontWeight: 700, color: '#44584C' }}>Full Name *</label>
+                <label style={{ fontSize: 13.5, fontWeight: 700, color: '#44584C' }}>Full Name *</label>
                 <input
                   type="text"
                   required
                   value={createForm.full_name}
                   onChange={(e) => setCreateForm({ ...createForm, full_name: e.target.value })}
-                  style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1px solid #D8E2D5', fontSize: 13 }}
+                  style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1px solid #D8E2D5', fontSize: 14 }}
                 />
               </div>
 
               <div>
-                <label style={{ fontSize: 12, fontWeight: 700, color: '#44584C' }}>Email Address *</label>
+                <label style={{ fontSize: 13.5, fontWeight: 700, color: '#44584C' }}>Email Address *</label>
                 <input
                   type="email"
                   required
                   value={createForm.email}
                   onChange={(e) => setCreateForm({ ...createForm, email: e.target.value })}
-                  style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1px solid #D8E2D5', fontSize: 13 }}
+                  style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1px solid #D8E2D5', fontSize: 14 }}
                 />
               </div>
 
               <div>
-                <label style={{ fontSize: 12, fontWeight: 700, color: '#44584C' }}>Password *</label>
+                <label style={{ fontSize: 13.5, fontWeight: 700, color: '#44584C' }}>Password *</label>
                 <input
                   type="password"
                   required
                   value={createForm.password}
                   onChange={(e) => setCreateForm({ ...createForm, password: e.target.value })}
-                  style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1px solid #D8E2D5', fontSize: 13 }}
+                  style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1px solid #D8E2D5', fontSize: 14 }}
                 />
               </div>
 
               <div>
-                <label style={{ fontSize: 12, fontWeight: 700, color: '#44584C' }}>Primary Role</label>
+                <label style={{ fontSize: 13.5, fontWeight: 700, color: '#44584C' }}>Primary Role</label>
                 <select
                   value={createForm.primary_role_id || ''}
                   onChange={(e) => {
@@ -746,7 +746,7 @@ export default function UserManagementPage() {
                       role_ids: rId ? [rId] : [],
                     });
                   }}
-                  style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1px solid #D8E2D5', fontSize: 13 }}
+                  style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1px solid #D8E2D5', fontSize: 14 }}
                 >
                   <option value="">Select Role</option>
                   {rolesList?.map((r) => (
@@ -758,10 +758,10 @@ export default function UserManagementPage() {
               </div>
 
               <div>
-                <label style={{ fontSize: 12, fontWeight: 700, color: '#44584C' }}>Department</label>
+                <label style={{ fontSize: 13.5, fontWeight: 700, color: '#44584C' }}>Department</label>
                 <select
                   onChange={(e) => setCreateForm({ ...createForm, department_ids: [Number(e.target.value)], primary_department_id: Number(e.target.value) })}
-                  style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1px solid #D8E2D5', fontSize: 13 }}
+                  style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1px solid #D8E2D5', fontSize: 14 }}
                 >
                   <option value="">Select Department</option>
                   {deptsList?.map((d) => (
@@ -773,7 +773,7 @@ export default function UserManagementPage() {
               </div>
 
               <div>
-                <label style={{ fontSize: 12, fontWeight: 700, color: '#44584C' }}>
+                <label style={{ fontSize: 13.5, fontWeight: 700, color: '#44584C' }}>
                   Financier (Optional — locks user to only this Financier&apos;s Opportunities)
                 </label>
                 <select
@@ -784,7 +784,7 @@ export default function UserManagementPage() {
                       finance_company_id: e.target.value ? Number(e.target.value) : null,
                     })
                   }
-                  style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1px solid #D8E2D5', fontSize: 13 }}
+                  style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1px solid #D8E2D5', fontSize: 14 }}
                 >
                   <option value="">None (Internal / All Financiers)</option>
                   {financeCompanies.map((fc) => (
@@ -794,7 +794,7 @@ export default function UserManagementPage() {
                   ))}
                 </select>
                 {financeCompanies.length === 0 && (
-                  <div style={{ fontSize: 11, color: '#7A8B80', marginTop: 4 }}>
+                  <div style={{ fontSize: 12.5, color: '#7A8B80', marginTop: 4 }}>
                     No Financiers configured yet. Add them under CRM &gt; Configuration &gt; Finance Companies.
                   </div>
                 )}
@@ -820,7 +820,7 @@ export default function UserManagementPage() {
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
               <div>
                 <h2 style={{ margin: 0, fontSize: 20, fontWeight: 800, color: '#023020' }}>Edit User: {selectedUser.full_name}</h2>
-                <div style={{ fontSize: 12, color: '#7A8B80' }}>ID: {selectedUser.id} | {selectedUser.email}</div>
+                <div style={{ fontSize: 13.5, color: '#7A8B80' }}>ID: {selectedUser.id} | {selectedUser.email}</div>
               </div>
               <button onClick={() => setSelectedUser(null)} style={{ background: 'none', border: 'none', fontSize: 18, cursor: 'pointer', color: '#7A8B80' }}>
                 ✕
@@ -841,7 +841,7 @@ export default function UserManagementPage() {
                     borderBottom: editTab === tab ? '2px solid #16C47F' : 'none',
                     fontWeight: editTab === tab ? 700 : 500,
                     color: editTab === tab ? '#16C47F' : '#7A8B80',
-                    fontSize: 13,
+                    fontSize: 14,
                     cursor: 'pointer',
                     textTransform: 'capitalize',
                   }}
@@ -856,43 +856,43 @@ export default function UserManagementPage() {
               {editTab === 'profile' && (
                 <>
                   <div>
-                    <label style={{ fontSize: 12, fontWeight: 700, color: '#44584C' }}>Full Name *</label>
+                    <label style={{ fontSize: 13.5, fontWeight: 700, color: '#44584C' }}>Full Name *</label>
                     <input
                       type="text"
                       required
                       value={editForm.full_name || ''}
                       onChange={(e) => setEditForm({ ...editForm, full_name: e.target.value })}
-                      style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1px solid #D8E2D5', fontSize: 13 }}
+                      style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1px solid #D8E2D5', fontSize: 14 }}
                     />
                   </div>
 
                   <div>
-                    <label style={{ fontSize: 12, fontWeight: 700, color: '#44584C' }}>Email Address *</label>
+                    <label style={{ fontSize: 13.5, fontWeight: 700, color: '#44584C' }}>Email Address *</label>
                     <input
                       type="email"
                       required
                       value={editForm.email || ''}
                       onChange={(e) => setEditForm({ ...editForm, email: e.target.value })}
-                      style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1px solid #D8E2D5', fontSize: 13 }}
+                      style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1px solid #D8E2D5', fontSize: 14 }}
                     />
                   </div>
 
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
                     <div>
-                      <label style={{ fontSize: 12, fontWeight: 700, color: '#44584C' }}>Designation</label>
+                      <label style={{ fontSize: 13.5, fontWeight: 700, color: '#44584C' }}>Designation</label>
                       <input
                         type="text"
                         value={editForm.designation || ''}
                         onChange={(e) => setEditForm({ ...editForm, designation: e.target.value })}
-                        style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1px solid #D8E2D5', fontSize: 13 }}
+                        style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1px solid #D8E2D5', fontSize: 14 }}
                       />
                     </div>
                     <div>
-                      <label style={{ fontSize: 12, fontWeight: 700, color: '#44584C' }}>Reporting Manager</label>
+                      <label style={{ fontSize: 13.5, fontWeight: 700, color: '#44584C' }}>Reporting Manager</label>
                       <select
                         value={editForm.reporting_manager_id || ''}
                         onChange={(e) => setEditForm({ ...editForm, reporting_manager_id: e.target.value ? Number(e.target.value) : undefined })}
-                        style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1px solid #D8E2D5', fontSize: 13 }}
+                        style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1px solid #D8E2D5', fontSize: 14 }}
                       >
                         <option value="">None (Top Level)</option>
                         {managerOptions.map((u) => (
@@ -905,7 +905,7 @@ export default function UserManagementPage() {
                   </div>
 
                   <div>
-                    <label style={{ fontSize: 12, fontWeight: 700, color: '#44584C' }}>
+                    <label style={{ fontSize: 13.5, fontWeight: 700, color: '#44584C' }}>
                       Financier (Optional — restricts user to only this Financier&apos;s Opportunities)
                     </label>
                     <select
@@ -916,7 +916,7 @@ export default function UserManagementPage() {
                           finance_company_id: e.target.value ? Number(e.target.value) : null,
                         })
                       }
-                      style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1px solid #D8E2D5', fontSize: 13 }}
+                      style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1px solid #D8E2D5', fontSize: 14 }}
                     >
                       <option value="">None (Internal / All Financiers)</option>
                       {financeCompanies.map((fc) => (
@@ -933,11 +933,11 @@ export default function UserManagementPage() {
               {editTab === 'account' && (
                 <>
                   <div>
-                    <label style={{ fontSize: 12, fontWeight: 700, color: '#44584C' }}>Account Status</label>
+                    <label style={{ fontSize: 13.5, fontWeight: 700, color: '#44584C' }}>Account Status</label>
                     <select
                       value={editForm.status || 'ACTIVE'}
                       onChange={(e) => setEditForm({ ...editForm, status: e.target.value as any })}
-                      style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1px solid #D8E2D5', fontSize: 13 }}
+                      style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1px solid #D8E2D5', fontSize: 14 }}
                     >
                       <option value="ACTIVE">Active (Can Log In)</option>
                       <option value="INACTIVE">Inactive (Disabled)</option>
@@ -946,14 +946,14 @@ export default function UserManagementPage() {
                   </div>
 
                   <div>
-                    <label style={{ fontSize: 12, fontWeight: 700, color: '#44584C' }}>Reset Password (Leave blank to keep existing)</label>
+                    <label style={{ fontSize: 13.5, fontWeight: 700, color: '#44584C' }}>Reset Password (Leave blank to keep existing)</label>
                     <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
                       <input
                         type={showResetPassword ? 'text' : 'password'}
                         placeholder="Enter new password..."
                         value={editForm.password || ''}
                         onChange={(e) => setEditForm({ ...editForm, password: e.target.value })}
-                        style={{ width: '100%', padding: '8px 36px 8px 12px', borderRadius: 8, border: '1px solid #D8E2D5', fontSize: 13 }}
+                        style={{ width: '100%', padding: '8px 36px 8px 12px', borderRadius: 8, border: '1px solid #D8E2D5', fontSize: 14 }}
                       />
                       <button
                         type="button"
@@ -966,7 +966,7 @@ export default function UserManagementPage() {
                     </div>
                   </div>
 
-                  <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, cursor: 'pointer', marginTop: 6 }}>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, cursor: 'pointer', marginTop: 6 }}>
                     <input
                       type="checkbox"
                       checked={editForm.force_password_change || false}
@@ -975,7 +975,7 @@ export default function UserManagementPage() {
                     <span style={{ fontWeight: 600, color: '#023020' }}>Require password change on next login</span>
                   </label>
 
-                  <div style={{ marginTop: 14, padding: 14, background: '#F8FAF8', borderRadius: 10, border: '1px solid #E4EBE1', fontSize: 12, color: '#44584C' }}>
+                  <div style={{ marginTop: 14, padding: 14, background: '#F8FAF8', borderRadius: 10, border: '1px solid #E4EBE1', fontSize: 13.5, color: '#44584C' }}>
                     <div style={{ fontWeight: 700, color: '#023020', marginBottom: 4 }}>Account Statistics</div>
                     <div>Last Login: {selectedUser.last_login_at ? formatDateTime(selectedUser.last_login_at) : 'Never'}</div>
                     <div>Account Created: {formatDateTime(selectedUser.created_at)}</div>
@@ -989,11 +989,11 @@ export default function UserManagementPage() {
                 <div>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
                     <div>
-                      <div style={{ fontSize: 13, fontWeight: 700, color: '#023020' }}>Assigned System Roles</div>
-                      <div style={{ fontSize: 11, color: '#7A8B80' }}>Select dynamic roles for this user and designate one as Primary.</div>
+                      <div style={{ fontSize: 14, fontWeight: 700, color: '#023020' }}>Assigned System Roles</div>
+                      <div style={{ fontSize: 12.5, color: '#7A8B80' }}>Select dynamic roles for this user and designate one as Primary.</div>
                     </div>
                     {editForm.role_ids && editForm.role_ids.length > 0 && (
-                      <span style={{ fontSize: 11, fontWeight: 700, color: '#16C47F', background: '#EAF6E8', padding: '3px 10px', borderRadius: 12 }}>
+                      <span style={{ fontSize: 12.5, fontWeight: 700, color: '#16C47F', background: '#EAF6E8', padding: '3px 10px', borderRadius: 12 }}>
                         {editForm.role_ids.length} Selected
                       </span>
                     )}
@@ -1043,14 +1043,14 @@ export default function UserManagementPage() {
                             />
                             <div>
                               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                                <span style={{ fontWeight: 700, color: '#023020', fontSize: 13.5 }}>{r.name}</span>
+                                <span style={{ fontWeight: 700, color: '#023020', fontSize: 14 }}>{r.name}</span>
                                 {r.is_system && (
-                                  <span style={{ fontSize: 10, padding: '1px 6px', background: '#FEF3C7', color: '#B45309', borderRadius: 4, fontWeight: 700 }}>
+                                  <span style={{ fontSize: 11.5, padding: '1px 6px', background: '#FEF3C7', color: '#B45309', borderRadius: 4, fontWeight: 700 }}>
                                     SYSTEM
                                   </span>
                                 )}
                               </div>
-                              <div style={{ color: '#7A8B80', fontSize: 11, marginTop: 2 }}>{r.description || r.code}</div>
+                              <div style={{ color: '#7A8B80', fontSize: 12.5, marginTop: 2 }}>{r.description || r.code}</div>
                             </div>
                           </label>
 
@@ -1061,7 +1061,7 @@ export default function UserManagementPage() {
                               style={{
                                 padding: '4px 12px',
                                 borderRadius: 20,
-                                fontSize: 11,
+                                fontSize: 12.5,
                                 fontWeight: 700,
                                 border: isPrimary ? '1px solid #16C47F' : '1px solid #D8E2D5',
                                 background: isPrimary ? '#16C47F' : '#FFFFFF',
@@ -1083,14 +1083,14 @@ export default function UserManagementPage() {
               {editTab === 'department' && (
                 <>
                   <div>
-                    <label style={{ fontSize: 12, fontWeight: 700, color: '#44584C' }}>Primary Department</label>
+                    <label style={{ fontSize: 13.5, fontWeight: 700, color: '#44584C' }}>Primary Department</label>
                     <select
                       value={editForm.primary_department_id || editForm.department_ids?.[0] || ''}
                       onChange={(e) => {
                         const depId = Number(e.target.value);
                         setEditForm({ ...editForm, primary_department_id: depId, department_ids: [depId] });
                       }}
-                      style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1px solid #D8E2D5', fontSize: 13 }}
+                      style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1px solid #D8E2D5', fontSize: 14 }}
                     >
                       <option value="">Select Department</option>
                       {deptsList?.map((d) => (
@@ -1109,12 +1109,12 @@ export default function UserManagementPage() {
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
                     <div>
                       <h4 style={{ margin: 0, fontSize: 14, fontWeight: 700, color: '#023020' }}>Effective Authorization Breakdown</h4>
-                      <p style={{ margin: '2px 0 0', fontSize: 12, color: '#7A8B80' }}>Inspect combined role permissions and direct overrides.</p>
+                      <p style={{ margin: '2px 0 0', fontSize: 13.5, color: '#7A8B80' }}>Inspect combined role permissions and direct overrides.</p>
                     </div>
                     <button
                       type="button"
                       onClick={() => setInspectUserId(selectedUser.id)}
-                      style={{ padding: '8px 14px', background: '#16C47F', color: '#FFF', borderRadius: 8, fontWeight: 700, fontSize: 12, border: 'none', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6 }}
+                      style={{ padding: '8px 14px', background: '#16C47F', color: '#FFF', borderRadius: 8, fontWeight: 700, fontSize: 13.5, border: 'none', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6 }}
                     >
                       <Shield size={16} /> Open Inspector
                     </button>
@@ -1126,7 +1126,7 @@ export default function UserManagementPage() {
               {editTab === 'activity' && (
                 <div>
                   <h4 style={{ margin: '0 0 10px', fontSize: 14, fontWeight: 700, color: '#023020' }}>Audit Event Activity Log</h4>
-                  <div style={{ padding: 16, background: '#F8FAF8', borderRadius: 10, border: '1px solid #E4EBE1', fontSize: 12, color: '#44584C' }}>
+                  <div style={{ padding: 16, background: '#F8FAF8', borderRadius: 10, border: '1px solid #E4EBE1', fontSize: 13.5, color: '#44584C' }}>
                     <div>User Account Created: {formatDateTime(selectedUser.created_at)}</div>
                     <div>Last System Login: {selectedUser.last_login_at ? formatDateTime(selectedUser.last_login_at) : 'Never'}</div>
                   </div>

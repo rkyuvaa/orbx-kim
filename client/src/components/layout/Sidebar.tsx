@@ -645,11 +645,11 @@ export default function Sidebar({
       {/* Navigation */}
       <nav style={{ flex: 1, overflowY: 'auto', overflowX: 'hidden', padding: '4px 12px 12px', WebkitOverflowScrolling: 'touch', overscrollBehavior: 'contain' }}>
         {isLoading ? (
-          <div style={{ padding: '24px 8px', textAlign: 'center', color: 'rgba(255, 255, 255, 0.40)', fontSize: 12 }}>
+          <div style={{ padding: '24px 8px', textAlign: 'center', color: 'rgba(255, 255, 255, 0.40)', fontSize: 13.5 }}>
             Loading navigation...
           </div>
         ) : filteredNavGroups.length === 0 ? (
-          <div style={{ padding: '20px 8px', textAlign: 'center', color: 'rgba(255, 255, 255, 0.40)', fontSize: 12 }}>
+          <div style={{ padding: '20px 8px', textAlign: 'center', color: 'rgba(255, 255, 255, 0.40)', fontSize: 13.5 }}>
             No matching menu items
           </div>
         ) : (
@@ -735,7 +735,7 @@ export default function Sidebar({
                                   {!collapsed && badgeCount !== null && badgeCount > 0 && (
                                     <span
                                       style={{
-                                        fontSize: 10,
+                                        fontSize: 11.5,
                                         fontWeight: 700,
                                         background: 'rgba(22, 196, 127, 0.20)',
                                         color: '#16C47F',
@@ -790,7 +790,7 @@ export default function Sidebar({
                         {!collapsed && badgeCount !== null && badgeCount > 0 && (
                           <span
                             style={{
-                              fontSize: 10,
+                              fontSize: 11.5,
                               fontWeight: 700,
                               background: 'rgba(22, 196, 127, 0.20)',
                               color: '#16C47F',
@@ -836,7 +836,7 @@ export default function Sidebar({
             borderRadius: '50%',
             background: '#16C47F',
             color: '#fff',
-            fontSize: 12.5,
+            fontSize: 13.5,
             fontWeight: 700,
             display: 'flex',
             alignItems: 'center',
@@ -850,7 +850,7 @@ export default function Sidebar({
           <div style={{ minWidth: 0 }}>
             <div
               style={{
-                fontSize: 13,
+                fontSize: 14,
                 fontWeight: 600,
                 color: '#FFFFFF',
                 whiteSpace: 'nowrap',

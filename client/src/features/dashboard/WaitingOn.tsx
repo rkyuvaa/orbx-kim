@@ -31,7 +31,7 @@ export default function WaitingOn() {
       >
         <span
           style={{
-            fontSize: 12,
+            fontSize: 13.5,
             fontWeight: 700,
             color: '#8A6D1A',
             textTransform: 'uppercase',
@@ -62,16 +62,16 @@ export default function WaitingOn() {
             }}
           >
             <div style={{ minWidth: 0 }}>
-              <div style={{ fontFamily: "'SF Mono', 'Consolas', monospace", fontSize: 11.5, fontWeight: 700, color: '#16C47F' }}>
+              <div style={{ fontFamily: "'SF Mono', 'Consolas', monospace", fontSize: 12.5, fontWeight: 700, color: '#16C47F' }}>
                 {item.app_no}
               </div>
-              <div style={{ fontSize: 12, color: '#44584C', marginTop: 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+              <div style={{ fontSize: 13.5, color: '#44584C', marginTop: 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                 {item.who}
               </div>
             </div>
             <span
               style={{
-                fontSize: 11,
+                fontSize: 12.5,
                 fontWeight: 700,
                 color: item.hot ? '#DC2626' : '#D97706',
                 whiteSpace: 'nowrap',
@@ -91,7 +91,7 @@ export default function WaitingOn() {
             display: 'inline-flex',
             alignItems: 'center',
             gap: 4,
-            fontSize: 12,
+            fontSize: 13.5,
             fontWeight: 600,
             color: '#16C47F',
             background: 'none',

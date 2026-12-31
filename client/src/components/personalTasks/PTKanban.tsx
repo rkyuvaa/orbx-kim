@@ -317,7 +317,7 @@ export default function PTKanban({
                   sx={{
                     height: 20,
                     minWidth: 20,
-                    fontSize: '0.7rem',
+                    fontSize: '0.8125rem',
                     fontWeight: 700,
                     backgroundColor: isDark ? 'rgba(255,255,255,0.08)' : '#E2E8F0',
                     transform: isTarget && !shouldReduceMotion ? 'scale(1.15)' : 'scale(1)',
@@ -358,7 +358,7 @@ export default function PTKanban({
                     <Sparkles size={14} color="#16C47F" />
                     <Typography
                       variant="caption"
-                      sx={{ color: '#16C47F', fontWeight: 700, fontSize: '0.75rem' }}
+                      sx={{ color: '#16C47F', fontWeight: 700, fontSize: '0.8125rem' }}
                     >
                       Drop in {col.label}
                     </Typography>
@@ -423,7 +423,7 @@ export default function PTKanban({
                         >
                           <Typography
                             variant="caption"
-                            sx={{ color: '#16C47F', fontWeight: 600, fontSize: '0.75rem' }}
+                            sx={{ color: '#16C47F', fontWeight: 600, fontSize: '0.8125rem' }}
                           >
                             Moving...
                           </Typography>
@@ -471,14 +471,14 @@ export default function PTKanban({
                           <Chip
                             label={task.task_number}
                             size="small"
-                            sx={{ height: 18, fontSize: '0.65rem', fontWeight: 700 }}
+                            sx={{ height: 18, fontSize: '0.75rem', fontWeight: 700 }}
                           />
                           <Chip
                             label={task.priority}
                             size="small"
                             sx={{
                               height: 18,
-                              fontSize: '0.65rem',
+                              fontSize: '0.75rem',
                               fontWeight: 700,
                               color: getPriorityColor(task.priority),
                               backgroundColor: `${getPriorityColor(task.priority)}15`,
@@ -521,7 +521,7 @@ export default function PTKanban({
 
                         {/* Blocked Reason */}
                         {task.blocked_reason && (
-                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, color: '#F59E0B', fontSize: '0.72rem' }}>
+                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, color: '#F59E0B', fontSize: '0.8125rem' }}>
                             <AlertCircle size={13} />
                             <span>{task.blocked_reason}</span>
                           </Box>
@@ -535,7 +535,7 @@ export default function PTKanban({
                               value={task.progress_percentage || 0}
                               sx={{ flex: 1, height: 4, borderRadius: 2 }}
                             />
-                            <Typography variant="caption" sx={{ fontSize: '0.68rem', color: '#64748B' }}>
+                            <Typography variant="caption" sx={{ fontSize: '0.8125rem', color: '#64748B' }}>
                               {task.completed_subtask_count}/{task.subtask_count}
                             </Typography>
                           </Box>
@@ -552,7 +552,7 @@ export default function PTKanban({
                             borderColor: isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.04)',
                           }}
                         >
-                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, fontSize: '0.72rem', color: '#64748B' }}>
+                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, fontSize: '0.8125rem', color: '#64748B' }}>
                             <Calendar size={12} />
                             <span>{task.due_date ? formatDate(task.due_date) : 'No date'}</span>
                           </Box>
@@ -562,7 +562,7 @@ export default function PTKanban({
                             onClick={(e) => e.stopPropagation()}
                             className="no-drag"
                           >
-                            <Typography variant="caption" sx={{ fontSize: '0.72rem', fontWeight: 600, color: '#64748B' }}>
+                            <Typography variant="caption" sx={{ fontSize: '0.8125rem', fontWeight: 600, color: '#64748B' }}>
                               {task.estimated_hours || 0}h
                             </Typography>
                             {isRunningTimer ? (
@@ -643,14 +643,14 @@ export default function PTKanban({
                 <Chip
                   label={dragState.task.task_number}
                   size="small"
-                  sx={{ height: 18, fontSize: '0.65rem', fontWeight: 700 }}
+                  sx={{ height: 18, fontSize: '0.75rem', fontWeight: 700 }}
                 />
                 <Chip
                   label={dragState.task.priority}
                   size="small"
                   sx={{
                     height: 18,
-                    fontSize: '0.65rem',
+                    fontSize: '0.75rem',
                     fontWeight: 700,
                     color: getPriorityColor(dragState.task.priority),
                     backgroundColor: `${getPriorityColor(dragState.task.priority)}15`,
@@ -670,7 +670,7 @@ export default function PTKanban({
               </Typography>
 
               {dragState.task.blocked_reason && (
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, color: '#F59E0B', fontSize: '0.72rem' }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, color: '#F59E0B', fontSize: '0.8125rem' }}>
                   <AlertCircle size={13} />
                   <span>{dragState.task.blocked_reason}</span>
                 </Box>
@@ -686,11 +686,11 @@ export default function PTKanban({
                   borderColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)',
                 }}
               >
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, fontSize: '0.72rem', color: '#64748B' }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, fontSize: '0.8125rem', color: '#64748B' }}>
                   <Calendar size={12} />
                   <span>{dragState.task.due_date ? formatDate(dragState.task.due_date) : 'No date'}</span>
                 </Box>
-                <Typography variant="caption" sx={{ fontSize: '0.72rem', fontWeight: 600, color: '#16C47F' }}>
+                <Typography variant="caption" sx={{ fontSize: '0.8125rem', fontWeight: 600, color: '#16C47F' }}>
                   {dragState.task.estimated_hours || 0}h
                 </Typography>
               </Box>

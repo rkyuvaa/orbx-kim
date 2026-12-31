@@ -249,7 +249,7 @@ export default function DocumentNumberingTab() {
                 Document Numbering Framework
               </Typography>
             </Box>
-            <Typography variant="body2" sx={{ color: '#667A6D', fontSize: 13.5, maxWidth: 750 }}>
+            <Typography variant="body2" sx={{ color: '#667A6D', fontSize: 14, maxWidth: 750 }}>
               Centrally configure auto-generated identifier formats, custom prefixes, zero padding lengths,
               and sequence counters for Complaints, Work Orders, and other system records.
             </Typography>
@@ -263,7 +263,7 @@ export default function DocumentNumberingTab() {
               backgroundColor: '#023020',
               color: '#FFFFFF',
               fontWeight: 600,
-              fontSize: 13,
+              fontSize: 14,
               textTransform: 'none',
               borderRadius: '8px',
               px: 2,
@@ -300,25 +300,25 @@ export default function DocumentNumberingTab() {
             <Table sx={{ minWidth: 700 }}>
               <TableHead sx={{ backgroundColor: '#F8FAF8' }}>
                 <TableRow>
-                  <TableCell sx={{ fontWeight: 700, color: '#667A6D', fontSize: 12.5, py: 1.5 }}>
+                  <TableCell sx={{ fontWeight: 700, color: '#667A6D', fontSize: 13.5, py: 1.5 }}>
                     DOCUMENT TYPE & NAME
                   </TableCell>
-                  <TableCell sx={{ fontWeight: 700, color: '#667A6D', fontSize: 12.5, py: 1.5 }}>
+                  <TableCell sx={{ fontWeight: 700, color: '#667A6D', fontSize: 13.5, py: 1.5 }}>
                     LIVE FORMAT PREVIEW
                   </TableCell>
-                  <TableCell sx={{ fontWeight: 700, color: '#667A6D', fontSize: 12.5, py: 1.5 }}>
+                  <TableCell sx={{ fontWeight: 700, color: '#667A6D', fontSize: 13.5, py: 1.5 }}>
                     PREFIX
                   </TableCell>
-                  <TableCell sx={{ fontWeight: 700, color: '#667A6D', fontSize: 12.5, py: 1.5 }}>
+                  <TableCell sx={{ fontWeight: 700, color: '#667A6D', fontSize: 13.5, py: 1.5 }}>
                     PADDING
                   </TableCell>
-                  <TableCell sx={{ fontWeight: 700, color: '#667A6D', fontSize: 12.5, py: 1.5 }}>
+                  <TableCell sx={{ fontWeight: 700, color: '#667A6D', fontSize: 13.5, py: 1.5 }}>
                     NEXT NUMBER
                   </TableCell>
-                  <TableCell sx={{ fontWeight: 700, color: '#667A6D', fontSize: 12.5, py: 1.5 }}>
+                  <TableCell sx={{ fontWeight: 700, color: '#667A6D', fontSize: 13.5, py: 1.5 }}>
                     STATUS
                   </TableCell>
-                  <TableCell align="right" sx={{ fontWeight: 700, color: '#667A6D', fontSize: 12.5, py: 1.5 }}>
+                  <TableCell align="right" sx={{ fontWeight: 700, color: '#667A6D', fontSize: 13.5, py: 1.5 }}>
                     ACTIONS
                   </TableCell>
                 </TableRow>
@@ -346,7 +346,7 @@ export default function DocumentNumberingTab() {
                               size="small"
                               sx={{
                                 height: 20,
-                                fontSize: 11,
+                                fontSize: 12.5,
                                 fontWeight: 600,
                                 fontFamily: 'monospace',
                                 backgroundColor: '#F1F5F9',
@@ -355,12 +355,12 @@ export default function DocumentNumberingTab() {
                               }}
                             />
                             {seq.description && (
-                              <Typography variant="caption" sx={{ color: '#667A6D', fontSize: 12 }}>
+                              <Typography variant="caption" sx={{ color: '#667A6D', fontSize: 13.5 }}>
                                 {seq.description}
                               </Typography>
                             )}
                             {seq.declaration && (
-                              <Typography variant="caption" sx={{ color: '#94A3B8', fontSize: 11.5, fontStyle: 'italic' }}>
+                              <Typography variant="caption" sx={{ color: '#94A3B8', fontSize: 12.5, fontStyle: 'italic' }}>
                                 {seq.declaration}
                               </Typography>
                             )}
@@ -386,7 +386,7 @@ export default function DocumentNumberingTab() {
                             sx={{
                               fontFamily: 'monospace',
                               fontWeight: 700,
-                              fontSize: 13,
+                              fontSize: 14,
                               color: '#15803D',
                               letterSpacing: 0.5,
                             }}
@@ -397,13 +397,13 @@ export default function DocumentNumberingTab() {
                       </TableCell>
 
                       <TableCell sx={{ py: 2 }}>
-                        <Typography sx={{ fontFamily: 'monospace', fontWeight: 600, color: '#334155', fontSize: 13 }}>
+                        <Typography sx={{ fontFamily: 'monospace', fontWeight: 600, color: '#334155', fontSize: 14 }}>
                           {seq.prefix || '—'}
                         </Typography>
                       </TableCell>
 
                       <TableCell sx={{ py: 2 }}>
-                        <Typography sx={{ color: '#334155', fontSize: 13 }}>
+                        <Typography sx={{ color: '#334155', fontSize: 14 }}>
                           {seq.padding} digits
                         </Typography>
                       </TableCell>
@@ -414,7 +414,7 @@ export default function DocumentNumberingTab() {
                           size="small"
                           sx={{
                             fontWeight: 700,
-                            fontSize: 12,
+                            fontSize: 13.5,
                             backgroundColor: '#E2E8F0',
                             color: '#1E293B',
                             borderRadius: '6px',
@@ -428,7 +428,7 @@ export default function DocumentNumberingTab() {
                           size="small"
                           sx={{
                             fontWeight: 600,
-                            fontSize: 11.5,
+                            fontSize: 12.5,
                             backgroundColor: seq.is_active ? '#DCFCE7' : '#F1F5F9',
                             color: seq.is_active ? '#15803D' : '#64748B',
                             border: seq.is_active ? '1px solid #BBF7D0' : '1px solid #E2E8F0',
@@ -446,7 +446,7 @@ export default function DocumentNumberingTab() {
                             onClick={() => handleOpenEdit(seq)}
                             sx={{
                               textTransform: 'none',
-                              fontSize: 12.5,
+                              fontSize: 13.5,
                               fontWeight: 600,
                               borderColor: '#E4EBE1',
                               color: '#023020',
@@ -536,7 +536,7 @@ export default function DocumentNumberingTab() {
                   backgroundColor: '#DCFCE7',
                   color: '#15803D',
                   fontWeight: 600,
-                  fontSize: 11,
+                  fontSize: 12.5,
                 }}
               />
             </Paper>
@@ -563,7 +563,7 @@ export default function DocumentNumberingTab() {
               />
               {/* Token quick insert chips */}
               <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.8, mt: 1, alignItems: 'center' }}>
-                <Typography variant="caption" sx={{ color: '#667A6D', fontSize: 11, fontWeight: 600, mr: 0.5 }}>
+                <Typography variant="caption" sx={{ color: '#667A6D', fontSize: 12.5, fontWeight: 600, mr: 0.5 }}>
                   Date Tokens:
                 </Typography>
                 {DATE_TOKENS.map((t) => (
@@ -579,7 +579,7 @@ export default function DocumentNumberingTab() {
                         }))
                       }
                       sx={{
-                        fontSize: 11,
+                        fontSize: 12.5,
                         fontFamily: 'monospace',
                         fontWeight: 600,
                         backgroundColor: '#F8FAF8',
@@ -672,7 +672,7 @@ export default function DocumentNumberingTab() {
               }
               label={
                 <Box>
-                  <Typography sx={{ fontSize: 13.5, fontWeight: 600, color: '#023020' }}>
+                  <Typography sx={{ fontSize: 14, fontWeight: 600, color: '#023020' }}>
                     Active Sequence Generator
                   </Typography>
                   <Typography variant="caption" sx={{ color: '#667A6D', display: 'block' }}>
@@ -761,14 +761,14 @@ export default function DocumentNumberingTab() {
                   backgroundColor: '#DCFCE7',
                   color: '#15803D',
                   fontWeight: 600,
-                  fontSize: 11,
+                  fontSize: 12.5,
                 }}
               />
             </Paper>
 
             {/* Quick Presets */}
             <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.8, alignItems: 'center' }}>
-              <Typography variant="caption" sx={{ color: '#667A6D', fontSize: 11, fontWeight: 600, mr: 0.5 }}>
+              <Typography variant="caption" sx={{ color: '#667A6D', fontSize: 12.5, fontWeight: 600, mr: 0.5 }}>
                 Quick Presets:
               </Typography>
               <Chip
@@ -789,7 +789,7 @@ export default function DocumentNumberingTab() {
                   }))
                 }
                 sx={{
-                  fontSize: 11,
+                  fontSize: 12.5,
                   fontWeight: 700,
                   backgroundColor: createForm.document_type === 'declaration' ? '#E8F5E9' : '#F8FAF8',
                   border: '1px solid',
@@ -841,7 +841,7 @@ export default function DocumentNumberingTab() {
                 helperText="Fixed text or date tokens preceding the counter"
               />
               <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.8, mt: 1, alignItems: 'center' }}>
-                <Typography variant="caption" sx={{ color: '#667A6D', fontSize: 11, fontWeight: 600, mr: 0.5 }}>
+                <Typography variant="caption" sx={{ color: '#667A6D', fontSize: 12.5, fontWeight: 600, mr: 0.5 }}>
                   Date Tokens:
                 </Typography>
                 {DATE_TOKENS.map((t) => (
@@ -857,7 +857,7 @@ export default function DocumentNumberingTab() {
                         }))
                       }
                       sx={{
-                        fontSize: 11,
+                        fontSize: 12.5,
                         fontFamily: 'monospace',
                         fontWeight: 600,
                         backgroundColor: '#F8FAF8',
@@ -978,7 +978,7 @@ export default function DocumentNumberingTab() {
           <AlertTriangle size={20} /> Delete Document Sequence
         </DialogTitle>
         <DialogContent>
-          <Typography variant="body2" sx={{ color: '#475569', fontSize: 13.5 }}>
+          <Typography variant="body2" sx={{ color: '#475569', fontSize: 14 }}>
             Are you sure you want to delete the document sequence configuration for{' '}
             <strong>{deleteTarget?.name}</strong> ({deleteTarget?.document_type})?
           </Typography>

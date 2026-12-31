@@ -134,7 +134,7 @@ export default function SystemBackupCard() {
             <Typography sx={{ fontWeight: 800, fontSize: 16, color: '#023020' }}>
               Complete System Backup & Restore (Database SQL + Uploaded Images)
             </Typography>
-            <Typography sx={{ fontSize: 12.5, color: '#7A8B80' }}>
+            <Typography sx={{ fontSize: 13.5, color: '#7A8B80' }}>
               Export full PostgreSQL/SQL dump along with all uploaded document images into a ZIP package, or restore an existing archive.
             </Typography>
           </Box>
@@ -164,7 +164,7 @@ export default function SystemBackupCard() {
         }}
       >
         <Box>
-          <Typography sx={{ fontSize: 11, color: '#7A8B80', textTransform: 'uppercase', fontWeight: 700 }}>
+          <Typography sx={{ fontSize: 12.5, color: '#7A8B80', textTransform: 'uppercase', fontWeight: 700 }}>
             Custom Tabs
           </Typography>
           <Typography sx={{ fontSize: 18, fontWeight: 800, color: '#023020' }}>
@@ -172,7 +172,7 @@ export default function SystemBackupCard() {
           </Typography>
         </Box>
         <Box>
-          <Typography sx={{ fontSize: 11, color: '#7A8B80', textTransform: 'uppercase', fontWeight: 700 }}>
+          <Typography sx={{ fontSize: 12.5, color: '#7A8B80', textTransform: 'uppercase', fontWeight: 700 }}>
             Custom Fields
           </Typography>
           <Typography sx={{ fontSize: 18, fontWeight: 800, color: '#023020' }}>
@@ -180,7 +180,7 @@ export default function SystemBackupCard() {
           </Typography>
         </Box>
         <Box>
-          <Typography sx={{ fontSize: 11, color: '#7A8B80', textTransform: 'uppercase', fontWeight: 700 }}>
+          <Typography sx={{ fontSize: 12.5, color: '#7A8B80', textTransform: 'uppercase', fontWeight: 700 }}>
             Applications / Leads
           </Typography>
           <Typography sx={{ fontSize: 18, fontWeight: 800, color: '#023020' }}>
@@ -188,7 +188,7 @@ export default function SystemBackupCard() {
           </Typography>
         </Box>
         <Box>
-          <Typography sx={{ fontSize: 11, color: '#7A8B80', textTransform: 'uppercase', fontWeight: 700 }}>
+          <Typography sx={{ fontSize: 12.5, color: '#7A8B80', textTransform: 'uppercase', fontWeight: 700 }}>
             User Accounts
           </Typography>
           <Typography sx={{ fontSize: 18, fontWeight: 800, color: '#023020' }}>
@@ -214,14 +214,14 @@ export default function SystemBackupCard() {
           <Box>
             <Typography sx={{ fontWeight: 700, fontSize: 14, color: '#023020', mb: 0.5, display: 'flex', alignItems: 'center', gap: 1 }}>
               Export System Backup
-              <Chip label="Full System ZIP" size="small" sx={{ backgroundColor: '#023020', color: '#4ADE80', fontWeight: 800, fontSize: 10, height: 20 }} />
+              <Chip label="Full System ZIP" size="small" sx={{ backgroundColor: '#023020', color: '#4ADE80', fontWeight: 800, fontSize: 11.5, height: 20 }} />
             </Typography>
-            <Typography sx={{ fontSize: 12.5, color: '#667A6D', mb: 2 }}>
+            <Typography sx={{ fontSize: 13.5, color: '#667A6D', mb: 2 }}>
               Generate a 100% complete system backup ZIP package containing database SQL statements, JSON metadata, and all uploaded images/documents.
             </Typography>
 
             <FormControl fullWidth size="small" sx={{ mb: 2 }}>
-              <Typography sx={{ fontSize: 11.5, fontWeight: 700, color: '#7A8B80', mb: 0.5 }}>
+              <Typography sx={{ fontSize: 12.5, fontWeight: 700, color: '#7A8B80', mb: 0.5 }}>
                 Export Format
               </Typography>
               <Select
@@ -269,7 +269,7 @@ export default function SystemBackupCard() {
             <Typography sx={{ fontWeight: 700, fontSize: 14, color: '#023020', mb: 0.5 }}>
               Restore System Backup
             </Typography>
-            <Typography sx={{ fontSize: 12.5, color: '#667A6D', mb: 1.5 }}>
+            <Typography sx={{ fontSize: 13.5, color: '#667A6D', mb: 1.5 }}>
               Upload a previously exported .ZIP package (or .SQL / .JSON) to restore database tables and uploaded images.
             </Typography>
 
@@ -295,21 +295,21 @@ export default function SystemBackupCard() {
                 }}
               >
                 <UploadCloud size={20} style={{ color: '#023020', marginBottom: 4 }} />
-                <Typography sx={{ fontSize: 12.5, fontWeight: 600, color: '#023020' }}>
+                <Typography sx={{ fontSize: 13.5, fontWeight: 600, color: '#023020' }}>
                   {selectedFile ? selectedFile.name : 'Click to browse backup archive (.zip, .sql, .json)'}
                 </Typography>
                 {selectedFile && (
                   <Chip
                     size="small"
                     label={`${(selectedFile.size / 1024).toFixed(1)} KB`}
-                    sx={{ mt: 0.5, height: 20, fontSize: 11 }}
+                    sx={{ mt: 0.5, height: 20, fontSize: 12.5 }}
                   />
                 )}
               </Box>
             </label>
 
             <FormControl component="fieldset">
-              <FormLabel component="legend" sx={{ fontSize: 11.5, fontWeight: 700, color: '#7A8B80' }}>
+              <FormLabel component="legend" sx={{ fontSize: 12.5, fontWeight: 700, color: '#7A8B80' }}>
                 Restore Mode
               </FormLabel>
               <RadioGroup
@@ -320,12 +320,12 @@ export default function SystemBackupCard() {
                 <FormControlLabel
                   value="overwrite"
                   control={<Radio size="small" />}
-                  label={<Typography sx={{ fontSize: 12 }}>Overwrite (Replace tables & files)</Typography>}
+                  label={<Typography sx={{ fontSize: 13.5 }}>Overwrite (Replace tables & files)</Typography>}
                 />
                 <FormControlLabel
                   value="merge"
                   control={<Radio size="small" />}
-                  label={<Typography sx={{ fontSize: 12 }}>Merge (Update matches)</Typography>}
+                  label={<Typography sx={{ fontSize: 13.5 }}>Merge (Update matches)</Typography>}
                 />
               </RadioGroup>
             </FormControl>
@@ -356,10 +356,10 @@ export default function SystemBackupCard() {
           Confirm System Data Restore
         </DialogTitle>
         <DialogContent>
-          <DialogContentText sx={{ fontSize: 13, color: '#4A5568' }}>
+          <DialogContentText sx={{ fontSize: 14, color: '#4A5568' }}>
             Are you sure you want to restore system data & files from <strong>{selectedFile?.name}</strong>?
           </DialogContentText>
-          <Alert severity="warning" sx={{ mt: 2, borderRadius: 2, fontSize: 12 }}>
+          <Alert severity="warning" sx={{ mt: 2, borderRadius: 2, fontSize: 13.5 }}>
             <strong>Mode: {restoreMode.toUpperCase()}</strong>. {restoreMode === 'overwrite' ? 'This action will replace existing database records and upload files with the backup payload.' : 'This action will merge and update matching records.'}
           </Alert>
         </DialogContent>

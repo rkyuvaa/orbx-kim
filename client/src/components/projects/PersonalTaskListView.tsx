@@ -75,11 +75,11 @@ export default function PersonalTaskListView({
                 }}
               />
             </TableCell>
-            <TableCell sx={{ fontWeight: 600, color: 'text.secondary', fontSize: 13 }}>Task</TableCell>
-            <TableCell sx={{ fontWeight: 600, color: 'text.secondary', fontSize: 13 }}>Status</TableCell>
-            <TableCell sx={{ fontWeight: 600, color: 'text.secondary', fontSize: 13 }}>Priority</TableCell>
-            <TableCell sx={{ fontWeight: 600, color: 'text.secondary', fontSize: 13 }}>Due Date</TableCell>
-            <TableCell align="right" sx={{ fontWeight: 600, color: 'text.secondary', fontSize: 13 }}>Actions</TableCell>
+            <TableCell sx={{ fontWeight: 600, color: 'text.secondary', fontSize: 14 }}>Task</TableCell>
+            <TableCell sx={{ fontWeight: 600, color: 'text.secondary', fontSize: 14 }}>Status</TableCell>
+            <TableCell sx={{ fontWeight: 600, color: 'text.secondary', fontSize: 14 }}>Priority</TableCell>
+            <TableCell sx={{ fontWeight: 600, color: 'text.secondary', fontSize: 14 }}>Due Date</TableCell>
+            <TableCell align="right" sx={{ fontWeight: 600, color: 'text.secondary', fontSize: 14 }}>Actions</TableCell>
           </TableRow>
         </TableHead>
         <TableBody>
@@ -115,7 +115,7 @@ export default function PersonalTaskListView({
                     bgcolor: task.status_color || '#e2e8f0',
                     color: '#1e293b',
                     fontWeight: 600,
-                    fontSize: 11,
+                    fontSize: 12.5,
                     height: 22,
                   }}
                 />

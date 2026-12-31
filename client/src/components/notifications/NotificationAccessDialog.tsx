@@ -172,7 +172,7 @@ export default function NotificationAccessDialog() {
             color: isDark ? '#94A3B8' : '#64748B',
             textTransform: 'none',
             fontWeight: 500,
-            fontSize: '0.82rem',
+            fontSize: '0.875rem',
             py: 0.5,
           }}
         >

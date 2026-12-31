@@ -824,7 +824,7 @@ export default function RecruitmentManagement() {
                     >
                       <span
                         style={{
-                          fontSize: 13,
+                          fontSize: 14,
                           fontWeight: 800,
                           color: theme.color,
                           lineHeight: 1,
@@ -837,7 +837,7 @@ export default function RecruitmentManagement() {
                     {/* Stage Label */}
                     <div
                       style={{
-                        fontSize: 9,
+                        fontSize: 11,
                         fontWeight: 700,
                         color: theme.color,
                         textAlign: 'center',
@@ -1114,7 +1114,7 @@ export default function RecruitmentManagement() {
                     size="small"
                     sx={{
                       height: 22,
-                      fontSize: 11,
+                      fontSize: 12.5,
                       fontWeight: 700,
                       bgcolor: '#fff',
                       color: style.color,
@@ -1159,7 +1159,7 @@ export default function RecruitmentManagement() {
                             <Chip
                               label={cand.candidate_source}
                               size="small"
-                              sx={{ height: 18, fontSize: 9, bgcolor: '#f1f5f9', color: '#475569' }}
+                              sx={{ height: 18, fontSize: 11, bgcolor: '#f1f5f9', color: '#475569' }}
                             />
                           </Box>
 
@@ -1180,7 +1180,7 @@ export default function RecruitmentManagement() {
                                   label={`${cand.ai_match_score}% Match`}
                                   sx={{
                                     height: 20,
-                                    fontSize: 10,
+                                    fontSize: 11.5,
                                     fontWeight: 700,
                                     bgcolor: cand.ai_match_score >= 80 ? '#ecfdf5' : cand.ai_match_score >= 60 ? '#fefce8' : '#fef2f2',
                                     color: cand.ai_match_score >= 80 ? '#047857' : cand.ai_match_score >= 60 ? '#854d0e' : '#b91c1c',
@@ -1194,7 +1194,7 @@ export default function RecruitmentManagement() {
                                   size="small"
                                   icon={<ShieldAlert size={11} color="#b91c1c" />}
                                   label="Security Flag"
-                                  sx={{ height: 20, fontSize: 10, fontWeight: 700, bgcolor: '#fef2f2', color: '#b91c1c' }}
+                                  sx={{ height: 20, fontSize: 11.5, fontWeight: 700, bgcolor: '#fef2f2', color: '#b91c1c' }}
                                 />
                               </Tooltip>
                             )}
@@ -1241,7 +1241,7 @@ export default function RecruitmentManagement() {
                                 setSelectedCandidate(cand);
                                 setDrawerOpen(true);
                               }}
-                              sx={{ fontSize: 11, textTransform: 'none', p: 0, minWidth: 'auto', color: '#64748b' }}
+                              sx={{ fontSize: 12.5, textTransform: 'none', p: 0, minWidth: 'auto', color: '#64748b' }}
                             >
                               View Details
                             </Button>
@@ -1255,7 +1255,7 @@ export default function RecruitmentManagement() {
                                   e.stopPropagation();
                                   handleResumeCandidate(cand.id);
                                 }}
-                                sx={{ height: 22, fontSize: 10, bgcolor: '#16C47F', textTransform: 'none', px: 1 }}
+                                sx={{ height: 22, fontSize: 11.5, bgcolor: '#16C47F', textTransform: 'none', px: 1 }}
                               >
                                 Resume
                               </Button>
@@ -1275,7 +1275,7 @@ export default function RecruitmentManagement() {
                                   });
                                   setCreateEmployeeDialog(true);
                                 }}
-                                sx={{ height: 22, fontSize: 10, bgcolor: '#047857', textTransform: 'none', px: 1 }}
+                                sx={{ height: 22, fontSize: 11.5, bgcolor: '#047857', textTransform: 'none', px: 1 }}
                               >
                                 {cand.is_employee_created ? 'Created' : 'Create Emp'}
                               </Button>
@@ -1289,7 +1289,7 @@ export default function RecruitmentManagement() {
                                   const next = RECRUITMENT_STAGES[idx + 1] || 'Selected';
                                   handleInitiateStageTransition(cand, next);
                                 }}
-                                sx={{ height: 22, fontSize: 10, textTransform: 'none', px: 1, borderColor: '#cbd5e1' }}
+                                sx={{ height: 22, fontSize: 11.5, textTransform: 'none', px: 1, borderColor: '#cbd5e1' }}
                               >
                                 Advance Stage
                               </Button>
@@ -1379,7 +1379,7 @@ export default function RecruitmentManagement() {
                                 label={`${cand.ai_match_score}%`}
                                 sx={{
                                   height: 22,
-                                  fontSize: 11,
+                                  fontSize: 12.5,
                                   fontWeight: 700,
                                   bgcolor: cand.ai_match_score >= 80 ? '#ecfdf5' : cand.ai_match_score >= 60 ? '#fefce8' : '#fef2f2',
                                   color: cand.ai_match_score >= 80 ? '#047857' : cand.ai_match_score >= 60 ? '#854d0e' : '#b91c1c',
@@ -1642,7 +1642,7 @@ export default function RecruitmentManagement() {
                       <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#166534' }}>
                         AI Match Score: {selectedCandidate.ai_match_score != null ? `${selectedCandidate.ai_match_score}%` : 'Not Evaluated'}
                       </Typography>
-                      <Chip size="small" label="AI-assisted, advisory" sx={{ bgcolor: '#eff6ff', color: '#1d4ed8', fontSize: 10, fontWeight: 700 }} />
+                      <Chip size="small" label="AI-assisted, advisory" sx={{ bgcolor: '#eff6ff', color: '#1d4ed8', fontSize: 11.5, fontWeight: 700 }} />
                     </Box>
                     <Typography variant="caption" sx={{ color: '#475569', display: 'block' }}>
                       Deterministic weighted scoring • Model: {candEvaluations[0]?.model_name || 'Gemini 2.5 Flash'} (Rubric v{candEvaluations[0]?.rubric_version || 1})
@@ -1661,7 +1661,7 @@ export default function RecruitmentManagement() {
                         showToast(err?.data?.detail || 'AI evaluation failed', 'error');
                       }
                     }}
-                    sx={{ bgcolor: '#16C47F', textTransform: 'none', fontSize: 11, '&:hover': { bgcolor: '#12A66C' } }}
+                    sx={{ bgcolor: '#16C47F', textTransform: 'none', fontSize: 12.5, '&:hover': { bgcolor: '#12A66C' } }}
                   >
                     {isEvaluatingCandidate ? 'Evaluating...' : 'Evaluate with AI'}
                   </Button>
@@ -1721,7 +1721,7 @@ export default function RecruitmentManagement() {
                         </Typography>
                         <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
                           {candEvaluations[0].missing_skills.map((s: string, idx: number) => (
-                            <Chip key={idx} label={s} size="small" variant="outlined" sx={{ borderColor: '#fca5a5', color: '#b91c1c', fontSize: 11 }} />
+                            <Chip key={idx} label={s} size="small" variant="outlined" sx={{ borderColor: '#fca5a5', color: '#b91c1c', fontSize: 12.5 }} />
                           ))}
                         </Box>
                       </Box>
@@ -1746,7 +1746,7 @@ export default function RecruitmentManagement() {
                               showToast('Failed to record calibration', 'error');
                             }
                           }}
-                          sx={{ minWidth: 'auto', px: 1, py: 0.2, fontSize: 10, textTransform: 'none' }}
+                          sx={{ minWidth: 'auto', px: 1, py: 0.2, fontSize: 11.5, textTransform: 'none' }}
                         >
                           Agree
                         </Button>
@@ -1762,7 +1762,7 @@ export default function RecruitmentManagement() {
                               showToast('Failed to record calibration', 'error');
                             }
                           }}
-                          sx={{ minWidth: 'auto', px: 1, py: 0.2, fontSize: 10, textTransform: 'none' }}
+                          sx={{ minWidth: 'auto', px: 1, py: 0.2, fontSize: 11.5, textTransform: 'none' }}
                         >
                           Too High
                         </Button>
@@ -1778,7 +1778,7 @@ export default function RecruitmentManagement() {
                               showToast('Failed to record calibration', 'error');
                             }
                           }}
-                          sx={{ minWidth: 'auto', px: 1, py: 0.2, fontSize: 10, textTransform: 'none' }}
+                          sx={{ minWidth: 'auto', px: 1, py: 0.2, fontSize: 11.5, textTransform: 'none' }}
                         >
                           Too Low
                         </Button>
@@ -1799,7 +1799,7 @@ export default function RecruitmentManagement() {
                     variant="outlined"
                     startIcon={<Calendar size={14} />}
                     onClick={() => setInterviewDialog(true)}
-                    sx={{ textTransform: 'none', fontSize: 11, borderRadius: 1.5 }}
+                    sx={{ textTransform: 'none', fontSize: 12.5, borderRadius: 1.5 }}
                   >
                     Schedule Interview
                   </Button>
@@ -1812,7 +1812,7 @@ export default function RecruitmentManagement() {
                       <Paper key={inv.id} variant="outlined" sx={{ p: 1.5, borderRadius: 2, bgcolor: '#f8fafc' }}>
                         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 0.5 }}>
                           <Typography variant="subtitle2" sx={{ fontWeight: 700, color: '#0f172a' }}>{inv.round_name}</Typography>
-                          <Chip label={inv.status} size="small" color={inv.status === 'COMPLETED' ? 'success' : inv.status === 'CONFIRMED' ? 'primary' : 'default'} sx={{ fontSize: 10, height: 20 }} />
+                          <Chip label={inv.status} size="small" color={inv.status === 'COMPLETED' ? 'success' : inv.status === 'CONFIRMED' ? 'primary' : 'default'} sx={{ fontSize: 11.5, height: 20 }} />
                         </Box>
                         <Typography variant="caption" sx={{ color: '#64748b', display: 'block' }}>
                           Scheduled: {formatDateTime(inv.scheduled_at)} • Mode: {inv.mode}
@@ -2100,7 +2100,7 @@ export default function RecruitmentManagement() {
                         disabled={isUploadingJD}
                         startIcon={<Upload size={14} className={isUploadingJD ? 'animate-spin' : ''} />}
                         onClick={() => jdInputRef.current?.click()}
-                        sx={{ textTransform: 'none', fontSize: 11, bgcolor: '#fff' }}
+                        sx={{ textTransform: 'none', fontSize: 12.5, bgcolor: '#fff' }}
                       >
                         {isUploadingJD ? 'Uploading...' : 'Upload JD File'}
                       </Button>
@@ -2134,7 +2134,7 @@ export default function RecruitmentManagement() {
                     disabled={isGeneratingRubric}
                     startIcon={<RefreshCw size={12} className={isGeneratingRubric ? 'animate-spin' : ''} />}
                     onClick={handleExtractRubric}
-                    sx={{ textTransform: 'none', fontSize: 11 }}
+                    sx={{ textTransform: 'none', fontSize: 12.5 }}
                   >
                     {isGeneratingRubric ? 'Extracting...' : 'Extract AI Rubric'}
                   </Button>
@@ -2149,7 +2149,7 @@ export default function RecruitmentManagement() {
                       </Typography>
                       <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
                         {((selectedRequisition.scoring_rubric as any).must_have_skills || []).map((s: string, idx: number) => (
-                          <Chip key={idx} label={s} size="small" sx={{ bgcolor: '#ecfdf5', color: '#047857', fontWeight: 600, fontSize: 11 }} />
+                          <Chip key={idx} label={s} size="small" sx={{ bgcolor: '#ecfdf5', color: '#047857', fontWeight: 600, fontSize: 12.5 }} />
                         ))}
                       </Box>
                     </Box>
@@ -2162,7 +2162,7 @@ export default function RecruitmentManagement() {
                         </Typography>
                         <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
                           {((selectedRequisition.scoring_rubric as any).nice_to_have_skills || []).map((s: string, idx: number) => (
-                            <Chip key={idx} label={s} size="small" sx={{ bgcolor: '#eff6ff', color: '#1d4ed8', fontSize: 11 }} />
+                            <Chip key={idx} label={s} size="small" sx={{ bgcolor: '#eff6ff', color: '#1d4ed8', fontSize: 12.5 }} />
                           ))}
                         </Box>
                       </Box>
@@ -2210,7 +2210,7 @@ export default function RecruitmentManagement() {
                     disabled={isDraftingPosting}
                     startIcon={<Sparkles size={14} className={isDraftingPosting ? 'animate-spin' : ''} />}
                     onClick={handleDraftIndeedPost}
-                    sx={{ bgcolor: '#2563EB', textTransform: 'none', fontSize: 11, '&:hover': { bgcolor: '#1d4ed8' } }}
+                    sx={{ bgcolor: '#2563EB', textTransform: 'none', fontSize: 12.5, '&:hover': { bgcolor: '#1d4ed8' } }}
                   >
                     {isDraftingPosting ? 'Drafting...' : 'Draft with AI'}
                   </Button>
@@ -2232,7 +2232,7 @@ export default function RecruitmentManagement() {
                             label={post.status}
                             size="small"
                             color={post.status === 'POSTED' ? 'success' : post.status === 'HR_APPROVED' ? 'primary' : 'warning'}
-                            sx={{ fontWeight: 700, fontSize: 10, height: 20 }}
+                            sx={{ fontWeight: 700, fontSize: 11.5, height: 20 }}
                           />
                         </Box>
                         <Typography
@@ -2258,7 +2258,7 @@ export default function RecruitmentManagement() {
                               variant="outlined"
                               color="primary"
                               onClick={() => handleApprovePosting(post.id)}
-                              sx={{ textTransform: 'none', fontSize: 11 }}
+                              sx={{ textTransform: 'none', fontSize: 12.5 }}
                             >
                               Approve Draft
                             </Button>
@@ -2272,7 +2272,7 @@ export default function RecruitmentManagement() {
                                 setSelectedPosting(post);
                                 setPublishDialogOpen(true);
                               }}
-                              sx={{ textTransform: 'none', fontSize: 11 }}
+                              sx={{ textTransform: 'none', fontSize: 12.5 }}
                             >
                               Publish to Indeed
                             </Button>
@@ -2284,7 +2284,7 @@ export default function RecruitmentManagement() {
                               startIcon={<ExternalLink size={12} />}
                               href={post.external_post_url}
                               target="_blank"
-                              sx={{ textTransform: 'none', fontSize: 11 }}
+                              sx={{ textTransform: 'none', fontSize: 12.5 }}
                             >
                               View Posting
                             </Button>
@@ -2311,7 +2311,7 @@ export default function RecruitmentManagement() {
                     setBulkUploadResult(null);
                     setBulkUploadDialogOpen(true);
                   }}
-                  sx={{ textTransform: 'none', fontSize: 11, borderColor: '#16C47F', color: '#16C47F' }}
+                  sx={{ textTransform: 'none', fontSize: 12.5, borderColor: '#16C47F', color: '#16C47F' }}
                 >
                   Bulk Upload Resumes
                 </Button>
@@ -2526,7 +2526,7 @@ export default function RecruitmentManagement() {
                   disabled={isParsingResume}
                   startIcon={<Upload size={14} className={isParsingResume ? 'animate-spin' : ''} />}
                   onClick={() => resumeInputRef.current?.click()}
-                  sx={{ bgcolor: '#16C47F', textTransform: 'none', fontSize: 11, '&:hover': { bgcolor: '#12A66C' } }}
+                  sx={{ bgcolor: '#16C47F', textTransform: 'none', fontSize: 12.5, '&:hover': { bgcolor: '#12A66C' } }}
                 >
                   {isParsingResume ? 'Extracting with OCR & AI...' : 'Upload & Auto-Fill Resume'}
                 </Button>

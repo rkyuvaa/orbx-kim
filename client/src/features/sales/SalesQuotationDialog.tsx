@@ -412,7 +412,7 @@ export default function SalesQuotationDialog({ open, onClose, editing }: Props) 
               startIcon={<CheckCircle2 size={14} />}
               disabled={isUpdatingStatus || isCreating || isUpdating}
               onClick={handleWorkflowAction}
-              sx={{ textTransform: 'none', fontWeight: 700, fontSize: 12, borderRadius: '8px' }}
+              sx={{ textTransform: 'none', fontWeight: 700, fontSize: 13.5, borderRadius: '8px' }}
             >
               Confirm as SO
             </Button>
@@ -425,7 +425,7 @@ export default function SalesQuotationDialog({ open, onClose, editing }: Props) 
               startIcon={<FileCheck2 size={14} />}
               disabled={isUpdatingStatus}
               onClick={handleWorkflowAction}
-              sx={{ textTransform: 'none', fontWeight: 700, fontSize: 12, borderRadius: '8px' }}
+              sx={{ textTransform: 'none', fontWeight: 700, fontSize: 13.5, borderRadius: '8px' }}
             >
               Confirm as Invoice
             </Button>
@@ -439,7 +439,7 @@ export default function SalesQuotationDialog({ open, onClose, editing }: Props) 
             sx={{
               textTransform: 'none',
               fontWeight: 700,
-              fontSize: 12,
+              fontSize: 13.5,
               borderRadius: '8px',
               borderColor: '#C8D3C8',
               color: '#023020',
@@ -452,7 +452,7 @@ export default function SalesQuotationDialog({ open, onClose, editing }: Props) 
             size="small"
             label={STATUS_CHIP[docStatus].label}
             color={STATUS_CHIP[docStatus].color}
-            sx={{ height: 24, fontSize: 11, fontWeight: 800, borderRadius: 1.5 }}
+            sx={{ height: 24, fontSize: 12.5, fontWeight: 800, borderRadius: 1.5 }}
           />
 
           <IconButton size="small" aria-label="Close" onClick={onClose}>
@@ -781,7 +781,7 @@ export default function SalesQuotationDialog({ open, onClose, editing }: Props) 
                 size="small"
                 startIcon={<Plus size={13} />}
                 onClick={() => setLines((p) => [...p, emptyLine()])}
-                sx={{ textTransform: 'none', fontWeight: 700, fontSize: 12, py: 0.25 }}
+                sx={{ textTransform: 'none', fontWeight: 700, fontSize: 13.5, py: 0.25 }}
               >
                 Add Line
               </Button>
@@ -791,12 +791,12 @@ export default function SalesQuotationDialog({ open, onClose, editing }: Props) 
           <Table size="small">
             <TableHead sx={{ bgcolor: '#FAFCFA' }}>
               <TableRow>
-                <TableCell sx={{ fontWeight: 700, fontSize: 12, py: 0.75 }}>Product</TableCell>
-                <TableCell width={80} sx={{ fontWeight: 700, fontSize: 12, py: 0.75 }}>Qty</TableCell>
-                <TableCell width={115} sx={{ fontWeight: 700, fontSize: 12, py: 0.75 }}>Unit</TableCell>
-                <TableCell width={115} sx={{ fontWeight: 700, fontSize: 12, py: 0.75 }}>Unit Price (₹)</TableCell>
-                <TableCell width={130} sx={{ fontWeight: 700, fontSize: 12, py: 0.75 }}>Taxes</TableCell>
-                <TableCell width={115} align="right" sx={{ fontWeight: 700, fontSize: 12, py: 0.75 }}>Amount (₹)</TableCell>
+                <TableCell sx={{ fontWeight: 700, fontSize: 13.5, py: 0.75 }}>Product</TableCell>
+                <TableCell width={80} sx={{ fontWeight: 700, fontSize: 13.5, py: 0.75 }}>Qty</TableCell>
+                <TableCell width={115} sx={{ fontWeight: 700, fontSize: 13.5, py: 0.75 }}>Unit</TableCell>
+                <TableCell width={115} sx={{ fontWeight: 700, fontSize: 13.5, py: 0.75 }}>Unit Price (₹)</TableCell>
+                <TableCell width={130} sx={{ fontWeight: 700, fontSize: 13.5, py: 0.75 }}>Taxes</TableCell>
+                <TableCell width={115} align="right" sx={{ fontWeight: 700, fontSize: 13.5, py: 0.75 }}>Amount (₹)</TableCell>
                 {!isReadOnly && <TableCell width={36} sx={{ py: 0.75 }} />}
               </TableRow>
             </TableHead>
@@ -913,7 +913,7 @@ export default function SalesQuotationDialog({ open, onClose, editing }: Props) 
                         sx={odooStandardInputSx}
                       />
                     </TableCell>
-                    <TableCell align="right" sx={{ py: 0.5, fontWeight: 600, fontSize: 12.5 }}>
+                    <TableCell align="right" sx={{ py: 0.5, fontWeight: 600, fontSize: 13.5 }}>
                       ₹{lineAmt.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </TableCell>
                     {!isReadOnly && (

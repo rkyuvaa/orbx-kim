@@ -235,7 +235,7 @@ export default function PTWorkloadView({
                     <Typography variant="caption" sx={{ fontWeight: 800 }}>
                       {day.day_name}
                     </Typography>
-                    <Typography variant="caption" sx={{ color: '#94A3B8', fontSize: '0.68rem' }}>
+                    <Typography variant="caption" sx={{ color: '#94A3B8', fontSize: '0.8125rem' }}>
                       {day.date.substring(5)}
                     </Typography>
                   </Box>
@@ -262,7 +262,7 @@ export default function PTWorkloadView({
                     }}
                   />
 
-                  <Typography variant="caption" sx={{ fontSize: '0.68rem', color: '#94A3B8', textAlign: 'center' }}>
+                  <Typography variant="caption" sx={{ fontSize: '0.8125rem', color: '#94A3B8', textAlign: 'center' }}>
                     {day.tasks_count} task{day.tasks_count !== 1 ? 's' : ''}
                   </Typography>
                 </Paper>
@@ -312,11 +312,11 @@ export default function PTWorkloadView({
                       </Box>
                     </TableCell>
                     <TableCell>
-                      <Chip label={t.priority} size="small" sx={{ height: 20, fontSize: '0.68rem' }} />
+                      <Chip label={t.priority} size="small" sx={{ height: 20, fontSize: '0.8125rem' }} />
                     </TableCell>
                     <TableCell>{t.due_date ? formatDate(t.due_date) : 'No due date'}</TableCell>
                     <TableCell sx={{ fontWeight: 700 }}>{t.remaining_hours}h</TableCell>
-                    <TableCell sx={{ color: '#EF4444', fontSize: '0.8rem', fontWeight: 500 }}>
+                    <TableCell sx={{ color: '#EF4444', fontSize: '0.875rem', fontWeight: 500 }}>
                       {t.risk_reason}
                     </TableCell>
                   </TableRow>

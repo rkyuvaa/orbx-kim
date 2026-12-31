@@ -71,13 +71,13 @@ export default function ITRequirementDetailDrawer({
   const getUrgencyChip = (urgency?: string) => {
     switch (urgency) {
       case 'ASAP':
-        return <Chip label="ASAP" size="small" sx={{ bgcolor: '#FEE2E2', color: '#DC2626', fontWeight: 800, fontSize: '0.7rem' }} />;
+        return <Chip label="ASAP" size="small" sx={{ bgcolor: '#FEE2E2', color: '#DC2626', fontWeight: 800, fontSize: '0.8125rem' }} />;
       case 'Needed within 2 weeks':
-        return <Chip label="Within 2 Weeks" size="small" sx={{ bgcolor: '#FEF3C7', color: '#D97706', fontWeight: 800, fontSize: '0.7rem' }} />;
+        return <Chip label="Within 2 Weeks" size="small" sx={{ bgcolor: '#FEF3C7', color: '#D97706', fontWeight: 800, fontSize: '0.8125rem' }} />;
       case 'Needed within 1 month':
-        return <Chip label="Within 1 Month" size="small" sx={{ bgcolor: '#DBEAFE', color: '#1D4ED8', fontWeight: 800, fontSize: '0.7rem' }} />;
+        return <Chip label="Within 1 Month" size="small" sx={{ bgcolor: '#DBEAFE', color: '#1D4ED8', fontWeight: 800, fontSize: '0.8125rem' }} />;
       default:
-        return <Chip label={urgency || 'Can Wait'} size="small" sx={{ bgcolor: '#F1F5F9', color: '#475569', fontWeight: 800, fontSize: '0.7rem' }} />;
+        return <Chip label={urgency || 'Can Wait'} size="small" sx={{ bgcolor: '#F1F5F9', color: '#475569', fontWeight: 800, fontSize: '0.8125rem' }} />;
     }
   };
 
@@ -85,22 +85,22 @@ export default function ITRequirementDetailDrawer({
     switch (status) {
       case 'COMPLETED':
       case 'FULFILLED':
-        return <Chip label="COMPLETED" size="small" icon={<CheckCircle2 size={12} />} sx={{ bgcolor: '#DCFCE7', color: '#15803D', fontWeight: 800, fontSize: '0.7rem' }} />;
+        return <Chip label="COMPLETED" size="small" icon={<CheckCircle2 size={12} />} sx={{ bgcolor: '#DCFCE7', color: '#15803D', fontWeight: 800, fontSize: '0.8125rem' }} />;
       case 'SUBMITTED':
       case 'PENDING':
-        return <Chip label="SUBMITTED" size="small" icon={<Clock size={12} />} sx={{ bgcolor: '#FEF3C7', color: '#B45309', fontWeight: 800, fontSize: '0.7rem' }} />;
+        return <Chip label="SUBMITTED" size="small" icon={<Clock size={12} />} sx={{ bgcolor: '#FEF3C7', color: '#B45309', fontWeight: 800, fontSize: '0.8125rem' }} />;
       case 'MANAGER_APPROVAL':
-        return <Chip label="MANAGER APPROVAL" size="small" icon={<Clock size={12} />} sx={{ bgcolor: '#DBEAFE', color: '#1D4ED8', fontWeight: 800, fontSize: '0.7rem' }} />;
+        return <Chip label="MANAGER APPROVAL" size="small" icon={<Clock size={12} />} sx={{ bgcolor: '#DBEAFE', color: '#1D4ED8', fontWeight: 800, fontSize: '0.8125rem' }} />;
       case 'IT_MANAGER_REVIEW':
-        return <Chip label="IT REVIEW" size="small" icon={<Clock size={12} />} sx={{ bgcolor: '#E0E7FF', color: '#4338CA', fontWeight: 800, fontSize: '0.7rem' }} />;
+        return <Chip label="IT REVIEW" size="small" icon={<Clock size={12} />} sx={{ bgcolor: '#E0E7FF', color: '#4338CA', fontWeight: 800, fontSize: '0.8125rem' }} />;
       case 'DEPT_HEAD_APPROVAL':
-        return <Chip label="DEPT HEAD APPROVAL" size="small" icon={<Clock size={12} />} sx={{ bgcolor: '#F3E8FF', color: '#7E22CE', fontWeight: 800, fontSize: '0.7rem' }} />;
+        return <Chip label="DEPT HEAD APPROVAL" size="small" icon={<Clock size={12} />} sx={{ bgcolor: '#F3E8FF', color: '#7E22CE', fontWeight: 800, fontSize: '0.8125rem' }} />;
       case 'IT_PROCESSING':
-        return <Chip label="IT PROCESSING" size="small" icon={<Laptop size={12} />} sx={{ bgcolor: '#CCFBF1', color: '#0F766E', fontWeight: 800, fontSize: '0.7rem' }} />;
+        return <Chip label="IT PROCESSING" size="small" icon={<Laptop size={12} />} sx={{ bgcolor: '#CCFBF1', color: '#0F766E', fontWeight: 800, fontSize: '0.8125rem' }} />;
       case 'REJECTED':
-        return <Chip label="REJECTED" size="small" icon={<XCircle size={12} />} sx={{ bgcolor: '#FEE2E2', color: '#B91C1C', fontWeight: 800, fontSize: '0.7rem' }} />;
+        return <Chip label="REJECTED" size="small" icon={<XCircle size={12} />} sx={{ bgcolor: '#FEE2E2', color: '#B91C1C', fontWeight: 800, fontSize: '0.8125rem' }} />;
       default:
-        return <Chip label={status || 'DRAFT'} size="small" sx={{ bgcolor: '#F1F5F9', color: '#64748B', fontWeight: 800, fontSize: '0.7rem' }} />;
+        return <Chip label={status || 'DRAFT'} size="small" sx={{ bgcolor: '#F1F5F9', color: '#64748B', fontWeight: 800, fontSize: '0.8125rem' }} />;
     }
   };
 
@@ -219,7 +219,7 @@ export default function ITRequirementDetailDrawer({
                   </Typography>
                   <Box sx={{ display: 'flex', gap: 0.8, flexWrap: 'wrap' }}>
                     {item.affected_users_teams.map((t) => (
-                      <Chip key={t} label={t} size="small" variant="outlined" sx={{ height: 22, fontSize: '0.72rem', bgcolor: '#F1F5F9' }} />
+                      <Chip key={t} label={t} size="small" variant="outlined" sx={{ height: 22, fontSize: '0.8125rem', bgcolor: '#F1F5F9' }} />
                     ))}
                   </Box>
                 </Grid>
@@ -320,7 +320,7 @@ export default function ITRequirementDetailDrawer({
                     bgcolor: item.mockup_approved ? '#DCFCE7' : '#FEE2E2',
                     color: item.mockup_approved ? '#15803D' : '#DC2626',
                     fontWeight: 700,
-                    fontSize: '0.7rem',
+                    fontSize: '0.8125rem',
                   }}
                 />
               </Box>

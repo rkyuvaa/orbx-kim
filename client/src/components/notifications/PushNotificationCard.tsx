@@ -34,7 +34,7 @@ export default function PushNotificationCard() {
         }}
       >
         <BellOff size={20} color="#94A3B8" />
-        <div style={{ fontSize: 13, color: '#64748B' }}>
+        <div style={{ fontSize: 14, color: '#64748B' }}>
           Browser push notifications are not supported on this device/browser.
         </div>
       </Paper>
@@ -115,7 +115,7 @@ export default function PushNotificationCard() {
                     bgcolor: '#DCFCE7',
                     color: '#15803D',
                     fontWeight: 600,
-                    fontSize: 11,
+                    fontSize: 12.5,
                     height: 22,
                   }}
                 />
@@ -127,7 +127,7 @@ export default function PushNotificationCard() {
                     bgcolor: '#FEF3C7',
                     color: '#B45309',
                     fontWeight: 600,
-                    fontSize: 11,
+                    fontSize: 12.5,
                     height: 22,
                   }}
                 />
@@ -139,13 +139,13 @@ export default function PushNotificationCard() {
                     bgcolor: '#F1F5F9',
                     color: '#64748B',
                     fontWeight: 500,
-                    fontSize: 11,
+                    fontSize: 12.5,
                     height: 22,
                   }}
                 />
               )}
             </div>
-            <div style={{ fontSize: 12.5, color: '#64748B', marginTop: 2 }}>
+            <div style={{ fontSize: 13.5, color: '#64748B', marginTop: 2 }}>
               {isSubscribed
                 ? `You will receive instant desktop alerts for assigned tasks, mentions, and updates. Active on ${subscriptionCount} device(s).`
                 : isDenied
@@ -170,7 +170,7 @@ export default function PushNotificationCard() {
                     color: '#04552B',
                     textTransform: 'none',
                     fontWeight: 600,
-                    fontSize: 12,
+                    fontSize: 13.5,
                     '&:hover': { bgcolor: '#F0FDF4', borderColor: '#86EFAC' },
                   }}
                 >
@@ -185,7 +185,7 @@ export default function PushNotificationCard() {
                 sx={{
                   color: '#94A3B8',
                   textTransform: 'none',
-                  fontSize: 12,
+                  fontSize: 13.5,
                   '&:hover': { color: '#EF4444', bgcolor: 'transparent' },
                 }}
               >
@@ -204,7 +204,7 @@ export default function PushNotificationCard() {
                 color: '#fff',
                 textTransform: 'none',
                 fontWeight: 600,
-                fontSize: 13,
+                fontSize: 14,
                 px: 2,
                 py: 0.8,
                 borderRadius: '8px',
@@ -218,7 +218,7 @@ export default function PushNotificationCard() {
       </div>
 
       {actionError && (
-        <Alert severity="error" sx={{ mt: 1.5, py: 0.5, fontSize: 12.5 }} onClose={() => {}}>
+        <Alert severity="error" sx={{ mt: 1.5, py: 0.5, fontSize: 13.5 }} onClose={() => {}}>
           {actionError}
         </Alert>
       )}
@@ -226,7 +226,7 @@ export default function PushNotificationCard() {
       {testResult && (
         <Alert
           severity={testResult.toLowerCase().includes('failed') ? 'error' : 'success'}
-          sx={{ mt: 1.5, py: 0.5, fontSize: 12.5 }}
+          sx={{ mt: 1.5, py: 0.5, fontSize: 13.5 }}
           onClose={() => setTestResult(null)}
         >
           {testResult}

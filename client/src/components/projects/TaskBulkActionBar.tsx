@@ -144,7 +144,7 @@ export default function TaskBulkActionBar({
         sx={{
           height: 32,
           color: '#FFF',
-          fontSize: 13,
+          fontSize: 14,
           bgcolor: 'rgba(255,255,255,0.1)',
           '& .MuiOutlinedInput-notchedOutline': { border: 'none' },
           '& .MuiSvgIcon-root': { color: '#FFF' },
@@ -170,7 +170,7 @@ export default function TaskBulkActionBar({
         sx={{
           height: 32,
           color: '#FFF',
-          fontSize: 13,
+          fontSize: 14,
           bgcolor: 'rgba(255,255,255,0.1)',
           '& .MuiOutlinedInput-notchedOutline': { border: 'none' },
           '& .MuiSvgIcon-root': { color: '#FFF' },
@@ -196,7 +196,7 @@ export default function TaskBulkActionBar({
         sx={{
           height: 32,
           color: '#FFF',
-          fontSize: 13,
+          fontSize: 14,
           bgcolor: 'rgba(255,255,255,0.1)',
           '& .MuiOutlinedInput-notchedOutline': { border: 'none' },
           '& .MuiSvgIcon-root': { color: '#FFF' },

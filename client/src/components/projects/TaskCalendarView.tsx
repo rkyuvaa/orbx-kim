@@ -94,7 +94,7 @@ export default function TaskCalendarView({ tasks, onOpenTaskDetail }: TaskCalend
       <Grid container spacing={1} sx={{ mb: 1, textAlign: 'center' }}>
         {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((w) => (
           <Grid item xs={12 / 7} key={w}>
-            <Typography variant="subtitle2" sx={{ fontWeight: 700, color: 'text.secondary', fontSize: 12 }}>
+            <Typography variant="subtitle2" sx={{ fontWeight: 700, color: 'text.secondary', fontSize: 13.5 }}>
               {w}
             </Typography>
           </Grid>
@@ -169,7 +169,7 @@ export default function TaskCalendarView({ tasks, onOpenTaskDetail }: TaskCalend
                         noWrap
                         sx={{
                           fontWeight: 700,
-                          fontSize: 11,
+                          fontSize: 12.5,
                           display: 'block',
                           color: t.is_completed ? '#166534' : '#1E40AF',
                           textDecoration: t.is_completed ? 'line-through' : 'none',

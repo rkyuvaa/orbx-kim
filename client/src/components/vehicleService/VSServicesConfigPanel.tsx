@@ -169,7 +169,7 @@ export default function VSServicesConfigPanel() {
                     <TableCell sx={{ fontWeight: 600 }}>{svc.name}</TableCell>
                     <TableCell align="right">₹{Number(svc.rate).toLocaleString('en-IN')}</TableCell>
                     <TableCell align="right">
-                      <Chip label={`${svc.tax_pct}%`} size="small" variant="outlined" sx={{ height: 22, fontSize: 11 }} />
+                      <Chip label={`${svc.tax_pct}%`} size="small" variant="outlined" sx={{ height: 22, fontSize: 12.5 }} />
                     </TableCell>
                     <TableCell align="center">
                       <Switch

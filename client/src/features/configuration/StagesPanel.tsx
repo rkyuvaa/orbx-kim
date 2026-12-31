@@ -135,7 +135,7 @@ function StageFormDialog({
         <DialogContent>
           {/* Module selector */}
           <div style={{ marginBottom: 12 }}>
-            <span style={{ fontSize: 12, fontWeight: 700, color: '#44584C', display: 'block', marginBottom: 6 }}>
+            <span style={{ fontSize: 13.5, fontWeight: 700, color: '#44584C', display: 'block', marginBottom: 6 }}>
               Module
             </span>
             <ToggleButtonGroup
@@ -153,7 +153,7 @@ function StageFormDialog({
               </ToggleButton>
             </ToggleButtonGroup>
             {editing && (
-              <div style={{ fontSize: 11, color: '#7A8B80', marginTop: 4 }}>
+              <div style={{ fontSize: 12.5, color: '#7A8B80', marginTop: 4 }}>
                 Module cannot be changed after creation.
               </div>
             )}
@@ -191,7 +191,7 @@ function StageFormDialog({
           />
 
           <div style={{ marginTop: 14, marginBottom: 8 }}>
-            <span style={{ fontSize: 12, fontWeight: 700, color: '#44584C', display: 'block', marginBottom: 6 }}>
+            <span style={{ fontSize: 13.5, fontWeight: 700, color: '#44584C', display: 'block', marginBottom: 6 }}>
               Stage Color Accent
             </span>
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
@@ -323,7 +323,7 @@ export default function StagesPanel() {
             onChange={(_, val) => setActiveModule(val)}
             textColor="primary"
             indicatorColor="primary"
-            sx={{ '& .MuiTab-root': { textTransform: 'none', fontWeight: 600, fontSize: 13, minWidth: 120 } }}
+            sx={{ '& .MuiTab-root': { textTransform: 'none', fontWeight: 600, fontSize: 14, minWidth: 120 } }}
           >
             <Tab value="LEAD" label="Lead Stages" />
             <Tab value="OPPORTUNITY" label="Opportunity Stages" />
@@ -358,7 +358,7 @@ export default function StagesPanel() {
                       key={h}
                       style={{
                         background: '#F2FAF0',
-                        fontSize: 10,
+                        fontSize: 11.5,
                         fontWeight: 700,
                         color: '#7A8B80',
                         textTransform: 'uppercase',
@@ -396,7 +396,7 @@ export default function StagesPanel() {
                             backgroundColor: s.color || '#2563EB',
                           }}
                         />
-                        <span style={{ fontSize: 11, color: '#7A8B80' }}>{s.color || 'Default'}</span>
+                        <span style={{ fontSize: 12.5, color: '#7A8B80' }}>{s.color || 'Default'}</span>
                       </div>
                     </td>
                     <td style={{ padding: '11px 16px', borderBottom: '1px solid #F0F4EE' }}>

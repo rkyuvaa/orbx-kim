@@ -543,7 +543,7 @@ export default function ITRequirementFormModal({
                               <Typography variant="body2" sx={{ fontWeight: 700, color: isSelected ? '#04552B' : '#1E293B' }}>
                                 {type.label}
                               </Typography>
-                              <Typography variant="caption" color="textSecondary" sx={{ fontSize: '0.72rem', display: 'block' }}>
+                              <Typography variant="caption" color="textSecondary" sx={{ fontSize: '0.8125rem', display: 'block' }}>
                                 {type.desc}
                               </Typography>
                             </Box>
@@ -959,7 +959,7 @@ export default function ITRequirementFormModal({
                   <Typography variant="caption" color="textSecondary" sx={{ display: 'block' }}>
                     {designation || currentUser.designation}
                   </Typography>
-                  <Chip label="Auto Signed" size="small" sx={{ mt: 1, height: 20, fontSize: '0.65rem', bgcolor: '#DCFCE7', color: '#15803D', fontWeight: 700 }} />
+                  <Chip label="Auto Signed" size="small" sx={{ mt: 1, height: 20, fontSize: '0.75rem', bgcolor: '#DCFCE7', color: '#15803D', fontWeight: 700 }} />
                 </Paper>
               </Grid>
 

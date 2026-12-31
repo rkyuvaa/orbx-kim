@@ -130,7 +130,7 @@ export default function Pipeline({
                   {/* Stage Label (2 lines max) */}
                   <div
                     style={{
-                      fontSize: 9.5,
+                      fontSize: 11,
                       fontWeight: 700,
                       color: theme.color,
                       textAlign: 'center',

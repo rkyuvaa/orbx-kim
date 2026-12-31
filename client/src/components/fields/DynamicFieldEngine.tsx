@@ -378,7 +378,7 @@ export default function DynamicFieldEngine({
 
           return (
             <Paper key={f.id} sx={{ p: 2, border: '1px solid #E4EBE1', borderRadius: '10px', background: '#FFFFFF', minWidth: 0, overflow: 'hidden' }}>
-              <FormLabel sx={{ fontWeight: 700, fontSize: 13, color: '#16231B', display: 'block', mb: 1 }}>
+              <FormLabel sx={{ fontWeight: 700, fontSize: 14, color: '#16231B', display: 'block', mb: 1 }}>
                 {f.label} {isReq && <span style={{ color: 'red' }}>*</span>}
               </FormLabel>
 
@@ -470,8 +470,8 @@ export default function DynamicFieldEngine({
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0, flex: '1 1 180px', overflow: 'hidden' }}>
                           <FileText size={18} color="#16C47F" style={{ flexShrink: 0 }} />
                           <div style={{ minWidth: 0, overflow: 'hidden' }}>
-                            <div style={{ fontSize: 12.5, fontWeight: 700, color: '#16231B', wordBreak: 'break-all' }}>{fileMeta.file_name}</div>
-                            <div style={{ fontSize: 10.5, color: '#7A8B80' }}>
+                            <div style={{ fontSize: 13.5, fontWeight: 700, color: '#16231B', wordBreak: 'break-all' }}>{fileMeta.file_name}</div>
+                            <div style={{ fontSize: 11.5, color: '#7A8B80' }}>
                               {(fileMeta.file_size / 1024).toFixed(1)} KB
                             </div>
                           </div>
@@ -491,7 +491,7 @@ export default function DynamicFieldEngine({
                                 field_label: f.label,
                               })
                             }
-                            sx={{ textTransform: 'none', fontSize: 11.5, fontWeight: 700 }}
+                            sx={{ textTransform: 'none', fontSize: 12.5, fontWeight: 700 }}
                           >
                             Preview
                           </Button>
@@ -502,11 +502,11 @@ export default function DynamicFieldEngine({
                             href={fileMeta.file_path}
                             target="_blank"
                             download={fileMeta.file_name}
-                            sx={{ textTransform: 'none', fontSize: 11.5 }}
+                            sx={{ textTransform: 'none', fontSize: 12.5 }}
                           >
                             Download
                           </Button>
-                          <Button size="small" color="error" onClick={() => handleRemoveFile(f.id)} sx={{ textTransform: 'none', fontSize: 11.5 }}>
+                          <Button size="small" color="error" onClick={() => handleRemoveFile(f.id)} sx={{ textTransform: 'none', fontSize: 12.5 }}>
                             Delete
                           </Button>
                         </Box>
@@ -520,7 +520,7 @@ export default function DynamicFieldEngine({
                         component="label"
                         startIcon={<Camera size={16} />}
                         disabled={isReadonly}
-                        sx={{ textTransform: 'none', fontSize: 12.5, fontWeight: 700 }}
+                        sx={{ textTransform: 'none', fontSize: 13.5, fontWeight: 700 }}
                       >
                         Take Photo (Camera)
                         <input
@@ -539,7 +539,7 @@ export default function DynamicFieldEngine({
                         component="label"
                         startIcon={<Upload size={16} />}
                         disabled={isReadonly}
-                        sx={{ textTransform: 'none', fontSize: 12.5 }}
+                        sx={{ textTransform: 'none', fontSize: 13.5 }}
                       >
                         Choose File / PDF
                         <input

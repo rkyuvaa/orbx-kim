@@ -117,7 +117,7 @@ export default function PTActivityTimeline({ activities, isLoading }: PTActivity
                 <Chip
                   label={formatAction(act.action)}
                   size="small"
-                  sx={{ fontWeight: 700, minWidth: 110, height: 24, fontSize: '0.72rem' }}
+                  sx={{ fontWeight: 700, minWidth: 110, height: 24, fontSize: '0.8125rem' }}
                 />
 
                 <Box>
@@ -140,14 +140,14 @@ export default function PTActivityTimeline({ activities, isLoading }: PTActivity
                   size="small"
                   sx={{
                     height: 20,
-                    fontSize: '0.68rem',
+                    fontSize: '0.8125rem',
                     fontWeight: 600,
                     color: color,
                     borderColor: `${color}40`,
                   }}
                   variant="outlined"
                 />
-                <Typography variant="caption" sx={{ color: '#94A3B8', fontSize: '0.75rem' }}>
+                <Typography variant="caption" sx={{ color: '#94A3B8', fontSize: '0.8125rem' }}>
                   {formatStandardDateTime(act.created_at)}
                 </Typography>
               </Box>

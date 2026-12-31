@@ -811,7 +811,7 @@ export default function VSConfigurationTab() {
           variant="scrollable"
           scrollButtons="auto"
           sx={{
-            '& .MuiTab-root': { textTransform: 'none', fontSize: 13, fontWeight: 600 },
+            '& .MuiTab-root': { textTransform: 'none', fontSize: 14, fontWeight: 600 },
           }}
         >
           <Tab value={0} label={`1. Kit Master (${kits.length})`} />
@@ -910,7 +910,7 @@ export default function VSConfigurationTab() {
                                     if (e.key === 'Enter') handleSaveKitVehicleNumber(kit.id);
                                     if (e.key === 'Escape') setEditingKitVehicleId(null);
                                   }}
-                                  sx={{ width: 140, '& .MuiOutlinedInput-input': { py: 0.4, fontSize: 12, fontWeight: 700 } }}
+                                  sx={{ width: 140, '& .MuiOutlinedInput-input': { py: 0.4, fontSize: 13.5, fontWeight: 700 } }}
                                 />
                                 <IconButton size="small" onClick={() => handleSaveKitVehicleNumber(kit.id)} sx={{ color: '#16a34a' }}>
                                   <Check size={14} />
@@ -923,7 +923,7 @@ export default function VSConfigurationTab() {
                                     label={kit.vehicle_number}
                                     color="primary"
                                     size="small"
-                                    sx={{ fontWeight: 800, fontSize: 12, backgroundColor: '#023020' }}
+                                    sx={{ fontWeight: 800, fontSize: 13.5, backgroundColor: '#023020' }}
                                   />
                                 ) : (
                                   <Typography
@@ -962,7 +962,7 @@ export default function VSConfigurationTab() {
                               sx={{
                                 fontFamily: 'monospace',
                                 fontWeight: 700,
-                                fontSize: 12,
+                                fontSize: 13.5,
                                 backgroundColor: '#EFF6FF',
                                 color: '#1D4ED8',
                                 border: '1px solid #BFDBFE',
@@ -971,9 +971,9 @@ export default function VSConfigurationTab() {
                           </TableCell>
 
                           <TableCell sx={{ fontWeight: 600, color: '#334155' }}>
-                            <Typography sx={{ fontWeight: 600, fontSize: 13 }}>{kit.customer_name || '—'}</Typography>
+                            <Typography sx={{ fontWeight: 600, fontSize: 14 }}>{kit.customer_name || '—'}</Typography>
                             {kit.customer_phone && (
-                              <Typography variant="caption" sx={{ color: '#64748B', display: 'block', fontSize: 11 }}>
+                              <Typography variant="caption" sx={{ color: '#64748B', display: 'block', fontSize: 12.5 }}>
                                 {kit.customer_phone}
                               </Typography>
                             )}
@@ -987,7 +987,7 @@ export default function VSConfigurationTab() {
                               onClick={() => setViewingKitComponents(kit)}
                               sx={{
                                 textTransform: 'none',
-                                fontSize: 11.5,
+                                fontSize: 12.5,
                                 fontWeight: 600,
                                 py: 0.3,
                                 px: 1.2,
@@ -1002,12 +1002,12 @@ export default function VSConfigurationTab() {
                           </TableCell>
 
                           {/* Installation Done On */}
-                          <TableCell sx={{ color: '#0F172A', fontWeight: 600, fontSize: 12, whiteSpace: 'nowrap' }}>
+                          <TableCell sx={{ color: '#0F172A', fontWeight: 600, fontSize: 13.5, whiteSpace: 'nowrap' }}>
                             {kit.installed_on ? formatDate(kit.installed_on) : '—'}
                           </TableCell>
 
                           {/* Created Date */}
-                          <TableCell sx={{ color: '#64748B', fontSize: 12, whiteSpace: 'nowrap' }}>
+                          <TableCell sx={{ color: '#64748B', fontSize: 13.5, whiteSpace: 'nowrap' }}>
                             {kit.created_at ? formatDate(kit.created_at) : '—'}
                           </TableCell>
 
@@ -1131,7 +1131,7 @@ export default function VSConfigurationTab() {
                                   <Chip
                                     label={`${comp.component_type.slice(0, 3)}: ${comp.serial_number}`}
                                     size="small"
-                                    sx={{ fontSize: 10, height: 22 }}
+                                    sx={{ fontSize: 11.5, height: 22 }}
                                   />
                                 </Tooltip>
                               ))}
@@ -1246,7 +1246,7 @@ export default function VSConfigurationTab() {
                                 variant="outlined"
                                 color="success"
                                 onClick={() => handleCompleteMaint(m.id)}
-                                sx={{ textTransform: 'none', fontSize: 11, py: 0.2 }}
+                                sx={{ textTransform: 'none', fontSize: 12.5, py: 0.2 }}
                               >
                                 Mark Completed
                               </Button>
@@ -2027,7 +2027,7 @@ export default function VSConfigurationTab() {
               sx={{
                 textTransform: 'none',
                 fontWeight: 600,
-                fontSize: 12.5,
+                fontSize: 13.5,
                 borderColor: '#023020',
                 color: '#023020',
               }}
@@ -2138,7 +2138,7 @@ export default function VSConfigurationTab() {
                         <TableCell sx={{ fontFamily: 'monospace', color: '#334155' }}>
                           {comp.serial_number}
                         </TableCell>
-                        <TableCell sx={{ color: '#64748B', fontSize: 11 }}>Component</TableCell>
+                        <TableCell sx={{ color: '#64748B', fontSize: 12.5 }}>Component</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
@@ -2209,12 +2209,12 @@ export default function VSConfigurationTab() {
                 <TableBody>
                   {viewingKitComponents.component_types.map((c, i) => (
                     <TableRow key={c.id} hover>
-                      <TableCell sx={{ color: '#64748B', fontSize: 11 }}>{i + 1}</TableCell>
+                      <TableCell sx={{ color: '#64748B', fontSize: 12.5 }}>{i + 1}</TableCell>
                       <TableCell sx={{ fontWeight: 600 }}>{c.label}</TableCell>
                       <TableCell sx={{ fontFamily: 'monospace', fontWeight: 600, color: '#1D4ED8' }}>
                         {c.serial_number || '—'}
                       </TableCell>
-                      <TableCell sx={{ color: '#64748B', fontSize: 11 }}>{c.component_type}</TableCell>
+                      <TableCell sx={{ color: '#64748B', fontSize: 12.5 }}>{c.component_type}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
@@ -2334,7 +2334,7 @@ export default function VSConfigurationTab() {
                   />
                 }
                 label={
-                  <Typography sx={{ fontSize: 13, fontWeight: 600 }}>
+                  <Typography sx={{ fontSize: 14, fontWeight: 600 }}>
                     Active Kit Configuration
                   </Typography>
                 }
@@ -2346,7 +2346,7 @@ export default function VSConfigurationTab() {
               <Box>
                 <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1.5 }}>
                   <Box>
-                    <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#023020', fontSize: 13.5 }}>
+                    <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#023020', fontSize: 14 }}>
                       Kit Components & Serial Numbers ({editKitComponents.length} items)
                     </Typography>
                     <Typography variant="caption" sx={{ color: '#64748B' }}>
@@ -2361,7 +2361,7 @@ export default function VSConfigurationTab() {
                     sx={{
                       textTransform: 'none',
                       fontWeight: 600,
-                      fontSize: 12,
+                      fontSize: 13.5,
                       borderColor: '#023020',
                       color: '#023020',
                     }}
@@ -2398,14 +2398,14 @@ export default function VSConfigurationTab() {
                             placeholder="Component Product Name (e.g. [CHA0201F] Bracket)"
                             value={comp.label}
                             onChange={(e) => handleUpdateEditComponent(idx, 'label', e.target.value)}
-                            sx={{ flex: 2, '& .MuiOutlinedInput-input': { fontSize: 12.5, py: 0.6 } }}
+                            sx={{ flex: 2, '& .MuiOutlinedInput-input': { fontSize: 13.5, py: 0.6 } }}
                           />
                           <TextField
                             size="small"
                             placeholder="Lot / Serial Number"
                             value={comp.serial_number}
                             onChange={(e) => handleUpdateEditComponent(idx, 'serial_number', e.target.value)}
-                            sx={{ flex: 1.5, '& .MuiOutlinedInput-input': { fontSize: 12.5, py: 0.6, fontFamily: 'monospace' } }}
+                            sx={{ flex: 1.5, '& .MuiOutlinedInput-input': { fontSize: 13.5, py: 0.6, fontFamily: 'monospace' } }}
                           />
                           <Tooltip title="Remove this component">
                             <IconButton
@@ -2461,7 +2461,7 @@ export default function VSConfigurationTab() {
             <AlertTriangle size={20} /> Delete Kit Master
           </DialogTitle>
           <DialogContent>
-            <Typography variant="body2" sx={{ color: '#334155', fontSize: 13.5, lineHeight: 1.5 }}>
+            <Typography variant="body2" sx={{ color: '#334155', fontSize: 14, lineHeight: 1.5 }}>
               Are you sure you want to delete kit <strong>{deleteKitTarget.kit_name}</strong> ({deleteKitTarget.kit_number})?
               This will remove the kit configuration and its {deleteKitTarget.component_types.length} serialized components.
             </Typography>

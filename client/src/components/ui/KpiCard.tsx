@@ -64,7 +64,7 @@ export default function KpiCard({
         <div style={{ minWidth: 0 }}>
           <div
             style={{
-              fontSize: 10,
+              fontSize: 11.5,
               fontWeight: 700,
               color: '#7A8B80',
               textTransform: 'uppercase',
@@ -87,7 +87,7 @@ export default function KpiCard({
           </div>
           <div
             style={{
-              fontSize: 11,
+              fontSize: 12.5,
               marginTop: 2,
               whiteSpace: 'nowrap',
               overflow: 'hidden',

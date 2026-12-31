@@ -85,9 +85,9 @@ export default function DepartmentManagementPage() {
         }}
       >
         <Building2 size={18} color="#16C47F" />
-        <span style={{ fontWeight: 700, color: '#023020', fontSize: 13.5 }}>{node.name}</span>
-        <span style={{ fontSize: 11, fontFamily: 'monospace', color: '#7A8B80' }}>({node.code})</span>
-        <span style={{ marginLeft: 'auto', padding: '2px 8px', background: '#EAF6E8', color: '#04552B', borderRadius: 12, fontSize: 11, fontWeight: 700 }}>
+        <span style={{ fontWeight: 700, color: '#023020', fontSize: 14 }}>{node.name}</span>
+        <span style={{ fontSize: 12.5, fontFamily: 'monospace', color: '#7A8B80' }}>({node.code})</span>
+        <span style={{ marginLeft: 'auto', padding: '2px 8px', background: '#EAF6E8', color: '#04552B', borderRadius: 12, fontSize: 12.5, fontWeight: 700 }}>
           {node.employee_count} Employees
         </span>
       </div>
@@ -103,7 +103,7 @@ export default function DepartmentManagementPage() {
           <h1 style={{ fontSize: 22, fontWeight: 800, color: '#023020', margin: 0, letterSpacing: -0.3 }}>
             Hierarchical Department Management
           </h1>
-          <p style={{ fontSize: 13, color: '#7A8B80', margin: '4px 0 0' }}>
+          <p style={{ fontSize: 14, color: '#7A8B80', margin: '4px 0 0' }}>
             Configure department hierarchy tree, manager assignments, and employee counts.
           </p>
         </div>
@@ -119,7 +119,7 @@ export default function DepartmentManagementPage() {
               color: '#FFFFFF',
               borderRadius: 10,
               fontWeight: 700,
-              fontSize: 13.5,
+              fontSize: 14,
               border: 'none',
               cursor: 'pointer',
               boxShadow: '0 4px 12px rgba(8, 122, 61, 0.25)',
@@ -137,13 +137,13 @@ export default function DepartmentManagementPage() {
           {deptTree && deptTree.length > 0 ? (
             deptTree.map((node) => renderTreeNode(node, 0))
           ) : (
-            <div style={{ padding: 20, color: '#7A8B80', fontSize: 13 }}>No department hierarchy found.</div>
+            <div style={{ padding: 20, color: '#7A8B80', fontSize: 14 }}>No department hierarchy found.</div>
           )}
         </div>
 
         {/* Departments List Table */}
         <div className="table-scroll-wrap scroll-touch" style={{ background: '#FFFFFF', borderRadius: 14, border: '1px solid #E4EBE1', overflowX: 'auto' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13, textAlign: 'left' }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14, textAlign: 'left' }}>
             <thead>
               <tr style={{ background: '#F8FAF8', borderBottom: '1px solid #E4EBE1', color: '#44584C', fontWeight: 700 }}>
                 <th style={{ padding: '12px 16px' }}>Department</th>
@@ -168,7 +168,7 @@ export default function DepartmentManagementPage() {
                   <td style={{ padding: '12px 16px', color: '#04552B' }}>{d.parent_name || 'Root'}</td>
                   <td style={{ padding: '12px 16px', color: '#44584C' }}>{d.head_name || '-'}</td>
                   <td style={{ padding: '12px 16px' }}>
-                    <span style={{ padding: '3px 10px', background: '#EAF6E8', color: '#04552B', borderRadius: 20, fontWeight: 700, fontSize: 12 }}>
+                    <span style={{ padding: '3px 10px', background: '#EAF6E8', color: '#04552B', borderRadius: 20, fontWeight: 700, fontSize: 13.5 }}>
                       {d.employee_count}
                     </span>
                   </td>
@@ -213,31 +213,31 @@ export default function DepartmentManagementPage() {
             </h3>
             <form onSubmit={isCreateOpen ? handleCreateSubmit : handleEditSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
               <div>
-                <label style={{ fontSize: 12, fontWeight: 700, color: '#44584C' }}>Department Name *</label>
+                <label style={{ fontSize: 13.5, fontWeight: 700, color: '#44584C' }}>Department Name *</label>
                 <input
                   type="text"
                   required
                   value={form.name}
                   onChange={(e) => setForm({ ...form, name: e.target.value })}
-                  style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1px solid #D8E2D5', fontSize: 13 }}
+                  style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1px solid #D8E2D5', fontSize: 14 }}
                 />
               </div>
               <div>
-                <label style={{ fontSize: 12, fontWeight: 700, color: '#44584C' }}>Department Code *</label>
+                <label style={{ fontSize: 13.5, fontWeight: 700, color: '#44584C' }}>Department Code *</label>
                 <input
                   type="text"
                   required
                   value={form.code}
                   onChange={(e) => setForm({ ...form, code: e.target.value })}
-                  style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1px solid #D8E2D5', fontSize: 13 }}
+                  style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1px solid #D8E2D5', fontSize: 14 }}
                 />
               </div>
               <div>
-                <label style={{ fontSize: 12, fontWeight: 700, color: '#44584C' }}>Parent Department</label>
+                <label style={{ fontSize: 13.5, fontWeight: 700, color: '#44584C' }}>Parent Department</label>
                 <select
                   value={form.parent_id || ''}
                   onChange={(e) => setForm({ ...form, parent_id: e.target.value ? Number(e.target.value) : undefined })}
-                  style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1px solid #D8E2D5', fontSize: 13 }}
+                  style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1px solid #D8E2D5', fontSize: 14 }}
                 >
                   <option value="">None (Top-Level Parent)</option>
                   {deptsList?.map((d) => (

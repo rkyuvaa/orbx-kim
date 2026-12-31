@@ -69,7 +69,7 @@ export default function DocumentPreviewDialog({ open, file, onClose }: Props) {
             <div style={{ fontSize: 16, fontWeight: 800, color: '#023020' }}>
               {file.field_label || fileName}
             </div>
-            <div style={{ fontSize: 12, color: '#7A8B80', fontWeight: 500, marginTop: 2 }}>
+            <div style={{ fontSize: 13.5, color: '#7A8B80', fontWeight: 500, marginTop: 2 }}>
               {fileName} {file.file_size ? `• ${(file.file_size / 1024).toFixed(1)} KB` : ''}
             </div>
           </div>
@@ -139,7 +139,7 @@ export default function DocumentPreviewDialog({ open, file, onClose }: Props) {
       </DialogContent>
 
       <DialogActions sx={{ p: 2, background: '#FFFFFF', borderTop: '1px solid #E4EBE1', justifyContent: 'space-between' }}>
-        <Chip label={`Format: .${ext.toUpperCase()}`} size="small" sx={{ fontWeight: 700, fontSize: 11 }} />
+        <Chip label={`Format: .${ext.toUpperCase()}`} size="small" sx={{ fontWeight: 700, fontSize: 12.5 }} />
         <Box sx={{ display: 'flex', gap: 1 }}>
           <Button
             variant="outlined"

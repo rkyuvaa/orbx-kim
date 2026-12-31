@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Avatar, Divider, IconButton, Menu, MenuItem, Tooltip, useMediaQuery } from '@mui/material';
-import { Bell, ChevronDown, ChevronRight, LogOut, Menu as MenuIcon, User as UserIcon, Sun, Moon } from 'lucide-react';
+import { Bell, Check, ChevronDown, ChevronRight, LogOut, Menu as MenuIcon, Type, User as UserIcon, Sun, Moon } from 'lucide-react';
 
 import { useAppSelector } from '@/app/hooks';
 import { useDashboardQuery } from '@/api/dashboardApi';
@@ -10,6 +10,7 @@ import { initialsOf } from '@/utils/format';
 import { logout } from '@/auth/authSlice';
 import { useAppDispatch } from '@/app/hooks';
 import { useThemeMode } from '@/context/ThemeModeContext';
+import type { FontScale } from '@/theme/muiTheme';
 
 const BREADCRUMBS: Record<string, [string, string]> = {
   '/': ['Dashboard', 'Overview'],
@@ -44,7 +45,8 @@ interface TopbarProps {
 }
 
 export default function Topbar({ onToggleSidebar, isMobile, isSidebarCollapsed }: TopbarProps) {
-  const { mode, toggleThemeMode } = useThemeMode();
+  const { mode, toggleThemeMode, fontScale, setFontScale } = useThemeMode();
+  const [fontMenuAnchor, setFontMenuAnchor] = useState<null | HTMLElement>(null);
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const location = useLocation();
   const navigate = useNavigate();
@@ -130,7 +132,7 @@ export default function Topbar({ onToggleSidebar, isMobile, isSidebarCollapsed }
         {crumb[1] ? (
           <>
             {!isTablet && (
-              <span style={{ fontSize: 13, color: mode === 'dark' ? '#94A3B8' : '#7A8B80', fontWeight: 500, whiteSpace: 'nowrap' }}>
+              <span style={{ fontSize: 14, color: mode === 'dark' ? '#94A3B8' : '#7A8B80', fontWeight: 500, whiteSpace: 'nowrap' }}>
                 {crumb[0]}
               </span>
             )}
@@ -165,6 +167,60 @@ export default function Topbar({ onToggleSidebar, isMobile, isSidebarCollapsed }
       </div>
 
       <div style={{ display: 'flex', alignItems: 'center', gap: isSmallMobile ? 6 : 10, flexShrink: 0, marginLeft: 'auto' }}>
+        <Tooltip title={`Text Size: ${fontScale.charAt(0).toUpperCase() + fontScale.slice(1)}`} arrow>
+          <IconButton
+            onClick={(e) => setFontMenuAnchor(e.currentTarget)}
+            aria-label="Text size"
+            sx={{
+              border: mode === 'dark' ? '1px solid #262E36' : '1px solid #E2E8E2',
+              borderRadius: 2,
+              p: 1,
+              color: mode === 'dark' ? '#F3F5F7' : '#16231B',
+              transition: 'all 0.15s ease',
+              '&:hover': { background: mode === 'dark' ? 'rgba(255, 255, 255, 0.06)' : 'rgba(32, 48, 32, 0.04)' },
+            }}
+          >
+            <Type size={18} />
+          </IconButton>
+        </Tooltip>
+        <Menu
+          anchorEl={fontMenuAnchor}
+          open={Boolean(fontMenuAnchor)}
+          onClose={() => setFontMenuAnchor(null)}
+          anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+          transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+          PaperProps={{
+            sx: {
+              mt: 1,
+              minWidth: 165,
+              borderRadius: 2,
+              border: mode === 'dark' ? '1px solid #262E36' : '1px solid #E2E8E2',
+              bgcolor: mode === 'dark' ? '#1A2027' : '#FFFFFF',
+              color: mode === 'dark' ? '#F3F5F7' : '#16231B',
+              boxShadow: '0 8px 24px rgba(0, 0, 0, 0.14)',
+            },
+          }}
+        >
+          {([
+            { id: 'compact', label: 'Compact (14px)' },
+            { id: 'normal', label: 'Normal (15px)' },
+            { id: 'large', label: 'Large (16.5px)' },
+          ] as { id: FontScale; label: string }[]).map((opt) => (
+            <MenuItem
+              key={opt.id}
+              selected={fontScale === opt.id}
+              onClick={() => {
+                setFontScale(opt.id);
+                setFontMenuAnchor(null);
+              }}
+              sx={{ display: 'flex', justifyContent: 'space-between', gap: 1.5 }}
+            >
+              <span>{opt.label}</span>
+              {fontScale === opt.id && <Check size={14} />}
+            </MenuItem>
+          ))}
+        </Menu>
+
         <Tooltip title={mode === 'dark' ? "Switch to Light Mode" : "Switch to Dark Mode"} arrow>
           <IconButton
             onClick={toggleThemeMode}
@@ -232,11 +288,11 @@ export default function Topbar({ onToggleSidebar, isMobile, isSidebarCollapsed }
             transition: 'all 0.15s ease',
           }}
         >
-          <Avatar sx={{ width: 26, height: 26, bgcolor: '#203020', color: '#FFFFFF', fontSize: 11, fontWeight: 700 }}>
+          <Avatar sx={{ width: 26, height: 26, bgcolor: '#203020', color: '#FFFFFF', fontSize: 12.5, fontWeight: 700 }}>
             {user ? user.initials || initialsOf(user.full_name) : '?'}
           </Avatar>
           {!isSmallMobile && (
-            <span style={{ fontSize: 13, fontWeight: 600, color: mode === 'dark' ? '#F3F5F7' : '#16231B' }}>
+            <span style={{ fontSize: 14, fontWeight: 600, color: mode === 'dark' ? '#F3F5F7' : '#16231B' }}>
               {user?.full_name}
             </span>
           )}

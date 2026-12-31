@@ -277,7 +277,7 @@ export default function PTTaskTable({
           sx={{
             '& th': {
               fontWeight: 700,
-              fontSize: '0.75rem',
+              fontSize: '0.8125rem',
               color: isDark ? '#94A3B8' : '#64748B',
               backgroundColor: isDark ? '#14181C' : '#F8FAF8',
               textTransform: 'uppercase',
@@ -375,7 +375,7 @@ export default function PTTaskTable({
                   <Typography
                     variant="caption"
                     sx={{
-                      fontSize: '0.68rem',
+                      fontSize: '0.8125rem',
                       fontWeight: 500,
                       color: isDark ? '#64748B' : '#94A3B8',
                       letterSpacing: '0.01em',
@@ -498,7 +498,7 @@ export default function PTTaskTable({
                             label="Cancelled"
                             size="small"
                             color="error"
-                            sx={{ height: 18, fontSize: '0.65rem', fontWeight: 700 }}
+                            sx={{ height: 18, fontSize: '0.75rem', fontWeight: 700 }}
                           />
                         )}
 
@@ -509,7 +509,7 @@ export default function PTTaskTable({
                               label="On Hold"
                               size="small"
                               color="warning"
-                              sx={{ height: 18, fontSize: '0.65rem', fontWeight: 600 }}
+                              sx={{ height: 18, fontSize: '0.75rem', fontWeight: 600 }}
                             />
                           </Tooltip>
                         )}
@@ -525,7 +525,7 @@ export default function PTTaskTable({
                           value={task.progress_percentage || 0}
                           sx={{ flex: 1, height: 4, borderRadius: 2 }}
                         />
-                        <Typography variant="caption" sx={{ fontSize: '0.68rem', color: isDark ? '#94A3B8' : '#64748B' }}>
+                        <Typography variant="caption" sx={{ fontSize: '0.8125rem', color: isDark ? '#94A3B8' : '#64748B' }}>
                           {task.completed_subtask_count}/{task.subtask_count}
                         </Typography>
                       </Box>
@@ -541,7 +541,7 @@ export default function PTTaskTable({
                             size="small"
                             sx={{
                               height: 18,
-                              fontSize: '0.65rem',
+                              fontSize: '0.75rem',
                               backgroundColor: `${tag.color || '#3B82F6'}15`,
                               color: tag.color || '#3B82F6',
                               borderColor: `${tag.color || '#3B82F6'}30`,
@@ -561,7 +561,7 @@ export default function PTTaskTable({
                       sx={{
                         width: 24,
                         height: 24,
-                        fontSize: '0.7rem',
+                        fontSize: '0.8125rem',
                         fontWeight: 700,
                         backgroundColor: isDark ? 'rgba(255,255,255,0.1)' : '#E2E8F0',
                         color: isDark ? '#94A3B8' : '#475569',
@@ -572,7 +572,7 @@ export default function PTTaskTable({
                     <Typography
                       variant="body2"
                       sx={{
-                        fontSize: '0.8rem',
+                        fontSize: '0.875rem',
                         fontWeight: 500,
                         color: isDark ? '#E2E8F0' : '#1E293B',
                         whiteSpace: 'nowrap',
@@ -594,7 +594,7 @@ export default function PTTaskTable({
                       sx={{
                         width: 24,
                         height: 24,
-                        fontSize: '0.7rem',
+                        fontSize: '0.8125rem',
                         fontWeight: 700,
                         backgroundColor: isDark ? '#16C47F' : '#203020',
                         color: '#FFFFFF',
@@ -605,7 +605,7 @@ export default function PTTaskTable({
                     <Typography
                       variant="body2"
                       sx={{
-                        fontSize: '0.8rem',
+                        fontSize: '0.875rem',
                         fontWeight: 500,
                         color: isDark ? '#E2E8F0' : '#1E293B',
                         whiteSpace: 'nowrap',
@@ -638,7 +638,7 @@ export default function PTTaskTable({
                       sx={{
                         cursor: 'pointer',
                         height: 24,
-                        fontSize: '0.7rem',
+                        fontSize: '0.8125rem',
                         fontWeight: 700,
                         backgroundColor: `${getPriorityColor(task.priority)}15`,
                         color: getPriorityColor(task.priority),
@@ -671,7 +671,7 @@ export default function PTTaskTable({
                       sx={{
                         cursor: 'pointer',
                         height: 24,
-                        fontSize: '0.72rem',
+                        fontSize: '0.8125rem',
                         fontWeight: 600,
                         backgroundColor: `${displayStatus.color}20`,
                         color: displayStatus.color,
@@ -700,7 +700,7 @@ export default function PTTaskTable({
                         backgroundColor: isDark ? 'rgba(22, 196, 127, 0.12)' : 'rgba(22, 196, 127, 0.08)',
                         color: '#16C47F',
                         fontWeight: 600,
-                        fontSize: '0.78rem',
+                        fontSize: '0.875rem',
                       }}
                     >
                       <CheckCircle2 size={13} />
@@ -739,7 +739,7 @@ export default function PTTaskTable({
                             ? '#F97316'
                             : 'inherit',
                           fontWeight: isOverdue || isDueToday ? 700 : 500,
-                          fontSize: '0.78rem',
+                          fontSize: '0.875rem',
                           transition: 'all 0.15s ease',
                           '&:hover': {
                             border: '1px dashed',
@@ -792,7 +792,7 @@ export default function PTTaskTable({
             gap: { xs: 0.5, sm: 1 },
           },
           '.MuiTablePagination-select': {
-            fontSize: '0.8rem',
+            fontSize: '0.875rem',
           },
         }}
       />
@@ -889,7 +889,7 @@ export default function PTTaskTable({
             size="small"
             variant="outlined"
             onClick={() => handleSaveDueDate(format(new Date(), 'yyyy-MM-dd'))}
-            sx={{ textTransform: 'none', fontSize: '0.75rem', py: 0.25 }}
+            sx={{ textTransform: 'none', fontSize: '0.8125rem', py: 0.25 }}
           >
             Today
           </Button>
@@ -897,7 +897,7 @@ export default function PTTaskTable({
             size="small"
             variant="outlined"
             onClick={() => handleSaveDueDate(format(addDays(new Date(), 1), 'yyyy-MM-dd'))}
-            sx={{ textTransform: 'none', fontSize: '0.75rem', py: 0.25 }}
+            sx={{ textTransform: 'none', fontSize: '0.8125rem', py: 0.25 }}
           >
             Tomorrow
           </Button>
@@ -905,7 +905,7 @@ export default function PTTaskTable({
             size="small"
             variant="outlined"
             onClick={() => handleSaveDueDate(format(addDays(new Date(), 7), 'yyyy-MM-dd'))}
-            sx={{ textTransform: 'none', fontSize: '0.75rem', py: 0.25 }}
+            sx={{ textTransform: 'none', fontSize: '0.8125rem', py: 0.25 }}
           >
             +7 Days
           </Button>
@@ -924,7 +924,7 @@ export default function PTTaskTable({
             size="small"
             color="error"
             onClick={() => handleSaveDueDate(null)}
-            sx={{ textTransform: 'none', fontSize: '0.78rem' }}
+            sx={{ textTransform: 'none', fontSize: '0.875rem' }}
           >
             Clear
           </Button>

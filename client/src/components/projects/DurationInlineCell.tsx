@@ -142,7 +142,7 @@ export default function DurationInlineCell({ task, onUpdate, disabled = false }:
             sx={{
               width: 34,
               '& .MuiInputBase-input': {
-                fontSize: '0.8rem',
+                fontSize: '0.875rem',
                 fontFamily: 'monospace',
                 color: 'text.secondary',
                 py: 0.25,
@@ -153,7 +153,7 @@ export default function DurationInlineCell({ task, onUpdate, disabled = false }:
               },
             }}
           />
-          <Typography variant="caption" sx={{ color: 'text.secondary', fontFamily: 'monospace', fontSize: '0.75rem' }}>
+          <Typography variant="caption" sx={{ color: 'text.secondary', fontFamily: 'monospace', fontSize: '0.8125rem' }}>
             d
           </Typography>
 
@@ -167,7 +167,7 @@ export default function DurationInlineCell({ task, onUpdate, disabled = false }:
               width: 30,
               ml: 0.25,
               '& .MuiInputBase-input': {
-                fontSize: '0.8rem',
+                fontSize: '0.875rem',
                 fontFamily: 'monospace',
                 color: 'text.secondary',
                 py: 0.25,
@@ -178,7 +178,7 @@ export default function DurationInlineCell({ task, onUpdate, disabled = false }:
               },
             }}
           />
-          <Typography variant="caption" sx={{ color: 'text.secondary', fontFamily: 'monospace', fontSize: '0.75rem' }}>
+          <Typography variant="caption" sx={{ color: 'text.secondary', fontFamily: 'monospace', fontSize: '0.8125rem' }}>
             h
           </Typography>
 
@@ -188,7 +188,7 @@ export default function DurationInlineCell({ task, onUpdate, disabled = false }:
               color: 'text.secondary',
               fontFamily: 'monospace',
               fontWeight: 700,
-              fontSize: '0.7rem',
+              fontSize: '0.8125rem',
               ml: 0.5,
               letterSpacing: 0.3,
             }}
@@ -304,7 +304,7 @@ export default function DurationInlineCell({ task, onUpdate, disabled = false }:
               MozAppearance: 'textfield',
             },
             '& .MuiInputBase-input': {
-              fontSize: '0.8rem',
+              fontSize: '0.875rem',
               fontFamily: 'monospace',
               color: 'text.primary',
               py: 0.25,
@@ -317,7 +317,7 @@ export default function DurationInlineCell({ task, onUpdate, disabled = false }:
             },
           }}
         />
-        <Typography variant="caption" sx={{ color: 'text.secondary', fontFamily: 'monospace', fontSize: '0.75rem' }}>
+        <Typography variant="caption" sx={{ color: 'text.secondary', fontFamily: 'monospace', fontSize: '0.8125rem' }}>
           d
         </Typography>
 
@@ -352,7 +352,7 @@ export default function DurationInlineCell({ task, onUpdate, disabled = false }:
               MozAppearance: 'textfield',
             },
             '& .MuiInputBase-input': {
-              fontSize: '0.8rem',
+              fontSize: '0.875rem',
               fontFamily: 'monospace',
               color: 'text.primary',
               py: 0.25,
@@ -365,7 +365,7 @@ export default function DurationInlineCell({ task, onUpdate, disabled = false }:
             },
           }}
         />
-        <Typography variant="caption" sx={{ color: 'text.secondary', fontFamily: 'monospace', fontSize: '0.75rem' }}>
+        <Typography variant="caption" sx={{ color: 'text.secondary', fontFamily: 'monospace', fontSize: '0.8125rem' }}>
           h
         </Typography>
 
@@ -376,7 +376,7 @@ export default function DurationInlineCell({ task, onUpdate, disabled = false }:
             color: 'text.secondary',
             fontFamily: 'monospace',
             fontWeight: 700,
-            fontSize: '0.7rem',
+            fontSize: '0.8125rem',
             ml: 0.5,
             letterSpacing: 0.3,
           }}

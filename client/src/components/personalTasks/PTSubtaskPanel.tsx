@@ -154,7 +154,7 @@ export default function PTSubtaskPanel({
 
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                 {sub.due_date && (
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, fontSize: '0.72rem', color: '#64748B' }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, fontSize: '0.8125rem', color: '#64748B' }}>
                     <Calendar size={12} />
                     <span>{formatDate(sub.due_date)}</span>
                   </Box>

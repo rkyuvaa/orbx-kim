@@ -62,7 +62,7 @@ export default function JobCardWorkflowPanel({ complaintId, users }: Props) {
         onChange={(_, v) => setSubTab(v)}
         variant="scrollable"
         scrollButtons="auto"
-        sx={{ minHeight: 36, borderBottom: '1px solid #E4EBE1', '& .MuiTab-root': { minHeight: 36, textTransform: 'none', fontWeight: 700, fontSize: 12.5 } }}
+        sx={{ minHeight: 36, borderBottom: '1px solid #E4EBE1', '& .MuiTab-root': { minHeight: 36, textTransform: 'none', fontWeight: 700, fontSize: 13.5 } }}
       >
         <Tab label="1–4. FIR, SOP Diagnosis & OEM" />
         <Tab label="5–9. Warranty, Consent, HO & Parts" />

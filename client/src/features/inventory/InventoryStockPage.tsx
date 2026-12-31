@@ -269,7 +269,7 @@ function CatalogueTab() {
   return (
     <Paper variant="outlined" sx={{ borderColor: '#E4EBE1', borderRadius: 2 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 16px', borderBottom: '1px solid #E4EBE1' }}>
-        <span style={{ fontSize: 12, fontWeight: 700, color: '#7A8B80', textTransform: 'uppercase', letterSpacing: 0.6 }}>Parts Catalogue</span>
+        <span style={{ fontSize: 13.5, fontWeight: 700, color: '#7A8B80', textTransform: 'uppercase', letterSpacing: 0.6 }}>Parts Catalogue</span>
         <div style={{ display: 'flex', gap: 8 }}>
           {selectedIds.length > 0 && (
             <Button
@@ -369,7 +369,7 @@ function CatalogueTab() {
                   />
                 </th>
                 {['Internal Reference', 'Name', 'Type', 'Category', 'Tracking', 'Stock Qty', 'Barcode', 'Sales Price', 'Created', 'Actions'].map((h) => (
-                  <th key={h} style={{ textAlign: 'left', padding: '10px 16px', fontSize: 11, color: '#7A8B80', textTransform: 'uppercase' }}>{h}</th>
+                  <th key={h} style={{ textAlign: 'left', padding: '10px 16px', fontSize: 12.5, color: '#7A8B80', textTransform: 'uppercase' }}>{h}</th>
                 ))}
               </tr>
             </thead>
@@ -387,15 +387,15 @@ function CatalogueTab() {
                       }}
                     />
                   </td>
-                  <td style={{ padding: '10px 16px', fontSize: 13 }}>{i.internal_reference || '-'}</td>
-                  <td style={{ padding: '10px 16px', fontSize: 13, fontWeight: 600 }}>{i.name}</td>
-                  <td style={{ padding: '10px 16px', fontSize: 13 }}>{i.item_type === 'SERVICE' ? 'Service' : 'Goods'}</td>
-                  <td style={{ padding: '10px 16px', fontSize: 13 }}>{i.category_id ? categoryMap[i.category_id as number] || '-' : '-'}</td>
-                  <td style={{ padding: '10px 16px', fontSize: 12 }}>{i.tracking_mode === 'BY_SERIAL_NUMBER' ? 'Serial' : 'Qty'}</td>
-                  <td style={{ padding: '10px 16px', fontSize: 13, fontWeight: 600 }}>{i.current_stock_qty}</td>
-                  <td style={{ padding: '10px 16px', fontSize: 13 }}>{i.barcode || '-'}</td>
-                  <td style={{ padding: '10px 16px', fontSize: 13 }}>{money(i.sales_price)}</td>
-                  <td style={{ padding: '10px 16px', fontSize: 12, color: '#7A8B80' }}>{formatDate(i.created_at)}</td>
+                  <td style={{ padding: '10px 16px', fontSize: 14 }}>{i.internal_reference || '-'}</td>
+                  <td style={{ padding: '10px 16px', fontSize: 14, fontWeight: 600 }}>{i.name}</td>
+                  <td style={{ padding: '10px 16px', fontSize: 14 }}>{i.item_type === 'SERVICE' ? 'Service' : 'Goods'}</td>
+                  <td style={{ padding: '10px 16px', fontSize: 14 }}>{i.category_id ? categoryMap[i.category_id as number] || '-' : '-'}</td>
+                  <td style={{ padding: '10px 16px', fontSize: 13.5 }}>{i.tracking_mode === 'BY_SERIAL_NUMBER' ? 'Serial' : 'Qty'}</td>
+                  <td style={{ padding: '10px 16px', fontSize: 14, fontWeight: 600 }}>{i.current_stock_qty}</td>
+                  <td style={{ padding: '10px 16px', fontSize: 14 }}>{i.barcode || '-'}</td>
+                  <td style={{ padding: '10px 16px', fontSize: 14 }}>{money(i.sales_price)}</td>
+                  <td style={{ padding: '10px 16px', fontSize: 13.5, color: '#7A8B80' }}>{formatDate(i.created_at)}</td>
                   <td style={{ padding: '10px 16px' }}>
                     <IconButton
                       size="small"
@@ -588,21 +588,21 @@ function BalancesTab() {
             <thead>
               <tr style={{ background: '#F7FAF6' }}>
                 {['Item', 'Barcode', 'Store', 'Location', 'Serial', 'Qty', 'Avg Cost', 'Date'].map((h) => (
-                  <th key={h} style={{ textAlign: 'left', padding: '10px 16px', fontSize: 11, color: '#7A8B80', textTransform: 'uppercase' }}>{h}</th>
+                  <th key={h} style={{ textAlign: 'left', padding: '10px 16px', fontSize: 12.5, color: '#7A8B80', textTransform: 'uppercase' }}>{h}</th>
                 ))}
               </tr>
             </thead>
             <tbody>
               {rows.map((b) => (
                 <tr key={b.id} style={{ borderTop: '1px solid #F0F4EE' }}>
-                  <td style={{ padding: '10px 16px', fontSize: 13 }}>{itemMap[b.item_id]?.name ?? b.item_id}</td>
-                  <td style={{ padding: '10px 16px', fontSize: 13 }}>{itemMap[b.item_id]?.barcode || '-'}</td>
-                  <td style={{ padding: '10px 16px', fontSize: 13 }}>{storeMap[b.store_id] ?? b.store_id}</td>
-                  <td style={{ padding: '10px 16px', fontSize: 13 }}>{locMap[b.location_id] ?? b.location_id}</td>
-                  <td style={{ padding: '10px 16px', fontSize: 13 }}>{b.serial_no || '-'}</td>
-                  <td style={{ padding: '10px 16px', fontSize: 13, fontWeight: 600 }}>{b.qty}</td>
-                  <td style={{ padding: '10px 16px', fontSize: 13 }}>{money(b.avg_cost)}</td>
-                  <td style={{ padding: '10px 16px', fontSize: 12, color: '#7A8B80' }}>{formatDate(b.updated_at)}</td>
+                  <td style={{ padding: '10px 16px', fontSize: 14 }}>{itemMap[b.item_id]?.name ?? b.item_id}</td>
+                  <td style={{ padding: '10px 16px', fontSize: 14 }}>{itemMap[b.item_id]?.barcode || '-'}</td>
+                  <td style={{ padding: '10px 16px', fontSize: 14 }}>{storeMap[b.store_id] ?? b.store_id}</td>
+                  <td style={{ padding: '10px 16px', fontSize: 14 }}>{locMap[b.location_id] ?? b.location_id}</td>
+                  <td style={{ padding: '10px 16px', fontSize: 14 }}>{b.serial_no || '-'}</td>
+                  <td style={{ padding: '10px 16px', fontSize: 14, fontWeight: 600 }}>{b.qty}</td>
+                  <td style={{ padding: '10px 16px', fontSize: 14 }}>{money(b.avg_cost)}</td>
+                  <td style={{ padding: '10px 16px', fontSize: 13.5, color: '#7A8B80' }}>{formatDate(b.updated_at)}</td>
                 </tr>
               ))}
             </tbody>
@@ -668,21 +668,21 @@ function MovesTab() {
             <thead>
               <tr style={{ background: '#F7FAF6' }}>
                 {['Date', 'Item', 'Barcode', 'Serial', 'Type', 'Qty', 'Unit Cost', 'Document'].map((h) => (
-                  <th key={h} style={{ textAlign: 'left', padding: '10px 16px', fontSize: 11, color: '#7A8B80', textTransform: 'uppercase' }}>{h}</th>
+                  <th key={h} style={{ textAlign: 'left', padding: '10px 16px', fontSize: 12.5, color: '#7A8B80', textTransform: 'uppercase' }}>{h}</th>
                 ))}
               </tr>
             </thead>
             <tbody>
               {filteredMoves.map((m) => (
                 <tr key={m.id} style={{ borderTop: '1px solid #F0F4EE' }}>
-                  <td style={{ padding: '10px 16px', fontSize: 12, color: '#7A8B80' }}>{formatDateTime(m.created_at)}</td>
-                  <td style={{ padding: '10px 16px', fontSize: 13 }}>{itemMap[m.item_id]?.name ?? m.item_id}</td>
-                  <td style={{ padding: '10px 16px', fontSize: 13 }}>{itemMap[m.item_id]?.barcode || '-'}</td>
-                  <td style={{ padding: '10px 16px', fontSize: 13 }}>{m.serial_no || '-'}</td>
-                  <td style={{ padding: '10px 16px', fontSize: 12 }}>{m.move_type}</td>
-                  <td style={{ padding: '10px 16px', fontSize: 13, fontWeight: 600, color: m.qty >= 0 ? '#16C47F' : '#F04438' }}>{m.qty >= 0 ? '+' : ''}{m.qty}</td>
-                  <td style={{ padding: '10px 16px', fontSize: 13 }}>{money(m.unit_cost)}</td>
-                  <td style={{ padding: '10px 16px', fontSize: 12 }}>{m.document_no || '-'}</td>
+                  <td style={{ padding: '10px 16px', fontSize: 13.5, color: '#7A8B80' }}>{formatDateTime(m.created_at)}</td>
+                  <td style={{ padding: '10px 16px', fontSize: 14 }}>{itemMap[m.item_id]?.name ?? m.item_id}</td>
+                  <td style={{ padding: '10px 16px', fontSize: 14 }}>{itemMap[m.item_id]?.barcode || '-'}</td>
+                  <td style={{ padding: '10px 16px', fontSize: 14 }}>{m.serial_no || '-'}</td>
+                  <td style={{ padding: '10px 16px', fontSize: 13.5 }}>{m.move_type}</td>
+                  <td style={{ padding: '10px 16px', fontSize: 14, fontWeight: 600, color: m.qty >= 0 ? '#16C47F' : '#F04438' }}>{m.qty >= 0 ? '+' : ''}{m.qty}</td>
+                  <td style={{ padding: '10px 16px', fontSize: 14 }}>{money(m.unit_cost)}</td>
+                  <td style={{ padding: '10px 16px', fontSize: 13.5 }}>{m.document_no || '-'}</td>
                 </tr>
               ))}
             </tbody>

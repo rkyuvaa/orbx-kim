@@ -469,7 +469,7 @@ export default function UniversalImportModal({
                         <TableCell sx={{ fontWeight: 600, color: '#0f172a', py: 1 }}>
                           {header}
                         </TableCell>
-                        <TableCell sx={{ color: '#64748b', fontSize: 13, py: 1 }}>
+                        <TableCell sx={{ color: '#64748b', fontSize: 14, py: 1 }}>
                           {sampleVal}
                         </TableCell>
                         <TableCell sx={{ py: 0.8 }}>
@@ -478,7 +478,7 @@ export default function UniversalImportModal({
                             size="small"
                             value={currentMappedKey}
                             onChange={(e) => handleMappingChange(header, e.target.value)}
-                            sx={{ height: 36, fontSize: 13, bgcolor: '#ffffff' }}
+                            sx={{ height: 36, fontSize: 14, bgcolor: '#ffffff' }}
                           >
                             <MenuItem value="__IGNORE__" sx={{ color: '#94a3b8', fontStyle: 'italic' }}>
                               ⛔ — Ignore Column (Do Not Import) —
@@ -492,9 +492,9 @@ export default function UniversalImportModal({
                         </TableCell>
                         <TableCell sx={{ py: 1 }}>
                           {isMatched ? (
-                            <Chip label="Mapped" size="small" color="success" sx={{ fontWeight: 600, height: 24, fontSize: 11 }} />
+                            <Chip label="Mapped" size="small" color="success" sx={{ fontWeight: 600, height: 24, fontSize: 12.5 }} />
                           ) : (
-                            <Chip label="Ignored" size="small" variant="outlined" sx={{ color: '#94a3b8', height: 24, fontSize: 11 }} />
+                            <Chip label="Ignored" size="small" variant="outlined" sx={{ color: '#94a3b8', height: 24, fontSize: 12.5 }} />
                           )}
                         </TableCell>
                       </TableRow>
@@ -544,7 +544,7 @@ export default function UniversalImportModal({
                               <Typography variant="caption" sx={{ fontWeight: 700, color: '#16C47F', display: 'block' }}>
                                 {erpLabel}
                               </Typography>
-                              <Typography variant="caption" sx={{ color: '#94a3b8', fontSize: 10 }}>
+                              <Typography variant="caption" sx={{ color: '#94a3b8', fontSize: 11.5 }}>
                                 (from: {uploadedHeader})
                               </Typography>
                             </Box>
@@ -559,7 +559,7 @@ export default function UniversalImportModal({
                       {Object.values(fieldMapping)
                         .filter((erpKey) => erpKey !== '__IGNORE__')
                         .map((erpKey) => (
-                          <TableCell key={erpKey} sx={{ fontSize: 13, py: 1 }}>
+                          <TableCell key={erpKey} sx={{ fontSize: 14, py: 1 }}>
                             {mappedRow[erpKey] || '—'}
                           </TableCell>
                         ))}

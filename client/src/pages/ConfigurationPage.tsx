@@ -30,7 +30,7 @@ export default function ConfigurationPage() {
         <div style={{ fontSize: 19, fontWeight: 800, letterSpacing: -0.3, color: '#023020' }}>
           Configuration
         </div>
-        <div style={{ fontSize: 13, color: '#7A8B80', marginTop: 3 }}>
+        <div style={{ fontSize: 14, color: '#7A8B80', marginTop: 3 }}>
           Master data and defaults used across the application.
         </div>
       </div>
@@ -44,7 +44,7 @@ export default function ConfigurationPage() {
           variant="scrollable"
           scrollButtons="auto"
           sx={{
-            '& .MuiTab-root': { textTransform: 'none', fontSize: 13, fontWeight: 600 },
+            '& .MuiTab-root': { textTransform: 'none', fontSize: 14, fontWeight: 600 },
           }}
         >
           <Tab value="module_tabs" label="Module Tabs" />

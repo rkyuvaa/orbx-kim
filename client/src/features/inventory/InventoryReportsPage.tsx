@@ -44,13 +44,13 @@ function Table({ headers, rows }: { headers: string[]; rows: (string | number)[]
       <table style={{ width: '100%', borderCollapse: 'collapse' }}>
         <thead>
           <tr style={{ background: '#F7FAF6' }}>
-            {headers.map((h) => <th key={h} style={{ textAlign: 'left', padding: '10px 16px', fontSize: 11, color: '#7A8B80', textTransform: 'uppercase' }}>{h}</th>)}
+            {headers.map((h) => <th key={h} style={{ textAlign: 'left', padding: '10px 16px', fontSize: 12.5, color: '#7A8B80', textTransform: 'uppercase' }}>{h}</th>)}
           </tr>
         </thead>
         <tbody>
           {rows.map((r, i) => (
             <tr key={i} style={{ borderTop: '1px solid #F0F4EE' }}>
-              {r.map((c, j) => <td key={j} style={{ padding: '10px 16px', fontSize: 13 }}>{c}</td>)}
+              {r.map((c, j) => <td key={j} style={{ padding: '10px 16px', fontSize: 14 }}>{c}</td>)}
             </tr>
           ))}
         </tbody>

@@ -118,7 +118,7 @@ export default function PublicFinancierDocumentView() {
               label={`Expires: ${expiresAt}`}
               color="primary"
               variant="outlined"
-              sx={{ fontWeight: 700, fontSize: 11.5, borderColor: '#16C47F', color: '#16C47F' }}
+              sx={{ fontWeight: 700, fontSize: 12.5, borderColor: '#16C47F', color: '#16C47F' }}
             />
           </Box>
         </Paper>
@@ -128,14 +128,14 @@ export default function PublicFinancierDocumentView() {
           <Table>
             <TableHead sx={{ background: '#F8FAF8' }}>
               <TableRow>
-                <TableCell sx={{ fontWeight: 700, fontSize: 12.5, color: '#44584C' }}>Document Name</TableCell>
-                <TableCell sx={{ fontWeight: 700, fontSize: 12.5, color: '#44584C' }}>Type / Category</TableCell>
-                <TableCell sx={{ fontWeight: 700, fontSize: 12.5, color: '#44584C' }}>File Name</TableCell>
-                <TableCell sx={{ fontWeight: 700, fontSize: 12.5, color: '#44584C' }}>Upload Status</TableCell>
-                <TableCell sx={{ fontWeight: 700, fontSize: 12.5, color: '#44584C' }}>Quality Status</TableCell>
-                <TableCell sx={{ fontWeight: 700, fontSize: 12.5, color: '#44584C' }}>Verified By</TableCell>
-                <TableCell sx={{ fontWeight: 700, fontSize: 12.5, color: '#44584C' }}>Verified On</TableCell>
-                <TableCell align="right" sx={{ fontWeight: 700, fontSize: 12.5, color: '#44584C' }}>Actions</TableCell>
+                <TableCell sx={{ fontWeight: 700, fontSize: 13.5, color: '#44584C' }}>Document Name</TableCell>
+                <TableCell sx={{ fontWeight: 700, fontSize: 13.5, color: '#44584C' }}>Type / Category</TableCell>
+                <TableCell sx={{ fontWeight: 700, fontSize: 13.5, color: '#44584C' }}>File Name</TableCell>
+                <TableCell sx={{ fontWeight: 700, fontSize: 13.5, color: '#44584C' }}>Upload Status</TableCell>
+                <TableCell sx={{ fontWeight: 700, fontSize: 13.5, color: '#44584C' }}>Quality Status</TableCell>
+                <TableCell sx={{ fontWeight: 700, fontSize: 13.5, color: '#44584C' }}>Verified By</TableCell>
+                <TableCell sx={{ fontWeight: 700, fontSize: 13.5, color: '#44584C' }}>Verified On</TableCell>
+                <TableCell align="right" sx={{ fontWeight: 700, fontSize: 13.5, color: '#44584C' }}>Actions</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -147,18 +147,18 @@ export default function PublicFinancierDocumentView() {
 
                 return (
                   <TableRow key={doc.id} sx={{ '&:hover': { background: '#FAFDF9' } }}>
-                    <TableCell sx={{ fontWeight: 700, fontSize: 13, color: '#16231B' }}>
+                    <TableCell sx={{ fontWeight: 700, fontSize: 14, color: '#16231B' }}>
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                         <FileText size={17} color="#16C47F" />
                         {doc.name}
                       </Box>
                     </TableCell>
 
-                    <TableCell sx={{ fontSize: 12, color: '#44584C' }}>{doc.type}</TableCell>
-                    <TableCell sx={{ fontSize: 12, color: '#44584C' }}>{doc.fileName}</TableCell>
+                    <TableCell sx={{ fontSize: 13.5, color: '#44584C' }}>{doc.type}</TableCell>
+                    <TableCell sx={{ fontSize: 13.5, color: '#44584C' }}>{doc.fileName}</TableCell>
 
                     <TableCell>
-                      <Chip label="Uploaded" color="success" size="small" sx={{ fontWeight: 700, fontSize: 10, height: 20 }} />
+                      <Chip label="Uploaded" color="success" size="small" sx={{ fontWeight: 700, fontSize: 11.5, height: 20 }} />
                     </TableCell>
 
                     <TableCell>
@@ -166,18 +166,18 @@ export default function PublicFinancierDocumentView() {
                         label={`${doc.qualityStatus} (${qScore}/100)`}
                         color={scoreColor}
                         size="small"
-                        sx={{ fontWeight: 700, fontSize: 10, height: 20 }}
+                        sx={{ fontWeight: 700, fontSize: 11.5, height: 20 }}
                       />
                     </TableCell>
 
-                    <TableCell sx={{ fontSize: 12, color: '#44584C' }}>
+                    <TableCell sx={{ fontSize: 13.5, color: '#44584C' }}>
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
                         <ShieldCheck size={14} color="#16C47F" />
                         <span>{doc.verifiedBy}</span>
                       </Box>
                     </TableCell>
 
-                    <TableCell sx={{ fontSize: 12, color: '#7A8B80' }}>{doc.verifiedOn}</TableCell>
+                    <TableCell sx={{ fontSize: 13.5, color: '#7A8B80' }}>{doc.verifiedOn}</TableCell>
 
                     <TableCell align="right">
                       <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
@@ -193,7 +193,7 @@ export default function PublicFinancierDocumentView() {
                               field_label: doc.name,
                             })
                           }
-                          sx={{ textTransform: 'none', fontWeight: 700, fontSize: 12 }}
+                          sx={{ textTransform: 'none', fontWeight: 700, fontSize: 13.5 }}
                         >
                           Preview
                         </Button>
@@ -203,7 +203,7 @@ export default function PublicFinancierDocumentView() {
                           startIcon={<Download size={14} />}
                           href={doc.downloadUrl}
                           download={doc.fileName}
-                          sx={{ textTransform: 'none', fontSize: 12 }}
+                          sx={{ textTransform: 'none', fontSize: 13.5 }}
                         >
                           Download
                         </Button>
@@ -217,7 +217,7 @@ export default function PublicFinancierDocumentView() {
         </TableContainer>
 
         {/* Footer Security Notice */}
-        <Typography variant="body2" sx={{ textAlign: 'center', color: '#7A8B80', fontSize: 12 }}>
+        <Typography variant="body2" sx={{ textAlign: 'center', color: '#7A8B80', fontSize: 13.5 }}>
           🔒 This is a secure read-only document link. It expires on <b>{expiresAt}</b>.
         </Typography>
 

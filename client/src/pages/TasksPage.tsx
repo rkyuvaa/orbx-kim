@@ -336,7 +336,7 @@ export default function TasksPage({ defaultView = 'list', defaultScope = 'all' }
             displayEmpty
             value={selectedProjectId}
             onChange={(e) => setSelectedProjectId(e.target.value as number)}
-            sx={{ width: { xs: '100%', sm: 220 }, height: 36, bgcolor: 'background.paper', fontSize: 13 }}
+            sx={{ width: { xs: '100%', sm: 220 }, height: 36, bgcolor: 'background.paper', fontSize: 14 }}
           >
             <MenuItem value="">All Projects</MenuItem>
             {safeProjects.map((p) => (
@@ -349,7 +349,7 @@ export default function TasksPage({ defaultView = 'list', defaultScope = 'all' }
             displayEmpty
             value={selectedPriority}
             onChange={(e) => setSelectedPriority(e.target.value as string)}
-            sx={{ width: { xs: '100%', sm: 160 }, height: 36, bgcolor: 'background.paper', fontSize: 13 }}
+            sx={{ width: { xs: '100%', sm: 160 }, height: 36, bgcolor: 'background.paper', fontSize: 14 }}
           >
             <MenuItem value="">All Priorities</MenuItem>
             <MenuItem value="URGENT">Urgent</MenuItem>
@@ -381,7 +381,7 @@ export default function TasksPage({ defaultView = 'list', defaultScope = 'all' }
               '& .MuiToggleButton-root': {
                 textTransform: 'none',
                 fontWeight: 600,
-                fontSize: '0.8125rem',
+                fontSize: '0.875rem',
                 px: 1.5,
                 py: 0.25,
                 color: isDark ? '#94A3B8' : '#64748B',

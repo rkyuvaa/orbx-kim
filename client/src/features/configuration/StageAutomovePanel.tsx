@@ -191,7 +191,7 @@ function AutomoveRuleDialog({
         <DialogContent>
           {/* Module Selector */}
           <div style={{ marginBottom: 12 }}>
-            <span style={{ fontSize: 12, fontWeight: 700, color: '#44584C', display: 'block', marginBottom: 6 }}>
+            <span style={{ fontSize: 13.5, fontWeight: 700, color: '#44584C', display: 'block', marginBottom: 6 }}>
               Target Pipeline Module
             </span>
             <ToggleButtonGroup
@@ -223,7 +223,7 @@ function AutomoveRuleDialog({
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginTop: 10 }}>
             <div>
-              <span style={{ fontSize: 12, fontWeight: 600, color: '#44584C', display: 'block', marginBottom: 4 }}>
+              <span style={{ fontSize: 13.5, fontWeight: 600, color: '#44584C', display: 'block', marginBottom: 4 }}>
                 Trigger Source Type
               </span>
               <Select
@@ -249,7 +249,7 @@ function AutomoveRuleDialog({
             </div>
 
             <div>
-              <span style={{ fontSize: 12, fontWeight: 600, color: '#44584C', display: 'block', marginBottom: 4 }}>
+              <span style={{ fontSize: 13.5, fontWeight: 600, color: '#44584C', display: 'block', marginBottom: 4 }}>
                 Condition Operator
               </span>
               <Select
@@ -270,7 +270,7 @@ function AutomoveRuleDialog({
 
           {triggerType === 'standard_field' && (
             <div style={{ marginTop: 12 }}>
-              <span style={{ fontSize: 12, fontWeight: 600, color: '#44584C', display: 'block', marginBottom: 4 }}>
+              <span style={{ fontSize: 13.5, fontWeight: 600, color: '#44584C', display: 'block', marginBottom: 4 }}>
                 Trigger Field
               </span>
               <Select
@@ -290,7 +290,7 @@ function AutomoveRuleDialog({
 
           {triggerType === 'custom_field' && (
             <div style={{ marginTop: 12 }}>
-              <span style={{ fontSize: 12, fontWeight: 600, color: '#44584C', display: 'block', marginBottom: 4 }}>
+              <span style={{ fontSize: 13.5, fontWeight: 600, color: '#44584C', display: 'block', marginBottom: 4 }}>
                 Custom Field
               </span>
               <Select
@@ -310,7 +310,7 @@ function AutomoveRuleDialog({
 
           {triggerType === 'activity_event' && (
             <div style={{ marginTop: 12 }}>
-              <span style={{ fontSize: 12, fontWeight: 600, color: '#44584C', display: 'block', marginBottom: 4 }}>
+              <span style={{ fontSize: 13.5, fontWeight: 600, color: '#44584C', display: 'block', marginBottom: 4 }}>
                 Activity / Log Event
               </span>
               <Select
@@ -353,7 +353,7 @@ function AutomoveRuleDialog({
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginTop: 14 }}>
             <div>
-              <span style={{ fontSize: 12, fontWeight: 600, color: '#44584C', display: 'block', marginBottom: 4 }}>
+              <span style={{ fontSize: 13.5, fontWeight: 600, color: '#44584C', display: 'block', marginBottom: 4 }}>
                 From Stage (Optional)
               </span>
               <Select
@@ -372,7 +372,7 @@ function AutomoveRuleDialog({
             </div>
 
             <div>
-              <span style={{ fontSize: 12, fontWeight: 600, color: '#44584C', display: 'block', marginBottom: 4 }}>
+              <span style={{ fontSize: 13.5, fontWeight: 600, color: '#44584C', display: 'block', marginBottom: 4 }}>
                 Target Auto-Move Stage *
               </span>
               <Select
@@ -461,7 +461,7 @@ export default function StageAutomovePanel() {
                 Stage Auto-Move Rules
               </span>
             </div>
-            <div style={{ fontSize: 12, color: '#7A8B80', marginTop: 2 }}>
+            <div style={{ fontSize: 13.5, color: '#7A8B80', marginTop: 2 }}>
               Configure automatic stage transitions when lead details or documents are completed.
             </div>
           </div>
@@ -487,7 +487,7 @@ export default function StageAutomovePanel() {
             onChange={(_, val) => setActiveModule(val)}
             textColor="primary"
             indicatorColor="primary"
-            sx={{ '& .MuiTab-root': { textTransform: 'none', fontWeight: 600, fontSize: 13, minWidth: 120 } }}
+            sx={{ '& .MuiTab-root': { textTransform: 'none', fontWeight: 600, fontSize: 14, minWidth: 120 } }}
           >
             <Tab value="LEAD" label="Lead Auto-Move Rules" />
             <Tab value="OPPORTUNITY" label="Opportunity Auto-Move Rules" />
@@ -522,7 +522,7 @@ export default function StageAutomovePanel() {
                       key={h}
                       style={{
                         background: '#F2FAF0',
-                        fontSize: 10,
+                        fontSize: 11.5,
                         fontWeight: 700,
                         color: '#7A8B80',
                         textTransform: 'uppercase',
@@ -551,7 +551,7 @@ export default function StageAutomovePanel() {
                       <td style={{ padding: '11px 16px', borderBottom: '1px solid #F0F4EE', fontWeight: 700, color: '#16231B' }}>
                         {r.name}
                       </td>
-                      <td style={{ padding: '11px 16px', borderBottom: '1px solid #F0F4EE', color: '#44584C', fontSize: 13 }}>
+                      <td style={{ padding: '11px 16px', borderBottom: '1px solid #F0F4EE', color: '#44584C', fontSize: 14 }}>
                         <Chip
                           label={
                             r.trigger_type === 'standard_field'
@@ -561,10 +561,10 @@ export default function StageAutomovePanel() {
                               : 'Document Verification'
                           }
                           size="small"
-                          sx={{ fontSize: 11, background: '#EAF6E8', color: '#04552B', fontWeight: 600 }}
+                          sx={{ fontSize: 12.5, background: '#EAF6E8', color: '#04552B', fontWeight: 600 }}
                         />
                       </td>
-                      <td style={{ padding: '11px 16px', borderBottom: '1px solid #F0F4EE', color: '#44584C', fontSize: 12 }}>
+                      <td style={{ padding: '11px 16px', borderBottom: '1px solid #F0F4EE', color: '#44584C', fontSize: 13.5 }}>
                         {r.condition_operator === 'is_filled' && 'Is Provided / Filled'}
                         {r.condition_operator === 'is_verified' && 'Is Verified'}
                         {r.condition_operator === 'equals' && `Equals "${r.condition_value}"`}
@@ -574,7 +574,7 @@ export default function StageAutomovePanel() {
                           label={r.target_stage_key ? r.target_stage_key.toUpperCase() : r.target_status}
                           size="small"
                           color="success"
-                          sx={{ fontWeight: 700, fontSize: 11 }}
+                          sx={{ fontWeight: 700, fontSize: 12.5 }}
                         />
                       </td>
                       <td style={{ padding: '11px 16px', borderBottom: '1px solid #F0F4EE' }}>

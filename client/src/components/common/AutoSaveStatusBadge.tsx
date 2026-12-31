@@ -107,7 +107,7 @@ export default function AutoSaveStatusBadge({
               sx={{
                 p: 0,
                 minWidth: 'auto',
-                fontSize: '0.72rem',
+                fontSize: '0.8125rem',
                 fontWeight: 700,
                 color: '#DC2626',
                 textTransform: 'none',

@@ -601,7 +601,7 @@ export default function CompanyConfigurationPage() {
         </Grid>
 
         {/* Preview Section */}
-        <Alert severity="info" sx={{ mb: 3, borderRadius: '10px', '& .MuiAlert-message': { fontSize: 13, lineHeight: 1.5 } }}>
+        <Alert severity="info" sx={{ mb: 3, borderRadius: '10px', '& .MuiAlert-message': { fontSize: 14, lineHeight: 1.5 } }}>
           <Info size={18} />
           <Box sx={{ ml: 1 }}>
             <strong>Print Preview:</strong> The company name, address, contact details, GSTIN, and logo configured here will appear in the header of all printed documents (Material Requirements, IT Requirements, etc.).

@@ -224,7 +224,7 @@ export default function FinanciersPanel() {
                       key={h}
                       style={{
                         background: '#F2FAF0',
-                        fontSize: 10,
+                        fontSize: 11.5,
                         fontWeight: 700,
                         color: '#7A8B80',
                         textTransform: 'uppercase',
@@ -246,13 +246,13 @@ export default function FinanciersPanel() {
                     <td style={{ padding: '11px 16px', borderBottom: '1px solid #F0F4EE', fontWeight: 600, color: '#16231B' }}>
                       {c.name}
                     </td>
-                    <td style={{ padding: '11px 16px', borderBottom: '1px solid #F0F4EE', fontSize: 13, color: '#44584C' }}>
+                    <td style={{ padding: '11px 16px', borderBottom: '1px solid #F0F4EE', fontSize: 14, color: '#44584C' }}>
                       {c.email || '-'}
                     </td>
-                    <td style={{ padding: '11px 16px', borderBottom: '1px solid #F0F4EE', fontSize: 13, color: '#44584C' }}>
+                    <td style={{ padding: '11px 16px', borderBottom: '1px solid #F0F4EE', fontSize: 14, color: '#44584C' }}>
                       {c.contact_number || '-'}
                     </td>
-                    <td style={{ padding: '11px 16px', borderBottom: '1px solid #F0F4EE', fontSize: 13, color: '#44584C' }}>
+                    <td style={{ padding: '11px 16px', borderBottom: '1px solid #F0F4EE', fontSize: 14, color: '#44584C' }}>
                       {c.address || '-'}
                     </td>
                     {isAdmin && (
