@@ -99,6 +99,10 @@ function CatalogueTab() {
     () => Object.fromEntries(categories.map((c) => [c.id, c.name])),
     [categories],
   );
+  const unitMap = useMemo(
+    () => Object.fromEntries(units.map((u) => [u.id, u.name])),
+    [units],
+  );
 
   const emptyForm = {
     name: '',
@@ -168,11 +172,6 @@ function CatalogueTab() {
       showToast(e?.data?.detail || 'Failed to delete item.', 'error');
     }
   };
-
-  const unitMap = useMemo(
-    () => Object.fromEntries(units.map((u) => [u.id, u.name])),
-    [units],
-  );
 
   const handleExport = () => {
     const serialsByItem: Record<number, string[]> = {};
