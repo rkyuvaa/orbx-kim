@@ -2916,8 +2916,6 @@ def _parse_traceability_pdf_bytes(pdf_bytes: bytes) -> tuple[str, list[dict]]:
     from pypdf import PdfReader
 
     reader = PdfReader(io.BytesIO(pdf_bytes))
-    full_lines: list[str] = []
-    header_ref = ""
 
     skip_prefixes = (
         "traceability report",
@@ -2930,90 +2928,107 @@ def _parse_traceability_pdf_bytes(pdf_bytes: bytes) -> tuple[str, list[dict]]:
         "gstin",
         "konwert",
     )
-
-    for page in reader.pages:
-        try:
-            txt = page.extract_text(extraction_mode="layout") or ""
-        except TypeError:
-            txt = page.extract_text() or ""
-        for raw_line in txt.splitlines():
-            line = raw_line.strip()
-            if not line:
-                continue
-            ref_m = re.search(r"Reference:\s*([A-Z0-9/_-]+)", line, re.IGNORECASE)
-            if ref_m and not header_ref:
-                header_ref = ref_m.group(1).strip()
-            low = line.lower()
-            if any(low.startswith(p) for p in skip_prefixes) and "[" not in line:
-                continue
-            if "lot/serial #" in low and "quantity" in low:
-                continue
-            full_lines.append(line)
-
-    # Group wrapped lines into logical table rows
-    row_blocks: list[str] = []
-    ref_pat = re.compile(r"^[A-Z0-9]+(?:/[A-Z0-9-]+){1,}\b")
-    for line in full_lines:
-        starts_new = bool(ref_pat.match(line)) or (line.startswith("[") and "]" in line)
-        if starts_new:
-            row_blocks.append(line)
-        elif row_blocks:
-            row_blocks[-1] = f"{row_blocks[-1]}  {line}"
-
-    parsed: list[dict] = []
+    ref_pat = re.compile(r"^(?=[A-Z0-9/-]*[A-Z])[A-Z0-9]+(?:/[A-Z0-9-]+){1,}\b")
     date_pat = re.compile(r"(\d{2}/\d{2}/\d{4}|\d{4}-\d{2}-\d{2})(?:\s+\d{2}:\d{2}(?::\d{2})?(?:\s*(?:am|pm))?)?", re.IGNORECASE)
     qty_pat = re.compile(r"(\d+(?:\.\d+)?)\s*(?:Nos|PCS|Units|EA|Set|Kg|Ltr|Mtr)?\s*$", re.IGNORECASE)
     part_pat = re.compile(r"\[([^\]]+)\]")
 
-    for block in row_blocks:
-        pm = part_pat.search(block)
-        dm = date_pat.search(block)
-        qm = qty_pat.search(block)
-        if not pm or not dm or not qm:
-            continue
+    def _extract_with_mode(use_layout: bool) -> tuple[str, list[dict]]:
+        full_lines: list[str] = []
+        header_ref = ""
 
-        part_no = pm.group(1).strip()
-        rm = ref_pat.match(block)
-        row_ref = rm.group(0).strip() if rm else (header_ref or "PDF-IMPORT")
-        if not header_ref and row_ref:
-            header_ref = row_ref
+        for page in reader.pages:
+            if use_layout:
+                try:
+                    txt = page.extract_text(extraction_mode="layout") or ""
+                except TypeError:
+                    txt = page.extract_text() or ""
+            else:
+                txt = page.extract_text() or ""
 
-        product_name = re.sub(r"\s+", " ", block[pm.end():dm.start()]).strip()
-        raw_date = dm.group(1).strip()
-        try:
-            iso_date = _parse_import_date(raw_date).isoformat()
-        except ValueError:
-            iso_date = date.today().isoformat()
+            for raw_line in txt.splitlines():
+                line = raw_line.strip()
+                if not line:
+                    continue
+                ref_m = re.search(r"Reference:\s*([A-Z0-9/_-]+)", line, re.IGNORECASE)
+                if ref_m and not header_ref:
+                    header_ref = ref_m.group(1).strip()
+                low = line.lower()
+                if any(low.startswith(p) for p in skip_prefixes) and "[" not in line:
+                    continue
+                if "lot/serial #" in low and "quantity" in low:
+                    continue
+                full_lines.append(line)
 
-        qty_val = float(qm.group(1))
-        mid = block[dm.end():qm.start()].strip()
-        # Split layout columns between Date and Qty; if >=3 columns ([Serial, From, To]), first is Serial
-        cols = [c.strip() for c in re.split(r"\s{2,}", mid) if c.strip()]
-        serial_no = ""
-        if len(cols) >= 3:
-            serial_no = cols[0]
-        elif len(cols) == 2:
-            # Fallback if From/To had single spaces; check if col[0] is not a location like WH/Stock
-            if not cols[0].upper().startswith(("WH/", "RFC-", "MAIN")):
-                # Only treat as serial if there's another non-empty column and it looks like a serial token
-                pass
-        elif len(cols) == 1:
-            tokens = cols[0].split()
-            if len(tokens) >= 3 and not tokens[0].upper().startswith(("WH/", "RFC-")):
-                serial_no = tokens[0]
+        # Group wrapped lines into logical table rows.
+        # A line starting with [PART_NO] only starts a new row if the current block already has a '['.
+        row_blocks: list[str] = []
+        for line in full_lines:
+            is_ref_start = bool(ref_pat.match(line))
+            is_part_start = line.startswith("[") and "]" in line
+            if is_ref_start:
+                row_blocks.append(line)
+            elif is_part_start:
+                if not row_blocks or "[" in row_blocks[-1]:
+                    row_blocks.append(line)
+                else:
+                    row_blocks[-1] = f"{row_blocks[-1]}  {line}"
+            elif row_blocks:
+                row_blocks[-1] = f"{row_blocks[-1]}  {line}"
 
-        parsed.append(
-            {
-                "reference": row_ref,
-                "part_number": part_no,
-                "product_name": product_name,
-                "receipt_date": iso_date,
-                "serial_no": serial_no,
-                "qty": qty_val,
-            }
-        )
+        parsed: list[dict] = []
+        for block in row_blocks:
+            pm = part_pat.search(block)
+            dm = date_pat.search(block)
+            qm = qty_pat.search(block)
+            if not pm or not dm or not qm:
+                continue
 
-    return header_ref, parsed
+            part_no = pm.group(1).strip()
+            rm = ref_pat.match(block)
+            row_ref = rm.group(0).strip() if rm else (header_ref or "PDF-IMPORT")
+            if not header_ref and row_ref:
+                header_ref = row_ref
+
+            product_name = re.sub(r"\s+", " ", block[pm.end():dm.start()]).strip()
+            raw_date = dm.group(1).strip()
+            try:
+                iso_date = _parse_import_date(raw_date).isoformat()
+            except ValueError:
+                iso_date = date.today().isoformat()
+
+            qty_val = float(qm.group(1))
+            mid = block[dm.end():qm.start()].strip()
+            # Strip standalone leading am/pm if it wrapped onto the next line
+            mid = re.sub(r"^(?:am|pm)\b\s*", "", mid, flags=re.IGNORECASE).strip()
+
+            cols = [c.strip() for c in re.split(r"\s{2,}", mid) if c.strip()]
+            serial_no = ""
+            if len(cols) >= 3:
+                serial_no = cols[0]
+            elif len(cols) == 1:
+                tokens = cols[0].split()
+                if len(tokens) >= 3 and not tokens[0].upper().startswith(("WH/", "RFC-")):
+                    serial_no = tokens[0]
+
+            parsed.append(
+                {
+                    "reference": row_ref,
+                    "part_number": part_no,
+                    "product_name": product_name,
+                    "receipt_date": iso_date,
+                    "serial_no": serial_no,
+                    "qty": qty_val,
+                }
+            )
+        return header_ref, parsed
+
+    header_ref, rows = _extract_with_mode(use_layout=True)
+    if not rows:
+        header_ref2, rows2 = _extract_with_mode(use_layout=False)
+        if rows2:
+            return header_ref2 or header_ref, rows2
+    return header_ref, rows
 
 
 @router.post("/goods-receipts/import-pdf/preview", response_model=InvGrPdfPreviewResponse)

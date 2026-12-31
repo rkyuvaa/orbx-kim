@@ -677,14 +677,24 @@ def test_gr_pdf_import_preview_and_confirm(db_session):
     db_session.add_all([qty_item, sup])
     db_session.flush()
 
-    # Build a minimal valid PDF containing Traceability Report lines (1 serial, 1 non-serial qty=5, 1 unknown part)
+    # Build a minimal valid PDF containing multi-line wrapped Traceability Report lines (1 serial, 1 non-serial qty=5, 1 unknown part)
     stream_lines = [
         "BT",
         "/F1 10 Tf",
         "40 760 Td",
         "(Traceability Report Reference: KIM/DC/0109/26-27) Tj",
         "0 -20 Td",
-        "(KIM/DC/0109/26-27  [CLA0201A] Instrument Cluster  30/11/2026 05:47:40 pm  CLA0201A0726A100014  WH/Stock  RFC-BLR MAIN  1.00 Nos) Tj",
+        "(KIM/DC/0109/26-27) Tj",
+        "0 -12 Td",
+        "([CLA0201A] Instrument Cluster Assy 8D CN) Tj",
+        "0 -12 Td",
+        "(Series) Tj",
+        "0 -12 Td",
+        "(30/11/2026 05:47:40) Tj",
+        "0 -12 Td",
+        "(pm) Tj",
+        "0 -12 Td",
+        "(CLA0201A0726A100014  WH/Stock  RFC-BLR MAIN  1.00 Nos) Tj",
         "0 -20 Td",
         "(KIM/DC/0109/26-27  [MCA0202D] Controller Mnt Bkt  30/11/2026 05:47:40 pm  WH/Stock  RFC-BLR MAIN  5.00 Nos) Tj",
         "0 -20 Td",
