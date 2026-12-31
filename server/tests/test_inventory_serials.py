@@ -654,3 +654,103 @@ def test_bulk_import_goods_receipts_and_adjustments_with_serials(db_session):
     assert sn_a2.status == InvSerialStatus.IN_STOCK
     sn_a1 = db_session.query(InvSerial).filter(InvSerial.serial_no == "SN-A1").one()
     assert sn_a1.status != InvSerialStatus.IN_STOCK
+
+
+def test_gr_pdf_import_preview_and_confirm(db_session):
+    import asyncio
+    from io import BytesIO
+    from fastapi import UploadFile
+    from app.api.v1.inventory import confirm_goods_receipt_pdf, preview_goods_receipt_pdf
+    from app.models.inventory import InvGoodsReceipt, InvSupplier
+    from app.schemas.inventory import InvGrPdfConfirmRequest, InvGrPdfConfirmRow
+
+    store, loc1, _, ser_item = _seed_base(db_session)
+    loc1.is_default = True
+    ser_item.internal_reference = "CLA0201A"
+    qty_item = InvItem(
+        sku="MCA0202D",
+        internal_reference="MCA0202D",
+        name="Controller Mnt Bkt",
+        tracking_mode="BY_QUANTITY",
+    )
+    sup = InvSupplier(name="Konwert Main WH", code="SUP-KWH")
+    db_session.add_all([qty_item, sup])
+    db_session.flush()
+
+    # Build a minimal valid PDF containing Traceability Report lines (1 serial, 1 non-serial qty=5, 1 unknown part)
+    stream_lines = [
+        "BT",
+        "/F1 10 Tf",
+        "40 760 Td",
+        "(Traceability Report Reference: KIM/DC/0109/26-27) Tj",
+        "0 -20 Td",
+        "(KIM/DC/0109/26-27  [CLA0201A] Instrument Cluster  30/11/2026 05:47:40 pm  CLA0201A0726A100014  WH/Stock  RFC-BLR MAIN  1.00 Nos) Tj",
+        "0 -20 Td",
+        "(KIM/DC/0109/26-27  [MCA0202D] Controller Mnt Bkt  30/11/2026 05:47:40 pm  WH/Stock  RFC-BLR MAIN  5.00 Nos) Tj",
+        "0 -20 Td",
+        "(KIM/DC/0109/26-27  [NEW999] Unknown Harness  30/11/2026 05:47:40 pm  NEW999SN01  WH/Stock  RFC-BLR MAIN  1.00 Nos) Tj",
+        "ET",
+    ]
+    stream_bytes = "\n".join(stream_lines).encode("latin-1")
+    objects = [
+        b"1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n",
+        b"2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n",
+        b"3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 842 595] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >> endobj\n",
+        f"4 0 obj << /Length {len(stream_bytes)} >> stream\n".encode("latin-1") + stream_bytes + b"\nendstream endobj\n",
+        b"5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj\n",
+    ]
+    pdf_buf = bytearray(b"%PDF-1.4\n")
+    offsets = []
+    for obj in objects:
+        offsets.append(len(pdf_buf))
+        pdf_buf.extend(obj)
+    xref_pos = len(pdf_buf)
+    pdf_buf.extend(f"xref\n0 {len(objects) + 1}\n0000000000 65535 f \n".encode("latin-1"))
+    for off in offsets:
+        pdf_buf.extend(f"{off:010d} 00000 n \n".encode("latin-1"))
+    pdf_buf.extend(f"trailer << /Size {len(objects) + 1} /Root 1 0 R >>\nstartxref\n{xref_pos}\n%%EOF\n".encode("latin-1"))
+
+    user_stub = type("U", (), {"id": 1})()
+    upload = UploadFile(filename="traceability.pdf", file=BytesIO(bytes(pdf_buf)))
+    preview = asyncio.run(preview_goods_receipt_pdf(file=upload, db=db_session, user=user_stub))
+
+    assert preview.reference == "KIM/DC/0109/26-27"
+    assert preview.total_rows == 3
+    assert preview.ready_count == 2
+    assert preview.new_items_count == 1
+    assert preview.error_count == 0
+    assert preview.rows[0].serial_no == "CLA0201A0726A100014"
+    assert preview.rows[1].serial_no == ""
+    assert preview.rows[1].qty == 5.0
+    assert preview.rows[2].status == "NEW_PRODUCT"
+    assert preview.rows[2].part_number == "NEW999"
+
+    # Confirm the READY rows
+    confirm_res = confirm_goods_receipt_pdf(
+        InvGrPdfConfirmRequest(
+            supplier_id=sup.id,
+            auto_approve=True,
+            rows=[
+                InvGrPdfConfirmRow(
+                    reference=r.reference,
+                    item_id=r.item_id,
+                    receipt_date=r.receipt_date,
+                    serial_no=r.serial_no,
+                    qty=r.qty,
+                )
+                for r in preview.rows
+                if r.status == "READY"
+            ],
+        ),
+        db=db_session,
+        user=user_stub,
+    )
+    assert confirm_res.errors == []
+    assert confirm_res.documents_created == 1
+    assert confirm_res.lines_created == 2
+
+    gr = db_session.query(InvGoodsReceipt).order_by(InvGoodsReceipt.id.desc()).first()
+    assert gr.notes == "Ref: KIM/DC/0109/26-27"
+    assert gr.status == InvDocStatus.APPROVED
+    sn_rec = db_session.query(InvSerial).filter(InvSerial.serial_no == "CLA0201A0726A100014").one()
+    assert sn_rec.status == InvSerialStatus.IN_STOCK

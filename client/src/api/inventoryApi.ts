@@ -338,6 +338,43 @@ export const inventoryApi = baseApi.injectEndpoints({
       query: (body) => ({ url: '/inventory/goods-receipts/import', method: 'POST', body }),
       invalidatesTags: [...invTag('InvTransactions'), ...invTag('InvStock')] as any,
     }),
+    previewGrPdfImport: build.mutation<
+      {
+        reference: string;
+        total_rows: number;
+        ready_count: number;
+        new_items_count: number;
+        error_count: number;
+        rows: Array<{
+          row_index: number;
+          reference: string;
+          part_number: string;
+          product_name: string;
+          receipt_date: string;
+          serial_no: string;
+          qty: number;
+          item_id?: number | null;
+          matched_item_name?: string | null;
+          tracking_mode?: string | null;
+          status: 'READY' | 'NEW_PRODUCT' | 'ERROR';
+          message?: string | null;
+        }>;
+      },
+      FormData
+    >({
+      query: (body) => ({ url: '/inventory/goods-receipts/import-pdf/preview', method: 'POST', body }),
+    }),
+    confirmGrPdfImport: build.mutation<
+      { documents_created: number; lines_created: number; failed: number; errors: string[] },
+      {
+        supplier_id: number;
+        auto_approve?: boolean;
+        rows: Array<{ reference: string; item_id: number; receipt_date: string; serial_no: string; qty: number }>;
+      }
+    >({
+      query: (body) => ({ url: '/inventory/goods-receipts/import-pdf/confirm', method: 'POST', body }),
+      invalidatesTags: [...invTag('InvTransactions'), ...invTag('InvStock')] as any,
+    }),
 
     // ---- Issues ----
     listIssues: build.query<InvIssue[], { status?: DocStatus; complaint_id?: number } | void>({
@@ -559,6 +596,8 @@ export const {
   useApproveGoodsReceiptMutation,
   useCancelGoodsReceiptMutation,
   useImportGoodsReceiptsMutation,
+  usePreviewGrPdfImportMutation,
+  useConfirmGrPdfImportMutation,
   useListIssuesQuery,
   useCreateIssueMutation,
   useUpdateIssueMutation,

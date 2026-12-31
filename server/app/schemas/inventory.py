@@ -956,3 +956,44 @@ class InvDocImportResult(BaseModel):
     lines_created: int = 0
     failed: int = 0
     errors: List[str] = []
+
+
+# ---------------------------------------------------------------------------
+# Goods Receipt PDF Import (Traceability Report)
+# ---------------------------------------------------------------------------
+class InvGrPdfParsedRow(BaseModel):
+    row_index: int
+    reference: str
+    part_number: str
+    product_name: str
+    receipt_date: str
+    serial_no: str = ""
+    qty: float
+    item_id: Optional[int] = None
+    matched_item_name: Optional[str] = None
+    tracking_mode: Optional[str] = None
+    status: str  # READY | NEW_PRODUCT | ERROR
+    message: Optional[str] = None
+
+
+class InvGrPdfPreviewResponse(BaseModel):
+    reference: str = ""
+    total_rows: int = 0
+    ready_count: int = 0
+    new_items_count: int = 0
+    error_count: int = 0
+    rows: List[InvGrPdfParsedRow] = []
+
+
+class InvGrPdfConfirmRow(BaseModel):
+    reference: str
+    item_id: int
+    receipt_date: str
+    serial_no: str = ""
+    qty: float
+
+
+class InvGrPdfConfirmRequest(BaseModel):
+    supplier_id: int
+    auto_approve: bool = False
+    rows: List[InvGrPdfConfirmRow] = []

@@ -3,7 +3,7 @@
 from datetime import date, datetime, timezone
 from typing import List, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
 from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
@@ -64,6 +64,9 @@ from app.schemas.inventory import (
     InvGoodsReceiptOut,
     InvGoodsReceiptUpdate,
     InvGrImportRequest,
+    InvGrPdfConfirmRequest,
+    InvGrPdfParsedRow,
+    InvGrPdfPreviewResponse,
     InvIssuedToJob,
     InvIssueCreate,
     InvIssueMarkDoneRequest,
@@ -2902,6 +2905,341 @@ def import_goods_receipts(
             db.rollback()
             result.failed += len(indexed_rows)
             result.errors.append(f"Doc '{group_key}': {exc}")
+
+    return result
+
+
+def _parse_traceability_pdf_bytes(pdf_bytes: bytes) -> tuple[str, list[dict]]:
+    """Extract Reference, [Part #] Product, Date, Lot/Serial #, and Qty rows from a Traceability Report PDF."""
+    import io
+    import re
+    from pypdf import PdfReader
+
+    reader = PdfReader(io.BytesIO(pdf_bytes))
+    full_lines: list[str] = []
+    header_ref = ""
+
+    skip_prefixes = (
+        "traceability report",
+        "reference",
+        "konwert india motors",
+        "india motors",
+        "sf no",
+        "near psbb",
+        "coimbatore",
+        "gstin",
+        "konwert",
+    )
+
+    for page in reader.pages:
+        try:
+            txt = page.extract_text(extraction_mode="layout") or ""
+        except TypeError:
+            txt = page.extract_text() or ""
+        for raw_line in txt.splitlines():
+            line = raw_line.strip()
+            if not line:
+                continue
+            ref_m = re.search(r"Reference:\s*([A-Z0-9/_-]+)", line, re.IGNORECASE)
+            if ref_m and not header_ref:
+                header_ref = ref_m.group(1).strip()
+            low = line.lower()
+            if any(low.startswith(p) for p in skip_prefixes) and "[" not in line:
+                continue
+            if "lot/serial #" in low and "quantity" in low:
+                continue
+            full_lines.append(line)
+
+    # Group wrapped lines into logical table rows
+    row_blocks: list[str] = []
+    ref_pat = re.compile(r"^[A-Z0-9]+(?:/[A-Z0-9-]+){1,}\b")
+    for line in full_lines:
+        starts_new = bool(ref_pat.match(line)) or (line.startswith("[") and "]" in line)
+        if starts_new:
+            row_blocks.append(line)
+        elif row_blocks:
+            row_blocks[-1] = f"{row_blocks[-1]}  {line}"
+
+    parsed: list[dict] = []
+    date_pat = re.compile(r"(\d{2}/\d{2}/\d{4}|\d{4}-\d{2}-\d{2})(?:\s+\d{2}:\d{2}(?::\d{2})?(?:\s*(?:am|pm))?)?", re.IGNORECASE)
+    qty_pat = re.compile(r"(\d+(?:\.\d+)?)\s*(?:Nos|PCS|Units|EA|Set|Kg|Ltr|Mtr)?\s*$", re.IGNORECASE)
+    part_pat = re.compile(r"\[([^\]]+)\]")
+
+    for block in row_blocks:
+        pm = part_pat.search(block)
+        dm = date_pat.search(block)
+        qm = qty_pat.search(block)
+        if not pm or not dm or not qm:
+            continue
+
+        part_no = pm.group(1).strip()
+        rm = ref_pat.match(block)
+        row_ref = rm.group(0).strip() if rm else (header_ref or "PDF-IMPORT")
+        if not header_ref and row_ref:
+            header_ref = row_ref
+
+        product_name = re.sub(r"\s+", " ", block[pm.end():dm.start()]).strip()
+        raw_date = dm.group(1).strip()
+        try:
+            iso_date = _parse_import_date(raw_date).isoformat()
+        except ValueError:
+            iso_date = date.today().isoformat()
+
+        qty_val = float(qm.group(1))
+        mid = block[dm.end():qm.start()].strip()
+        # Split layout columns between Date and Qty; if >=3 columns ([Serial, From, To]), first is Serial
+        cols = [c.strip() for c in re.split(r"\s{2,}", mid) if c.strip()]
+        serial_no = ""
+        if len(cols) >= 3:
+            serial_no = cols[0]
+        elif len(cols) == 2:
+            # Fallback if From/To had single spaces; check if col[0] is not a location like WH/Stock
+            if not cols[0].upper().startswith(("WH/", "RFC-", "MAIN")):
+                # Only treat as serial if there's another non-empty column and it looks like a serial token
+                pass
+        elif len(cols) == 1:
+            tokens = cols[0].split()
+            if len(tokens) >= 3 and not tokens[0].upper().startswith(("WH/", "RFC-")):
+                serial_no = tokens[0]
+
+        parsed.append(
+            {
+                "reference": row_ref,
+                "part_number": part_no,
+                "product_name": product_name,
+                "receipt_date": iso_date,
+                "serial_no": serial_no,
+                "qty": qty_val,
+            }
+        )
+
+    return header_ref, parsed
+
+
+@router.post("/goods-receipts/import-pdf/preview", response_model=InvGrPdfPreviewResponse)
+async def preview_goods_receipt_pdf(
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db),
+    user: User = Depends(require_permission("create", "inv_transactions")),
+):
+    if not file.filename or not file.filename.lower().endswith(".pdf"):
+        raise HTTPException(status_code=400, detail="Please upload a valid .pdf file.")
+    pdf_bytes = await file.read()
+    if not pdf_bytes:
+        raise HTTPException(status_code=400, detail="Uploaded PDF file is empty.")
+
+    try:
+        header_ref, raw_rows = _parse_traceability_pdf_bytes(pdf_bytes)
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"Failed to parse PDF: {exc}")
+
+    if not raw_rows:
+        raise HTTPException(
+            status_code=400,
+            detail="No product rows found in PDF. Ensure the PDF is a Traceability Report with [PartNo] Product, Date, and Quantity.",
+        )
+
+    resp = InvGrPdfPreviewResponse(reference=header_ref or raw_rows[0]["reference"], total_rows=len(raw_rows))
+    seen_serials: set[tuple[int, str]] = set()
+
+    for idx, r in enumerate(raw_rows, start=1):
+        pno = r["part_number"]
+        pname = r["product_name"]
+        sn = (r["serial_no"] or "").strip()
+        qty_val = float(r["qty"])
+
+        item = (
+            db.query(InvItem)
+            .filter(
+                or_(
+                    InvItem.internal_reference.ilike(pno),
+                    InvItem.sku.ilike(pno),
+                    InvItem.name.ilike(pname),
+                )
+            )
+            .first()
+        )
+
+        if not item:
+            resp.new_items_count += 1
+            resp.rows.append(
+                InvGrPdfParsedRow(
+                    row_index=idx,
+                    reference=r["reference"],
+                    part_number=pno,
+                    product_name=pname,
+                    receipt_date=r["receipt_date"],
+                    serial_no=sn,
+                    qty=qty_val,
+                    status="NEW_PRODUCT",
+                    message=f"Part '{pno}' ({pname}) not found in Stock Catalogue. Create product first.",
+                )
+            )
+            continue
+
+        row_status = "READY"
+        msg = None
+        if sn:
+            if abs(qty_val - 1.0) > 1e-6:
+                row_status = "ERROR"
+                msg = f"Serial-numbered row must have Qty = 1 (got {qty_val})."
+            elif (item.id, sn.lower()) in seen_serials:
+                row_status = "ERROR"
+                msg = f"Duplicate serial '{sn}' in this PDF."
+            else:
+                existing_sn = (
+                    db.query(InvSerial)
+                    .filter(
+                        InvSerial.item_id == item.id,
+                        InvSerial.serial_no == sn,
+                        InvSerial.status == InvSerialStatus.IN_STOCK,
+                    )
+                    .first()
+                )
+                if existing_sn:
+                    row_status = "ERROR"
+                    msg = f"Serial '{sn}' is already IN_STOCK in ERP."
+                seen_serials.add((item.id, sn.lower()))
+        elif item.tracking_mode == "BY_SERIAL_NUMBER":
+            row_status = "ERROR"
+            msg = f"'{item.name}' requires a Serial Number."
+        elif qty_val <= 0:
+            row_status = "ERROR"
+            msg = "Qty must be greater than 0."
+
+        if row_status == "READY":
+            resp.ready_count += 1
+        else:
+            resp.error_count += 1
+
+        resp.rows.append(
+            InvGrPdfParsedRow(
+                row_index=idx,
+                reference=r["reference"],
+                part_number=pno,
+                product_name=pname,
+                receipt_date=r["receipt_date"],
+                serial_no=sn,
+                qty=qty_val,
+                item_id=item.id,
+                matched_item_name=item.name,
+                tracking_mode=item.tracking_mode,
+                status=row_status,
+                message=msg,
+            )
+        )
+
+    return resp
+
+
+@router.post("/goods-receipts/import-pdf/confirm", response_model=InvDocImportResult)
+def confirm_goods_receipt_pdf(
+    payload: InvGrPdfConfirmRequest,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_permission("create", "inv_transactions")),
+):
+    default_loc = db.query(InvLocation).filter(InvLocation.is_default.is_(True)).first()
+    if not default_loc:
+        raise HTTPException(
+            status_code=400,
+            detail="No default receiving location is configured. Please mark a location as Default in Inventory Configuration.",
+        )
+
+    supplier = db.get(InvSupplier, payload.supplier_id)
+    if not supplier:
+        raise HTTPException(status_code=400, detail="Valid Supplier is required.")
+
+    result = InvDocImportResult()
+    if not payload.rows:
+        return result
+
+    groups: dict[str, list] = {}
+    for row in payload.rows:
+        ref = (row.reference or "").strip() or "PDF-IMPORT"
+        groups.setdefault(ref, []).append(row)
+
+    for ref, group_rows in groups.items():
+        try:
+            r_date = _parse_import_date(group_rows[0].receipt_date)
+            gr_lines: list[InvGoodsReceiptLineCreate] = []
+            for r in group_rows:
+                item = db.get(InvItem, r.item_id)
+                if not item:
+                    raise ValueError(f"Item #{r.item_id} not found.")
+                sn = (r.serial_no or "").strip()
+                if sn and abs(float(r.qty) - 1.0) > 1e-6:
+                    raise ValueError(f"Serial '{sn}' for '{item.name}' must have Qty = 1.")
+                if item.tracking_mode == "BY_SERIAL_NUMBER" and not sn:
+                    raise ValueError(f"Serial number is required for '{item.name}'.")
+                if sn:
+                    existing_sn = (
+                        db.query(InvSerial)
+                        .filter(
+                            InvSerial.item_id == item.id,
+                            InvSerial.serial_no == sn,
+                            InvSerial.status == InvSerialStatus.IN_STOCK,
+                        )
+                        .first()
+                    )
+                    if existing_sn:
+                        raise ValueError(f"Serial '{sn}' for '{item.name}' is already IN_STOCK.")
+
+                gr_lines.append(
+                    InvGoodsReceiptLineCreate(
+                        item_id=item.id,
+                        store_id=default_loc.store_id,
+                        location_id=default_loc.id,
+                        qty=1.0 if sn else float(r.qty),
+                        unit_cost=float(item.purchase_price or 0),
+                        serial_no=sn,
+                    )
+                )
+
+            _validate_serial_lines(db, gr_lines)
+            normalized_bom = _validate_gr_bom_serials(db, gr_lines, use_live_bom_when_empty=True)
+
+            number = generate_next_document_number(
+                db, "goods_receipt", default_prefix="GR-", default_padding=4
+            )
+            obj = InvGoodsReceipt(
+                gr_number=number,
+                supplier_id=supplier.id,
+                receipt_date=r_date,
+                notes=f"Ref: {ref}",
+                status=InvDocStatus.DRAFT,
+                received_by_id=user.id,
+            )
+            db.add(obj)
+            db.flush()
+            for l_idx, ln in enumerate(gr_lines):
+                line_data = ln.model_dump(exclude={"bom_serials"})
+                gr_line = InvGoodsReceiptLine(gr_id=obj.id, **line_data)
+                for bs in normalized_bom[l_idx]:
+                    gr_line.bom_serials.append(InvGoodsReceiptLineBomSerial(**bs.model_dump()))
+                db.add(gr_line)
+            db.flush()
+
+            if payload.auto_approve:
+                inventory_service.post_goods_receipt(db, obj, user.id)
+                obj.status = InvDocStatus.APPROVED
+                obj.approved_by_id = user.id
+                obj.approved_at = _now()
+
+            db.commit()
+            result.documents_created += 1
+            result.lines_created += len(gr_lines)
+        except HTTPException as exc:
+            db.rollback()
+            result.failed += len(group_rows)
+            result.errors.append(f"Ref '{ref}': {exc.detail}")
+        except ValueError as exc:
+            db.rollback()
+            result.failed += len(group_rows)
+            result.errors.append(f"Ref '{ref}': {exc}")
+        except Exception as exc:
+            db.rollback()
+            result.failed += len(group_rows)
+            result.errors.append(f"Ref '{ref}': {exc}")
 
     return result
 

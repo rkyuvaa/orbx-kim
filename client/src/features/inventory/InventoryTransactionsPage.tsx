@@ -20,7 +20,7 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import { Plus, Upload } from 'lucide-react';
+import { FileText, Plus, Upload } from 'lucide-react';
 import StandardDateInput from '@/components/common/StandardDateInput';
 import { formatDate, formatDateTime as formatSharedDateTime } from '@/utils/format';
 
@@ -52,6 +52,8 @@ import {
   useCreatePurchaseRequestMutation,
   useImportAdjustmentsMutation,
   useImportGoodsReceiptsMutation,
+  usePreviewGrPdfImportMutation,
+  useConfirmGrPdfImportMutation,
   useCreateReturnMutation,
   useCreateTransferMutation,
   useListAdjustmentsQuery,
@@ -129,6 +131,7 @@ export default function InventoryTransactionsPage() {
   const [createOpen, setCreateOpen] = useState(false);
   const [editingDoc, setEditingDoc] = useState<any | null>(null);
   const [importOpen, setImportOpen] = useState(false);
+  const [pdfImportOpen, setPdfImportOpen] = useState(false);
   const [autoApproveImport, setAutoApproveImport] = useState(false);
 
   const [importGoodsReceipts] = useImportGoodsReceiptsMutation();
@@ -195,6 +198,16 @@ export default function InventoryTransactionsPage() {
               >
                 Import
               </Button>
+              {tab === 'gr' && (
+                <Button
+                  variant="outlined"
+                  size="small"
+                  startIcon={<FileText size={15} />}
+                  onClick={() => setPdfImportOpen(true)}
+                >
+                  PDF Import
+                </Button>
+              )}
             </>
           )}
           <Button variant="contained" startIcon={<Plus size={16} />} onClick={() => setCreateOpen(true)}>
@@ -231,7 +244,223 @@ export default function InventoryTransactionsPage() {
           showDuplicateOptions={false}
         />
       )}
+
+      {tab === 'gr' && pdfImportOpen && (
+        <GrPdfImportModal
+          open={pdfImportOpen}
+          onClose={() => setPdfImportOpen(false)}
+          defaultAutoApprove={autoApproveImport}
+        />
+      )}
     </Box>
+  );
+}
+
+function GrPdfImportModal({
+  open,
+  onClose,
+  defaultAutoApprove,
+}: {
+  open: boolean;
+  onClose: () => void;
+  defaultAutoApprove: boolean;
+}) {
+  const { showToast } = useToast();
+  const suppliers = useListSuppliersQuery();
+  const [previewPdf, { isLoading: isParsing }] = usePreviewGrPdfImportMutation();
+  const [confirmPdf, { isLoading: isConfirming }] = useConfirmGrPdfImportMutation();
+
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [preview, setPreview] = useState<Awaited<ReturnType<ReturnType<typeof usePreviewGrPdfImportMutation>[0]>> | null>(null);
+  const [supplierId, setSupplierId] = useState<number>(0);
+  const [autoApprove, setAutoApprove] = useState<boolean>(defaultAutoApprove);
+
+  const runPreview = async (file: File) => {
+    setSelectedFile(file);
+    const fd = new FormData();
+    fd.append('file', file);
+    try {
+      const res = await previewPdf(fd).unwrap();
+      setPreview(res as any);
+    } catch (err: any) {
+      setPreview(null);
+      showToast(err?.data?.detail || 'Failed to parse PDF.', 'error');
+    }
+  };
+
+  const missingProducts = useMemo(() => {
+    if (!preview) return [];
+    const seen = new Map<string, string>();
+    for (const r of preview.rows) {
+      if (r.status === 'NEW_PRODUCT' && !seen.has(r.part_number)) {
+        seen.set(r.part_number, r.product_name);
+      }
+    }
+    return Array.from(seen.entries()).map(([part_number, product_name]) => ({ part_number, product_name }));
+  }, [preview]);
+
+  const canConfirm =
+    !!preview &&
+    supplierId > 0 &&
+    preview.ready_count > 0 &&
+    preview.new_items_count === 0 &&
+    preview.error_count === 0;
+
+  const handleConfirm = async () => {
+    if (!preview || !canConfirm) return;
+    try {
+      const readyRows = preview.rows
+        .filter((r) => r.status === 'READY' && r.item_id)
+        .map((r) => ({
+          reference: r.reference,
+          item_id: r.item_id as number,
+          receipt_date: r.receipt_date,
+          serial_no: r.serial_no || '',
+          qty: r.qty,
+        }));
+      const res = await confirmPdf({
+        supplier_id: supplierId,
+        auto_approve: autoApprove,
+        rows: readyRows,
+      }).unwrap();
+      if (res.errors?.length) {
+        showToast(`Created ${res.documents_created} GRN(s) with errors: ${res.errors[0]}`, 'warning');
+      } else {
+        showToast(
+          `Imported ${res.documents_created} Goods Receipt(s) with ${res.lines_created} line(s) (Ref: ${preview.reference}).`,
+          'success',
+        );
+        onClose();
+      }
+    } catch (err: any) {
+      showToast(err?.data?.detail || 'Failed to confirm PDF import.', 'error');
+    }
+  };
+
+  return (
+    <Dialog open={open} onClose={onClose} maxWidth="lg" fullWidth>
+      <DialogTitle sx={{ fontWeight: 700, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <span>Import Goods Receipt from PDF (Traceability Report)</span>
+        {preview?.reference && <Chip label={`Ref: ${preview.reference}`} size="small" color="primary" variant="outlined" />}
+      </DialogTitle>
+      <DialogContent dividers>
+        <Box sx={{ display: 'flex', gap: 2, alignItems: 'center', flexWrap: 'wrap', mb: 2 }}>
+          <Button variant="outlined" component="label" startIcon={<FileText size={16} />} disabled={isParsing}>
+            {selectedFile ? `Change PDF (${selectedFile.name})` : 'Select Traceability PDF'}
+            <input
+              type="file"
+              accept=".pdf,application/pdf"
+              hidden
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) runPreview(f);
+              }}
+            />
+          </Button>
+          {selectedFile && (
+            <Button variant="text" size="small" onClick={() => runPreview(selectedFile)} disabled={isParsing}>
+              Re-check Products
+            </Button>
+          )}
+          <TextField
+            select
+            size="small"
+            label="Supplier *"
+            value={supplierId || ''}
+            onChange={(e) => setSupplierId(Number(e.target.value))}
+            sx={{ minWidth: 240 }}
+          >
+            {(suppliers.data || []).map((s) => (
+              <MenuItem key={s.id} value={s.id}>
+                {s.name} ({s.code})
+              </MenuItem>
+            ))}
+          </TextField>
+          <FormControlLabel
+            control={<Checkbox size="small" checked={autoApprove} onChange={(e) => setAutoApprove(e.target.checked)} />}
+            label={<Typography variant="caption">Auto-Approve GRN</Typography>}
+          />
+        </Box>
+
+        {isParsing && <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>Parsing PDF...</Typography>}
+
+        {preview && (
+          <>
+            <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mb: 2 }}>
+              <Chip label={`Total Lines: ${preview.total_rows}`} size="small" />
+              <Chip label={`Ready: ${preview.ready_count}`} size="small" color="success" />
+              {preview.new_items_count > 0 && (
+                <Chip label={`New / Missing Products: ${preview.new_items_count}`} size="small" color="warning" />
+              )}
+              {preview.error_count > 0 && (
+                <Chip label={`Errors: ${preview.error_count}`} size="small" color="error" />
+              )}
+            </Box>
+
+            {missingProducts.length > 0 && (
+              <Alert severity="warning" sx={{ mb: 2 }}>
+                <strong>New Part Number(s) detected — please create these in Inventory → Stock → Catalogue, then click "Re-check Products":</strong>
+                <Box component="ul" sx={{ m: 0, mt: 0.5, pl: 2.5 }}>
+                  {missingProducts.map((m) => (
+                    <li key={m.part_number}>
+                      <strong>[{m.part_number}]</strong> {m.product_name}
+                    </li>
+                  ))}
+                </Box>
+              </Alert>
+            )}
+
+            <Paper variant="outlined" sx={{ maxHeight: 360, overflow: 'auto' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
+                <thead>
+                  <tr style={{ background: '#f8fafc', textAlign: 'left', borderBottom: '1px solid #e2e8f0' }}>
+                    <th style={{ padding: '8px 10px' }}>#</th>
+                    <th style={{ padding: '8px 10px' }}>Reference</th>
+                    <th style={{ padding: '8px 10px' }}>Part #</th>
+                    <th style={{ padding: '8px 10px' }}>Product</th>
+                    <th style={{ padding: '8px 10px' }}>Serial #</th>
+                    <th style={{ padding: '8px 10px' }}>Qty</th>
+                    <th style={{ padding: '8px 10px' }}>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {preview.rows.map((r) => (
+                    <tr key={r.row_index} style={{ borderBottom: '1px solid #f1f5f9' }}>
+                      <td style={{ padding: '6px 10px' }}>{r.row_index}</td>
+                      <td style={{ padding: '6px 10px' }}>{r.reference}</td>
+                      <td style={{ padding: '6px 10px', fontWeight: 600 }}>{r.part_number}</td>
+                      <td style={{ padding: '6px 10px' }}>
+                        {r.matched_item_name || r.product_name}
+                        {r.message && (
+                          <div style={{ color: r.status === 'NEW_PRODUCT' ? '#b45309' : '#b91c1c', fontSize: 11 }}>
+                            {r.message}
+                          </div>
+                        )}
+                      </td>
+                      <td style={{ padding: '6px 10px', fontFamily: 'monospace' }}>{r.serial_no || '-'}</td>
+                      <td style={{ padding: '6px 10px' }}>{r.qty}</td>
+                      <td style={{ padding: '6px 10px' }}>
+                        <Chip
+                          size="small"
+                          label={r.status === 'NEW_PRODUCT' ? 'New Product' : r.status}
+                          color={r.status === 'READY' ? 'success' : r.status === 'NEW_PRODUCT' ? 'warning' : 'error'}
+                        />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </Paper>
+          </>
+        )}
+      </DialogContent>
+      <DialogActions>
+        <Button onClick={onClose}>Cancel</Button>
+        <Button variant="contained" disabled={!canConfirm || isConfirming} onClick={handleConfirm}>
+          {isConfirming ? 'Importing...' : 'Confirm Import'}
+        </Button>
+      </DialogActions>
+    </Dialog>
   );
 }
 
