@@ -593,8 +593,7 @@ function BalancesTab() {
             </tbody>
           </table>
         </Box>
-        );
-      })()}
+      )}
     </Paper>
   );
 }
@@ -674,8 +673,7 @@ function MovesTab() {
             </tbody>
           </table>
         </Box>
-        );
-      })()}
+      )}
     </Paper>
   );
 }
