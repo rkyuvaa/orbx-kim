@@ -10,6 +10,7 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
+  FormControlLabel,
   MenuItem,
   Paper,
   Switch,
@@ -19,7 +20,8 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import { Plus } from 'lucide-react';
+import { Download, Plus, Upload } from 'lucide-react';
+import * as XLSX from 'xlsx';
 import StandardDateInput from '@/components/common/StandardDateInput';
 import { formatDate, formatDateTime as formatSharedDateTime } from '@/utils/format';
 
@@ -27,6 +29,7 @@ import EmptyState from '@/components/ui/EmptyState';
 import { ErrorState, PageLoader } from '@/components/ui/PageState';
 import SearchableSelect from '@/components/ui/SearchableSelect';
 import { useToast } from '@/components/ui/ToastHost';
+import UniversalImportModal, { type ERPFieldOption } from '@/components/ui/UniversalImportModal';
 import {
   useApproveAdjustmentMutation,
   useApproveGoodsReceiptMutation,
@@ -48,6 +51,8 @@ import {
   useCreatePoFromPrMutation,
   useCreatePurchaseOrderMutation,
   useCreatePurchaseRequestMutation,
+  useImportAdjustmentsMutation,
+  useImportGoodsReceiptsMutation,
   useCreateReturnMutation,
   useCreateTransferMutation,
   useListAdjustmentsQuery,
@@ -94,10 +99,41 @@ const TABS = [
 
 type TabKey = (typeof TABS)[number]['key'];
 
+const GR_IMPORT_FIELDS: ERPFieldOption[] = [
+  { key: 'doc_ref', label: 'Document Ref (groups lines into 1 GR)', required: false },
+  { key: 'supplier', label: 'Supplier (Name or Code)', required: true },
+  { key: 'receipt_date', label: 'Receipt Date (YYYY-MM-DD)', required: false },
+  { key: 'item', label: 'Item (ID / SKU / Name)', required: true },
+  { key: 'qty', label: 'Qty', required: true },
+  { key: 'serial_numbers', label: 'Serial Numbers (comma-separated)', required: false },
+  { key: 'component_serials', label: 'Component Serials (PART:SN or comma-separated)', required: false },
+  { key: 'unit_cost', label: 'Unit Cost', required: false },
+  { key: 'notes', label: 'Notes', required: false },
+];
+
+const ADJ_IMPORT_FIELDS: ERPFieldOption[] = [
+  { key: 'doc_ref', label: 'Document Ref (groups lines into 1 Adjustment)', required: false },
+  { key: 'adjustment_type', label: 'Adjustment Type (COUNT / DAMAGE / WRITE_OFF / OTHER)', required: false },
+  { key: 'adj_date', label: 'Date (YYYY-MM-DD)', required: false },
+  { key: 'store', label: 'Store (Name or Code)', required: false },
+  { key: 'location', label: 'Location (Name or Code)', required: false },
+  { key: 'item', label: 'Item (ID / SKU / Name)', required: true },
+  { key: 'qty', label: 'Qty', required: true },
+  { key: 'serial_numbers', label: 'Serial Numbers (comma-separated)', required: false },
+  { key: 'unit_cost', label: 'Unit Cost', required: false },
+  { key: 'reason', label: 'Reason', required: false },
+];
+
 export default function InventoryTransactionsPage() {
+  const { showToast } = useToast();
   const [tab, setTab] = useState<TabKey>('gr');
   const [createOpen, setCreateOpen] = useState(false);
   const [editingDoc, setEditingDoc] = useState<any | null>(null);
+  const [importOpen, setImportOpen] = useState(false);
+  const [autoApproveImport, setAutoApproveImport] = useState(false);
+
+  const [importGoodsReceipts] = useImportGoodsReceiptsMutation();
+  const [importAdjustments] = useImportAdjustmentsMutation();
 
   const pr = useListPurchaseRequestsQuery();
   const po = useListPurchaseOrdersQuery();
@@ -109,13 +145,147 @@ export default function InventoryTransactionsPage() {
 
   const current = { pr, po, gr, issue, return: ret, transfer, adjustment: adj }[tab];
 
+  const handleDownloadSample = (kind: 'gr' | 'adjustment') => {
+    const today = new Date().toISOString().slice(0, 10);
+    if (kind === 'gr') {
+      const rows = [
+        {
+          'Document Ref': 'GR-01',
+          Supplier: 'ABC Suppliers',
+          'Receipt Date': today,
+          Item: 'Dhoor 120 Kit',
+          Qty: 2,
+          'Serial Numbers': 'SN-101, SN-102',
+          'Component Serials': 'MOT-01:M101, BAT-01:B101 | MOT-01:M102, BAT-01:B102',
+          'Unit Cost': 12000,
+          Notes: 'Batch 1',
+        },
+        {
+          'Document Ref': 'GR-01',
+          Supplier: 'ABC Suppliers',
+          'Receipt Date': today,
+          Item: 'First Aid Kit',
+          Qty: 10,
+          'Serial Numbers': '',
+          'Component Serials': '',
+          'Unit Cost': 150,
+          Notes: 'Batch 1',
+        },
+        {
+          'Document Ref': 'GR-02',
+          Supplier: 'XYZ Traders',
+          'Receipt Date': today,
+          Item: 'Dhoor 120 Kit',
+          Qty: 1,
+          'Serial Numbers': 'SN-103',
+          'Component Serials': 'MOT-01:M103, BAT-01:B103',
+          'Unit Cost': 12000,
+          Notes: '',
+        },
+      ];
+      const ws = XLSX.utils.json_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'GoodsReceipts');
+      XLSX.writeFile(wb, 'goods_receipts_sample.xlsx');
+    } else {
+      const rows = [
+        {
+          'Document Ref': 'ADJ-01',
+          'Adjustment Type': 'COUNT',
+          Date: today,
+          Store: 'Main Store',
+          Location: 'Main',
+          Item: 'Dhoor 120 Kit',
+          Qty: 2,
+          'Serial Numbers': 'SN-201, SN-202',
+          'Unit Cost': 12000,
+          Reason: 'Opening count',
+        },
+        {
+          'Document Ref': 'ADJ-01',
+          'Adjustment Type': 'COUNT',
+          Date: today,
+          Store: 'Main Store',
+          Location: 'Main',
+          Item: 'First Aid Kit',
+          Qty: 5,
+          'Serial Numbers': '',
+          'Unit Cost': 150,
+          Reason: 'Opening count',
+        },
+      ];
+      const ws = XLSX.utils.json_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Adjustments');
+      XLSX.writeFile(wb, 'adjustments_sample.xlsx');
+    }
+  };
+
+  const handleBulkImport = async (mappedRows: Record<string, string>[]) => {
+    try {
+      const res =
+        tab === 'gr'
+          ? await importGoodsReceipts({ rows: mappedRows, auto_approve: autoApproveImport }).unwrap()
+          : await importAdjustments({ rows: mappedRows, auto_approve: autoApproveImport }).unwrap();
+
+      if (res.errors?.length) {
+        showToast(
+          `Created ${res.documents_created} document(s) (${res.lines_created} line(s)). ${res.errors.length} error(s): ${res.errors[0]}`,
+          'warning',
+        );
+      } else {
+        showToast(
+          `Imported ${res.documents_created} document(s) with ${res.lines_created} line(s)${autoApproveImport ? ' (Approved)' : ' (Draft)'}.`,
+          'success',
+        );
+      }
+      return res.documents_created;
+    } catch (err: any) {
+      showToast(err?.data?.detail || 'Bulk import failed.', 'error');
+      throw err;
+    }
+  };
+
   return (
     <Box sx={{ pb: 6, width: '100%' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 2 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 2, flexWrap: 'wrap', gap: 8 }}>
         <Typography sx={{ fontSize: 22, fontWeight: 800, color: '#023020' }}>Inventory Transactions</Typography>
-        <Button variant="contained" startIcon={<Plus size={16} />} onClick={() => setCreateOpen(true)}>
-          New {TABS.find((t) => t.key === tab)?.label.replace(/s$/, '')}
-        </Button>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          {(tab === 'gr' || tab === 'adjustment') && (
+            <>
+              <FormControlLabel
+                control={
+                  <Checkbox
+                    size="small"
+                    checked={autoApproveImport}
+                    onChange={(e) => setAutoApproveImport(e.target.checked)}
+                  />
+                }
+                label={<Typography variant="caption">Auto-Approve Import</Typography>}
+                sx={{ mr: 0.5 }}
+              />
+              <Button
+                variant="outlined"
+                size="small"
+                startIcon={<Download size={15} />}
+                onClick={() => handleDownloadSample(tab)}
+              >
+                Download Sample
+              </Button>
+              <Button
+                variant="outlined"
+                size="small"
+                startIcon={<Upload size={15} />}
+                onClick={() => setImportOpen(true)}
+              >
+                Import
+              </Button>
+            </>
+          )}
+          <Button variant="contained" startIcon={<Plus size={16} />} onClick={() => setCreateOpen(true)}>
+            New {TABS.find((t) => t.key === tab)?.label.replace(/s$/, '')}
+          </Button>
+        </div>
       </div>
       <Tabs value={tab} onChange={(_, v) => setTab(v)} sx={{ mb: 2 }} variant="scrollable" scrollButtons="auto">
         {TABS.map((t) => <Tab key={t.key} value={t.key} label={t.label} />)}
@@ -132,6 +302,18 @@ export default function InventoryTransactionsPage() {
           tab={tab}
           initialDoc={editingDoc}
           onClose={() => { setCreateOpen(false); setEditingDoc(null); }}
+        />
+      )}
+
+      {(tab === 'gr' || tab === 'adjustment') && (
+        <UniversalImportModal
+          open={importOpen}
+          onClose={() => setImportOpen(false)}
+          title={tab === 'gr' ? 'Import Goods Receipts' : 'Import Stock Adjustments'}
+          entityName={tab === 'gr' ? 'goods receipts' : 'adjustments'}
+          erpFields={tab === 'gr' ? GR_IMPORT_FIELDS : ADJ_IMPORT_FIELDS}
+          onImport={handleBulkImport}
+          showDuplicateOptions={false}
         />
       )}
     </Box>

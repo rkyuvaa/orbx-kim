@@ -42,7 +42,9 @@ from app.models.kit_installation import KitBomTemplate
 from app.models.user import User
 from app.models.vehicle_service import VSComplaint
 from app.schemas.inventory import (
+    InvAdjImportRequest,
     InvAdjustmentCreate,
+    InvAdjustmentLineCreate,
     InvAdjustmentOut,
     InvAdjustmentUpdate,
     InvApprovalRuleCreate,
@@ -56,9 +58,12 @@ from app.schemas.inventory import (
     InvCategoryOut,
     InvCategoryUpdate,
     InvDashboardOut,
+    InvDocImportResult,
     InvGoodsReceiptCreate,
+    InvGoodsReceiptLineCreate,
     InvGoodsReceiptOut,
     InvGoodsReceiptUpdate,
+    InvGrImportRequest,
     InvIssuedToJob,
     InvIssueCreate,
     InvIssueMarkDoneRequest,
@@ -2633,6 +2638,450 @@ def cancel_adjustment(
     db.commit()
     db.refresh(obj)
     return obj
+
+
+# ---------------------------------------------------------------------------
+# Bulk import helpers & endpoints for Goods Receipts and Adjustments
+# ---------------------------------------------------------------------------
+def _parse_import_date(raw: Optional[str]) -> date:
+    text = (raw or "").strip()
+    if not text:
+        return date.today()
+    # Handle Excel serial date numbers (e.g. "46022")
+    if text.isdigit():
+        try:
+            from datetime import timedelta
+            return date(1899, 12, 30) + timedelta(days=int(text))
+        except Exception:
+            pass
+    for fmt in ("%Y-%m-%d", "%d-%m-%Y", "%d/%m/%Y", "%Y/%m/%d", "%m/%d/%Y"):
+        try:
+            return datetime.strptime(text[:10], fmt).date()
+        except ValueError:
+            continue
+    try:
+        return date.fromisoformat(text[:10])
+    except ValueError:
+        raise ValueError(f"Invalid date '{raw}'. Use YYYY-MM-DD format.")
+
+
+def _parse_serial_tokens(raw: Optional[str]) -> List[str]:
+    if not raw:
+        return []
+    import re
+    parts = [p.strip() for p in re.split(r"[,;\r\n]+", str(raw)) if p.strip()]
+    return parts
+
+
+def _resolve_import_item(db: Session, item_ref: str) -> Optional[InvItem]:
+    ref = (item_ref or "").strip()
+    if not ref:
+        return None
+    if ref.isdigit():
+        by_id = db.get(InvItem, int(ref))
+        if by_id:
+            return by_id
+    by_sku = db.query(InvItem).filter(InvItem.sku.ilike(ref)).first()
+    if by_sku:
+        return by_sku
+    return db.query(InvItem).filter(InvItem.name.ilike(ref)).first()
+
+
+def _build_bom_serials_for_import(
+    db: Session,
+    item_id: int,
+    comp_raw: Optional[str],
+) -> List[InvBomSerialIn]:
+    """Map optional component serials string onto the item's active BOM slots.
+
+    Supports either `PART_NO:SERIAL` pairs or a comma-separated list matched
+    sequentially to mandatory (then remaining) BOM slots.
+    """
+    live_bom = _get_active_bom_for_item(db, item_id)
+    if not live_bom:
+        return []
+    slots = _expand_bom_slots(live_bom)
+    if not slots:
+        return []
+
+    tokens = _parse_serial_tokens(comp_raw)
+    assigned: dict[int, str] = {}
+
+    if tokens:
+        has_pairs = any(":" in t for t in tokens)
+        if has_pairs:
+            for tok in tokens:
+                if ":" not in tok:
+                    continue
+                pno, csn = tok.split(":", 1)
+                pno_l = pno.strip().lower()
+                csn_c = csn.strip()
+                if not csn_c:
+                    continue
+                for idx, s in enumerate(slots):
+                    if idx not in assigned and s.part_number.strip().lower() == pno_l:
+                        assigned[idx] = csn_c
+                        break
+        else:
+            # Prefer mandatory slots first if fewer tokens than total slots, else sequential
+            mandatory_indices = [i for i, s in enumerate(slots) if s.is_serial_mandatory]
+            target_indices = mandatory_indices if len(tokens) <= len(mandatory_indices) else list(range(len(slots)))
+            for tok, idx in zip(tokens, target_indices):
+                assigned[idx] = tok
+
+    return [
+        InvBomSerialIn(
+            bom_id=s.bom_id,
+            bom_line_id=s.bom_line_id,
+            bom_code=s.bom_code,
+            bom_name=s.bom_name,
+            bom_version=s.bom_version,
+            part_number=s.part_number,
+            product_name=s.product_name,
+            uom=s.uom,
+            unit_index=s.unit_index,
+            serial_no=assigned.get(idx) or None,
+            is_serial_mandatory=s.is_serial_mandatory,
+        )
+        for idx, s in enumerate(slots)
+    ]
+
+
+@router.post("/goods-receipts/import", response_model=InvDocImportResult)
+def import_goods_receipts(
+    payload: InvGrImportRequest,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_permission("create", "inv_transactions")),
+):
+    default_loc = db.query(InvLocation).filter(InvLocation.is_default.is_(True)).first()
+    if not default_loc:
+        raise HTTPException(
+            status_code=400,
+            detail="No default receiving location is configured. Please mark a location as Default in Inventory Configuration.",
+        )
+
+    result = InvDocImportResult()
+    if not payload.rows:
+        return result
+
+    # Group rows by doc_ref (or (supplier, receipt_date) if doc_ref is blank)
+    groups: dict[str, list[tuple[int, object]]] = {}
+    for idx, row in enumerate(payload.rows, start=1):
+        ref = (row.doc_ref or "").strip()
+        if not ref:
+            ref = f"__AUTO__:{(row.supplier or '').strip().lower()}|{(row.receipt_date or '').strip()}"
+        groups.setdefault(ref, []).append((idx, row))
+
+    for group_key, indexed_rows in groups.items():
+        try:
+            first_idx, first_row = indexed_rows[0]
+            sup_ref = (first_row.supplier or "").strip()
+            supplier = (
+                db.query(InvSupplier)
+                .filter((InvSupplier.name.ilike(sup_ref)) | (InvSupplier.code.ilike(sup_ref)))
+                .first()
+            )
+            if not supplier:
+                raise ValueError(f"Row {first_idx}: Supplier '{sup_ref}' not found.")
+
+            r_date = _parse_import_date(first_row.receipt_date)
+            notes = (first_row.notes or "").strip() or None
+
+            gr_lines: list[InvGoodsReceiptLineCreate] = []
+            for row_idx, row in indexed_rows:
+                item = _resolve_import_item(db, row.item)
+                if not item:
+                    raise ValueError(f"Row {row_idx}: Item '{row.item}' not found (match by ID, SKU, or Name).")
+                try:
+                    qty_val = float(str(row.qty).strip())
+                except Exception:
+                    raise ValueError(f"Row {row_idx}: Invalid Qty '{row.qty}'.")
+                if qty_val <= 0:
+                    raise ValueError(f"Row {row_idx}: Qty must be greater than 0.")
+
+                try:
+                    unit_cost = float(str(row.unit_cost).strip()) if (row.unit_cost or "").strip() else float(item.purchase_price or 0)
+                except Exception:
+                    raise ValueError(f"Row {row_idx}: Invalid Unit Cost '{row.unit_cost}'.")
+
+                if item.tracking_mode == "BY_SERIAL_NUMBER":
+                    if abs(qty_val - round(qty_val)) > 1e-6:
+                        raise ValueError(f"Row {row_idx}: Serial-tracked item '{item.name}' must have a whole-number Qty.")
+                    int_qty = int(round(qty_val))
+                    serials = _parse_serial_tokens(row.serial_numbers)
+                    if len(serials) != int_qty:
+                        raise ValueError(
+                            f"Row {row_idx}: '{item.name}' requires {int_qty} serial number(s), got {len(serials)}."
+                        )
+                    # Optional per-unit component serials separated by '|'
+                    comp_raw = (row.component_serials or "").strip()
+                    comp_chunks = [c.strip() for c in comp_raw.split("|")] if "|" in comp_raw else [comp_raw] * int_qty
+                    if len(comp_chunks) != int_qty:
+                        comp_chunks = [comp_raw] * int_qty
+
+                    for unit_i, sn in enumerate(serials):
+                        existing_sn = (
+                            db.query(InvSerial)
+                            .filter(
+                                InvSerial.item_id == item.id,
+                                InvSerial.serial_no == sn,
+                                InvSerial.status == InvSerialStatus.IN_STOCK,
+                            )
+                            .first()
+                        )
+                        if existing_sn:
+                            raise ValueError(f"Row {row_idx}: Serial '{sn}' for '{item.name}' is already IN_STOCK.")
+                        bom_serials = _build_bom_serials_for_import(db, item.id, comp_chunks[unit_i])
+                        gr_lines.append(
+                            InvGoodsReceiptLineCreate(
+                                item_id=item.id,
+                                store_id=default_loc.store_id,
+                                location_id=default_loc.id,
+                                qty=1.0,
+                                unit_cost=unit_cost,
+                                serial_no=sn,
+                                bom_serials=bom_serials,
+                            )
+                        )
+                else:
+                    bom_serials = _build_bom_serials_for_import(db, item.id, row.component_serials)
+                    gr_lines.append(
+                        InvGoodsReceiptLineCreate(
+                            item_id=item.id,
+                            store_id=default_loc.store_id,
+                            location_id=default_loc.id,
+                            qty=qty_val,
+                            unit_cost=unit_cost,
+                            serial_no="",
+                            bom_serials=bom_serials,
+                        )
+                    )
+
+            _validate_serial_lines(db, gr_lines)
+            normalized_bom = _validate_gr_bom_serials(db, gr_lines, use_live_bom_when_empty=True)
+
+            number = generate_next_document_number(
+                db, "goods_receipt", default_prefix="GR-", default_padding=4
+            )
+            obj = InvGoodsReceipt(
+                gr_number=number,
+                supplier_id=supplier.id,
+                receipt_date=r_date,
+                notes=notes,
+                status=InvDocStatus.DRAFT,
+                received_by_id=user.id,
+            )
+            db.add(obj)
+            db.flush()
+            for l_idx, ln in enumerate(gr_lines):
+                line_data = ln.model_dump(exclude={"bom_serials"})
+                gr_line = InvGoodsReceiptLine(gr_id=obj.id, **line_data)
+                for bs in normalized_bom[l_idx]:
+                    gr_line.bom_serials.append(InvGoodsReceiptLineBomSerial(**bs.model_dump()))
+                db.add(gr_line)
+            db.flush()
+
+            if payload.auto_approve:
+                inventory_service.post_goods_receipt(db, obj, user.id)
+                obj.status = InvDocStatus.APPROVED
+                obj.approved_by_id = user.id
+                obj.approved_at = _now()
+
+            db.commit()
+            result.documents_created += 1
+            result.lines_created += len(gr_lines)
+        except HTTPException as exc:
+            db.rollback()
+            result.failed += len(indexed_rows)
+            result.errors.append(f"Doc '{group_key}': {exc.detail}")
+        except ValueError as exc:
+            db.rollback()
+            result.failed += len(indexed_rows)
+            result.errors.append(f"Doc '{group_key}': {exc}")
+        except Exception as exc:
+            db.rollback()
+            result.failed += len(indexed_rows)
+            result.errors.append(f"Doc '{group_key}': {exc}")
+
+    return result
+
+
+@router.post("/adjustments/import", response_model=InvDocImportResult)
+def import_adjustments(
+    payload: InvAdjImportRequest,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_permission("create", "inv_transactions")),
+):
+    from app.models.inventory import InvAdjustmentLine
+
+    default_loc = db.query(InvLocation).filter(InvLocation.is_default.is_(True)).first()
+    result = InvDocImportResult()
+    if not payload.rows:
+        return result
+
+    groups: dict[str, list[tuple[int, object]]] = {}
+    for idx, row in enumerate(payload.rows, start=1):
+        ref = (row.doc_ref or "").strip()
+        if not ref:
+            ref = f"__AUTO__:{(row.adjustment_type or 'COUNT').strip().upper()}|{(row.adj_date or '').strip()}"
+        groups.setdefault(ref, []).append((idx, row))
+
+    for group_key, indexed_rows in groups.items():
+        try:
+            first_idx, first_row = indexed_rows[0]
+            raw_type = (first_row.adjustment_type or "COUNT").strip().upper().replace(" ", "_")
+            try:
+                adj_type = InvAdjustmentType(raw_type)
+            except ValueError:
+                raise ValueError(
+                    f"Row {first_idx}: Invalid Adjustment Type '{first_row.adjustment_type}'. Use COUNT, DAMAGE, WRITE_OFF, or OTHER."
+                )
+
+            a_date = _parse_import_date(first_row.adj_date)
+            reason = (first_row.reason or "").strip() or None
+            is_outward_type = adj_type in (InvAdjustmentType.DAMAGE, InvAdjustmentType.WRITE_OFF)
+
+            adj_lines: list[InvAdjustmentLineCreate] = []
+            for row_idx, row in indexed_rows:
+                item = _resolve_import_item(db, row.item)
+                if not item:
+                    raise ValueError(f"Row {row_idx}: Item '{row.item}' not found (match by ID, SKU, or Name).")
+
+                # Resolve Store & Location (fallback to default_loc if blank)
+                store_ref = (row.store or "").strip()
+                loc_ref = (row.location or "").strip()
+                store_obj = (
+                    db.query(InvStore)
+                    .filter((InvStore.name.ilike(store_ref)) | (InvStore.code.ilike(store_ref)))
+                    .first()
+                    if store_ref
+                    else None
+                )
+                if store_ref and not store_obj:
+                    raise ValueError(f"Row {row_idx}: Store '{store_ref}' not found.")
+
+                if loc_ref:
+                    loc_q = db.query(InvLocation).filter(
+                        (InvLocation.name.ilike(loc_ref)) | (InvLocation.code.ilike(loc_ref))
+                    )
+                    if store_obj:
+                        loc_q = loc_q.filter(InvLocation.store_id == store_obj.id)
+                    loc_obj = loc_q.first()
+                    if not loc_obj:
+                        raise ValueError(f"Row {row_idx}: Location '{loc_ref}' not found.")
+                    store_id = loc_obj.store_id
+                    location_id = loc_obj.id
+                elif store_obj:
+                    loc_obj = db.query(InvLocation).filter(InvLocation.store_id == store_obj.id, InvLocation.is_active.is_(True)).first()
+                    if not loc_obj:
+                        raise ValueError(f"Row {row_idx}: No active location found for Store '{store_obj.name}'.")
+                    store_id = store_obj.id
+                    location_id = loc_obj.id
+                elif default_loc:
+                    store_id = default_loc.store_id
+                    location_id = default_loc.id
+                else:
+                    raise ValueError(f"Row {row_idx}: Store and Location are required.")
+
+                try:
+                    qty_val = float(str(row.qty).strip())
+                except Exception:
+                    raise ValueError(f"Row {row_idx}: Invalid Qty '{row.qty}'.")
+                if abs(qty_val) < 1e-6:
+                    raise ValueError(f"Row {row_idx}: Qty cannot be 0.")
+
+                if is_outward_type and qty_val > 0:
+                    qty_val = -qty_val
+
+                try:
+                    unit_cost = float(str(row.unit_cost).strip()) if (row.unit_cost or "").strip() else float(item.purchase_price or 0)
+                except Exception:
+                    raise ValueError(f"Row {row_idx}: Invalid Unit Cost '{row.unit_cost}'.")
+
+                if item.tracking_mode == "BY_SERIAL_NUMBER":
+                    abs_qty = abs(qty_val)
+                    if abs(abs_qty - round(abs_qty)) > 1e-6:
+                        raise ValueError(f"Row {row_idx}: Serial-tracked item '{item.name}' must have a whole-number Qty.")
+                    int_qty = int(round(abs_qty))
+                    sign = 1.0 if qty_val > 0 else -1.0
+                    serials = _parse_serial_tokens(row.serial_numbers)
+                    if len(serials) != int_qty:
+                        raise ValueError(
+                            f"Row {row_idx}: '{item.name}' requires {int_qty} serial number(s), got {len(serials)}."
+                        )
+                    for sn in serials:
+                        existing_sn = (
+                            db.query(InvSerial)
+                            .filter(InvSerial.item_id == item.id, InvSerial.serial_no == sn)
+                            .first()
+                        )
+                        if sign > 0 and existing_sn and existing_sn.status == InvSerialStatus.IN_STOCK:
+                            raise ValueError(f"Row {row_idx}: Serial '{sn}' for '{item.name}' is already IN_STOCK.")
+                        if sign < 0 and (not existing_sn or existing_sn.status != InvSerialStatus.IN_STOCK):
+                            raise ValueError(f"Row {row_idx}: Serial '{sn}' for '{item.name}' is not currently IN_STOCK.")
+                        adj_lines.append(
+                            InvAdjustmentLineCreate(
+                                item_id=item.id,
+                                store_id=store_id,
+                                location_id=location_id,
+                                qty=sign,
+                                unit_cost=unit_cost,
+                                serial_no=sn,
+                            )
+                        )
+                else:
+                    adj_lines.append(
+                        InvAdjustmentLineCreate(
+                            item_id=item.id,
+                            store_id=store_id,
+                            location_id=location_id,
+                            qty=qty_val,
+                            unit_cost=unit_cost,
+                            serial_no="",
+                        )
+                    )
+
+            _validate_serial_lines(db, adj_lines)
+
+            number = generate_next_document_number(
+                db, "stock_adjustment", default_prefix="AD-", default_padding=4
+            )
+            obj = InvAdjustment(
+                adj_number=number,
+                adjustment_type=adj_type,
+                reason=reason,
+                adj_date=a_date,
+                status=InvDocStatus.DRAFT,
+            )
+            db.add(obj)
+            db.flush()
+            for ln in adj_lines:
+                db.add(InvAdjustmentLine(adj_id=obj.id, **ln.model_dump()))
+            db.flush()
+
+            if payload.auto_approve:
+                inventory_service.post_adjustment(db, obj, user.id)
+                obj.status = InvDocStatus.APPROVED
+                obj.approved_by_id = user.id
+                obj.approved_at = _now()
+
+            db.commit()
+            result.documents_created += 1
+            result.lines_created += len(adj_lines)
+        except HTTPException as exc:
+            db.rollback()
+            result.failed += len(indexed_rows)
+            result.errors.append(f"Doc '{group_key}': {exc.detail}")
+        except ValueError as exc:
+            db.rollback()
+            result.failed += len(indexed_rows)
+            result.errors.append(f"Doc '{group_key}': {exc}")
+        except Exception as exc:
+            db.rollback()
+            result.failed += len(indexed_rows)
+            result.errors.append(f"Doc '{group_key}': {exc}")
+
+    return result
 
 
 # ===========================================================================

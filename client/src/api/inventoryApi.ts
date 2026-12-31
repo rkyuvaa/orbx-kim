@@ -331,6 +331,13 @@ export const inventoryApi = baseApi.injectEndpoints({
       query: (id) => ({ url: `/inventory/goods-receipts/${id}/cancel`, method: 'POST' }),
       invalidatesTags: invTag('InvTransactions') as any,
     }),
+    importGoodsReceipts: build.mutation<
+      { documents_created: number; lines_created: number; failed: number; errors: string[] },
+      { rows: Record<string, string | undefined>[]; auto_approve?: boolean }
+    >({
+      query: (body) => ({ url: '/inventory/goods-receipts/import', method: 'POST', body }),
+      invalidatesTags: [...invTag('InvTransactions'), ...invTag('InvStock')] as any,
+    }),
 
     // ---- Issues ----
     listIssues: build.query<InvIssue[], { status?: DocStatus; complaint_id?: number } | void>({
@@ -448,6 +455,13 @@ export const inventoryApi = baseApi.injectEndpoints({
       query: (id) => ({ url: `/inventory/adjustments/${id}/cancel`, method: 'POST' }),
       invalidatesTags: invTag('InvTransactions') as any,
     }),
+    importAdjustments: build.mutation<
+      { documents_created: number; lines_created: number; failed: number; errors: string[] },
+      { rows: Record<string, string | undefined>[]; auto_approve?: boolean }
+    >({
+      query: (body) => ({ url: '/inventory/adjustments/import', method: 'POST', body }),
+      invalidatesTags: [...invTag('InvTransactions'), ...invTag('InvStock')] as any,
+    }),
 
     // ---- Dashboard & reports ----
     inventoryDashboard: build.query<InvDashboard, void>({
@@ -544,6 +558,7 @@ export const {
   useSubmitGoodsReceiptMutation,
   useApproveGoodsReceiptMutation,
   useCancelGoodsReceiptMutation,
+  useImportGoodsReceiptsMutation,
   useListIssuesQuery,
   useCreateIssueMutation,
   useUpdateIssueMutation,
@@ -569,6 +584,7 @@ export const {
   useSubmitAdjustmentMutation,
   useApproveAdjustmentMutation,
   useCancelAdjustmentMutation,
+  useImportAdjustmentsMutation,
   useInventoryDashboardQuery,
   useReportValuationQuery,
   useReportLowStockQuery,

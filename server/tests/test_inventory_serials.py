@@ -533,3 +533,124 @@ def test_item_import_upsert_and_stock_update(db_session):
     assert item.name == "Fare Meter DLX"
     assert float(item.sales_price) == 900.0
     assert bal.qty == 4.0
+
+
+def test_bulk_import_goods_receipts_and_adjustments_with_serials(db_session):
+    from app.api.v1.inventory import import_adjustments, import_goods_receipts
+    from app.models.inventory import InvAdjustment, InvGoodsReceipt, InvSupplier
+    from app.schemas.inventory import (
+        InvAdjImportRequest,
+        InvAdjImportRow,
+        InvGrImportRequest,
+        InvGrImportRow,
+    )
+
+    store, loc1, _, ser_item = _seed_base(db_session)
+    loc1.is_default = True
+    qty_item = InvItem(sku="ITEM-QTY-IMP", name="First Aid Kit", tracking_mode="BY_QUANTITY")
+    sup1 = InvSupplier(name="ABC Suppliers", code="SUP-ABC")
+    sup2 = InvSupplier(name="XYZ Traders", code="SUP-XYZ")
+    db_session.add_all([qty_item, sup1, sup2])
+    db_session.flush()
+
+    user_stub = type("U", (), {"id": 1})()
+
+    # 1. Bulk import Goods Receipts with doc_ref grouping + multi-serial splitting + auto_approve=True
+    gr_res = import_goods_receipts(
+        InvGrImportRequest(
+            auto_approve=True,
+            rows=[
+                InvGrImportRow(
+                    doc_ref="GR-01",
+                    supplier="ABC Suppliers",
+                    receipt_date="2026-12-31",
+                    item=ser_item.name,
+                    qty="2",
+                    serial_numbers="SN-B1, SN-B2",
+                    unit_cost="12000",
+                    notes="Batch 1",
+                ),
+                InvGrImportRow(
+                    doc_ref="GR-01",
+                    supplier="ABC Suppliers",
+                    receipt_date="2026-12-31",
+                    item="First Aid Kit",
+                    qty="5",
+                    serial_numbers="",
+                    unit_cost="150",
+                    notes="Batch 1",
+                ),
+                InvGrImportRow(
+                    doc_ref="GR-02",
+                    supplier="SUP-XYZ",
+                    receipt_date="2026-12-31",
+                    item=ser_item.sku,
+                    qty="1",
+                    serial_numbers="SN-B3",
+                    unit_cost="12000",
+                ),
+            ],
+        ),
+        db=db_session,
+        user=user_stub,
+    )
+    assert gr_res.errors == []
+    assert gr_res.documents_created == 2
+    assert gr_res.lines_created == 4  # 2 split serial lines + 1 qty line + 1 serial line
+
+    grs = db_session.query(InvGoodsReceipt).order_by(InvGoodsReceipt.id.asc()).all()
+    assert len(grs) == 2
+    assert len(grs[0].lines) == 3
+    assert len(grs[1].lines) == 1
+    assert grs[0].status == InvDocStatus.APPROVED
+
+    for sn in ("SN-B1", "SN-B2", "SN-B3"):
+        rec = db_session.query(InvSerial).filter(InvSerial.serial_no == sn).one()
+        assert rec.status == InvSerialStatus.IN_STOCK
+
+    # 2. Bulk import Adjustments (COUNT + DAMAGE) with auto_approve=True
+    adj_res = import_adjustments(
+        InvAdjImportRequest(
+            auto_approve=True,
+            rows=[
+                InvAdjImportRow(
+                    doc_ref="ADJ-01",
+                    adjustment_type="COUNT",
+                    adj_date="2026-12-31",
+                    store=store.name,
+                    location=loc1.name,
+                    item=ser_item.name,
+                    qty="2",
+                    serial_numbers="SN-A1, SN-A2",
+                    unit_cost="12000",
+                    reason="Opening count",
+                ),
+                InvAdjImportRow(
+                    doc_ref="ADJ-02",
+                    adjustment_type="DAMAGE",
+                    adj_date="2026-12-31",
+                    store=store.name,
+                    location=loc1.name,
+                    item=ser_item.name,
+                    qty="1",
+                    serial_numbers="SN-A1",
+                    unit_cost="12000",
+                    reason="Damaged in transit",
+                ),
+            ],
+        ),
+        db=db_session,
+        user=user_stub,
+    )
+    assert adj_res.errors == []
+    assert adj_res.documents_created == 2
+    assert adj_res.lines_created == 3
+
+    adjs = db_session.query(InvAdjustment).order_by(InvAdjustment.id.asc()).all()
+    assert len(adjs) == 2
+    assert adjs[0].status == InvDocStatus.APPROVED
+    assert adjs[1].status == InvDocStatus.APPROVED
+    sn_a2 = db_session.query(InvSerial).filter(InvSerial.serial_no == "SN-A2").one()
+    assert sn_a2.status == InvSerialStatus.IN_STOCK
+    sn_a1 = db_session.query(InvSerial).filter(InvSerial.serial_no == "SN-A1").one()
+    assert sn_a1.status != InvSerialStatus.IN_STOCK

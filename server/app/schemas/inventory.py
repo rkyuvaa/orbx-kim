@@ -911,3 +911,48 @@ class InvItemImportResult(BaseModel):
     skipped: int = 0
     failed: int = 0
     errors: List[str] = []
+
+
+# ---------------------------------------------------------------------------
+# Goods Receipt & Adjustment bulk import
+# ---------------------------------------------------------------------------
+class InvGrImportRow(BaseModel):
+    doc_ref: Optional[str] = Field(None, max_length=80)
+    supplier: str = Field(..., max_length=200)
+    receipt_date: Optional[str] = Field(None, max_length=40)
+    item: str = Field(..., max_length=200)
+    qty: str = Field(..., max_length=40)
+    serial_numbers: Optional[str] = Field(None, max_length=4000)
+    component_serials: Optional[str] = Field(None, max_length=4000)
+    unit_cost: Optional[str] = Field(None, max_length=40)
+    notes: Optional[str] = Field(None, max_length=1000)
+
+
+class InvGrImportRequest(BaseModel):
+    rows: List[InvGrImportRow] = []
+    auto_approve: bool = False
+
+
+class InvAdjImportRow(BaseModel):
+    doc_ref: Optional[str] = Field(None, max_length=80)
+    adjustment_type: Optional[str] = Field(None, max_length=40)
+    adj_date: Optional[str] = Field(None, max_length=40)
+    store: Optional[str] = Field(None, max_length=120)
+    location: Optional[str] = Field(None, max_length=120)
+    item: str = Field(..., max_length=200)
+    qty: str = Field(..., max_length=40)
+    serial_numbers: Optional[str] = Field(None, max_length=4000)
+    unit_cost: Optional[str] = Field(None, max_length=40)
+    reason: Optional[str] = Field(None, max_length=1000)
+
+
+class InvAdjImportRequest(BaseModel):
+    rows: List[InvAdjImportRow] = []
+    auto_approve: bool = False
+
+
+class InvDocImportResult(BaseModel):
+    documents_created: int = 0
+    lines_created: int = 0
+    failed: int = 0
+    errors: List[str] = []
