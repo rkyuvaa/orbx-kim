@@ -840,7 +840,7 @@ export default function SalesQuotationDialog({ open, onClose, editing }: Props) 
                               )}
                               {activeItems.map((it: any) => (
                                 <MenuItem key={it.id} value={it.id}>
-                                  {it.name} ({it.sku})
+                                  {it.name}
                                 </MenuItem>
                               ))}
                             </TextField>

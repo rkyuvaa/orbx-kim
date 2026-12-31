@@ -531,7 +531,7 @@ export default function ApprovalsAndPartsSection({ wf, users }: Props) {
               value={partItemId}
               allowEmpty
               emptyLabel="Select Part"
-              options={items.map((i) => ({ value: i.id, label: `${i.sku} - ${i.name}` }))}
+              options={items.map((i) => ({ value: i.id, label: i.name }))}
               onChange={(v) => setPartItemId(v as number | '')}
             />
           </Grid>

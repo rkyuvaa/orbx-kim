@@ -444,7 +444,7 @@ export function KitInstallationConfigView() {
                 options={invItems}
                 value={invItems.find((i) => i.id === bomInvItemId) || bomName}
                 getOptionLabel={(opt) =>
-                  typeof opt === 'string' ? opt : `${opt.sku} — ${opt.name}`
+                  typeof opt === 'string' ? opt : opt.name
                 }
                 inputValue={bomName}
                 onInputChange={(_, val, reason) => {

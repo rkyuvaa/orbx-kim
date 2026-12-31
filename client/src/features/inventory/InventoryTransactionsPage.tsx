@@ -1294,7 +1294,7 @@ function CreateDocDialog({
                   <SearchableSelect
                     size="small"
                     label="Product"
-                    options={items.map((i) => ({ value: i.id, label: i.sku ? `${i.name} (${i.sku})` : i.name }))}
+                    options={items.map((i) => ({ value: i.id, label: i.name }))}
                     value={l.item_id}
                     onChange={(val) => onSelectPurchaseProduct(idx, val)}
                   />
@@ -1395,7 +1395,7 @@ function CreateDocDialog({
                     <SearchableSelect
                       size="small"
                       label="Item"
-                      options={items.map((i) => ({ value: i.id, label: i.sku ? `${i.name} (${i.sku})` : i.name }))}
+                      options={items.map((i) => ({ value: i.id, label: i.name }))}
                       value={l.item_id}
                       onChange={(val) => onSelectGrOrStockItem(idx, val)}
                     />
@@ -1858,7 +1858,7 @@ function PartsIssuesPanel({ data }: { data: InvIssue[] }) {
                       return (
                         <tr key={line.id} style={{ borderTop: '1px solid #F0F4EE' }}>
                           <td style={{ padding: '8px 12px', fontSize: 13 }}>
-                            {item ? `${item.name} (${item.sku})` : `Item #${line.item_id}`}
+                            {item ? item.name : `Item #${line.item_id}`}
                           </td>
                           <td style={{ padding: '8px 12px', fontSize: 13 }}>{line.qty}</td>
                           <td style={{ padding: '8px 12px', fontSize: 13, fontWeight: 700, color: sufficient ? '#067647' : '#B42318' }}>
