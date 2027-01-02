@@ -463,7 +463,7 @@ function CatalogueTab() {
         </MenuItem>
       </Menu>
 
-      <Dialog open={open} onClose={() => setOpen(false)} fullWidth maxWidth="sm">
+      <Dialog open={open} onClose={() => setOpen(false)} fullWidth maxWidth="md">
         <DialogTitle>{editing ? 'Edit Item' : 'Add Item'}</DialogTitle>
         <DialogContent dividers>
           <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 2, pt: 1 }}>
@@ -592,21 +592,21 @@ function SerialStockDrillModal({ item, onClose }: { item: InvItem; onClose: () =
   }, [selectedSerial, bomData]);
 
   return (
-    <Dialog open onClose={onClose} maxWidth="md" fullWidth>
-      <DialogTitle sx={{ fontWeight: 700, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+    <Dialog open onClose={onClose} maxWidth="xl" fullWidth PaperProps={{ sx: { display: 'flex', flexDirection: 'column' } }}>
+      <DialogTitle sx={{ fontWeight: 600, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <span>In-Stock Serial Numbers · {item.name}</span>
         <Chip label={`${serials.length} In Stock`} size="small" color="success" />
       </DialogTitle>
-      <DialogContent dividers>
+      <DialogContent dividers sx={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
         {isLoading ? (
           <PageLoader />
         ) : serials.length === 0 ? (
           <EmptyState title="No IN_STOCK serial numbers found" hint="Receive or adjust serial numbers into stock to see them here." />
         ) : (
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
-            <Paper variant="outlined" sx={{ maxHeight: 240, overflow: 'auto', borderColor: '#E4EBE1' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
-                <thead>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5, flex: 1, minHeight: 0 }}>
+            <Paper variant="outlined" sx={{ flex: 1, minHeight: 220, overflow: 'auto', borderColor: '#E4EBE1' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+                <thead style={{ position: 'sticky', top: 0, zIndex: 1 }}>
                   <tr style={{ background: '#F7FAF6', textAlign: 'left', borderBottom: '1px solid #E4EBE1' }}>
                     <th style={{ padding: '8px 12px' }}>#</th>
                     <th style={{ padding: '8px 12px' }}>Serial Number</th>
@@ -1110,14 +1110,14 @@ function KitComponentsDialog({ item, onClose }: { item: InvItem; onClose: () => 
   const loading = loadingSerials || loadingBom;
 
   return (
-    <Dialog open onClose={onClose} maxWidth="md" fullWidth>
-      <DialogTitle sx={{ fontWeight: 700, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+    <Dialog open onClose={onClose} maxWidth="xl" fullWidth PaperProps={{ sx: { display: 'flex', flexDirection: 'column' } }}>
+      <DialogTitle sx={{ fontWeight: 600, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <span>KIT &amp; Components · {item.name}</span>
         {bomData?.has_bom && bomData.bom_code && (
           <Chip size="small" label={`BOM: ${bomData.bom_code}`} color="primary" variant="outlined" />
         )}
       </DialogTitle>
-      <DialogContent dividers>
+      <DialogContent dividers sx={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
         {loading ? (
           <PageLoader />
         ) : !bomData?.has_bom || !bomData.slots.length ? (
@@ -1131,15 +1131,15 @@ function KitComponentsDialog({ item, onClose }: { item: InvItem; onClose: () => 
             hint="Receive or add an in-stock serial number for this Finished Goods item first."
           />
         ) : (
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, flex: 1, minHeight: 0 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap', flexShrink: 0 }}>
               <TextField
                 select
                 size="small"
                 label="Select In-Stock Serial #"
                 value={selectedSerialId ?? ''}
                 onChange={(e) => setSelectedSerialId(Number(e.target.value))}
-                sx={{ minWidth: 260 }}
+                sx={{ minWidth: 320 }}
               >
                 {serials.map((s) => (
                   <MenuItem key={s.id} value={s.id}>
@@ -1171,9 +1171,9 @@ function KitComponentsDialog({ item, onClose }: { item: InvItem; onClose: () => 
               </Typography>
             </Box>
 
-            <Paper variant="outlined" sx={{ maxHeight: 380, overflow: 'auto', borderColor: '#E4EBE1' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
-                <thead>
+            <Paper variant="outlined" sx={{ flex: 1, minHeight: 0, overflow: 'auto', borderColor: '#E4EBE1' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+                <thead style={{ position: 'sticky', top: 0, zIndex: 1 }}>
                   <tr style={{ background: '#F7FAF6', textAlign: 'left', borderBottom: '1px solid #E4EBE1' }}>
                     <th style={{ padding: '8px 10px' }}>#</th>
                     <th style={{ padding: '8px 10px' }}>Part #</th>

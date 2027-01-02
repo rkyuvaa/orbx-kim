@@ -112,7 +112,8 @@ export default function EffectiveAccessModal({
         <div
           style={{
             padding: '20px 24px',
-            background: 'linear-gradient(135deg, #023020 0%, #16C47F 100%)',
+            backgroundColor: '#203020',
+            borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
             color: '#FFFFFF',
             display: 'flex',
             alignItems: 'center',

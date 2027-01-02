@@ -499,7 +499,7 @@ export default function Sidebar({
           color: #ffffff;
           font-size: 12.5px;
           outline: none;
-          transition: all 0.16s ease;
+          transition: background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
         }
         .sb-search-input:focus {
           background: rgba(255, 255, 255, 0.09);

@@ -63,12 +63,12 @@ export default function PushNotificationCard() {
         mb: 2.5,
         borderRadius: '14px',
         border: isSubscribed ? '1px solid #C6E7D2' : isDenied ? '1px solid #FED7AA' : '1px solid #E4EBE1',
-        background: isSubscribed
-          ? 'linear-gradient(180deg, #F4FBF6 0%, #FFFFFF 100%)'
+        backgroundColor: isSubscribed
+          ? '#F4FBF6'
           : isDenied
           ? '#FFFDF9'
           : '#FFFFFF',
-        transition: 'all 0.2s ease',
+        transition: 'border-color 0.2s ease, background-color 0.2s ease',
       }}
     >
       <div

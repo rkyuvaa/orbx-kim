@@ -2353,7 +2353,7 @@ export default function RecruitmentManagement() {
       {/* ============================================================================ */}
 
       {/* Dialog: New/Edit Job Requisition */}
-      <Dialog open={createReqDialog} onClose={() => setCreateReqDialog(false)} maxWidth="sm" fullWidth>
+      <Dialog open={createReqDialog} onClose={() => setCreateReqDialog(false)} maxWidth="md" fullWidth>
         <DialogTitle sx={{ fontWeight: 700 }}>
           {editingReq ? 'Edit Job Requisition' : 'Raise New Job Requisition'}
         </DialogTitle>
@@ -2487,7 +2487,7 @@ export default function RecruitmentManagement() {
       </Dialog>
 
       {/* Dialog: Add/Edit Candidate */}
-      <Dialog open={createCandidateDialog} onClose={() => setCreateCandidateDialog(false)} maxWidth="sm" fullWidth>
+      <Dialog open={createCandidateDialog} onClose={() => setCreateCandidateDialog(false)} maxWidth="md" fullWidth>
         <DialogTitle sx={{ fontWeight: 700 }}>
           {editingCand ? 'Edit Candidate Profile' : 'Add New Candidate'}
         </DialogTitle>
@@ -2717,7 +2717,7 @@ export default function RecruitmentManagement() {
       </Dialog>
 
       {/* Dialog: Schedule Interview */}
-      <Dialog open={interviewDialog} onClose={() => setInterviewDialog(false)} maxWidth="sm" fullWidth>
+      <Dialog open={interviewDialog} onClose={() => setInterviewDialog(false)} maxWidth="md" fullWidth>
         <DialogTitle sx={{ fontWeight: 700 }}>Schedule Interview Round</DialogTitle>
         <DialogContent sx={{ pt: 2 }}>
           <TextField
@@ -2823,7 +2823,7 @@ export default function RecruitmentManagement() {
       </Dialog>
 
       {/* Dialog: Manage Offer */}
-      <Dialog open={offerDialog} onClose={() => setOfferDialog(false)} maxWidth="sm" fullWidth>
+      <Dialog open={offerDialog} onClose={() => setOfferDialog(false)} maxWidth="md" fullWidth>
         <DialogTitle sx={{ fontWeight: 700 }}>Manage Job Offer</DialogTitle>
         <DialogContent sx={{ pt: 2 }}>
           <FormControl fullWidth margin="normal" size="small">
@@ -2869,7 +2869,7 @@ export default function RecruitmentManagement() {
       </Dialog>
 
       {/* Dialog: Create Employee Action */}
-      <Dialog open={createEmployeeDialog} onClose={() => setCreateEmployeeDialog(false)} maxWidth="sm" fullWidth>
+      <Dialog open={createEmployeeDialog} onClose={() => setCreateEmployeeDialog(false)} maxWidth="md" fullWidth>
         <DialogTitle sx={{ fontWeight: 700 }}>Create Employee Record</DialogTitle>
         <DialogContent sx={{ pt: 2 }}>
           <Typography variant="body2" sx={{ color: '#64748b', mb: 2 }}>
@@ -2972,7 +2972,7 @@ export default function RecruitmentManagement() {
       </Dialog>
 
       {/* Dialog: Bulk Resume Upload & AI OCR Ingestion */}
-      <Dialog open={bulkUploadDialogOpen} onClose={() => setBulkUploadDialogOpen(false)} maxWidth="sm" fullWidth>
+      <Dialog open={bulkUploadDialogOpen} onClose={() => setBulkUploadDialogOpen(false)} maxWidth="md" fullWidth>
         <DialogTitle sx={{ fontWeight: 700 }}>
           Bulk Resume Upload & AI Ingestion
         </DialogTitle>

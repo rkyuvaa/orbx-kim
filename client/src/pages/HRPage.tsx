@@ -1029,7 +1029,7 @@ export default function HRPage() {
       </Box>
 
       {/* Dialog: Log Attendance */}
-      <Dialog open={attendanceDialog} onClose={() => setAttendanceDialog(false)} maxWidth="sm" fullWidth>
+      <Dialog open={attendanceDialog} onClose={() => setAttendanceDialog(false)} maxWidth="md" fullWidth>
         <DialogTitle sx={{ fontWeight: 700 }}>Log Attendance Record</DialogTitle>
         <DialogContent sx={{ pt: 2 }}>
           <TextField
@@ -1091,7 +1091,7 @@ export default function HRPage() {
       </Dialog>
 
       {/* Dialog: Leave Request */}
-      <Dialog open={leaveDialog} onClose={() => setLeaveDialog(false)} maxWidth="sm" fullWidth>
+      <Dialog open={leaveDialog} onClose={() => setLeaveDialog(false)} maxWidth="md" fullWidth>
         <DialogTitle sx={{ fontWeight: 700 }}>Submit Leave Request</DialogTitle>
         <DialogContent sx={{ pt: 2 }}>
           <FormControl fullWidth margin="normal" size="small">
@@ -1143,7 +1143,7 @@ export default function HRPage() {
       </Dialog>
 
       {/* Dialog: Payroll Record */}
-      <Dialog open={payrollDialog} onClose={() => setPayrollDialog(false)} maxWidth="sm" fullWidth>
+      <Dialog open={payrollDialog} onClose={() => setPayrollDialog(false)} maxWidth="md" fullWidth>
         <DialogTitle sx={{ fontWeight: 700 }}>Generate Payroll Record</DialogTitle>
         <DialogContent sx={{ pt: 2 }}>
           <TextField
@@ -1198,7 +1198,7 @@ export default function HRPage() {
       </Dialog>
 
       {/* Dialog: Onboarding / Offboarding */}
-      <Dialog open={onboardingDialog} onClose={() => setOnboardingDialog(false)} maxWidth="sm" fullWidth>
+      <Dialog open={onboardingDialog} onClose={() => setOnboardingDialog(false)} maxWidth="md" fullWidth>
         <DialogTitle sx={{ fontWeight: 700 }}>Initiate On/Offboarding</DialogTitle>
         <DialogContent sx={{ pt: 2 }}>
           <FormControl fullWidth margin="normal" size="small">

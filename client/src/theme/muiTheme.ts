@@ -135,9 +135,9 @@ export const getMuiTheme = (mode: 'light' | 'dark', fontScale: FontScale = 'norm
       fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
       fontSize: fs.muiBase,
       button: { textTransform: 'none', fontWeight: 600 },
-      h4: { fontWeight: 800, letterSpacing: '-0.3px' },
-      h5: { fontWeight: 700, letterSpacing: '-0.2px' },
-      h6: { fontWeight: 700, letterSpacing: '-0.1px' },
+      h4: { fontWeight: 600, letterSpacing: '-0.3px' },
+      h5: { fontWeight: 600, letterSpacing: '-0.2px' },
+      h6: { fontWeight: 600, letterSpacing: '-0.1px' },
       subtitle1: { fontWeight: 600 },
       subtitle2: { fontWeight: 600 },
     },
@@ -154,7 +154,7 @@ export const getMuiTheme = (mode: 'light' | 'dark', fontScale: FontScale = 'norm
           root: {
             borderRadius: 8,
             boxShadow: 'none',
-            transition: 'all 0.15s cubic-bezier(0.4, 0, 0.2, 1)',
+            transition: 'background-color 0.15s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.15s cubic-bezier(0.22, 1, 0.36, 1), color 0.15s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.15s cubic-bezier(0.22, 1, 0.36, 1), transform 0.15s cubic-bezier(0.22, 1, 0.36, 1)',
             '&:active': {
               transform: 'scale(0.98)',
             },
@@ -248,6 +248,7 @@ export const getMuiTheme = (mode: 'light' | 'dark', fontScale: FontScale = 'norm
             borderBottomColor: surfaces.border,
             color: surfaces.textPrimary,
             fontSize: fs.tableCellPx,
+            fontVariantNumeric: 'tabular-nums',
             whiteSpace: 'nowrap',
             padding: '8px 12px',
             transition: 'background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease',
@@ -357,31 +358,48 @@ export const getMuiTheme = (mode: 'light' | 'dark', fontScale: FontScale = 'norm
             backgroundColor: surfaces.paper,
             borderColor: surfaces.border,
             boxShadow: isDark ? '0 16px 40px rgba(0, 0, 0, 0.6)' : '0 16px 40px rgba(32, 48, 32, 0.1)',
-            borderRadius: 16,
+            borderRadius: 12,
             maxHeight: 'calc(100dvh - 32px)',
             maxWidth: 'calc(100vw - var(--current-sidebar-width, 0px) - 32px)',
             margin: '0 auto',
             overflowY: 'auto',
             WebkitOverflowScrolling: 'touch',
-            transition: 'all 0.2s cubic-bezier(0.16, 1, 0.3, 1)',
+            transition: 'opacity 0.2s cubic-bezier(0.22, 1, 0.36, 1), transform 0.2s cubic-bezier(0.22, 1, 0.36, 1)',
             '@media (max-width: 1024px)': {
               maxWidth: 'calc(100vw - 32px)',
             },
           },
           paperWidthXs: {
-            maxWidth: '460px !important',
+            maxWidth: 'min(480px, calc(100vw - var(--current-sidebar-width, 0px) - 32px)) !important',
+            '@media (max-width: 1024px)': {
+              maxWidth: 'min(480px, calc(100vw - 32px)) !important',
+            },
           },
           paperWidthSm: {
-            maxWidth: '620px !important',
+            maxWidth: 'min(680px, calc(100vw - var(--current-sidebar-width, 0px) - 32px)) !important',
+            '@media (max-width: 1024px)': {
+              maxWidth: 'min(680px, calc(100vw - 32px)) !important',
+            },
           },
           paperWidthMd: {
-            maxWidth: '920px !important',
+            maxWidth: 'min(1020px, calc(100vw - var(--current-sidebar-width, 0px) - 32px)) !important',
+            '@media (max-width: 1024px)': {
+              maxWidth: 'min(1020px, calc(100vw - 32px)) !important',
+            },
           },
           paperWidthLg: {
-            maxWidth: '1200px !important',
+            maxWidth: 'min(1280px, calc(100vw - var(--current-sidebar-width, 0px) - 32px)) !important',
+            '@media (max-width: 1024px)': {
+              maxWidth: 'min(1280px, calc(100vw - 32px)) !important',
+            },
           },
           paperWidthXl: {
-            maxWidth: '1440px !important',
+            width: '100%',
+            maxWidth: 'calc(100vw - var(--current-sidebar-width, 0px) - 32px) !important',
+            height: 'calc(100dvh - 32px)',
+            '@media (max-width: 1024px)': {
+              maxWidth: 'calc(100vw - 32px) !important',
+            },
           },
         },
       },

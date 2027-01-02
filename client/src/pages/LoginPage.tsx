@@ -85,48 +85,6 @@ const itemVariants = {
 // Hex SVG pattern data URL
 const HEX_PATTERN = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='100'%3E%3Cpath d='M28 2 L54 18 L54 50 L28 66 L2 50 L2 18 Z' fill='none' stroke='rgba(22%2C196%2C127%2C0.22)' stroke-width='1'/%3E%3Cpath d='M28 36 L54 52 L54 84 L28 100 L2 84 L2 52 Z' fill='none' stroke='rgba(22%2C196%2C127%2C0.22)' stroke-width='1'/%3E%3C/svg%3E")`;
 
-// ─── Floating orb component ───────────────────────────────────────────────────
-function FloatingOrb({
-  size,
-  color,
-  top,
-  left,
-  delay,
-  duration,
-}: {
-  size: number;
-  color: string;
-  top?: string | number;
-  left?: string | number;
-  delay?: number;
-  duration?: number;
-}) {
-  return (
-    <Box
-      component={motion.div}
-      animate={{ y: [-14, 14, -14] }}
-      transition={{
-        repeat: Infinity,
-        duration: duration ?? 7,
-        ease: 'easeInOut',
-        delay: delay ?? 0,
-      }}
-      sx={{
-        position: 'absolute',
-        top,
-        left,
-        width: size,
-        height: size,
-        borderRadius: '50%',
-        background: color,
-        filter: `blur(${size * 0.55}px)`,
-        pointerEvents: 'none',
-        zIndex: 0,
-      }}
-    />
-  );
-}
-
 // ─── Shared input sx ─────────────────────────────────────────────────────────
 const loginInputSx = {
   '& .MuiOutlinedInput-root': {
@@ -233,7 +191,7 @@ export default function LoginPage() {
         flex: { md: '0 0 50%' },
         display: { xs: 'none', md: 'block' },
         position: 'relative',
-        background: 'linear-gradient(145deg, #2A3F2A 0%, #203020 48%, #121C12 100%)',
+        backgroundColor: '#172517',
         overflow: 'hidden',
       }}
     >
@@ -246,22 +204,6 @@ export default function LoginPage() {
           backgroundSize: '56px 100px',
           backgroundRepeat: 'repeat',
           zIndex: 0,
-        }}
-      />
-
-      {/* Floating orbs */}
-      <FloatingOrb size={280} color="radial-gradient(circle, rgba(22,196,127,0.18) 0%, transparent 70%)" top="10%" left="15%" delay={0} duration={8} />
-      <FloatingOrb size={200} color="radial-gradient(circle, rgba(22,196,127,0.12) 0%, transparent 70%)" top="55%" left="55%" delay={2.5} duration={6.5} />
-      <FloatingOrb size={150} color="radial-gradient(circle, rgba(22,196,127,0.1) 0%, transparent 70%)" top="75%" left="10%" delay={1.2} duration={9} />
-
-      {/* Vignette */}
-      <Box
-        sx={{
-          position: 'absolute',
-          inset: 0,
-          background: 'radial-gradient(ellipse at center, transparent 30%, rgba(10,20,10,0.65) 100%)',
-          zIndex: 1,
-          pointerEvents: 'none',
         }}
       />
 
@@ -285,7 +227,7 @@ export default function LoginPage() {
             borderRadius: 1,
           }}
         />
-        <Typography sx={{ fontSize: 12.5, color: 'rgba(255,255,255,0.35)', letterSpacing: '0.12em', textTransform: 'uppercase' }}>
+        <Typography sx={{ fontSize: 12.5, color: 'rgba(255,255,255,0.45)', fontWeight: 500 }}>
           KIM-One · Enterprise ERP
         </Typography>
       </Box>
@@ -491,22 +433,21 @@ export default function LoginPage() {
                   disabled={isLoading}
                   sx={{
                     py: 1.5,
-                    fontWeight: 700,
+                    fontWeight: 600,
                     fontSize: 15,
-                    borderRadius: '12px',
+                    borderRadius: '10px',
                     textTransform: 'none',
-                    letterSpacing: '0.01em',
-                    background: 'linear-gradient(135deg, #16C47F 0%, #0EA05E 100%)',
+                    backgroundColor: '#203020',
                     color: '#FFFFFF',
-                    boxShadow: '0 4px 20px rgba(22,196,127,0.35)',
-                    transition: 'box-shadow 0.25s ease, background 0.25s ease',
+                    boxShadow: '0 1px 2px rgba(22, 35, 27, 0.16)',
+                    transition: 'background-color 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s cubic-bezier(0.22, 1, 0.36, 1)',
                     '&:hover': {
-                      background: 'linear-gradient(135deg, #18D488 0%, #12B56B 100%)',
-                      boxShadow: '0 6px 28px rgba(22,196,127,0.5)',
+                      backgroundColor: '#2A402A',
+                      boxShadow: '0 4px 12px rgba(22, 35, 27, 0.22)',
                     },
                     '&.Mui-disabled': {
-                      background: 'rgba(22,196,127,0.4)',
-                      color: 'rgba(255,255,255,0.7)',
+                      backgroundColor: 'rgba(32, 48, 32, 0.35)',
+                      color: 'rgba(255,255,255,0.75)',
                       boxShadow: 'none',
                     },
                   }}

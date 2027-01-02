@@ -1005,7 +1005,7 @@ export default function ExpensesPage() {
       </CustomTabPanel>
 
       {/* UPLOAD MODAL */}
-      <Dialog open={uploadModalOpen} onClose={() => setUploadModalOpen(false)} maxWidth="sm" fullWidth>
+      <Dialog open={uploadModalOpen} onClose={() => setUploadModalOpen(false)} maxWidth="md" fullWidth>
         <DialogTitle sx={{ fontWeight: 800, color: '#023020' }}>Upload Expense Bill</DialogTitle>
         <DialogContent dividers sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
           <Box>
@@ -1452,7 +1452,7 @@ export default function ExpensesPage() {
       </Dialog>
 
       {/* CREATE PAYOUT BATCH MODAL */}
-      <Dialog open={payoutBatchModalOpen} onClose={() => setPayoutBatchModalOpen(false)} maxWidth="sm" fullWidth>
+      <Dialog open={payoutBatchModalOpen} onClose={() => setPayoutBatchModalOpen(false)} maxWidth="md" fullWidth>
         <DialogTitle sx={{ fontWeight: 800, color: '#023020' }}>Create Payout Batch</DialogTitle>
         <DialogContent dividers sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <Typography sx={{ fontSize: 14, color: '#667085' }}>

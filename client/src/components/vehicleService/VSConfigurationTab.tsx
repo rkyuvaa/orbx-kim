@@ -1427,7 +1427,7 @@ export default function VSConfigurationTab() {
                 </Alert>
               )}
               {matrixImportPreview && (
-                <Dialog open onClose={() => setMatrixImportPreview(null)} maxWidth="md" fullWidth>
+                <Dialog open onClose={() => setMatrixImportPreview(null)} maxWidth="lg" fullWidth>
                   <DialogTitle>Review Issue Matrix Import</DialogTitle>
                   <DialogContent dividers>
                     <Typography variant="body2" sx={{ mb: 2 }}>
@@ -1948,7 +1948,7 @@ export default function VSConfigurationTab() {
         onClose={() => {
           if (!isImportingPdf && !isParsingPdf) setIsPdfImportOpen(false);
         }}
-        maxWidth="md"
+        maxWidth="lg"
         fullWidth
         PaperProps={{ sx: { borderRadius: 3 } }}
       >
@@ -2176,7 +2176,7 @@ export default function VSConfigurationTab() {
         <Dialog
           open={Boolean(viewingKitComponents)}
           onClose={() => setViewingKitComponents(null)}
-          maxWidth="md"
+          maxWidth="lg"
           fullWidth
           PaperProps={{ sx: { borderRadius: 3 } }}
         >
@@ -2196,7 +2196,7 @@ export default function VSConfigurationTab() {
             />
           </DialogTitle>
           <DialogContent dividers sx={{ p: 2.5 }}>
-            <TableContainer sx={{ maxHeight: 420 }}>
+            <TableContainer sx={{ maxHeight: '60vh' }}>
               <Table size="small" stickyHeader>
                 <TableHead>
                   <TableRow>

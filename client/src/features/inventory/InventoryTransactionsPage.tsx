@@ -666,8 +666,8 @@ function DocList({
       </Paper>
 
       {viewingGr && (
-        <Dialog open={Boolean(viewingGr)} onClose={() => setViewingGr(null)} maxWidth="md" fullWidth>
-          <DialogTitle sx={{ fontWeight: 700, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <Dialog open={Boolean(viewingGr)} onClose={() => setViewingGr(null)} maxWidth="lg" fullWidth>
+          <DialogTitle sx={{ fontWeight: 600, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <span>Goods Receipt · {viewingGr.gr_number}</span>
             <StatusChip status={viewingGr.status} />
           </DialogTitle>
@@ -681,7 +681,7 @@ function DocList({
                 {(viewingGr.lines || []).reduce((s: number, l: any) => s + Number(l.qty || 0), 0)}
               </Typography>
             </Box>
-            <Paper variant="outlined" sx={{ maxHeight: 380, overflow: 'auto' }}>
+            <Paper variant="outlined" sx={{ maxHeight: '55vh', overflow: 'auto' }}>
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13.5 }}>
                 <thead>
                   <tr style={{ background: '#F7FAF6', textAlign: 'left', borderBottom: '1px solid #E4EBE1' }}>

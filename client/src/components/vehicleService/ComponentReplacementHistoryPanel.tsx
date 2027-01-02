@@ -392,7 +392,7 @@ export default function ComponentReplacementHistoryPanel() {
       </Grid>
 
       {/* Work Order Component Replacement Details Dialog */}
-      <Dialog open={Boolean(detailGroup)} onClose={() => setDetailGroup(null)} maxWidth="md" fullWidth>
+      <Dialog open={Boolean(detailGroup)} onClose={() => setDetailGroup(null)} maxWidth="lg" fullWidth>
         <DialogTitle sx={{ fontWeight: 800, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <Box>
             <Typography variant="h6" fontWeight={800} color="#023020">
