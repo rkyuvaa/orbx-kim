@@ -368,6 +368,7 @@ class KitSerialComponentSlotOut(BaseModel):
     unit_index: int
     is_serial_mandatory: bool
     has_linked_serial: bool
+    serial_no: Optional[str] = None
 
 
 class KitSerialComponentsOut(BaseModel):

@@ -616,6 +616,7 @@ def get_kit_serial_components(
             unit_index=c.unit_index,
             is_serial_mandatory=bool(c.is_serial_mandatory),
             has_linked_serial=bool((c.serial_no or "").strip()),
+            serial_no=(c.serial_no or "").strip() or None,
         )
         for c in comps
     ]

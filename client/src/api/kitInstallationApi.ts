@@ -149,6 +149,7 @@ export interface KitSerialComponentSlot {
   unit_index: number;
   is_serial_mandatory: boolean;
   has_linked_serial: boolean;
+  serial_no?: string | null;
 }
 
 export interface KitSerialComponentsResponse {

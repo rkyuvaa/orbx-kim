@@ -302,14 +302,20 @@ export function KitInstallationListView() {
               bom_line_id: s.bom_line_id ?? null,
               part_number: s.part_number,
               product_name: s.product_name,
-              serial_number: '',
+              serial_number: s.serial_no || '',
               quantity: 1,
               uom: s.uom,
               is_serial_mandatory: Boolean(s.is_serial_mandatory || s.has_linked_serial),
               sort_order: idx,
             })),
           );
-          setVerifyMap({});
+          const autoVerified: Record<number, { status: 'matched' | 'mismatch'; message?: string }> = {};
+          res.slots.forEach((s, idx) => {
+            if (s.serial_no) {
+              autoVerified[idx] = { status: 'matched', message: 'Loaded from KIT' };
+            }
+          });
+          setVerifyMap(autoVerified);
           if (res.bom_id && !activeBomId) {
             setBomId(res.bom_id);
           }
@@ -317,7 +323,7 @@ export function KitInstallationListView() {
             setProductName(res.bom_name);
           }
           showToast(
-            `Loaded ${res.slots.length} inwarded component(s) for KIT "${res.kit_number}". Scan each component serial number to match.`,
+            `Loaded ${res.slots.length} component serial(s) for KIT "${res.kit_number}" (read-only).`,
             'info',
           );
         }
@@ -1130,6 +1136,10 @@ export function KitInstallationListView() {
                                     helperText={isMismatch ? vState.message : undefined}
                                     autoComplete="off"
                                     value={comp.serial_number || ''}
+                                    InputProps={{
+                                      readOnly: hasLinkedSerials,
+                                    }}
+                                    disabled={hasLinkedSerials}
                                     onPaste={(e) => {
                                       if (hasLinkedSerials) {
                                         e.preventDefault();
