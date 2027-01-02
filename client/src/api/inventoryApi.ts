@@ -245,32 +245,6 @@ export const inventoryApi = baseApi.injectEndpoints({
       }),
       providesTags: invTag('InvStock') as any,
     }),
-    updateSerialBomComponents: build.mutation<
-      InvSerial,
-      {
-        serialId: number;
-        bom_components: Array<{
-          bom_id?: number | null;
-          bom_line_id?: number | null;
-          bom_code?: string | null;
-          bom_name?: string | null;
-          bom_version?: string | null;
-          part_number: string;
-          product_name: string;
-          uom: string;
-          unit_index: number;
-          serial_no?: string | null;
-          is_serial_mandatory: boolean;
-        }>;
-      }
-    >({
-      query: ({ serialId, bom_components }) => ({
-        url: `/inventory/serials/${serialId}/bom-components`,
-        method: 'PUT',
-        body: { bom_components },
-      }),
-      invalidatesTags: invTag('InvStock') as any,
-    }),
     listMoves: build.query<InvStockMove[], { item_id?: number; limit?: number } | void>({
       query: (arg) => ({
         url: '/inventory/stock/moves',
