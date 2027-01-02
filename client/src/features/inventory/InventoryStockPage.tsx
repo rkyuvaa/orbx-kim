@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { formatDate, formatDateTime } from '@/utils/format';
 import {
   Box,
@@ -38,6 +38,7 @@ import {
   useListLocationsQuery,
   useListMovesQuery,
   useListSerialsQuery,
+  useUpdateSerialBomComponentsMutation,
   useListStoresQuery,
   useUpdateItemMutation,
 } from '@/api/inventoryApi';
@@ -72,10 +73,12 @@ export default function InventoryStockPage() {
         <Tab label="Catalogue" />
         <Tab label="Stock by Location" />
         <Tab label="Movement History" />
+        <Tab label="KIT and Components" />
       </Tabs>
       {tab === 0 && <CatalogueTab />}
       {tab === 1 && <BalancesTab />}
       {tab === 2 && <MovesTab />}
+      {tab === 3 && <KitComponentsTab />}
     </Box>
   );
 }
@@ -879,5 +882,271 @@ function MovesTab() {
         </Box>
       )}
     </Paper>
+  );
+}
+
+
+function KitComponentsTab() {
+  const { data: items = [], isLoading, isError, refetch } = useListItemsQuery({ is_active: true });
+  const { data: categories = [] } = useListCategoriesQuery();
+  const [search, setSearch] = useState('');
+  const [activeItem, setActiveItem] = useState<InvItem | null>(null);
+
+  const categoryMap = useMemo(
+    () => Object.fromEntries(categories.map((c) => [c.id, c.name])),
+    [categories],
+  );
+
+  const finishedGoods = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return items.filter((i) => {
+      const catName = i.category_id ? (categoryMap[i.category_id as number] || '').trim().toLowerCase() : '';
+      if (catName !== 'finished goods') return false;
+      if (!q) return true;
+      return (
+        i.name.toLowerCase().includes(q) ||
+        (i.internal_reference || '').toLowerCase().includes(q) ||
+        (i.sku || '').toLowerCase().includes(q)
+      );
+    });
+  }, [items, categoryMap, search]);
+
+  if (isLoading) return <PageLoader />;
+  if (isError) return <ErrorState onRetry={refetch} />;
+
+  return (
+    <Paper variant="outlined" sx={{ borderColor: '#E4EBE1', borderRadius: 2, overflow: 'hidden' }}>
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', p: 2, borderBottom: '1px solid #E4EBE1', gap: 2, flexWrap: 'wrap' }}>
+        <Typography sx={{ fontWeight: 700, fontSize: 13.5 }}>
+          Finished Goods — KIT &amp; Component Serials ({finishedGoods.length})
+        </Typography>
+        <TextField
+          size="small"
+          placeholder="Search Finished Goods..."
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          sx={{ minWidth: 240 }}
+        />
+      </Box>
+
+      {finishedGoods.length === 0 ? (
+        <EmptyState
+          title="No Finished Goods items found"
+          hint="Items under the 'Finished Goods' category will appear here."
+        />
+      ) : (
+        <Box sx={{ overflowX: 'auto' }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+            <thead>
+              <tr style={{ background: '#F7FAF6' }}>
+                {['Internal Reference', 'Product Name', 'Tracking', 'Stock Qty', 'Actions'].map((h) => (
+                  <th key={h} style={{ textAlign: 'left', padding: '10px 16px', fontSize: 12, color: '#7A8B80', textTransform: 'uppercase' }}>
+                    {h}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {finishedGoods.map((it) => (
+                <tr key={it.id} style={{ borderTop: '1px solid #F0F4EE' }}>
+                  <td style={{ padding: '10px 16px', fontSize: 14 }}>{it.internal_reference || '-'}</td>
+                  <td style={{ padding: '10px 16px', fontSize: 14, fontWeight: 600 }}>{it.name}</td>
+                  <td style={{ padding: '10px 16px', fontSize: 13.5 }}>
+                    {it.tracking_mode === 'BY_SERIAL_NUMBER' ? 'Serial' : 'Qty'}
+                  </td>
+                  <td style={{ padding: '10px 16px', fontSize: 14, fontWeight: 700 }}>{it.current_stock_qty}</td>
+                  <td style={{ padding: '10px 16px' }}>
+                    <Button
+                      size="small"
+                      variant="outlined"
+                      onClick={() => setActiveItem(it)}
+                    >
+                      Manage Components
+                    </Button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Box>
+      )}
+
+      {activeItem && (
+        <KitComponentsDialog
+          item={activeItem}
+          onClose={() => setActiveItem(null)}
+        />
+      )}
+    </Paper>
+  );
+}
+
+function KitComponentsDialog({ item, onClose }: { item: InvItem; onClose: () => void }) {
+  const { showToast } = useToast();
+  const { data: serials = [], isLoading: loadingSerials } = useListSerialsQuery({
+    item_id: item.id,
+    status: 'IN_STOCK',
+  });
+  const { data: bomData, isLoading: loadingBom } = useGetItemBomQuery(item.id);
+  const [updateBomComponents, { isLoading: saving }] = useUpdateSerialBomComponentsMutation();
+
+  const [selectedSerialId, setSelectedSerialId] = useState<number | null>(null);
+  const [serialInputs, setSerialInputs] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    if (serials.length > 0 && !serials.some((s) => s.id === selectedSerialId)) {
+      setSelectedSerialId(serials[0].id);
+    }
+  }, [serials, selectedSerialId]);
+
+  const selectedSerial = useMemo(
+    () => serials.find((s) => s.id === selectedSerialId) || null,
+    [serials, selectedSerialId],
+  );
+
+  useEffect(() => {
+    if (!selectedSerial || !bomData?.slots) {
+      setSerialInputs({});
+      return;
+    }
+    const existing = selectedSerial.bom_components || [];
+    const next: Record<string, string> = {};
+    for (const slot of bomData.slots) {
+      const k = `${slot.part_number}__${slot.unit_index}`;
+      const match = existing.find(
+        (c) =>
+          c.part_number.toLowerCase() === slot.part_number.toLowerCase() &&
+          c.unit_index === slot.unit_index,
+      );
+      next[k] = match?.serial_no || '';
+    }
+    setSerialInputs(next);
+  }, [selectedSerial, bomData]);
+
+  const handleSave = async () => {
+    if (!selectedSerial || !bomData?.slots) return;
+    const payload = bomData.slots.map((slot) => {
+      const k = `${slot.part_number}__${slot.unit_index}`;
+      return {
+        bom_id: slot.bom_id,
+        bom_line_id: slot.bom_line_id ?? null,
+        bom_code: slot.bom_code,
+        bom_name: slot.bom_name,
+        bom_version: slot.bom_version,
+        part_number: slot.part_number,
+        product_name: slot.product_name,
+        uom: slot.uom,
+        unit_index: slot.unit_index,
+        serial_no: (serialInputs[k] || '').trim() || null,
+        is_serial_mandatory: slot.is_serial_mandatory,
+      };
+    });
+    try {
+      await updateBomComponents({ serialId: selectedSerial.id, bom_components: payload }).unwrap();
+      showToast(`Saved component serials for '${selectedSerial.serial_no}'.`, 'success');
+    } catch (err: any) {
+      showToast(err?.data?.detail || 'Failed to save component serials.', 'error');
+    }
+  };
+
+  const loading = loadingSerials || loadingBom;
+
+  return (
+    <Dialog open onClose={onClose} maxWidth="md" fullWidth>
+      <DialogTitle sx={{ fontWeight: 700, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <span>KIT &amp; Components · {item.name}</span>
+        {bomData?.has_bom && bomData.bom_code && (
+          <Chip size="small" label={`BOM: ${bomData.bom_code}`} color="primary" variant="outlined" />
+        )}
+      </DialogTitle>
+      <DialogContent dividers>
+        {loading ? (
+          <PageLoader />
+        ) : !bomData?.has_bom || !bomData.slots.length ? (
+          <EmptyState
+            title="No Installation BOM configured"
+            hint="Configure a BOM for this item in KIT Installation → Configuration to enter component serials."
+          />
+        ) : serials.length === 0 ? (
+          <EmptyState
+            title="No IN_STOCK serial numbers"
+            hint="Receive or add an in-stock serial number for this Finished Goods item first."
+          />
+        ) : (
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
+              <TextField
+                select
+                size="small"
+                label="Select In-Stock Serial #"
+                value={selectedSerialId ?? ''}
+                onChange={(e) => setSelectedSerialId(Number(e.target.value))}
+                sx={{ minWidth: 260 }}
+              >
+                {serials.map((s) => (
+                  <MenuItem key={s.id} value={s.id}>
+                    {s.serial_no} ({(s.bom_components || []).filter((c) => c.serial_no).length} component serials)
+                  </MenuItem>
+                ))}
+              </TextField>
+              <Typography variant="caption" color="text.secondary">
+                {bomData.slots.length} component slot(s) from Installation BOM
+              </Typography>
+            </Box>
+
+            <Paper variant="outlined" sx={{ maxHeight: 380, overflow: 'auto', borderColor: '#E4EBE1' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
+                <thead>
+                  <tr style={{ background: '#F7FAF6', textAlign: 'left', borderBottom: '1px solid #E4EBE1' }}>
+                    <th style={{ padding: '8px 10px' }}>#</th>
+                    <th style={{ padding: '8px 10px' }}>Part #</th>
+                    <th style={{ padding: '8px 10px' }}>Component Name</th>
+                    <th style={{ padding: '8px 10px' }}>UoM</th>
+                    <th style={{ padding: '8px 10px' }}>Component Serial #</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {bomData.slots.map((slot, idx) => {
+                    const k = `${slot.part_number}__${slot.unit_index}`;
+                    return (
+                      <tr key={k} style={{ borderBottom: '1px solid #F0F4EE' }}>
+                        <td style={{ padding: '7px 10px' }}>{idx + 1}</td>
+                        <td style={{ padding: '7px 10px', fontWeight: 600 }}>{slot.part_number}</td>
+                        <td style={{ padding: '7px 10px' }}>
+                          {slot.product_name}
+                          {slot.is_serial_mandatory && (
+                            <Chip size="small" label="Required" color="warning" sx={{ ml: 1, height: 18, fontSize: 10 }} />
+                          )}
+                        </td>
+                        <td style={{ padding: '7px 10px' }}>{slot.uom}</td>
+                        <td style={{ padding: '6px 10px', minWidth: 210 }}>
+                          <TextField
+                            size="small"
+                            fullWidth
+                            placeholder={slot.is_serial_mandatory ? 'Enter required serial #' : 'Optional serial #'}
+                            value={serialInputs[k] ?? ''}
+                            onChange={(e) =>
+                              setSerialInputs((prev) => ({ ...prev, [k]: e.target.value }))
+                            }
+                          />
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </Paper>
+          </Box>
+        )}
+      </DialogContent>
+      <DialogActions>
+        <Button onClick={onClose}>Close</Button>
+        {bomData?.has_bom && serials.length > 0 && selectedSerial && (
+          <Button variant="contained" disabled={saving} onClick={handleSave}>
+            {saving ? 'Saving...' : 'Save Component Serials'}
+          </Button>
+        )}
+      </DialogActions>
+    </Dialog>
   );
 }

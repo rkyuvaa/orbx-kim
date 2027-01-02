@@ -841,3 +841,75 @@ def test_inactive_sku_remapped_to_active_on_sales_and_service_indent(db_session)
         default_location_id=loc1.id,
     )
     assert line_dict["item_id"] == active_item.id
+
+
+def test_update_serial_bom_components(db_session):
+    from fastapi import HTTPException
+    from app.api.v1.inventory import update_serial_bom_components
+    from app.schemas.inventory import InvBomSerialIn, InvSerialBomComponentsUpdate
+
+    store, loc1, _, ser_item = _seed_base(db_session)
+    for sn in ("KIT-SN-1", "KIT-SN-2"):
+        inventory_service.apply_delta(
+            db_session,
+            item_id=ser_item.id,
+            store_id=store.id,
+            location_id=loc1.id,
+            batch_no="",
+            serial_no=sn,
+            expiry_date=None,
+            delta_qty=1,
+            in_cost=1000,
+            move_type=InvMoveType.RECEIPT,
+            document_no="GR-KIT-1",
+            source_doc_type="gr",
+            source_doc_id=99,
+            created_by_id=None,
+        )
+
+    s1 = db_session.query(InvSerial).filter(InvSerial.serial_no == "KIT-SN-1").one()
+    s2 = db_session.query(InvSerial).filter(InvSerial.serial_no == "KIT-SN-2").one()
+    user_stub = type("U", (), {"id": 1})()
+
+    # Save component serial on KIT-SN-1
+    updated = update_serial_bom_components(
+        s1.id,
+        InvSerialBomComponentsUpdate(
+            bom_components=[
+                InvBomSerialIn(
+                    part_number="MOT-01",
+                    product_name="Motor",
+                    uom="Nos",
+                    unit_index=1,
+                    serial_no="MOT-SN-100",
+                    is_serial_mandatory=True,
+                )
+            ]
+        ),
+        db=db_session,
+        user=user_stub,
+    )
+    assert len(updated.bom_components) == 1
+    assert updated.bom_components[0].serial_no == "MOT-SN-100"
+
+    # Duplicate component serial on KIT-SN-2 must be rejected
+    with pytest.raises(HTTPException) as exc:
+        update_serial_bom_components(
+            s2.id,
+            InvSerialBomComponentsUpdate(
+                bom_components=[
+                    InvBomSerialIn(
+                        part_number="MOT-01",
+                        product_name="Motor",
+                        uom="Nos",
+                        unit_index=1,
+                        serial_no="MOT-SN-100",
+                        is_serial_mandatory=True,
+                    )
+                ]
+            ),
+            db=db_session,
+            user=user_stub,
+        )
+    assert exc.value.status_code == 400
+    assert "already registered" in exc.value.detail

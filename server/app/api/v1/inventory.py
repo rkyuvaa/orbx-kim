@@ -97,6 +97,7 @@ from app.schemas.inventory import (
     InvReturnCreate,
     InvReturnOut,
     InvReturnUpdate,
+    InvSerialBomComponentsUpdate,
     InvSerialOut,
     InvStockBalanceOut,
     InvStockMoveOut,
@@ -1251,6 +1252,86 @@ def list_serials(
     if search:
         q = q.filter(InvSerial.serial_no.ilike(f"%{search.strip()}%"))
     return q.order_by(InvSerial.id.desc()).limit(500).all()
+
+
+@router.put("/serials/{serial_id}/bom-components", response_model=InvSerialOut)
+def update_serial_bom_components(
+    serial_id: int,
+    payload: InvSerialBomComponentsUpdate,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_permission("edit", "inv_stock")),
+):
+    serial = db.get(InvSerial, serial_id)
+    if not serial:
+        raise HTTPException(status_code=404, detail="Serial record not found")
+    if serial.status != InvSerialStatus.IN_STOCK:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Cannot update BOM components for serial '{serial.serial_no}' with status {serial.status}.",
+        )
+
+    seen: set[tuple[str, str]] = set()
+    cleaned: list[InvSerialBomComponent] = []
+    for bs in payload.bom_components:
+        sn_clean = (bs.serial_no or "").strip()
+        if bs.is_serial_mandatory and not sn_clean:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Component serial number is required for '{bs.product_name}' ({bs.part_number}).",
+            )
+        if sn_clean:
+            comp_key = (bs.part_number.strip().lower(), sn_clean.lower())
+            if comp_key in seen:
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"Duplicate component serial '{sn_clean}' for '{bs.product_name}' ({bs.part_number}).",
+                )
+            seen.add(comp_key)
+
+            existing = (
+                db.query(InvSerialBomComponent, InvSerial)
+                .join(InvSerial, InvSerialBomComponent.inv_serial_id == InvSerial.id)
+                .filter(
+                    InvSerialBomComponent.part_number == bs.part_number.strip(),
+                    InvSerialBomComponent.serial_no == sn_clean,
+                    InvSerial.id != serial.id,
+                    InvSerial.status.in_(
+                        [InvSerialStatus.IN_STOCK, InvSerialStatus.ISSUED_TO_JOB, InvSerialStatus.SOLD]
+                    ),
+                )
+                .first()
+            )
+            if existing is not None:
+                _, other_serial = existing
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"Component serial '{sn_clean}' for '{bs.product_name}' is already registered under '{other_serial.serial_no}'.",
+                )
+
+        cleaned.append(
+            InvSerialBomComponent(
+                inv_serial_id=serial.id,
+                bom_id=bs.bom_id,
+                bom_line_id=bs.bom_line_id,
+                bom_code=bs.bom_code,
+                bom_name=bs.bom_name,
+                bom_version=bs.bom_version,
+                part_number=bs.part_number.strip(),
+                product_name=bs.product_name.strip(),
+                uom=(bs.uom or "PCS").strip(),
+                unit_index=bs.unit_index,
+                serial_no=sn_clean or None,
+                is_serial_mandatory=bool(bs.is_serial_mandatory),
+            )
+        )
+
+    serial.bom_components.clear()
+    db.flush()
+    for row in cleaned:
+        db.add(row)
+    db.commit()
+    db.refresh(serial)
+    return serial
 
 
 @router.get("/stock/moves", response_model=List[InvStockMoveOut])

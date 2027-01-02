@@ -345,6 +345,10 @@ class InvSerialOut(ORMModel):
     bom_components: List[InvBomSerialOut] = []
 
 
+class InvSerialBomComponentsUpdate(BaseModel):
+    bom_components: List[InvBomSerialIn] = []
+
+
 class InvStockMoveOut(ORMModel):
     id: int
     item_id: int
