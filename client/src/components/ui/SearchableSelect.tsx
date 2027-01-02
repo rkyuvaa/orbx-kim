@@ -40,6 +40,16 @@ export default function SearchableSelect({
       onChange={(_, opt) => onChange(opt ? String(opt.value) : '')}
       getOptionLabel={(opt) => opt.label}
       isOptionEqualToValue={(opt, val) => String(opt.value) === String(val.value)}
+      filterOptions={(opts, { inputValue }) => {
+        const q = inputValue.trim().toLowerCase();
+        if (!q) return opts;
+        return opts.filter((o) => o.label.toLowerCase().includes(q));
+      }}
+      renderOption={(props, opt) => (
+        <li {...props} key={String(opt.value)}>
+          {opt.label}
+        </li>
+      )}
       renderInput={(params) => (
         <TextField
           {...params}
