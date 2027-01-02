@@ -913,3 +913,59 @@ def test_update_serial_bom_components(db_session):
         )
     assert exc.value.status_code == 400
     assert "already registered" in exc.value.detail
+
+
+def test_parse_bom_pdf_extracts_part_numbers_and_serials():
+    import asyncio
+    from io import BytesIO
+    from fastapi import UploadFile
+    from app.api.v1.inventory import parse_bom_pdf
+
+    stream_lines = [
+        "BT",
+        "/F1 10 Tf",
+        "40 760 Td",
+        "(Traceability Report Reference: KIM101021226A100006) Tj",
+        "0 -20 Td",
+        "(WH/MO/00108  [MCA0201A] Controller  29/12/2026 04:51:00 pm  MCA0201A0426A100020  WH/Pre-Production  Production  1.00 Nos) Tj",
+        "0 -20 Td",
+        "(WH/MO/00108  [THR0203B] Throttle Pipe  29/12/2026 04:51:00 pm  THR0203BA1026A100045  WH/Pre-Production  Production  1.00 Nos) Tj",
+        "0 -20 Td",
+        "(WH/MO/00108  [THR0203B] Throttle Pipe  29/12/2026 04:51:00 pm  THR0203BA1026A100007  WH/Pre-Production  Production  1.00 Nos) Tj",
+        "0 -20 Td",
+        "(WH/MO/00108  [MIS0205A] Fasteners  29/12/2026 04:51:00 pm  WH/Pre-Production  Production  1.00 Set's) Tj",
+        "ET",
+    ]
+    stream_bytes = "\n".join(stream_lines).encode("latin-1")
+    objects = [
+        b"1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n",
+        b"2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n",
+        b"3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 842 595] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >> endobj\n",
+        f"4 0 obj << /Length {len(stream_bytes)} >> stream\n".encode("latin-1") + stream_bytes + b"\nendstream endobj\n",
+        b"5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj\n",
+    ]
+    pdf_buf = bytearray(b"%PDF-1.4\n")
+    offsets = []
+    for obj in objects:
+        offsets.append(len(pdf_buf))
+        pdf_buf.extend(obj)
+    xref_pos = len(pdf_buf)
+    pdf_buf.extend(f"xref\n0 {len(objects) + 1}\n0000000000 65535 f \n".encode("latin-1"))
+    for off in offsets:
+        pdf_buf.extend(f"{off:010d} 00000 n \n".encode("latin-1"))
+    pdf_buf.extend(f"trailer << /Size {len(objects) + 1} /Root 1 0 R >>\nstartxref\n{xref_pos}\n%%EOF\n".encode("latin-1"))
+
+    user_stub = type("U", (), {"id": 1})()
+    upload = UploadFile(filename="mo_trace.pdf", file=BytesIO(bytes(pdf_buf)))
+    out = asyncio.run(parse_bom_pdf(file=upload, user=user_stub))
+
+    assert out.reference == "KIM101021226A100006"
+    assert len(out.items) == 4
+    assert out.items[0].part_number == "MCA0201A"
+    assert out.items[0].serial_no == "MCA0201A0426A100020"
+    assert out.items[1].part_number == "THR0203B"
+    assert out.items[1].serial_no == "THR0203BA1026A100045"
+    assert out.items[2].part_number == "THR0203B"
+    assert out.items[2].serial_no == "THR0203BA1026A100007"
+    assert out.items[3].part_number == "MIS0205A"
+    assert out.items[3].serial_no == ""

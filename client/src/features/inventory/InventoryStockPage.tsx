@@ -18,7 +18,7 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import { Package, MoreVertical, Upload, Download, Trash2 } from 'lucide-react';
+import { Package, MoreVertical, Upload, Download, Trash2, FileText } from 'lucide-react';
 import * as XLSX from 'xlsx';
 
 import EmptyState from '@/components/ui/EmptyState';
@@ -39,6 +39,7 @@ import {
   useListMovesQuery,
   useListSerialsQuery,
   useUpdateSerialBomComponentsMutation,
+  useParseBomPdfMutation,
   useListStoresQuery,
   useUpdateItemMutation,
 } from '@/api/inventoryApi';
@@ -989,6 +990,7 @@ function KitComponentsDialog({ item, onClose }: { item: InvItem; onClose: () => 
   });
   const { data: bomData, isLoading: loadingBom } = useGetItemBomQuery(item.id);
   const [updateBomComponents, { isLoading: saving }] = useUpdateSerialBomComponentsMutation();
+  const [parseBomPdf, { isLoading: parsingPdf }] = useParseBomPdfMutation();
 
   const [selectedSerialId, setSelectedSerialId] = useState<number | null>(null);
   const [serialInputs, setSerialInputs] = useState<Record<string, string>>({});
@@ -1049,6 +1051,62 @@ function KitComponentsDialog({ item, onClose }: { item: InvItem; onClose: () => 
     }
   };
 
+  const handlePdfImport = async (file: File) => {
+    if (!bomData?.slots) return;
+    const fd = new FormData();
+    fd.append('file', file);
+    try {
+      const res = await parseBomPdf(fd).unwrap();
+      // If PDF Reference matches an in-stock serial, auto-select it
+      if (res.reference) {
+        const refMatch = serials.find(
+          (s) => s.serial_no.trim().toLowerCase() === res.reference.trim().toLowerCase(),
+        );
+        if (refMatch) setSelectedSerialId(refMatch.id);
+      }
+
+      const nextInputs: Record<string, string> = { ...serialInputs };
+      const usedSlotKeys = new Set<string>();
+      let matched = 0;
+      let unmatched = 0;
+
+      for (const parsed of res.items) {
+        const sn = (parsed.serial_no || '').trim();
+        if (!sn) continue;
+        const pnoLower = parsed.part_number.trim().toLowerCase();
+        const slot = bomData.slots.find((sl) => {
+          const k = `${sl.part_number}__${sl.unit_index}`;
+          return !usedSlotKeys.has(k) && sl.part_number.trim().toLowerCase() === pnoLower;
+        });
+        if (slot) {
+          const k = `${slot.part_number}__${slot.unit_index}`;
+          usedSlotKeys.add(k);
+          nextInputs[k] = sn;
+          matched += 1;
+        } else {
+          unmatched += 1;
+        }
+      }
+
+      setSerialInputs(nextInputs);
+      if (matched === 0) {
+        showToast('No matching [Part #] serials found in PDF for this BOM.', 'warning');
+      } else if (unmatched > 0) {
+        showToast(
+          `Matched ${matched} component serial(s) (${unmatched} part(s) in PDF not in this BOM). Click Save Component Serials.`,
+          'info',
+        );
+      } else {
+        showToast(
+          `Matched ${matched} component serial(s) from PDF. Review and click Save Component Serials.`,
+          'success',
+        );
+      }
+    } catch (err: any) {
+      showToast(err?.data?.detail || 'Failed to parse PDF.', 'error');
+    }
+  };
+
   const loading = loadingSerials || loadingBom;
 
   return (
@@ -1089,6 +1147,25 @@ function KitComponentsDialog({ item, onClose }: { item: InvItem; onClose: () => 
                   </MenuItem>
                 ))}
               </TextField>
+              <Button
+                variant="outlined"
+                size="small"
+                component="label"
+                startIcon={<FileText size={15} />}
+                disabled={parsingPdf}
+              >
+                {parsingPdf ? 'Importing PDF...' : 'Import PDF Serials'}
+                <input
+                  type="file"
+                  accept=".pdf,application/pdf"
+                  hidden
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) handlePdfImport(f);
+                    e.target.value = '';
+                  }}
+                />
+              </Button>
               <Typography variant="caption" color="text.secondary">
                 {bomData.slots.length} component slot(s) from Installation BOM
               </Typography>

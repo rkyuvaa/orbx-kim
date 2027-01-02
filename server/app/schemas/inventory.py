@@ -349,6 +349,18 @@ class InvSerialBomComponentsUpdate(BaseModel):
     bom_components: List[InvBomSerialIn] = []
 
 
+class InvBomPdfItemOut(BaseModel):
+    part_number: str
+    product_name: str
+    serial_no: str = ""
+    qty: float = 1.0
+
+
+class InvBomPdfParseOut(BaseModel):
+    reference: str = ""
+    items: List[InvBomPdfItemOut] = []
+
+
 class InvStockMoveOut(ORMModel):
     id: int
     item_id: int

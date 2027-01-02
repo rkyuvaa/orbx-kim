@@ -232,6 +232,24 @@ export const inventoryApi = baseApi.injectEndpoints({
       }),
       invalidatesTags: invTag('InvStock') as any,
     }),
+    parseBomPdf: build.mutation<
+      {
+        reference: string;
+        items: Array<{
+          part_number: string;
+          product_name: string;
+          serial_no: string;
+          qty: number;
+        }>;
+      },
+      FormData
+    >({
+      query: (body) => ({
+        url: '/inventory/serials/parse-bom-pdf',
+        method: 'POST',
+        body,
+      }),
+    }),
 
     listBalances: build.query<InvStockBalance[], { item_id?: number; store_id?: number } | void>({
       query: (arg) => ({
@@ -598,6 +616,7 @@ export const {
   useListBalancesQuery,
   useListSerialsQuery,
   useUpdateSerialBomComponentsMutation,
+  useParseBomPdfMutation,
   useListMovesQuery,
   useListPurchaseRequestsQuery,
   useCreatePurchaseRequestMutation,

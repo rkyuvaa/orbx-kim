@@ -50,6 +50,8 @@ from app.schemas.inventory import (
     InvApprovalRuleCreate,
     InvApprovalRuleOut,
     InvApprovalRuleUpdate,
+    InvBomPdfItemOut,
+    InvBomPdfParseOut,
     InvBomSerialIn,
     InvBrandCreate,
     InvBrandOut,
@@ -1332,6 +1334,35 @@ def update_serial_bom_components(
     db.commit()
     db.refresh(serial)
     return serial
+
+
+@router.post("/serials/parse-bom-pdf", response_model=InvBomPdfParseOut)
+async def parse_bom_pdf(
+    file: UploadFile = File(...),
+    user: User = Depends(require_permission("edit", "inv_stock")),
+):
+    if not file.filename or not file.filename.lower().endswith(".pdf"):
+        raise HTTPException(status_code=400, detail="Please upload a valid .pdf file.")
+    pdf_bytes = await file.read()
+    if not pdf_bytes:
+        raise HTTPException(status_code=400, detail="Uploaded PDF file is empty.")
+    try:
+        header_ref, rows = _parse_traceability_pdf_bytes(pdf_bytes)
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"Failed to parse PDF: {exc}")
+
+    return InvBomPdfParseOut(
+        reference=header_ref,
+        items=[
+            InvBomPdfItemOut(
+                part_number=r["part_number"],
+                product_name=r["product_name"],
+                serial_no=r["serial_no"],
+                qty=r["qty"],
+            )
+            for r in rows
+        ],
+    )
 
 
 @router.get("/stock/moves", response_model=List[InvStockMoveOut])
@@ -3051,7 +3082,7 @@ def _parse_traceability_pdf_bytes(pdf_bytes: bytes) -> tuple[str, list[dict]]:
     )
     ref_pat = re.compile(r"^(?=[A-Z0-9/-]*[A-Z])[A-Z0-9]+(?:/[A-Z0-9-]+){1,}\b")
     date_pat = re.compile(r"(\d{2}/\d{2}/\d{4}|\d{4}-\d{2}-\d{2})(?:\s+\d{2}:\d{2}(?::\d{2})?(?:\s*(?:am|pm))?)?", re.IGNORECASE)
-    qty_pat = re.compile(r"(\d+(?:\.\d+)?)\s*(?:Nos|PCS|Units|EA|Set|Kg|Ltr|Mtr)?\s*$", re.IGNORECASE)
+    qty_pat = re.compile(r"(\d+(?:\.\d+)?)(?:\s+[A-Za-z][A-Za-z'\u2019.-]*)?\s*$", re.IGNORECASE)
     part_pat = re.compile(r"\[([^\]]+)\]")
 
     def _extract_with_mode(use_layout: bool) -> tuple[str, list[dict]]:
@@ -3125,12 +3156,18 @@ def _parse_traceability_pdf_bytes(pdf_bytes: bytes) -> tuple[str, list[dict]]:
 
             cols = [c.strip() for c in re.split(r"\s{2,}", mid) if c.strip()]
             serial_no = ""
-            if len(cols) >= 3:
-                serial_no = cols[0]
-            elif len(cols) == 1:
-                tokens = cols[0].split()
-                if len(tokens) >= 3 and not tokens[0].upper().startswith(("WH/", "RFC-")):
-                    serial_no = tokens[0]
+            loc_prefixes = ("WH/", "RFC-", "PRODUCTION")
+            if cols:
+                first_col_up = cols[0].upper()
+                if len(cols) >= 3 and not first_col_up.startswith(loc_prefixes):
+                    serial_no = cols[0]
+                elif len(cols) == 2 and " " not in cols[0] and not first_col_up.startswith(loc_prefixes):
+                    if cols[1].upper().startswith(loc_prefixes):
+                        serial_no = cols[0]
+                elif len(cols) == 1:
+                    tokens = cols[0].split()
+                    if len(tokens) >= 3 and not tokens[0].upper().startswith(loc_prefixes):
+                        serial_no = tokens[0]
 
             parsed.append(
                 {
